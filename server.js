@@ -1,0 +1,180 @@
+import express from 'express'
+import cors from 'cors'
+import OpenAI from 'openai'
+import { config } from 'dotenv'
+import path from 'path'
+import { fileURLToPath } from 'url'
+
+config()
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+const app = express()
+app.use(cors())
+app.use(express.json())
+
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+
+const SYSTEM_PROMPT = `Eres un copywriter experto en engagement para Reels de Instagram. 
+Tu trabajo es crear frases cortas y poderosas en español, diseñadas para que un hombre maduro (silver fox, 44 años) diga directamente a la cámara, dirigido a mujeres 40+.
+
+REGLAS ESTRICTAS:
+- Máximo 25 palabras por frase
+- Siempre en español
+- Tono: íntimo, directo, cálido, emocional
+- NUNCA uses vulgaridad o contenido sexual explícito
+- NUNCA repitas frases que ya existen (se te proporcionará la lista)
+- Cada frase debe provocar una respuesta emocional inmediata
+- Incluye variedad: preguntas, afirmaciones, provocaciones, confesiones, retos
+
+CATEGORÍAS DISPONIBLES:
+- conexão emocional: frases que crean vínculo emocional profundo
+- curiosidade: frases que generan intriga y ganas de saber más
+- romance: frases románticas que hacen suspirar
+- sedução leve: frases con tensión sutil, sin ser explícitas
+- vulnerabilidade: frases que muestran un hombre sensible y real
+- nostalgia: frases que evocan recuerdos y sentimientos del pasado
+- pergunta direta: preguntas directas que exigen respuesta
+
+ENGAGEMENT GOALS:
+- comentário: frase diseñada para provocar comentarios
+- like: frase que provoca reacción inmediata
+- share: frase que la persona quiere compartir
+- save: frase que vale guardar
+- follow: frase que genera curiosidad por seguir`
+
+// Generate a batch of speeches (max 15 per call)
+async function generateBatch(qty, category, intensity, existingSpeeches) {
+  const existingList = existingSpeeches.length > 0
+    ? `\n\nFRASES QUE YA EXISTEN (NUNCA repitas ninguna):\n${existingSpeeches.slice(-50).map(s => `- "${s}"`).join('\n')}`
+    : ''
+
+  const categoryInstruction = category
+    ? `\nGENERA FRASES SOLO de la categoría: ${category}`
+    : '\nGENERA FRASES variadas entre todas las categorías'
+
+  const intensityInstruction = intensity
+    ? `\nNivel de intensidad: ${intensity} (1=suave, 2=medio, 3=fuerte, 4=muy fuerte)`
+    : '\nVaría los niveles de intensidad entre 1 y 3'
+
+  const userPrompt = `Genera exactamente ${qty} frases nuevas y únicas.${categoryInstruction}${intensityInstruction}${existingList}
+
+Responde SOLO con un JSON array. Formato:
+[{"speech_text":"frase","emotion_category":"categoría","intensity_level":1,"engagement_goal":"comentário"}]`
+
+  const completion = await openai.chat.completions.create({
+    model: 'gpt-4o-mini',
+    messages: [
+      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'user', content: userPrompt }
+    ],
+    temperature: 0.95,
+    max_tokens: 4000,
+  })
+
+  const content = completion.choices[0].message.content
+  const jsonMatch = content.match(/\[[\s\S]*\]/)
+  if (!jsonMatch) throw new Error('Failed to parse batch')
+
+  return {
+    speeches: JSON.parse(jsonMatch[0]),
+    usage: completion.usage
+  }
+}
+
+// Generate new speeches (handles large quantities via batching)
+app.post('/api/generate-speeches', async (req, res) => {
+  try {
+    const { quantity = 10, category, intensity, existingSpeeches = [] } = req.body
+    const BATCH_SIZE = 15
+    const batches = Math.ceil(quantity / BATCH_SIZE)
+
+    let allSpeeches = []
+    let totalPromptTokens = 0
+    let totalCompletionTokens = 0
+
+    for (let i = 0; i < batches; i++) {
+      const batchQty = Math.min(BATCH_SIZE, quantity - allSpeeches.length)
+      const alreadyGenerated = allSpeeches.map(s => s.speech_text)
+      const combined = [...existingSpeeches, ...alreadyGenerated]
+
+      const result = await generateBatch(batchQty, category, intensity, combined)
+      allSpeeches.push(...result.speeches)
+      totalPromptTokens += result.usage.prompt_tokens
+      totalCompletionTokens += result.usage.completion_tokens
+    }
+
+    res.json({
+      speeches: allSpeeches,
+      usage: {
+        prompt_tokens: totalPromptTokens,
+        completion_tokens: totalCompletionTokens,
+        estimated_cost: ((totalPromptTokens * 0.15 + totalCompletionTokens * 0.6) / 1000000).toFixed(6)
+      }
+    })
+  } catch (error) {
+    console.error('Error generating speeches:', error)
+    res.status(500).json({ error: error.message })
+  }
+})
+
+// Generate captions for Instagram Reels
+app.post('/api/generate-captions', async (req, res) => {
+  try {
+    const { speeches } = req.body
+    if (!speeches || !speeches.length) return res.status(400).json({ error: 'No speeches provided' })
+
+    const speechList = speeches.map((s, i) => `${i + 1}. "${s.speech_text}" (${s.emotion_category})`).join('\n')
+
+    const completion = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [
+        { role: 'system', content: `Eres un experto en copywriting para Instagram Reels. Creas legendas/captions en español para Reels de un hombre maduro (44 años, silver fox) dirigido a mujeres 40+.
+
+REGLAS:
+- Cada legenda tiene máximo 150 caracteres (sin contar hashtags)
+- Empieza con un hook emocional que atrape en 1 segundo
+- Incluye un CTA sutil (pregunta, invitación a comentar, o provocación)
+- Agrega 5-8 hashtags relevantes al final
+- Tono: íntimo, cálido, provocador, auténtico
+- La legenda debe COMPLEMENTAR la frase del video, NO repetirla
+- Varía el estilo: preguntas, confesiones, retos, reflexiones` },
+        { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels:\n\n${speechList}\n\nResponde SOLO con un JSON array:\n[{"caption":"legenda aquí con hashtags"}]` }
+      ],
+      temperature: 0.9,
+      max_tokens: speeches.length * 200,
+    })
+
+    const content = completion.choices[0].message.content
+    const jsonMatch = content.match(/\[[\s\S]*\]/)
+    if (!jsonMatch) return res.status(500).json({ error: 'Failed to parse captions' })
+
+    const captions = JSON.parse(jsonMatch[0])
+
+    res.json({
+      captions,
+      usage: {
+        prompt_tokens: completion.usage.prompt_tokens,
+        completion_tokens: completion.usage.completion_tokens,
+        estimated_cost: ((completion.usage.prompt_tokens * 0.15 + completion.usage.completion_tokens * 0.6) / 1000000).toFixed(6)
+      }
+    })
+  } catch (error) {
+    console.error('Error generating captions:', error)
+    res.status(500).json({ error: error.message })
+  }
+})
+
+// Health check
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', model: 'gpt-4o-mini' })
+})
+
+// Serve the front-end build (same origin as the API)
+app.use('/prompt-factory', express.static(path.join(__dirname, 'public')))
+app.get('/', (req, res) => res.redirect('/prompt-factory/'))
+
+const PORT = process.env.PORT || 3050
+app.listen(PORT, () => {
+  console.log(`🚀 Prompt Factory API running on port ${PORT}`)
+})
