@@ -51,7 +51,7 @@ Fluxo:
 
 ```
 lenintop/WSL ──git push origin main──> alexandrelenin/prompt-factory
-                                              │
+                                              │ (GitHub webhook)
                                               ▼
                             Druska Coolify (app `prompt-factory`)
                                               │
@@ -59,9 +59,11 @@ lenintop/WSL ──git push origin main──> alexandrelenin/prompt-factory
                         prompt-factory.institutosintonia.com.br
 ```
 
-Coolify hoje **não tem webhook automático** — após push, dispare o deploy via:
-- UI Coolify: https://coolify.druska/ → app `prompt-factory` → **Deploy**
-- Ou via API (token em `~/.secrets/coolify-druska.token`):
+**Auto-deploy ativo** desde 2026-05-23 — push pra `main` dispara build em ~1 min.
+Webhook GitHub (id 629427703) → `https://coolify.institutosintonia.com.br/webhooks/source/github/events/manual`
+com secret em DB Coolify (`manual_webhook_secret_github`).
+
+Trigger manual quando precisar (sem push):
 
 ```bash
 TOKEN=$(head -1 ~/.secrets/coolify-druska.token)
@@ -69,7 +71,7 @@ ssh druska "curl -s -X POST -H 'Authorization: Bearer $TOKEN' \
   http://localhost:8000/api/v1/deploy?uuid=nlcuerhphhsx5colix4qteam"
 ```
 
-Ativar webhook automático: pendente — fazer pela UI Coolify quando confortável.
+UI Coolify: `https://coolify.institutosintonia.com.br/` → app `prompt-factory`.
 
 ---
 
