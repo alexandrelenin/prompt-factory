@@ -2,12 +2,8 @@ import express from 'express'
 import cors from 'cors'
 import OpenAI from 'openai'
 import { config } from 'dotenv'
-import path from 'path'
-import { fileURLToPath } from 'url'
 
 config()
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const app = express()
 app.use(cors())
@@ -132,14 +128,13 @@ app.post('/api/generate-captions', async (req, res) => {
         { role: 'system', content: `Eres un experto en copywriting para Instagram Reels. Creas legendas/captions en español para Reels de un hombre maduro (44 años, silver fox) dirigido a mujeres 40+.
 
 REGLAS:
-- Cada legenda tiene máximo 150 caracteres (sin contar hashtags)
-- Empieza con un hook emocional que atrape en 1 segundo
-- Incluye un CTA sutil (pregunta, invitación a comentar, o provocación)
-- Agrega 5-8 hashtags relevantes al final
+- Hook emocional: máximo 1 línea, debe atrapar en 1 segundo, incluir emoji
+- CTA: máximo 1 línea, pregunta o invitación a comentar/guardar/compartir, incluir emoji
+- Hashtags: 5-8 hashtags relevantes separados por espacio
 - Tono: íntimo, cálido, provocador, auténtico
 - La legenda debe COMPLEMENTAR la frase del video, NO repetirla
 - Varía el estilo: preguntas, confesiones, retos, reflexiones` },
-        { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels:\n\n${speechList}\n\nResponde SOLO con un JSON array:\n[{"caption":"legenda aquí con hashtags"}]` }
+        { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels:\n\n${speechList}\n\nResponde SOLO con un JSON array con campos separados:\n[{"hook":"frase gancho con emoji","cta":"CTA o pregunta con emoji","hashtags":"#tag1 #tag2 #tag3 #tag4 #tag5"}]` }
       ],
       temperature: 0.9,
       max_tokens: speeches.length * 200,
@@ -169,10 +164,6 @@ REGLAS:
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', model: 'gpt-4o-mini' })
 })
-
-// Serve the front-end build (same origin as the API)
-app.use('/prompt-factory', express.static(path.join(__dirname, 'public')))
-app.get('/', (req, res) => res.redirect('/prompt-factory/'))
 
 const PORT = process.env.PORT || 3050
 app.listen(PORT, () => {

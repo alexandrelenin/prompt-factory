@@ -1,0 +1,166 @@
+import { useState, useEffect } from 'react'
+import { getCollection, setCollection } from '../lib/storage'
+import { copyToClipboard, exportAsMarkdown, exportAllAsMarkdown } from '../lib/exportUtils'
+import { Copy, Download, CheckCircle, Trash2, Eye, X, Filter } from 'lucide-react'
+
+const STATUS_COLORS = {
+  draft: 'bg-dark-500 text-gray-300',
+  generated: 'bg-brand-primary/10 text-brand-primary',
+  approved: 'bg-brand-green/10 text-brand-green',
+  used: 'bg-brand-accent/10 text-brand-accent',
+  rejected: 'bg-brand-red/10 text-brand-red'
+}
+
+export default function GeneratedPrompts() {
+  const [prompts, setPrompts] = useState([])
+  const [pages, setPages] = useState([])
+  const [personas, setPersonas] = useState([])
+  const [viewPrompt, setViewPrompt] = useState(null)
+  const [copied, setCopied] = useState('')
+  const [filterStatus, setFilterStatus] = useState('')
+  const [filterPage, setFilterPage] = useState('')
+
+  useEffect(() => {
+    setPrompts(getCollection('generated_prompts'))
+    setPages(getCollection('pages'))
+    setPersonas(getCollection('personas'))
+  }, [])
+
+  const filtered = prompts
+    .filter(p => {
+      if (filterStatus && p.status !== filterStatus) return false
+      if (filterPage && p.page_id !== filterPage) return false
+      return true
+    })
+    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+
+  function updateStatus(id, status) {
+    const updated = prompts.map(p => p.id === id ? { ...p, status, ...(status === 'used' ? { used_at: new Date().toISOString() } : {}) } : p)
+    setCollection('generated_prompts', updated)
+    setPrompts(updated)
+  }
+
+  function handleDelete(id) {
+    if (!confirm('Deletar este prompt?')) return
+    const updated = prompts.filter(p => p.id !== id)
+    setCollection('generated_prompts', updated)
+    setPrompts(updated)
+  }
+
+  function handleCopy(prompt) {
+    copyToClipboard(prompt.final_prompt)
+    setCopied(prompt.id)
+    setTimeout(() => setCopied(''), 2000)
+  }
+
+  function handleExportOne(prompt) {
+    exportAsMarkdown(prompt.final_prompt, `prompt-${prompt.id}.md`)
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold">Generated Prompts</h1>
+          <p className="text-gray-500 text-sm">{prompts.length} prompts no histórico</p>
+        </div>
+        {filtered.length > 0 && (
+          <button onClick={() => exportAllAsMarkdown(filtered)} className="btn-secondary flex items-center gap-2">
+            <Download className="w-4 h-4" /> Exportar Todos (.md)
+          </button>
+        )}
+      </div>
+
+      {/* Filters */}
+      <div className="flex gap-3 mb-4">
+        <select className="select-field w-44" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+          <option value="">Todos status</option>
+          <option value="draft">Draft</option>
+          <option value="generated">Generated</option>
+          <option value="approved">Approved</option>
+          <option value="used">Used</option>
+          <option value="rejected">Rejected</option>
+        </select>
+        <select className="select-field w-48" value={filterPage} onChange={e => setFilterPage(e.target.value)}>
+          <option value="">Todas páginas</option>
+          {pages.map(p => <option key={p.id} value={p.id}>{p.page_name}</option>)}
+        </select>
+      </div>
+
+      {/* List */}
+      {filtered.length === 0 ? (
+        <div className="card text-center py-12 text-gray-500">
+          <p>Nenhum prompt gerado ainda.</p>
+          <p className="text-sm mt-1">Vá ao Prompt Generator para criar prompts.</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map(prompt => {
+            const page = pages.find(p => p.id === prompt.page_id)
+            const persona = personas.find(p => p.id === prompt.persona_id)
+            return (
+              <div key={prompt.id} className="card">
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-3 mb-1">
+                      <span className={`text-xs px-2 py-0.5 rounded ${STATUS_COLORS[prompt.status]}`}>{prompt.status}</span>
+                      {page && <span className="text-xs text-gray-500">{page.page_name}</span>}
+                      {persona && <span className="text-xs text-gray-500">· {persona.persona_name}</span>}
+                      {prompt.post_slot && <span className="text-xs text-brand-yellow">· Slot: {prompt.post_slot}</span>}
+                    </div>
+                    <p className="text-sm text-gray-400 line-clamp-2 font-mono">{prompt.final_prompt?.substring(0, 150)}...</p>
+                    <p className="text-xs text-gray-600 mt-1">{new Date(prompt.created_at).toLocaleString('pt-BR')}</p>
+                  </div>
+                  <div className="flex items-center gap-1 ml-4">
+                    <button onClick={() => setViewPrompt(prompt)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white" title="Ver"><Eye className="w-4 h-4" /></button>
+                    <button onClick={() => handleCopy(prompt)} className={`p-2 rounded-lg ${copied === prompt.id ? 'bg-brand-green/10 text-brand-green' : 'hover:bg-dark-600 text-gray-400 hover:text-white'}`} title="Copiar">
+                      {copied === prompt.id ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                    </button>
+                    <button onClick={() => handleExportOne(prompt)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white" title="Download"><Download className="w-4 h-4" /></button>
+                    {prompt.status !== 'used' && (
+                      <button onClick={() => updateStatus(prompt.id, 'used')} className="p-2 hover:bg-brand-green/10 rounded-lg text-gray-400 hover:text-brand-green" title="Marcar usado"><CheckCircle className="w-4 h-4" /></button>
+                    )}
+                    <button onClick={() => handleDelete(prompt.id)} className="p-2 hover:bg-brand-red/10 rounded-lg text-gray-400 hover:text-brand-red" title="Deletar"><Trash2 className="w-4 h-4" /></button>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {/* View Modal */}
+      {viewPrompt && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-dark-800 border border-dark-600 rounded-xl w-full max-w-3xl p-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <h2 className="text-lg font-bold">Prompt</h2>
+                <span className={`text-xs px-2 py-0.5 rounded ${STATUS_COLORS[viewPrompt.status]}`}>{viewPrompt.status}</span>
+              </div>
+              <button onClick={() => setViewPrompt(null)}><X className="w-5 h-5 text-gray-400" /></button>
+            </div>
+            <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono bg-dark-900 rounded-lg p-4">
+              {viewPrompt.final_prompt}
+            </pre>
+            <div className="flex gap-3 mt-4">
+              <button onClick={() => { handleCopy(viewPrompt); }} className="btn-primary flex items-center gap-2">
+                <Copy className="w-4 h-4" /> Copiar
+              </button>
+              <button onClick={() => handleExportOne(viewPrompt)} className="btn-secondary flex items-center gap-2">
+                <Download className="w-4 h-4" /> Export .md
+              </button>
+              <select className="select-field w-40" value={viewPrompt.status} onChange={e => { updateStatus(viewPrompt.id, e.target.value); setViewPrompt({...viewPrompt, status: e.target.value}) }}>
+                <option value="draft">Draft</option>
+                <option value="generated">Generated</option>
+                <option value="approved">Approved</option>
+                <option value="used">Used</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,180 @@
+import { useState, useEffect } from 'react'
+import { getCollection, setCollection, generateId } from '../lib/storage'
+import { Plus, Edit2, Trash2, X, User } from 'lucide-react'
+
+const emptyForm = {
+  persona_name: '', persona_id: '', age: '', nationality: '', appearance: '',
+  hair: '', beard: '', eyes: '', body: '', skin_texture: '',
+  emotional_energy: '', voice_style: '', personality_rules: '', negative_rules: '', status: 'active'
+}
+
+export default function Personas() {
+  const [personas, setPersonas] = useState([])
+  const [showModal, setShowModal] = useState(false)
+  const [editing, setEditing] = useState(null)
+  const [form, setForm] = useState(emptyForm)
+
+  useEffect(() => { setPersonas(getCollection('personas')) }, [])
+
+  function save() {
+    if (!form.persona_name || !form.persona_id) return
+    let updated
+    if (editing) {
+      updated = personas.map(p => p.id === editing.id ? { ...p, ...form, age: parseInt(form.age) || 0 } : p)
+    } else {
+      updated = [...personas, { id: generateId(), ...form, age: parseInt(form.age) || 0 }]
+    }
+    setCollection('personas', updated)
+    setPersonas(updated)
+    setShowModal(false)
+    setEditing(null)
+    setForm(emptyForm)
+  }
+
+  function handleEdit(persona) {
+    setForm(persona)
+    setEditing(persona)
+    setShowModal(true)
+  }
+
+  function handleDelete(id) {
+    if (!confirm('Deletar esta persona?')) return
+    const updated = personas.filter(p => p.id !== id)
+    setCollection('personas', updated)
+    setPersonas(updated)
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold">Personas</h1>
+          <p className="text-gray-500 text-sm">{personas.length} personas cadastradas</p>
+        </div>
+        <button onClick={() => { setForm(emptyForm); setEditing(null); setShowModal(true) }} className="btn-primary flex items-center gap-2">
+          <Plus className="w-4 h-4" /> Nova Persona
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {personas.map(persona => (
+          <div key={persona.id} className="card">
+            <div className="flex items-start justify-between mb-3">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-brand-primary/10">
+                  <User className="w-5 h-5 text-brand-primary" />
+                </div>
+                <div>
+                  <h3 className="font-semibold">{persona.persona_name}</h3>
+                  <p className="text-xs text-gray-500">{persona.persona_id} · {persona.age}y · {persona.nationality}</p>
+                </div>
+              </div>
+              <span className={`text-xs px-2 py-0.5 rounded ${persona.status === 'active' ? 'bg-brand-green/10 text-brand-green' : 'bg-dark-500 text-gray-400'}`}>
+                {persona.status}
+              </span>
+            </div>
+            <div className="text-sm text-gray-400 space-y-1">
+              <p className="line-clamp-2">{persona.appearance}</p>
+              <p><span className="text-gray-500">Cabelo:</span> {persona.hair?.substring(0, 80)}...</p>
+              <p><span className="text-gray-500">Olhos:</span> {persona.eyes}</p>
+              <p><span className="text-gray-500">Energia:</span> {persona.emotional_energy}</p>
+            </div>
+            <div className="flex gap-2 mt-4 pt-3 border-t border-dark-600">
+              <button onClick={() => handleEdit(persona)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white"><Edit2 className="w-4 h-4" /></button>
+              <button onClick={() => handleDelete(persona.id)} className="p-2 hover:bg-brand-red/10 rounded-lg text-gray-400 hover:text-brand-red"><Trash2 className="w-4 h-4" /></button>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Modal */}
+      {showModal && (
+        <div className="fixed inset-0 bg-black/60 flex items-start justify-center z-50 p-4 overflow-y-auto">
+          <div className="bg-dark-800 border border-dark-600 rounded-xl w-full max-w-2xl p-6 my-8">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold">{editing ? 'Editar' : 'Nova'} Persona</h2>
+              <button onClick={() => setShowModal(false)}><X className="w-5 h-5 text-gray-400" /></button>
+            </div>
+            <div className="space-y-3">
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="label">Nome</label>
+                  <input className="input-field" value={form.persona_name} onChange={e => setForm({...form, persona_name: e.target.value})} />
+                </div>
+                <div>
+                  <label className="label">Persona ID</label>
+                  <input className="input-field" placeholder="P01" value={form.persona_id} onChange={e => setForm({...form, persona_id: e.target.value})} />
+                </div>
+                <div>
+                  <label className="label">Idade</label>
+                  <input type="number" className="input-field" value={form.age} onChange={e => setForm({...form, age: e.target.value})} />
+                </div>
+              </div>
+              <div>
+                <label className="label">Nacionalidade</label>
+                <input className="input-field" value={form.nationality} onChange={e => setForm({...form, nationality: e.target.value})} />
+              </div>
+              <div>
+                <label className="label">Aparência (descrição geral)</label>
+                <textarea className="input-field h-20" value={form.appearance} onChange={e => setForm({...form, appearance: e.target.value})} />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label">Cabelo</label>
+                  <textarea className="input-field h-16" value={form.hair} onChange={e => setForm({...form, hair: e.target.value})} />
+                </div>
+                <div>
+                  <label className="label">Barba</label>
+                  <textarea className="input-field h-16" value={form.beard} onChange={e => setForm({...form, beard: e.target.value})} />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label">Olhos</label>
+                  <input className="input-field" value={form.eyes} onChange={e => setForm({...form, eyes: e.target.value})} />
+                </div>
+                <div>
+                  <label className="label">Corpo</label>
+                  <textarea className="input-field h-16" value={form.body} onChange={e => setForm({...form, body: e.target.value})} />
+                </div>
+              </div>
+              <div>
+                <label className="label">Textura da Pele</label>
+                <textarea className="input-field h-16" value={form.skin_texture} onChange={e => setForm({...form, skin_texture: e.target.value})} />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label">Energia Emocional</label>
+                  <input className="input-field" value={form.emotional_energy} onChange={e => setForm({...form, emotional_energy: e.target.value})} />
+                </div>
+                <div>
+                  <label className="label">Estilo de Voz</label>
+                  <input className="input-field" value={form.voice_style} onChange={e => setForm({...form, voice_style: e.target.value})} />
+                </div>
+              </div>
+              <div>
+                <label className="label">Regras de Personalidade</label>
+                <textarea className="input-field h-16" value={form.personality_rules} onChange={e => setForm({...form, personality_rules: e.target.value})} />
+              </div>
+              <div>
+                <label className="label">Regras Negativas (Never...)</label>
+                <textarea className="input-field h-16" value={form.negative_rules} onChange={e => setForm({...form, negative_rules: e.target.value})} />
+              </div>
+              <div>
+                <label className="label">Status</label>
+                <select className="select-field" value={form.status} onChange={e => setForm({...form, status: e.target.value})}>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex gap-3 mt-5">
+              <button onClick={() => setShowModal(false)} className="btn-secondary flex-1">Cancelar</button>
+              <button onClick={save} className="btn-primary flex-1">Salvar</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

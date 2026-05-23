@@ -1,0 +1,81 @@
+import { useState } from 'react'
+import { NavLink, Outlet } from 'react-router-dom'
+import {
+  LayoutDashboard, Globe, User, MapPin, MessageSquare,
+  Shirt, Settings, Wand2, Zap, History, Calendar,
+  Menu, X, Factory, Play
+} from 'lucide-react'
+
+const navItems = [
+  { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
+  { path: '/generator', icon: Wand2, label: 'Prompt Generator' },
+  { path: '/bulk', icon: Zap, label: 'Bulk Generator' },
+  { path: '/pages', icon: Globe, label: 'Pages' },
+  { path: '/personas', icon: User, label: 'Personas' },
+  { path: '/scenarios', icon: MapPin, label: 'Scenarios' },
+  { path: '/speeches', icon: MessageSquare, label: 'Speeches' },
+  { path: '/outfits', icon: Shirt, label: 'Outfits' },
+  { path: '/technical', icon: Settings, label: 'Technical Specs' },
+  { path: '/history', icon: History, label: 'Prompts History' },
+  { path: '/queue', icon: Play, label: 'Production Queue' },
+  { path: '/calendar', icon: Calendar, label: 'Production Calendar' },
+]
+
+export default function Layout() {
+  const [sidebarOpen, setSidebarOpen] = useState(false)
+
+  return (
+    <div className="flex h-screen overflow-hidden">
+      {/* Mobile overlay */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setSidebarOpen(false)} />
+      )}
+
+      {/* Sidebar */}
+      <aside className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-dark-800 border-r border-dark-600 transform transition-transform lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-dark-600">
+          <Factory className="w-7 h-7 text-brand-primary" />
+          <div>
+            <h1 className="text-lg font-bold text-white">Prompt Factory</h1>
+            <p className="text-xs text-gray-500">Veo3 Production</p>
+          </div>
+          <button className="ml-auto lg:hidden" onClick={() => setSidebarOpen(false)}>
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <nav className="p-3 space-y-1 overflow-y-auto h-[calc(100vh-72px)]">
+          {navItems.map(item => (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              onClick={() => setSidebarOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-brand-primary/10 text-brand-primary'
+                    : 'text-gray-400 hover:text-white hover:bg-dark-700'
+                }`
+              }
+            >
+              <item.icon className="w-4.5 h-4.5" />
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+      </aside>
+
+      {/* Main content */}
+      <main className="flex-1 overflow-y-auto">
+        <header className="sticky top-0 z-30 bg-dark-900/80 backdrop-blur-sm border-b border-dark-600 px-5 py-3 lg:hidden">
+          <button onClick={() => setSidebarOpen(true)}>
+            <Menu className="w-6 h-6" />
+          </button>
+        </header>
+        <div className="p-6">
+          <Outlet />
+        </div>
+      </main>
+    </div>
+  )
+}

@@ -1,0 +1,743 @@
+import { useState, useMemo } from 'react'
+import { getCollection, addItem, generateId, setCollection } from '../lib/storage'
+import { buildPrompt, getSlotConfig } from '../lib/promptEngine'
+import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
+import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2 } from 'lucide-react'
+
+function formatDate(d) { return d.toISOString().split('T')[0] }
+function addDays(d, n) { const r = new Date(d); r.setDate(r.getDate() + n); return r }
+function getDatesInRange(start, end) {
+  const dates = []
+  let current = new Date(start)
+  const last = new Date(end)
+  while (current <= last) { dates.push(formatDate(current)); current = addDays(current, 1) }
+  return dates
+}
+
+export default function BulkGenerator() {
+  const [generated, setGenerated] = useState([]) // { pageId, pageName, slot, prompt, promptData, status }
+  const [generating, setGenerating] = useState(false)
+  const [selectedPages, setSelectedPages] = useState([])
+  const [viewPrompt, setViewPrompt] = useState(null)
+  const [copiedAll, setCopiedAll] = useState(false)
+  const [savedAll, setSavedAll] = useState(false)
+  const [promptsPerPage, setPromptsPerPage] = useState(0) // 0 = usar daily_video_goal da página
+  const [filterPersona, setFilterPersona] = useState('')
+  const [dateMode, setDateMode] = useState('single') // single, week, range
+  const [singleDate, setSingleDate] = useState(formatDate(new Date()))
+  const [rangeStart, setRangeStart] = useState(formatDate(new Date()))
+  const [rangeEnd, setRangeEnd] = useState(formatDate(addDays(new Date(), 6)))
+  const [useAi, setUseAi] = useState(false)
+  const [aiStatus, setAiStatus] = useState('')
+
+  const API_URL = window.location.hostname === 'localhost'
+    ? 'http://localhost:3050'
+    : 'https://yesbooster.app'
+
+  const pages = useMemo(() => getCollection('pages').filter(p => p.status === 'active'), [])
+  const personas = useMemo(() => getCollection('personas'), [])
+  const scenarios = useMemo(() => getCollection('scenarios').filter(s => s.status === 'active'), [])
+  const speeches = useMemo(() => getCollection('speeches').filter(s => s.status === 'active'), [])
+  const outfits = useMemo(() => getCollection('outfits').filter(o => o.status === 'active'), [])
+  const technicalSpecs = useMemo(() => getCollection('technical_specs').filter(t => t.status === 'active'), [])
+  const slots = getSlotConfig()
+
+  function togglePage(pageId) {
+    setSelectedPages(prev =>
+      prev.includes(pageId) ? prev.filter(id => id !== pageId) : [...prev, pageId]
+    )
+  }
+
+  function selectAll() {
+    const visible = filterPersona ? pages.filter(p => p.persona_id === filterPersona) : pages
+    setSelectedPages(visible.map(p => p.id))
+  }
+
+  function deselectAll() {
+    setSelectedPages([])
+  }
+
+  function getTargetDates() {
+    if (dateMode === 'single') return [singleDate]
+    if (dateMode === 'week') return getDatesInRange(singleDate, formatDate(addDays(new Date(singleDate), 6)))
+    if (dateMode === 'range') return getDatesInRange(rangeStart, rangeEnd)
+    return [formatDate(new Date())]
+  }
+
+  async function generateBulk() {
+    setGenerating(true)
+    setAiStatus('')
+
+    // If AI enabled, pre-generate fresh speeches
+    let aiSpeeches = []
+    if (useAi) {
+      try {
+        const targetDates = getTargetDates()
+        const isPersonaOnly = filterPersona && selectedPages.length === 0
+        let totalNeeded
+        if (isPersonaOnly) {
+          totalNeeded = (promptsPerPage > 0 ? promptsPerPage : 5) * targetDates.length
+        } else {
+          const pgs = selectedPages.length === 0 ? pages : pages.filter(p => selectedPages.includes(p.id))
+          totalNeeded = pgs.reduce((sum, p) => sum + (promptsPerPage > 0 ? promptsPerPage : (p.daily_video_goal || 5)), 0) * targetDates.length
+        }
+
+        setAiStatus(`Gerando ${totalNeeded} falas com IA...`)
+        const existingTexts = speeches.map(s => s.speech_text)
+        const response = await fetch(`${API_URL}/api/generate-speeches`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ quantity: totalNeeded, existingSpeeches: existingTexts.slice(-80) })
+        })
+        if (!response.ok) throw new Error('AI API error')
+        const data = await response.json()
+
+        // Save AI speeches to database
+        const allSpeeches = getCollection('speeches')
+        const nextCode = allSpeeches.length + 1
+        aiSpeeches = data.speeches.map((s, i) => ({
+          id: generateId(),
+          speech_code: `AI${nextCode + i}`,
+          speech_text: s.speech_text,
+          language: 'Spanish',
+          emotion_category: s.emotion_category,
+          intensity_level: s.intensity_level,
+          engagement_goal: s.engagement_goal,
+          target_audience: 'Mujeres 40+',
+          status: 'active',
+        }))
+        setCollection('speeches', [...allSpeeches, ...aiSpeeches])
+        setAiStatus(`✅ ${aiSpeeches.length} falas novas geradas e salvas!`)
+      } catch (err) {
+        setAiStatus(`❌ Erro IA: ${err.message}. Usando falas existentes.`)
+      }
+    }
+    // Re-fetch speeches (includes newly generated AI ones)
+    const currentSpeeches = useAi && aiSpeeches.length > 0
+      ? [...speeches, ...aiSpeeches]
+      : speeches
+
+    const results = []
+    const existingPrompts = getCollection('generated_prompts')
+    const targetDates = getTargetDates()
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+    const isPersonaOnly = filterPersona && selectedPages.length === 0
+
+    for (const targetDate of targetDates) {
+
+      if (isPersonaOnly) {
+        const persona = personas.find(p => p.id === filterPersona)
+        if (!persona) continue
+
+        const personaScenarios = scenarios.filter(s => s.persona_id === persona.id || !s.persona_id || s.persona_id === 'all')
+        const personaSpeeches = currentSpeeches.filter(s => s.status === 'active')
+        const personaOutfits = outfits.filter(o => o.persona_id === persona.id || !o.persona_id || o.persona_id === 'all')
+        const techSpec = technicalSpecs[0]
+
+        if (!personaScenarios.length || !personaSpeeches.length || !personaOutfits.length || !techSpec) continue
+
+        const usedSpeechIds = new Set()
+        const usedScenarioCount = {}
+        const qty = promptsPerPage > 0 ? promptsPerPage : 5
+        const slotsToGenerate = Array.from({ length: qty }, (_, i) => {
+          const base = slots[i % slots.length]
+          return { ...base, slot: `${base.slot}#${i + 1}`, label: `Prompt ${i + 1}` }
+        })
+
+        for (const slot of slotsToGenerate) {
+          let availableSpeeches = personaSpeeches.filter(s =>
+            !usedSpeechIds.has(s.id) && slot.intensities.includes(s.intensity_level)
+          )
+          if (availableSpeeches.length === 0) availableSpeeches = personaSpeeches.filter(s => slot.intensities.includes(s.intensity_level))
+          if (availableSpeeches.length === 0) availableSpeeches = personaSpeeches.filter(s => !usedSpeechIds.has(s.id))
+          if (availableSpeeches.length === 0) availableSpeeches = personaSpeeches
+
+          let availableScenarios = personaScenarios.filter(s => (usedScenarioCount[s.id] || 0) < 2)
+          if (availableScenarios.length === 0) availableScenarios = personaScenarios
+
+          const speech = availableSpeeches[Math.floor(Math.random() * availableSpeeches.length)]
+          const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
+
+          const scenarioCategory = scenario.scenario_code?.replace(/\d+/g, '') || ''
+          let matchedOutfits = personaOutfits.filter(o =>
+            o.scenario_match && o.scenario_match.split(',').includes(scenarioCategory)
+          )
+          if (matchedOutfits.length === 0) matchedOutfits = personaOutfits.filter(o => !o.scenario_match)
+          if (matchedOutfits.length === 0) matchedOutfits = personaOutfits
+          const outfit = matchedOutfits[Math.floor(Math.random() * matchedOutfits.length)]
+
+          usedSpeechIds.add(speech.id)
+          usedScenarioCount[scenario.id] = (usedScenarioCount[scenario.id] || 0) + 1
+
+          const finalPrompt = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec })
+
+          results.push({
+            id: generateId(),
+            pageId: null,
+            pageName: '(Sem página)',
+            personaName: persona.persona_name,
+            productionDate: targetDate,
+            slot: slot.slot,
+            slotLabel: slot.label,
+            speech: speech.speech_text,
+            speechCode: speech.speech_code,
+            scenarioName: scenario.scenario_name,
+            scenarioCode: scenario.scenario_code,
+            outfitCode: outfit.outfit_code,
+            intensity: speech.intensity_level,
+            prompt: finalPrompt,
+            promptData: {
+              page_id: null,
+              persona_id: persona.id,
+              scenario_id: scenario.id,
+              speech_id: speech.id,
+              outfit_id: outfit.id,
+              technical_id: techSpec.id,
+              final_prompt: finalPrompt,
+              production_date: targetDate,
+              post_slot: slot.slot,
+              status: 'generated',
+              used_at: null,
+              notes: '',
+              created_at: new Date().toISOString()
+            },
+            saved: false
+          })
+        }
+        continue
+      }
+
+      const pagesToGenerate = selectedPages.length > 0
+        ? pages.filter(p => selectedPages.includes(p.id))
+        : pages
+
+      for (const page of pagesToGenerate) {
+        const persona = personas.find(p => p.id === page.persona_id)
+        if (!persona) continue
+
+        const pageScenarios = scenarios.filter(s => s.persona_id === persona.id || !s.persona_id || s.persona_id === 'all')
+        const pageSpeeches = currentSpeeches.filter(s => s.language === page.language)
+        const pageOutfits = outfits.filter(o => o.persona_id === persona.id || !o.persona_id || o.persona_id === 'all')
+        const techSpec = technicalSpecs[0]
+
+        if (!pageScenarios.length || !pageSpeeches.length || !pageOutfits.length || !techSpec) continue
+
+        const usedSpeechIds = new Set(
+          existingPrompts
+            .filter(p => p.page_id === page.id && new Date(p.production_date) >= sevenDaysAgo)
+            .map(p => p.speech_id)
+        )
+        const usedScenarioCount = {}
+        existingPrompts
+          .filter(p => p.page_id === page.id && p.production_date === targetDate)
+          .forEach(p => { usedScenarioCount[p.scenario_id] = (usedScenarioCount[p.scenario_id] || 0) + 1 })
+
+        const qty = promptsPerPage > 0 ? promptsPerPage : (page.daily_video_goal || 5)
+        const slotsToGenerate = Array.from({ length: qty }, (_, i) => {
+          const base = slots[i % slots.length]
+          return { ...base, slot: `${base.slot}#${i + 1}`, label: `Prompt ${i + 1}` }
+        })
+
+        for (const slot of slotsToGenerate) {
+          let availableSpeeches = pageSpeeches.filter(s =>
+            !usedSpeechIds.has(s.id) && slot.intensities.includes(s.intensity_level)
+          )
+          if (availableSpeeches.length === 0) {
+            availableSpeeches = pageSpeeches.filter(s => slot.intensities.includes(s.intensity_level))
+          }
+          if (availableSpeeches.length === 0) {
+            availableSpeeches = pageSpeeches.filter(s => !usedSpeechIds.has(s.id))
+          }
+          if (availableSpeeches.length === 0) {
+            availableSpeeches = pageSpeeches
+          }
+
+          let availableScenarios = pageScenarios.filter(s => (usedScenarioCount[s.id] || 0) < 2)
+          if (availableScenarios.length === 0) availableScenarios = pageScenarios
+
+          const speech = availableSpeeches[Math.floor(Math.random() * availableSpeeches.length)]
+          const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
+
+          const scenarioCategory = scenario.scenario_code?.replace(/\d+/g, '') || ''
+          let matchedOutfits = pageOutfits.filter(o =>
+            o.scenario_match && o.scenario_match.split(',').includes(scenarioCategory)
+          )
+          if (matchedOutfits.length === 0) matchedOutfits = pageOutfits.filter(o => !o.scenario_match)
+          if (matchedOutfits.length === 0) matchedOutfits = pageOutfits
+          const outfit = matchedOutfits[Math.floor(Math.random() * matchedOutfits.length)]
+
+          usedSpeechIds.add(speech.id)
+          usedScenarioCount[scenario.id] = (usedScenarioCount[scenario.id] || 0) + 1
+
+          const finalPrompt = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec })
+
+          results.push({
+            id: generateId(),
+            pageId: page.id,
+            pageName: page.page_name,
+            personaName: persona.persona_name,
+            productionDate: targetDate,
+            slot: slot.slot,
+            slotLabel: slot.label,
+            speech: speech.speech_text,
+            speechCode: speech.speech_code,
+            scenarioName: scenario.scenario_name,
+            scenarioCode: scenario.scenario_code,
+            outfitCode: outfit.outfit_code,
+            intensity: speech.intensity_level,
+            prompt: finalPrompt,
+            promptData: {
+              page_id: page.id,
+              persona_id: persona.id,
+              scenario_id: scenario.id,
+              speech_id: speech.id,
+              outfit_id: outfit.id,
+              technical_id: techSpec.id,
+              final_prompt: finalPrompt,
+              production_date: targetDate,
+              post_slot: slot.slot,
+              status: 'generated',
+              used_at: null,
+              notes: '',
+              created_at: new Date().toISOString()
+            },
+            saved: false
+          })
+        }
+      }
+    }
+
+    // If AI enabled, generate unique captions
+    if (useAi && results.length > 0) {
+      try {
+        setAiStatus(prev => prev + ' Gerando legendas IA...')
+        const speechData = results.map(r => ({
+          speech_text: r.speech,
+          emotion_category: r.emotionCategory || 'conexão emocional'
+        }))
+
+        // Batch captions in groups of 20
+        const CAPTION_BATCH = 20
+        for (let i = 0; i < speechData.length; i += CAPTION_BATCH) {
+          const batch = speechData.slice(i, i + CAPTION_BATCH)
+          const response = await fetch(`${API_URL}/api/generate-captions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ speeches: batch })
+          })
+          if (response.ok) {
+            const data = await response.json()
+            data.captions.forEach((c, j) => {
+              const idx = i + j
+              if (idx < results.length) {
+                const formattedCaption = `${c.hook}\n\n${c.cta}\n\n.\n.\n.\n${c.hashtags}`
+                results[idx].caption = formattedCaption
+                const marker = '**📱 LEGENDA PARA O REELS:**\n'
+                const markerIdx = results[idx].prompt.indexOf(marker)
+                if (markerIdx !== -1) {
+                  results[idx].prompt = results[idx].prompt.substring(0, markerIdx + marker.length) + formattedCaption
+                }
+                results[idx].promptData.final_prompt = results[idx].prompt
+              }
+            })
+          }
+        }
+        setAiStatus('✅ Falas e legendas geradas com IA!')
+      } catch (err) {
+        setAiStatus(prev => prev + ' (legendas: erro, usando templates)')
+      }
+    }
+
+    setGenerated(results)
+    setGenerating(false)
+    setSavedAll(false)
+    setCopiedAll(false)
+  }
+
+  function saveAll() {
+    const existing = getCollection('generated_prompts')
+    const toSave = generated.filter(g => !g.saved).map(g => ({ id: g.id, ...g.promptData }))
+    setCollection('generated_prompts', [...existing, ...toSave])
+    setGenerated(prev => prev.map(g => ({ ...g, saved: true })))
+    setSavedAll(true)
+  }
+
+  function copyAll() {
+    const allPrompts = generated.map(g => g.prompt).join('\n\n---\n\n')
+    copyToClipboard(allPrompts)
+    setCopiedAll(true)
+    setTimeout(() => setCopiedAll(false), 3000)
+  }
+
+  function copyOne(item) {
+    copyToClipboard(item.prompt)
+  }
+
+  function exportAll() {
+    const allPrompts = generated.map(g => g.prompt).join('\n\n---\n\n')
+    const today = new Date().toISOString().split('T')[0]
+    exportAsMarkdown(allPrompts, `bulk-prompts-${today}.md`)
+  }
+
+  function exportByPage(pageId, pageName) {
+    const pagePrompts = generated.filter(g => g.pageId === pageId).map(g => g.prompt).join('\n\n---\n\n')
+    const today = new Date().toISOString().split('T')[0]
+    exportAsMarkdown(pagePrompts, `prompts-${pageName.replace(/\s+/g, '-')}-${today}.md`)
+  }
+
+  // Group generated by date, then by page
+  const uniqueDates = [...new Set(generated.map(g => g.productionDate))].sort()
+  const groupedByDate = uniqueDates.map(date => {
+    const dateItems = generated.filter(g => g.productionDate === date)
+    const byPage = dateItems.reduce((acc, item) => {
+      const key = item.pageId || 'no-page'
+      if (!acc[key]) acc[key] = { pageName: item.pageName, personaName: item.personaName, items: [] }
+      acc[key].items.push(item)
+      return acc
+    }, {})
+    return { date, byPage, count: dateItems.length }
+  })
+
+  const totalGenerated = generated.length
+  const totalDays = uniqueDates.length
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold">Bulk Generator</h1>
+          <p className="text-gray-500 text-sm">Produção em massa — gere todos os prompts do dia de uma vez</p>
+        </div>
+      </div>
+
+      {/* Page Selection */}
+      {generated.length === 0 && (
+        <div className="card mb-6">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold text-gray-400">Selecionar Páginas</h2>
+            <div className="flex gap-2">
+              <select
+                className="select-field w-48 text-xs"
+                value={filterPersona}
+                onChange={e => setFilterPersona(e.target.value)}
+              >
+                <option value="">Todas as personas</option>
+                {personas.map(p => <option key={p.id} value={p.id}>{p.persona_name}</option>)}
+              </select>
+              <button onClick={selectAll} className="text-xs text-brand-primary hover:underline">Selecionar Todas</button>
+              <span className="text-dark-500">|</span>
+              <button onClick={deselectAll} className="text-xs text-gray-500 hover:underline">Limpar</button>
+            </div>
+          </div>
+
+          {pages.length === 0 ? (
+            <p className="text-sm text-gray-500">Nenhuma página ativa. Cadastre páginas primeiro.</p>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+              {pages.filter(p => !filterPersona || p.persona_id === filterPersona).map(page => {
+                const persona = personas.find(p => p.id === page.persona_id)
+                const isSelected = selectedPages.includes(page.id)
+                return (
+                  <button
+                    key={page.id}
+                    onClick={() => togglePage(page.id)}
+                    className={`p-3 rounded-lg border text-left transition ${
+                      isSelected
+                        ? 'border-brand-primary bg-brand-primary/10'
+                        : 'border-dark-600 hover:border-dark-500'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 mb-1">
+                      <div className={`w-4 h-4 rounded border flex items-center justify-center ${
+                        isSelected ? 'bg-brand-primary border-brand-primary' : 'border-dark-400'
+                      }`}>
+                        {isSelected && <Check className="w-3 h-3 text-white" />}
+                      </div>
+                      <span className="text-sm font-medium truncate">{page.page_name}</span>
+                    </div>
+                    <p className="text-xs text-gray-500 ml-6">{persona?.persona_name || '—'} · {page.daily_video_goal}v/dia</p>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {/* Date Selector */}
+          <div className="mt-4 pt-4 border-t border-dark-600">
+            <div className="flex items-center gap-3 mb-3">
+              <CalendarDays className="w-4 h-4 text-gray-400" />
+              <label className="text-sm font-semibold text-gray-400">Data de Produção:</label>
+              <div className="flex gap-1">
+                {[
+                  { value: 'single', label: 'Data Única' },
+                  { value: 'week', label: 'Semana (7 dias)' },
+                  { value: 'range', label: 'Intervalo' },
+                ].map(opt => (
+                  <button
+                    key={opt.value}
+                    onClick={() => setDateMode(opt.value)}
+                    className={`px-3 py-1 rounded text-xs font-medium transition ${
+                      dateMode === opt.value
+                        ? 'bg-brand-primary text-white'
+                        : 'bg-dark-700 text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 mb-4">
+              {dateMode === 'single' && (
+                <input
+                  type="date"
+                  className="input-field w-44"
+                  value={singleDate}
+                  onChange={e => setSingleDate(e.target.value)}
+                />
+              )}
+              {dateMode === 'week' && (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-gray-500">Início:</span>
+                  <input
+                    type="date"
+                    className="input-field w-44"
+                    value={singleDate}
+                    onChange={e => setSingleDate(e.target.value)}
+                  />
+                  <span className="text-xs text-gray-400">→ {formatDate(addDays(new Date(singleDate), 6))}</span>
+                  <span className="text-xs text-brand-primary font-medium">(7 dias)</span>
+                </div>
+              )}
+              {dateMode === 'range' && (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-gray-500">De:</span>
+                  <input
+                    type="date"
+                    className="input-field w-44"
+                    value={rangeStart}
+                    onChange={e => setRangeStart(e.target.value)}
+                  />
+                  <span className="text-xs text-gray-500">Até:</span>
+                  <input
+                    type="date"
+                    className="input-field w-44"
+                    value={rangeEnd}
+                    onChange={e => setRangeEnd(e.target.value)}
+                  />
+                  <span className="text-xs text-brand-primary font-medium">
+                    ({getDatesInRange(rangeStart, rangeEnd).length} dias)
+                  </span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Quantity + AI Toggle */}
+          <div className="mt-4 pt-4 border-t border-dark-600">
+            <div className="flex items-center gap-4 mb-4">
+              <label className="text-sm text-gray-400">Prompts por página/dia:</label>
+              <input
+                type="number"
+                min="1"
+                max="50"
+                className="input-field w-24 text-center"
+                value={promptsPerPage || ''}
+                placeholder="Auto"
+                onChange={e => setPromptsPerPage(Number(e.target.value) || 0)}
+              />
+              <span className="text-xs text-gray-500">(vazio = usar meta da página)</span>
+
+              <div className="ml-auto flex items-center gap-2">
+                <button
+                  onClick={() => setUseAi(!useAi)}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
+                    useAi
+                      ? 'bg-brand-yellow/10 border-brand-yellow/50 text-brand-yellow'
+                      : 'bg-dark-700 border-dark-500 text-gray-400 hover:text-white'
+                  }`}
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {useAi ? 'IA Ativada' : 'Usar IA'}
+                </button>
+              </div>
+            </div>
+
+            {useAi && (
+              <div className="mb-4 p-3 bg-brand-yellow/5 border border-brand-yellow/20 rounded-lg text-xs text-gray-400">
+                <span className="text-brand-yellow font-medium">IA ativa:</span> Antes de gerar, o sistema vai criar falas novas com GPT-4o-mini e salvar no banco. Custo: ~$0.002 por 50 falas.
+              </div>
+            )}
+
+            {aiStatus && (
+              <div className={`mb-4 p-3 rounded-lg text-xs ${aiStatus.includes('✅') ? 'bg-brand-green/10 text-brand-green' : aiStatus.includes('❌') ? 'bg-red-500/10 text-red-400' : 'bg-brand-primary/10 text-brand-primary'}`}>
+                {aiStatus.includes('Gerando') && <Loader2 className="w-3 h-3 inline animate-spin mr-2" />}
+                {aiStatus}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between">
+            <p className="text-sm text-gray-400">
+              {selectedPages.length === 0
+                ? (filterPersona ? '1 persona selecionada (sem página)' : `Todas as ${pages.length} páginas`)
+                : `${selectedPages.length} página(s) selecionada(s)`
+              }
+              {' · '}
+              {getTargetDates().length} dia(s)
+              {' · '}
+              Total: <span className="text-brand-primary font-bold">
+                {(() => {
+                  const days = getTargetDates().length
+                  const isPersonaOnly = filterPersona && selectedPages.length === 0
+                  if (isPersonaOnly) return (promptsPerPage > 0 ? promptsPerPage : 5) * days
+                  const pgs = selectedPages.length === 0 ? pages : pages.filter(p => selectedPages.includes(p.id))
+                  return pgs.reduce((sum, p) => sum + (promptsPerPage > 0 ? promptsPerPage : (p.daily_video_goal || 5)), 0) * days
+                })()} prompts
+              </span>
+            </p>
+            <button
+              onClick={generateBulk}
+              disabled={pages.length === 0 && !filterPersona}
+              className="btn-primary flex items-center gap-2 px-6 py-2.5 text-base"
+            >
+              <Zap className="w-5 h-5" />
+              Gerar Todos os Prompts
+            </button>
+          </div>
+          </div>
+        </div>
+      )}
+
+      {/* Results */}
+      {generated.length > 0 && (
+        <>
+          {/* Summary Bar */}
+          <div className="card mb-4 flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="text-sm">
+                <span className="text-gray-500">Gerados:</span>{' '}
+                <span className="text-brand-primary font-bold">{totalGenerated} prompts</span>
+                {' · '}
+                <span className="text-gray-500">{totalDays} dia(s)</span>
+              </div>
+              {savedAll && (
+                <span className="flex items-center gap-1 text-xs text-brand-green">
+                  <CheckCircle className="w-3 h-3" /> Salvos no histórico
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <button onClick={() => { setGenerated([]); setSavedAll(false) }} className="btn-secondary flex items-center gap-2 text-sm">
+                <RotateCw className="w-4 h-4" /> Refazer
+              </button>
+              <button onClick={copyAll} className={`flex items-center gap-2 text-sm ${copiedAll ? 'btn-success' : 'btn-secondary'}`}>
+                {copiedAll ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                {copiedAll ? 'Copiados!' : 'Copiar Todos'}
+              </button>
+              <button onClick={exportAll} className="btn-secondary flex items-center gap-2 text-sm">
+                <Download className="w-4 h-4" /> Export .md
+              </button>
+              {!savedAll && (
+                <button onClick={saveAll} className="btn-primary flex items-center gap-2 text-sm">
+                  <CheckCircle className="w-4 h-4" /> Salvar Todos
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Per-Date Results */}
+          <div className="space-y-6">
+            {groupedByDate.map(({ date, byPage, count }) => (
+              <div key={date}>
+                <div className="flex items-center gap-3 mb-3">
+                  <CalendarDays className="w-4 h-4 text-brand-accent" />
+                  <h2 className="text-lg font-bold">{new Date(date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}</h2>
+                  <span className="text-xs px-2 py-0.5 bg-brand-accent/10 text-brand-accent rounded">{count} prompts</span>
+                </div>
+
+                <div className="space-y-4">
+                  {Object.entries(byPage).map(([pageId, group]) => (
+                    <div key={pageId} className="card">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-center gap-3">
+                          <Globe className="w-4 h-4 text-brand-accent" />
+                          <h3 className="font-semibold">{group.pageName}</h3>
+                          <span className="text-xs text-gray-500">{group.personaName}</span>
+                          <span className="text-xs px-2 py-0.5 bg-brand-primary/10 text-brand-primary rounded">
+                            {group.items.length} prompts
+                          </span>
+                        </div>
+                        <button onClick={() => exportByPage(pageId, group.pageName)} className="text-xs text-gray-400 hover:text-white flex items-center gap-1">
+                          <Download className="w-3 h-3" /> Export
+                        </button>
+                      </div>
+
+                      <div className="space-y-2">
+                        {group.items.map((item) => (
+                          <div key={item.id} className="flex items-center gap-3 p-3 bg-dark-900 rounded-lg">
+                            <span className="text-xs font-mono text-brand-yellow w-16">{item.slotLabel}</span>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 mb-0.5">
+                                <span className="text-xs px-1.5 py-0.5 bg-dark-600 rounded font-mono">{item.scenarioCode}</span>
+                                <span className="text-xs px-1.5 py-0.5 bg-dark-600 rounded font-mono">{item.speechCode}</span>
+                                <span className="text-xs px-1.5 py-0.5 bg-dark-600 rounded font-mono">{item.outfitCode}</span>
+                                <span className={`text-xs font-bold ${
+                                  item.intensity <= 1 ? 'text-brand-green' :
+                                  item.intensity <= 2 ? 'text-brand-primary' :
+                                  item.intensity <= 3 ? 'text-brand-yellow' : 'text-brand-orange'
+                                }`}>Int.{item.intensity}</span>
+                              </div>
+                              <p className="text-sm text-gray-400 truncate">"{item.speech}"</p>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button onClick={() => setViewPrompt(item)} className="p-1.5 hover:bg-dark-600 rounded text-gray-500 hover:text-white" title="Ver prompt">
+                                <Eye className="w-3.5 h-3.5" />
+                              </button>
+                              <button onClick={() => copyOne(item)} className="p-1.5 hover:bg-dark-600 rounded text-gray-500 hover:text-white" title="Copiar">
+                                <Copy className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* View Modal */}
+      {viewPrompt && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-dark-800 border border-dark-600 rounded-xl w-full max-w-3xl p-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <h2 className="text-lg font-bold">{viewPrompt.pageName}</h2>
+                <span className="text-sm text-brand-yellow">{viewPrompt.slot}</span>
+                <span className="text-sm text-gray-500">{viewPrompt.scenarioName}</span>
+              </div>
+              <button onClick={() => setViewPrompt(null)}><X className="w-5 h-5 text-gray-400" /></button>
+            </div>
+            <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono bg-dark-900 rounded-lg p-4">
+              {viewPrompt.prompt}
+            </pre>
+            <div className="flex gap-3 mt-4">
+              <button onClick={() => { copyOne(viewPrompt) }} className="btn-primary flex items-center gap-2">
+                <Copy className="w-4 h-4" /> Copiar
+              </button>
+              <button onClick={() => {
+                exportAsMarkdown(viewPrompt.prompt, `prompt-${viewPrompt.pageName}-${viewPrompt.slot}.md`)
+              }} className="btn-secondary flex items-center gap-2">
+                <Download className="w-4 h-4" /> Export .md
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,317 @@
+import { useState, useEffect, useMemo } from 'react'
+import { getCollection, addItem, generateId } from '../lib/storage'
+import { buildPrompt, getSlotConfig, validatePromptSelection, checkAlerts, generateRandomPrompt } from '../lib/promptEngine'
+import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
+import { Wand2, Copy, Download, Save, Shuffle, CheckCircle, AlertTriangle, Info } from 'lucide-react'
+
+export default function PromptGenerator() {
+  const [selectedPageId, setSelectedPageId] = useState('')
+  const [selectedScenarioId, setSelectedScenarioId] = useState('')
+  const [selectedSpeechId, setSelectedSpeechId] = useState('')
+  const [selectedOutfitId, setSelectedOutfitId] = useState('')
+  const [selectedTechId, setSelectedTechId] = useState('')
+  const [selectedSlot, setSelectedSlot] = useState('')
+  const [generatedPrompt, setGeneratedPrompt] = useState('')
+  const [alerts, setAlerts] = useState([])
+  const [copied, setCopied] = useState(false)
+  const [saved, setSaved] = useState(false)
+
+  const pages = useMemo(() => getCollection('pages').filter(p => p.status === 'active'), [])
+  const personas = useMemo(() => getCollection('personas'), [])
+  const scenarios = useMemo(() => getCollection('scenarios').filter(s => s.status === 'active'), [])
+  const speeches = useMemo(() => getCollection('speeches').filter(s => s.status === 'active'), [])
+  const outfits = useMemo(() => getCollection('outfits').filter(o => o.status === 'active'), [])
+  const technicalSpecs = useMemo(() => getCollection('technical_specs').filter(t => t.status === 'active'), [])
+  const slots = getSlotConfig()
+
+  const selectedPage = pages.find(p => p.id === selectedPageId)
+  const persona = selectedPage ? personas.find(p => p.id === selectedPage.persona_id) : null
+
+  const filteredScenarios = persona ? scenarios.filter(s => s.persona_id === persona.id || !s.persona_id || s.persona_id === 'all') : []
+  const filteredOutfits = persona ? outfits.filter(o => o.persona_id === persona.id || !o.persona_id || o.persona_id === 'all') : []
+  const filteredSpeeches = selectedPage ? speeches.filter(s => s.language === selectedPage.language) : speeches
+
+  useEffect(() => {
+    if (technicalSpecs.length === 1) {
+      setSelectedTechId(technicalSpecs[0].id)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!selectedPageId || !selectedSpeechId || !selectedScenarioId) {
+      setAlerts([])
+      return
+    }
+    const slot = slots.find(s => s.slot === selectedSlot)
+    const speech = speeches.find(s => s.id === selectedSpeechId)
+    const newAlerts = checkAlerts({
+      pageId: selectedPageId,
+      speechId: selectedSpeechId,
+      scenarioId: selectedScenarioId,
+      slotIntensity: slot?.intensities,
+      speechIntensity: speech?.intensity_level
+    })
+    setAlerts(newAlerts)
+  }, [selectedPageId, selectedSpeechId, selectedScenarioId, selectedSlot])
+
+  function handleGenerate() {
+    const scenario = scenarios.find(s => s.id === selectedScenarioId)
+    const speech = speeches.find(s => s.id === selectedSpeechId)
+    const outfit = outfits.find(o => o.id === selectedOutfitId)
+    const techSpec = technicalSpecs.find(t => t.id === selectedTechId)
+
+    const errors = validatePromptSelection({ persona, scenario, speech, outfit, technicalSpec: techSpec })
+    if (errors.length > 0) {
+      setAlerts(errors.map(e => ({ type: 'error', message: e })))
+      return
+    }
+
+    const prompt = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec })
+    setGeneratedPrompt(prompt)
+    setSaved(false)
+    setCopied(false)
+  }
+
+  function handleRandomGenerate() {
+    if (!selectedPageId) {
+      setAlerts([{ type: 'error', message: 'Selecione uma página primeiro' }])
+      return
+    }
+
+    const result = generateRandomPrompt(selectedPageId)
+    if (!result) {
+      setAlerts([{ type: 'error', message: 'Não foi possível gerar — verifique os dados da página' }])
+      return
+    }
+
+    setSelectedScenarioId(result.scenario.id)
+    setSelectedSpeechId(result.speech.id)
+    setSelectedOutfitId(result.outfit.id)
+    setSelectedTechId(result.technicalSpec.id)
+
+    const prompt = buildPrompt(result)
+    setGeneratedPrompt(prompt)
+    setSaved(false)
+    setCopied(false)
+    setAlerts([{ type: 'success', message: '✨ Prompt aleatório gerado com sucesso!' }])
+  }
+
+  function handleCopy() {
+    copyToClipboard(generatedPrompt)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
+  function handleExport() {
+    const scenario = scenarios.find(s => s.id === selectedScenarioId)
+    const filename = `prompt-${persona?.persona_id || 'P'}-${scenario?.scenario_code || 'R'}-${new Date().toISOString().split('T')[0]}.md`
+    exportAsMarkdown(generatedPrompt, filename)
+  }
+
+  function handleSave() {
+    const promptData = {
+      id: generateId(),
+      page_id: selectedPageId,
+      persona_id: persona?.id,
+      scenario_id: selectedScenarioId,
+      speech_id: selectedSpeechId,
+      outfit_id: selectedOutfitId,
+      technical_id: selectedTechId,
+      final_prompt: generatedPrompt,
+      production_date: new Date().toISOString().split('T')[0],
+      post_slot: selectedSlot || null,
+      status: 'generated',
+      used_at: null,
+      notes: '',
+      created_at: new Date().toISOString()
+    }
+    addItem('generated_prompts', promptData)
+    setSaved(true)
+  }
+
+  function handleMarkUsed() {
+    const promptData = {
+      id: generateId(),
+      page_id: selectedPageId,
+      persona_id: persona?.id,
+      scenario_id: selectedScenarioId,
+      speech_id: selectedSpeechId,
+      outfit_id: selectedOutfitId,
+      technical_id: selectedTechId,
+      final_prompt: generatedPrompt,
+      production_date: new Date().toISOString().split('T')[0],
+      post_slot: selectedSlot || null,
+      status: 'used',
+      used_at: new Date().toISOString(),
+      notes: '',
+      created_at: new Date().toISOString()
+    }
+    addItem('generated_prompts', promptData)
+    setSaved(true)
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold">Prompt Generator</h1>
+          <p className="text-gray-500 text-sm">Monte o prompt perfeito ou gere aleatório</p>
+        </div>
+        <button onClick={handleRandomGenerate} className="btn-secondary flex items-center gap-2">
+          <Shuffle className="w-4 h-4" />
+          Random Generate
+        </button>
+      </div>
+
+      {/* Alerts */}
+      {alerts.length > 0 && (
+        <div className="mb-4 space-y-2">
+          {alerts.map((alert, i) => (
+            <div key={i} className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm ${
+              alert.type === 'error' ? 'bg-brand-red/10 text-brand-red' :
+              alert.type === 'warning' ? 'bg-brand-yellow/10 text-brand-yellow' :
+              alert.type === 'success' ? 'bg-brand-green/10 text-brand-green' :
+              'bg-brand-primary/10 text-brand-primary'
+            }`}>
+              {alert.type === 'error' && <AlertTriangle className="w-4 h-4" />}
+              {alert.type === 'warning' && <AlertTriangle className="w-4 h-4" />}
+              {alert.type === 'success' && <CheckCircle className="w-4 h-4" />}
+              {alert.type === 'info' && <Info className="w-4 h-4" />}
+              {alert.message}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Selection Panel */}
+        <div className="space-y-4">
+          {/* Page */}
+          <div className="card">
+            <label className="label">1. Página</label>
+            <select className="select-field" value={selectedPageId} onChange={e => { setSelectedPageId(e.target.value); setSelectedScenarioId(''); setSelectedOutfitId('') }}>
+              <option value="">Selecionar página...</option>
+              {pages.map(p => <option key={p.id} value={p.id}>{p.page_name} — {p.language}</option>)}
+            </select>
+            {persona && (
+              <p className="mt-2 text-xs text-brand-primary">Persona: {persona.persona_name} ({persona.persona_id})</p>
+            )}
+          </div>
+
+          {/* Scenario */}
+          <div className="card">
+            <label className="label">2. Cenário</label>
+            <select className="select-field" value={selectedScenarioId} onChange={e => setSelectedScenarioId(e.target.value)} disabled={!persona}>
+              <option value="">Selecionar cenário...</option>
+              {filteredScenarios.map(s => <option key={s.id} value={s.id}>[{s.scenario_code}] {s.scenario_name}</option>)}
+            </select>
+          </div>
+
+          {/* Speech */}
+          <div className="card">
+            <label className="label">3. Fala</label>
+            <select className="select-field" value={selectedSpeechId} onChange={e => setSelectedSpeechId(e.target.value)}>
+              <option value="">Selecionar fala...</option>
+              {filteredSpeeches.map(s => (
+                <option key={s.id} value={s.id}>[{s.speech_code}] {s.speech_text.substring(0, 60)}... (Int: {s.intensity_level})</option>
+              ))}
+            </select>
+            {selectedSpeechId && (() => {
+              const sp = speeches.find(s => s.id === selectedSpeechId)
+              return sp ? (
+                <div className="mt-2 text-xs text-gray-400">
+                  <span className="text-brand-accent">{sp.emotion_category}</span> · Intensidade {sp.intensity_level} · Goal: {sp.engagement_goal}
+                </div>
+              ) : null
+            })()}
+          </div>
+
+          {/* Outfit */}
+          <div className="card">
+            <label className="label">4. Roupa</label>
+            <select className="select-field" value={selectedOutfitId} onChange={e => setSelectedOutfitId(e.target.value)} disabled={!persona}>
+              <option value="">Selecionar roupa...</option>
+              {filteredOutfits.map(o => <option key={o.id} value={o.id}>[{o.outfit_code}] {o.outfit_description.substring(0, 60)}...</option>)}
+            </select>
+          </div>
+
+          {/* Technical Spec */}
+          <div className="card">
+            <label className="label">5. Technical Specifications</label>
+            <select className="select-field" value={selectedTechId} onChange={e => setSelectedTechId(e.target.value)}>
+              <option value="">Selecionar spec...</option>
+              {technicalSpecs.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          </div>
+
+          {/* Slot */}
+          <div className="card">
+            <label className="label">6. Slot do Dia (opcional)</label>
+            <select className="select-field" value={selectedSlot} onChange={e => setSelectedSlot(e.target.value)}>
+              <option value="">Sem slot definido</option>
+              {slots.map(s => <option key={s.slot} value={s.slot}>{s.label}</option>)}
+            </select>
+          </div>
+
+          {/* Generate Button */}
+          <button onClick={handleGenerate} className="btn-primary w-full flex items-center justify-center gap-2 py-3 text-base">
+            <Wand2 className="w-5 h-5" />
+            Generate Prompt
+          </button>
+        </div>
+
+        {/* Output Panel */}
+        <div className="space-y-4">
+          <div className="card min-h-[400px]">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-semibold text-gray-400">Prompt Gerado</h3>
+              {generatedPrompt && (
+                <div className="flex items-center gap-2">
+                  <button onClick={handleCopy} className={`p-2 rounded-lg transition ${copied ? 'bg-brand-green/10 text-brand-green' : 'hover:bg-dark-600 text-gray-400'}`} title="Copiar">
+                    {copied ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  </button>
+                  <button onClick={handleExport} className="p-2 rounded-lg hover:bg-dark-600 text-gray-400" title="Exportar .md">
+                    <Download className="w-4 h-4" />
+                  </button>
+                  <button onClick={handleSave} className={`p-2 rounded-lg transition ${saved ? 'bg-brand-green/10 text-brand-green' : 'hover:bg-dark-600 text-gray-400'}`} title="Salvar">
+                    {saved ? <CheckCircle className="w-4 h-4" /> : <Save className="w-4 h-4" />}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {generatedPrompt ? (
+              <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono leading-relaxed bg-dark-900 rounded-lg p-4 max-h-[600px] overflow-y-auto">
+                {generatedPrompt}
+              </pre>
+            ) : (
+              <div className="flex items-center justify-center h-[300px] text-gray-600">
+                <p className="text-center">
+                  Selecione os componentes e clique em<br />"Generate Prompt" ou "Random Generate"
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Action buttons */}
+          {generatedPrompt && (
+            <div className="flex gap-3">
+              <button onClick={handleCopy} className="btn-primary flex-1 flex items-center justify-center gap-2">
+                <Copy className="w-4 h-4" />
+                {copied ? 'Copiado!' : 'Copy Prompt'}
+              </button>
+              <button onClick={handleMarkUsed} className="btn-success flex-1 flex items-center justify-center gap-2">
+                <CheckCircle className="w-4 h-4" />
+                Mark as Used
+              </button>
+              <button onClick={handleExport} className="btn-secondary flex items-center justify-center gap-2">
+                <Download className="w-4 h-4" />
+                .md
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}

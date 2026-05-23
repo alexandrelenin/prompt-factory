@@ -1,0 +1,143 @@
+import { useState, useEffect } from 'react'
+import { getCollection, setCollection, generateId } from '../lib/storage'
+import { Plus, Edit2, Trash2, X } from 'lucide-react'
+
+export default function Pages() {
+  const [pages, setPages] = useState([])
+  const [personas, setPersonas] = useState([])
+  const [showModal, setShowModal] = useState(false)
+  const [editing, setEditing] = useState(null)
+  const [form, setForm] = useState({ page_name: '', niche: '', target_audience: '', language: 'Spanish', persona_id: '', daily_video_goal: 5, status: 'active' })
+
+  useEffect(() => {
+    setPages(getCollection('pages'))
+    setPersonas(getCollection('personas'))
+  }, [])
+
+  function save() {
+    if (!form.page_name) return
+    let updated
+    if (editing) {
+      updated = pages.map(p => p.id === editing.id ? { ...p, ...form } : p)
+    } else {
+      updated = [...pages, { id: generateId(), ...form }]
+    }
+    setCollection('pages', updated)
+    setPages(updated)
+    setShowModal(false)
+    setEditing(null)
+    setForm({ page_name: '', niche: '', target_audience: '', language: 'Spanish', persona_id: '', daily_video_goal: 5, status: 'active' })
+  }
+
+  function handleEdit(page) {
+    setForm(page)
+    setEditing(page)
+    setShowModal(true)
+  }
+
+  function handleDelete(id) {
+    if (!confirm('Deletar esta página?')) return
+    const updated = pages.filter(p => p.id !== id)
+    setCollection('pages', updated)
+    setPages(updated)
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold">Pages</h1>
+          <p className="text-gray-500 text-sm">{pages.length} páginas cadastradas</p>
+        </div>
+        <button onClick={() => { setForm({ page_name: '', niche: '', target_audience: '', language: 'Spanish', persona_id: '', daily_video_goal: 5, status: 'active' }); setEditing(null); setShowModal(true) }} className="btn-primary flex items-center gap-2">
+          <Plus className="w-4 h-4" /> Nova Página
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {pages.map(page => {
+          const persona = personas.find(p => p.id === page.persona_id)
+          return (
+            <div key={page.id} className="card">
+              <div className="flex items-start justify-between mb-3">
+                <h3 className="font-semibold">{page.page_name}</h3>
+                <span className={`text-xs px-2 py-0.5 rounded ${page.status === 'active' ? 'bg-brand-green/10 text-brand-green' : 'bg-dark-500 text-gray-400'}`}>
+                  {page.status}
+                </span>
+              </div>
+              <div className="space-y-1 text-sm text-gray-400">
+                <p><span className="text-gray-500">Nicho:</span> {page.niche || '—'}</p>
+                <p><span className="text-gray-500">Audiência:</span> {page.target_audience || '—'}</p>
+                <p><span className="text-gray-500">Idioma:</span> {page.language}</p>
+                <p><span className="text-gray-500">Persona:</span> {persona?.persona_name || '—'}</p>
+                <p><span className="text-gray-500">Meta diária:</span> {page.daily_video_goal} vídeos</p>
+              </div>
+              <div className="flex gap-2 mt-4 pt-3 border-t border-dark-600">
+                <button onClick={() => handleEdit(page)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white"><Edit2 className="w-4 h-4" /></button>
+                <button onClick={() => handleDelete(page.id)} className="p-2 hover:bg-brand-red/10 rounded-lg text-gray-400 hover:text-brand-red"><Trash2 className="w-4 h-4" /></button>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Modal */}
+      {showModal && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-dark-800 border border-dark-600 rounded-xl w-full max-w-md p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold">{editing ? 'Editar' : 'Nova'} Página</h2>
+              <button onClick={() => setShowModal(false)}><X className="w-5 h-5 text-gray-400" /></button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="label">Nome da Página</label>
+                <input className="input-field" value={form.page_name} onChange={e => setForm({...form, page_name: e.target.value})} />
+              </div>
+              <div>
+                <label className="label">Nicho</label>
+                <input className="input-field" value={form.niche} onChange={e => setForm({...form, niche: e.target.value})} />
+              </div>
+              <div>
+                <label className="label">Audiência Alvo</label>
+                <input className="input-field" value={form.target_audience} onChange={e => setForm({...form, target_audience: e.target.value})} />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label">Idioma</label>
+                  <select className="select-field" value={form.language} onChange={e => setForm({...form, language: e.target.value})}>
+                    <option value="Spanish">Spanish</option>
+                    <option value="Portuguese">Portuguese</option>
+                    <option value="English">English</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="label">Meta Diária</label>
+                  <input type="number" className="input-field" value={form.daily_video_goal} onChange={e => setForm({...form, daily_video_goal: parseInt(e.target.value) || 5})} />
+                </div>
+              </div>
+              <div>
+                <label className="label">Persona</label>
+                <select className="select-field" value={form.persona_id} onChange={e => setForm({...form, persona_id: e.target.value})}>
+                  <option value="">Selecionar...</option>
+                  {personas.map(p => <option key={p.id} value={p.id}>{p.persona_name} ({p.persona_id})</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label">Status</label>
+                <select className="select-field" value={form.status} onChange={e => setForm({...form, status: e.target.value})}>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex gap-3 mt-5">
+              <button onClick={() => setShowModal(false)} className="btn-secondary flex-1">Cancelar</button>
+              <button onClick={save} className="btn-primary flex-1">Salvar</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

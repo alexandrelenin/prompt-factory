@@ -1,0 +1,249 @@
+import { getCollection, getById } from './storage'
+
+// ═══════════════════════════════════════════════════════════════
+// GERADOR DE LEGENDAS (CAPTIONS) PARA REELS
+// ═══════════════════════════════════════════════════════════════
+
+const captionTemplates = {
+  'conexão emocional': [
+    { hook: 'El amor real no se busca… se siente. 🖤', cta: '¿Alguna vez sentiste esto? Comenta tu historia 👇' },
+    { hook: 'Hay conexiones que no se explican… solo se viven. ✨', cta: 'Etiqueta a alguien que te hace sentir así.' },
+    { hook: 'No todos entienden este sentimiento… pero tú sí. 💫', cta: '¿Verdad o mentira? Dime en los comentarios.' },
+    { hook: 'Cuando el corazón habla, las palabras sobran. 🤍', cta: 'Comenta un ❤️ si crees en las conexiones reales.' },
+    { hook: 'Esto es para ti… sí, para ti que estás leyendo. 🖤', cta: '¿Te identificas? Comenta "yo" 👇' },
+    { hook: 'Las mejores cosas de la vida no se compran… se sienten. 💭', cta: 'Comparte con alguien que necesita escuchar esto.' },
+  ],
+  'curiosidade': [
+    { hook: 'Hay algo que necesito decirte… 👀', cta: 'Comenta "dime" y te lo cuento en el próximo video.' },
+    { hook: 'No todos están listos para escuchar esto… 🔥', cta: '¿Tú sí? Déjame saber en los comentarios.' },
+    { hook: 'Esto que voy a decirte cambia todo… 💬', cta: 'Guarda este video y mañana te cuento más. 📌' },
+    { hook: 'Tengo una pregunta para ti… y quiero la verdad. 👇', cta: 'Responde con honestidad en los comentarios.' },
+    { hook: '¿Estás lista para escuchar algo diferente? 🎯', cta: 'Comenta "lista" si quieres saber más.' },
+    { hook: 'Solo los que entienden esto van a reaccionar… 🤫', cta: 'Comparte si te llegó al corazón.' },
+  ],
+  'romance': [
+    { hook: 'El romance no murió… solo cambió de dirección. 🌹', cta: '¿Crees que aún existen hombres así? Comenta 👇' },
+    { hook: 'Esto es lo que una mujer de verdad merece escuchar. 💐', cta: 'Etiqueta a esa amiga que necesita esto hoy.' },
+    { hook: 'Si el amor fuera un lugar… sería aquí, contigo. 🤍', cta: '¿Dónde sería tu lugar ideal? Comenta.' },
+    { hook: 'No es un cuento de hadas… es lo que siento de verdad. 🖤', cta: 'Comenta "real" si crees en el amor auténtico.' },
+    { hook: 'Hay palabras que cambian todo cuando vienen del corazón. 💫', cta: '¿Qué es lo más bonito que te han dicho? Comenta.' },
+    { hook: 'Un hombre que ama de verdad… no se cansa de demostrarlo. 🌙', cta: '¿Estás de acuerdo? Dime tu opinión 👇' },
+  ],
+  'sedução leve': [
+    { hook: 'Hay miradas que dicen más que mil palabras… 🔥', cta: '¿Alguna vez sentiste esa tensión? Comenta 👇' },
+    { hook: 'Lo prohibido siempre atrae más… ¿verdad? 😏', cta: 'Comenta un 🔥 si sentiste algo viendo esto.' },
+    { hook: 'No necesito tocarte para que sientas algo… 🖤', cta: '¿Te llegó? Dime qué sentiste.' },
+    { hook: 'Esto no es para cualquiera… es para ti. 🤫', cta: 'Guarda este video en tu colección secreta 📌' },
+    { hook: 'La atracción real no se finge… se siente. 💫', cta: '¿Crees en la química a primera vista? Comenta.' },
+  ],
+  'vulnerabilidade': [
+    { hook: 'Ser fuerte no significa no sentir… 🤍', cta: '¿Tú también escondes lo que sientes? Comenta.' },
+    { hook: 'La vulnerabilidad de un hombre real es su mayor fortaleza. 💭', cta: '¿Estás de acuerdo o no? Dime tu opinión 👇' },
+    { hook: 'No siempre tenemos que estar bien… y eso está bien. 🖤', cta: 'Escribe algo bonito para alguien que lo necesita hoy.' },
+    { hook: 'Detrás de cada hombre fuerte hay batallas que nadie vio. ✊', cta: 'Comenta un 🤍 si respetas a los que siguen adelante.' },
+    { hook: 'La honestidad emocional es la nueva masculinidad. 💬', cta: '¿Prefieres un hombre vulnerable o uno que finge ser fuerte? Comenta A o B.' },
+  ],
+  'nostalgia': [
+    { hook: 'Hay recuerdos que duelen bonito… 🌅', cta: '¿Cuál es el tuyo? Cuéntame en los comentarios.' },
+    { hook: 'El pasado enseña, el presente duele, el futuro promete. 💭', cta: 'Comenta "adelante" si ya dejaste ir lo que no era para ti.' },
+    { hook: 'A veces extrañamos lo que nunca tuvimos… 🤍', cta: '¿Te pasa? Dime que no soy el único.' },
+    { hook: 'Los mejores capítulos aún no están escritos. 📖', cta: 'Guarda esto para recordarlo cuando lo necesites 📌' },
+  ],
+  'pergunta direta': [
+    { hook: 'Necesito tu opinión honesta… 🎯', cta: 'Responde en los comentarios, leo todos 👇' },
+    { hook: 'Esto que voy a preguntarte dice mucho de ti… 👀', cta: 'No tengas miedo de responder. Comenta.' },
+    { hook: 'Tu respuesta me va a sorprender… estoy seguro. 💬', cta: 'Comenta y te respondo personalmente.' },
+    { hook: 'Una pregunta simple… pero la respuesta lo cambia todo. 🔥', cta: 'Dime la tuya sin pensarlo mucho 👇' },
+    { hook: 'Quiero conocerte mejor… y esto es el primer paso. ✨', cta: 'Responde y mañana te hago otra pregunta.' },
+  ],
+}
+
+const hashtagSets = [
+  '#silverfox #hombremaduro #amorverdadero #romantico #mujerfuerte',
+  '#silverfox #parati #amorreal #hombredeverdad #fyp',
+  '#silverfox #romanticismo #maduro #conexion #viral',
+  '#silverfox #lovequotes #hombremaduro #mujeresreales #foryou',
+  '#silverfox #caballero #amormaduro #sentimientos #reels',
+  '#silverfox #frasesbonitas #hombrereal #amorpropio #tendencia',
+  '#silverfox #seduccion #madurez #elegancia #fypシ',
+  '#silverfox #reflexiones #amorincondicional #hombredevalor #explorepage',
+]
+
+export function generateCaption(speech) {
+  const category = speech.emotion_category || 'conexão emocional'
+  const templates = captionTemplates[category] || captionTemplates['conexão emocional']
+  const template = templates[Math.floor(Math.random() * templates.length)]
+  const hashtags = hashtagSets[Math.floor(Math.random() * hashtagSets.length)]
+
+  return `${template.hook}\n\n${template.cta}\n\n.\n.\n.\n${hashtags}`
+}
+
+export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec }) {
+  const personaDescription = [
+    persona.appearance,
+    persona.hair,
+    persona.beard,
+    persona.eyes,
+    persona.body,
+    persona.skin_texture
+  ].filter(Boolean).join(' ')
+
+  const caption = generateCaption(speech)
+
+  const prompt = `# Prompt Veo3 — ${persona.persona_name} | ${scenario.scenario_name}
+
+**persona_id:** ${persona.persona_id}
+**tipo:** solo
+
+**persona:** ${personaDescription}
+
+**cenario:** ${scenario.scenario_description}, wearing ${outfit.outfit_description}
+
+**idioma:** ${speech.language}
+
+**fala:**
+"${speech.speech_text}"
+
+---
+
+**technical_specifications:**
+${technicalSpec.technical_text}
+
+---
+
+**negative_rules:** ${persona.negative_rules}
+
+---
+
+**📱 LEGENDA PARA O REELS:**
+${caption}`
+
+  return prompt
+}
+
+export function getSlotConfig() {
+  return [
+    { slot: '08:00', label: '08:00 — leve/conexão', intensities: [1, 2], categories: ['conexão emocional', 'vulnerabilidade'] },
+    { slot: '11:30', label: '11:30 — curiosidade/comentário', intensities: [2], categories: ['curiosidade', 'pergunta direta'] },
+    { slot: '14:00', label: '14:00 — emocional', intensities: [2, 3], categories: ['conexão emocional', 'romance', 'nostalgia'] },
+    { slot: '16:30', label: '16:30 — romântico', intensities: [2, 3], categories: ['romance', 'sedução leve'] },
+    { slot: '20:00', label: '20:00 — mais forte/sedutor', intensities: [3, 4], categories: ['sedução leve', 'romance'] }
+  ]
+}
+
+export function validatePromptSelection({ persona, scenario, speech, outfit, technicalSpec }) {
+  const errors = []
+  if (!persona) errors.push('Persona é obrigatória')
+  if (!scenario) errors.push('Cenário é obrigatório')
+  if (!speech) errors.push('Fala é obrigatória')
+  if (!outfit) errors.push('Roupa é obrigatória')
+  if (!technicalSpec) errors.push('Technical specifications é obrigatória')
+  return errors
+}
+
+export function checkAlerts({ pageId, speechId, scenarioId, slotIntensity, speechIntensity }) {
+  const alerts = []
+  const prompts = getCollection('generated_prompts')
+  const now = new Date()
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+  const today = now.toISOString().split('T')[0]
+
+  const recentPagePrompts = prompts.filter(p => 
+    p.page_id === pageId && 
+    new Date(p.production_date) >= sevenDaysAgo
+  )
+
+  const speechUsedRecently = recentPagePrompts.some(p => p.speech_id === speechId)
+  if (speechUsedRecently) {
+    alerts.push({ type: 'warning', message: '⚠️ Esta fala já foi usada nesta página nos últimos 7 dias' })
+  }
+
+  const scenarioUsedToday = prompts.filter(p => 
+    p.page_id === pageId && 
+    p.scenario_id === scenarioId && 
+    p.production_date === today
+  ).length
+  if (scenarioUsedToday >= 2) {
+    alerts.push({ type: 'warning', message: '⚠️ Este cenário já foi usado 2+ vezes hoje nesta página' })
+  }
+
+  if (slotIntensity && speechIntensity && !slotIntensity.includes(speechIntensity)) {
+    alerts.push({ type: 'info', message: `ℹ️ Intensidade ${speechIntensity} não é ideal para este slot (recomendado: ${slotIntensity.join(', ')})` })
+  }
+
+  return alerts
+}
+
+export function generateRandomPrompt(pageId) {
+  const pages = getCollection('pages')
+  const page = pages.find(p => p.id === pageId)
+  if (!page) return null
+
+  const personas = getCollection('personas')
+  const scenarios = getCollection('scenarios')
+  const speeches = getCollection('speeches')
+  const outfits = getCollection('outfits')
+  const technicalSpecs = getCollection('technical_specs')
+  const prompts = getCollection('generated_prompts')
+
+  const persona = personas.find(p => p.id === page.persona_id)
+  if (!persona) return null
+
+  const pageScenarios = scenarios.filter(s => (s.persona_id === persona.id || !s.persona_id || s.persona_id === 'all') && s.status === 'active')
+  const pageSpeaches = speeches.filter(s => s.language === page.language && s.status === 'active')
+  const pageOutfits = outfits.filter(o => (o.persona_id === persona.id || !o.persona_id || o.persona_id === 'all') && o.status === 'active')
+  const activeTechSpec = technicalSpecs.find(t => t.status === 'active')
+
+  if (!pageScenarios.length || !pageSpeaches.length || !pageOutfits.length || !activeTechSpec) return null
+
+  const now = new Date()
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+  const today = now.toISOString().split('T')[0]
+
+  const recentSpeechIds = prompts
+    .filter(p => p.page_id === pageId && new Date(p.production_date) >= sevenDaysAgo)
+    .map(p => p.speech_id)
+
+  const todayScenarioCounts = {}
+  prompts
+    .filter(p => p.page_id === pageId && p.production_date === today)
+    .forEach(p => {
+      todayScenarioCounts[p.scenario_id] = (todayScenarioCounts[p.scenario_id] || 0) + 1
+    })
+
+  let availableSpeeches = pageSpeaches.filter(s => !recentSpeechIds.includes(s.id))
+  if (availableSpeeches.length === 0) availableSpeeches = pageSpeaches
+
+  let availableScenarios = pageScenarios.filter(s => (todayScenarioCounts[s.id] || 0) < 2)
+  if (availableScenarios.length === 0) availableScenarios = pageScenarios
+
+  const hour = now.getHours()
+  let targetIntensities = [1, 2]
+  if (hour >= 16) targetIntensities = [3, 4]
+  else if (hour >= 14) targetIntensities = [2, 3]
+  else if (hour >= 11) targetIntensities = [2]
+
+  let filteredSpeeches = availableSpeeches.filter(s => targetIntensities.includes(s.intensity_level))
+  if (filteredSpeeches.length === 0) filteredSpeeches = availableSpeeches
+
+  const speech = filteredSpeeches[Math.floor(Math.random() * filteredSpeeches.length)]
+  const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
+
+  // Match outfit to scenario category
+  const scenarioCategory = scenario.scenario_code?.replace(/\d+/g, '') || ''
+  let matchedOutfits = pageOutfits.filter(o =>
+    o.scenario_match && o.scenario_match.split(',').includes(scenarioCategory)
+  )
+  if (matchedOutfits.length === 0) matchedOutfits = pageOutfits.filter(o => !o.scenario_match)
+  if (matchedOutfits.length === 0) matchedOutfits = pageOutfits
+  const outfit = matchedOutfits[Math.floor(Math.random() * matchedOutfits.length)]
+
+  return {
+    page,
+    persona,
+    scenario,
+    speech,
+    outfit,
+    technicalSpec: activeTechSpec
+  }
+}

@@ -1,0 +1,384 @@
+import { useState, useEffect } from 'react'
+import { getCollection, setCollection, generateId } from '../lib/storage'
+import { Plus, Edit2, Trash2, X, MessageSquare, Sparkles, Loader2 } from 'lucide-react'
+
+const CATEGORIES = ['conexão emocional', 'curiosidade', 'comentário', 'romance', 'sedução leve', 'vulnerabilidade', 'nostalgia', 'pergunta direta']
+const GOALS = ['comentário', 'like', 'share', 'save', 'dm']
+
+const emptyForm = {
+  speech_code: '', speech_text: '', language: 'Spanish',
+  emotion_category: 'conexão emocional', intensity_level: 2,
+  engagement_goal: 'comentário', target_audience: 'Mujeres 40+', status: 'active'
+}
+
+export default function Speeches() {
+  const [speeches, setSpeeches] = useState([])
+  const [showModal, setShowModal] = useState(false)
+  const [editing, setEditing] = useState(null)
+  const [form, setForm] = useState(emptyForm)
+  const [filterCategory, setFilterCategory] = useState('')
+  const [filterIntensity, setFilterIntensity] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
+  const [aiGenerating, setAiGenerating] = useState(false)
+  const [aiQty, setAiQty] = useState(10)
+  const [aiCategory, setAiCategory] = useState('')
+  const [showAiModal, setShowAiModal] = useState(false)
+  const [aiResult, setAiResult] = useState(null)
+  const perPage = 15
+
+  const API_URL = window.location.hostname === 'localhost'
+    ? 'http://localhost:3050'
+    : 'https://yesbooster.app'
+
+  useEffect(() => { setSpeeches(getCollection('speeches')) }, [])
+
+  async function generateAiSpeeches() {
+    setAiGenerating(true)
+    setAiResult(null)
+    try {
+      const existingTexts = speeches.map(s => s.speech_text)
+      const response = await fetch(`${API_URL}/api/generate-speeches`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          quantity: aiQty,
+          category: aiCategory || undefined,
+          existingSpeeches: existingTexts.slice(-100),
+        })
+      })
+      if (!response.ok) throw new Error('API error')
+      const data = await response.json()
+
+      // Add generated speeches to collection
+      const nextCode = speeches.length + 1
+      const newSpeeches = data.speeches.map((s, i) => ({
+        id: generateId(),
+        speech_code: `AI${nextCode + i}`,
+        speech_text: s.speech_text,
+        language: 'Spanish',
+        emotion_category: s.emotion_category,
+        intensity_level: s.intensity_level,
+        engagement_goal: s.engagement_goal,
+        target_audience: 'Mujeres 40+',
+        status: 'active',
+      }))
+
+      const updated = [...speeches, ...newSpeeches]
+      setCollection('speeches', updated)
+      setSpeeches(updated)
+      setAiResult({ count: newSpeeches.length, cost: data.usage?.estimated_cost })
+    } catch (err) {
+      setAiResult({ error: err.message })
+    }
+    setAiGenerating(false)
+  }
+
+  const filtered = speeches.filter(s => {
+    if (filterCategory && s.emotion_category !== filterCategory) return false
+    if (filterIntensity && s.intensity_level !== parseInt(filterIntensity)) return false
+    return true
+  })
+
+  const totalPages = Math.ceil(filtered.length / perPage)
+  const paginated = filtered.slice((currentPage - 1) * perPage, currentPage * perPage)
+
+  function save() {
+    if (!form.speech_code || !form.speech_text) return
+    let updated
+    if (editing) {
+      updated = speeches.map(s => s.id === editing.id ? { ...s, ...form, intensity_level: parseInt(form.intensity_level) } : s)
+    } else {
+      updated = [...speeches, { id: generateId(), ...form, intensity_level: parseInt(form.intensity_level) }]
+    }
+    setCollection('speeches', updated)
+    setSpeeches(updated)
+    setShowModal(false)
+    setEditing(null)
+    setForm(emptyForm)
+  }
+
+  function handleEdit(speech) {
+    setForm(speech)
+    setEditing(speech)
+    setShowModal(true)
+  }
+
+  function handleDelete(id) {
+    if (!confirm('Deletar esta fala?')) return
+    const updated = speeches.filter(s => s.id !== id)
+    setCollection('speeches', updated)
+    setSpeeches(updated)
+  }
+
+  const intensityColor = (level) => {
+    if (level <= 1) return 'text-brand-green'
+    if (level <= 2) return 'text-brand-primary'
+    if (level <= 3) return 'text-brand-yellow'
+    return 'text-brand-orange'
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold">Speeches</h1>
+          <p className="text-gray-500 text-sm">{speeches.length} falas cadastradas</p>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={() => setShowAiModal(true)} className="btn-secondary flex items-center gap-2 border-brand-yellow/50 text-brand-yellow hover:bg-brand-yellow/10">
+            <Sparkles className="w-4 h-4" /> Gerar com IA
+          </button>
+          <button onClick={() => { setForm(emptyForm); setEditing(null); setShowModal(true) }} className="btn-primary flex items-center gap-2">
+            <Plus className="w-4 h-4" /> Nova Fala
+          </button>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="flex gap-3 mb-4">
+        <select className="select-field w-48" value={filterCategory} onChange={e => { setFilterCategory(e.target.value); setCurrentPage(1) }}>
+          <option value="">Todas categorias</option>
+          {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+        </select>
+        <select className="select-field w-40" value={filterIntensity} onChange={e => { setFilterIntensity(e.target.value); setCurrentPage(1) }}>
+          <option value="">Todas intensidades</option>
+          <option value="1">1 - Leve</option>
+          <option value="2">2 - Médio</option>
+          <option value="3">3 - Forte</option>
+          <option value="4">4 - Intenso</option>
+        </select>
+      </div>
+
+      {/* Table */}
+      <div className="card overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-dark-600">
+              <th className="text-left py-3 px-3 text-gray-500 font-medium">Código</th>
+              <th className="text-left py-3 px-3 text-gray-500 font-medium">Fala</th>
+              <th className="text-left py-3 px-3 text-gray-500 font-medium">Categoria</th>
+              <th className="text-center py-3 px-3 text-gray-500 font-medium">Int.</th>
+              <th className="text-left py-3 px-3 text-gray-500 font-medium">Goal</th>
+              <th className="text-right py-3 px-3 text-gray-500 font-medium">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {paginated.map(speech => (
+              <tr key={speech.id} className="border-b border-dark-700 hover:bg-dark-700/50">
+                <td className="py-3 px-3 font-mono text-brand-accent text-xs">{speech.speech_code}</td>
+                <td className="py-3 px-3 max-w-xs">
+                  <p className="line-clamp-1">"{speech.speech_text}"</p>
+                  <span className="text-xs text-gray-500">{speech.language}</span>
+                </td>
+                <td className="py-3 px-3">
+                  <span className="text-xs px-2 py-0.5 bg-dark-600 rounded">{speech.emotion_category}</span>
+                </td>
+                <td className={`py-3 px-3 text-center font-bold ${intensityColor(speech.intensity_level)}`}>
+                  {speech.intensity_level}
+                </td>
+                <td className="py-3 px-3 text-gray-400">{speech.engagement_goal}</td>
+                <td className="py-3 px-3 text-right">
+                  <div className="flex justify-end gap-1">
+                    <button onClick={() => handleEdit(speech)} className="p-1.5 hover:bg-dark-600 rounded text-gray-400 hover:text-white"><Edit2 className="w-3.5 h-3.5" /></button>
+                    <button onClick={() => handleDelete(speech.id)} className="p-1.5 hover:bg-brand-red/10 rounded text-gray-400 hover:text-brand-red"><Trash2 className="w-3.5 h-3.5" /></button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between mt-4">
+          <p className="text-sm text-gray-500">
+            Mostrando {(currentPage - 1) * perPage + 1}–{Math.min(currentPage * perPage, filtered.length)} de {filtered.length}
+          </p>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+              disabled={currentPage === 1}
+              className="px-3 py-1.5 text-sm rounded border border-dark-600 hover:bg-dark-600 disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              Anterior
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1)
+              .filter(p => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 2)
+              .reduce((acc, p, i, arr) => {
+                if (i > 0 && p - arr[i - 1] > 1) acc.push('...')
+                acc.push(p)
+                return acc
+              }, [])
+              .map((p, i) =>
+                p === '...' ? (
+                  <span key={`dots-${i}`} className="px-2 text-gray-500">...</span>
+                ) : (
+                  <button
+                    key={p}
+                    onClick={() => setCurrentPage(p)}
+                    className={`px-3 py-1.5 text-sm rounded border ${
+                      currentPage === p
+                        ? 'border-brand-primary bg-brand-primary/20 text-brand-primary font-bold'
+                        : 'border-dark-600 hover:bg-dark-600'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                )
+              )
+            }
+            <button
+              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+              disabled={currentPage === totalPages}
+              className="px-3 py-1.5 text-sm rounded border border-dark-600 hover:bg-dark-600 disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              Próximo
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modal */}
+      {showModal && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-dark-800 border border-dark-600 rounded-xl w-full max-w-lg p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold">{editing ? 'Editar' : 'Nova'} Fala</h2>
+              <button onClick={() => setShowModal(false)}><X className="w-5 h-5 text-gray-400" /></button>
+            </div>
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label">Código</label>
+                  <input className="input-field" placeholder="F001" value={form.speech_code} onChange={e => setForm({...form, speech_code: e.target.value})} />
+                </div>
+                <div>
+                  <label className="label">Idioma</label>
+                  <select className="select-field" value={form.language} onChange={e => setForm({...form, language: e.target.value})}>
+                    <option value="Spanish">Spanish</option>
+                    <option value="Portuguese">Portuguese</option>
+                    <option value="English">English</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="label">Texto da Fala</label>
+                <textarea className="input-field h-24" value={form.speech_text} onChange={e => setForm({...form, speech_text: e.target.value})} />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label">Categoria Emocional</label>
+                  <select className="select-field" value={form.emotion_category} onChange={e => setForm({...form, emotion_category: e.target.value})}>
+                    {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="label">Intensidade (1-4)</label>
+                  <select className="select-field" value={form.intensity_level} onChange={e => setForm({...form, intensity_level: e.target.value})}>
+                    <option value="1">1 - Leve</option>
+                    <option value="2">2 - Médio</option>
+                    <option value="3">3 - Forte</option>
+                    <option value="4">4 - Intenso</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label">Engagement Goal</label>
+                  <select className="select-field" value={form.engagement_goal} onChange={e => setForm({...form, engagement_goal: e.target.value})}>
+                    {GOALS.map(g => <option key={g} value={g}>{g}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="label">Audiência Alvo</label>
+                  <input className="input-field" value={form.target_audience} onChange={e => setForm({...form, target_audience: e.target.value})} />
+                </div>
+              </div>
+              <div>
+                <label className="label">Status</label>
+                <select className="select-field" value={form.status} onChange={e => setForm({...form, status: e.target.value})}>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex gap-3 mt-5">
+              <button onClick={() => setShowModal(false)} className="btn-secondary flex-1">Cancelar</button>
+              <button onClick={save} className="btn-primary flex-1">Salvar</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* AI Generation Modal */}
+      {showAiModal && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-dark-800 border border-dark-600 rounded-xl w-full max-w-md p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-brand-yellow" />
+                <h2 className="text-lg font-bold">Gerar Falas com IA</h2>
+              </div>
+              <button onClick={() => { setShowAiModal(false); setAiResult(null) }}><X className="w-5 h-5 text-gray-400" /></button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="label">Quantidade</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="50"
+                  className="input-field w-full"
+                  value={aiQty}
+                  onChange={e => setAiQty(Number(e.target.value))}
+                />
+              </div>
+              <div>
+                <label className="label">Categoria (opcional)</label>
+                <select className="select-field w-full" value={aiCategory} onChange={e => setAiCategory(e.target.value)}>
+                  <option value="">Todas (variadas)</option>
+                  {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </div>
+
+              <div className="bg-dark-900 rounded-lg p-3 text-xs text-gray-400">
+                <p>A IA vai gerar {aiQty} falas únicas que nunca foram usadas.</p>
+                <p className="mt-1">Custo estimado: ~${(aiQty * 0.0001).toFixed(4)} USD</p>
+                <p className="mt-1 text-gray-500">Total atual: {speeches.length} falas no banco</p>
+              </div>
+
+              {aiResult && !aiResult.error && (
+                <div className="bg-brand-green/10 border border-brand-green/30 rounded-lg p-3 text-sm text-brand-green">
+                  ✅ {aiResult.count} falas geradas e salvas! (custo: ${aiResult.cost})
+                </div>
+              )}
+
+              {aiResult?.error && (
+                <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-3 text-sm text-red-400">
+                  ❌ Erro: {aiResult.error}
+                </div>
+              )}
+            </div>
+
+            <div className="flex gap-3 mt-5">
+              <button onClick={() => { setShowAiModal(false); setAiResult(null) }} className="btn-secondary flex-1">Fechar</button>
+              <button
+                onClick={generateAiSpeeches}
+                disabled={aiGenerating}
+                className="btn-primary flex-1 flex items-center justify-center gap-2"
+              >
+                {aiGenerating ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Gerando...</>
+                ) : (
+                  <><Sparkles className="w-4 h-4" /> Gerar {aiQty} Falas</>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
