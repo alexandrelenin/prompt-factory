@@ -32,7 +32,7 @@ export default function BulkGenerator() {
 
   const API_URL = window.location.hostname === 'localhost'
     ? 'http://localhost:3050'
-    : 'https://yesbooster.app'
+    : window.location.origin
 
   const pages = useMemo(() => getCollection('pages').filter(p => p.status === 'active'), [])
   const personas = useMemo(() => getCollection('personas'), [])

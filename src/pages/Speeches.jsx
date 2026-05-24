@@ -28,7 +28,7 @@ export default function Speeches() {
 
   const API_URL = window.location.hostname === 'localhost'
     ? 'http://localhost:3050'
-    : 'https://yesbooster.app'
+    : window.location.origin
 
   useEffect(() => { setSpeeches(getCollection('speeches')) }, [])
 
