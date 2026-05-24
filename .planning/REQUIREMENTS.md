@@ -1,0 +1,153 @@
+# Requirements: prompt-factory-db
+
+**Defined:** 2026-05-24
+**Core Value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
+
+## v1 Requirements
+
+Requirements for initial release. Each maps to roadmap phases.
+
+### Infrastructure (PocketBase Deploy)
+
+- [ ] **INFRA-01**: PocketBase container deployed via Coolify na druska com volume persistente nomeado em `/pb/pb_data` e imagem pinada (`ghcr.io/coollabsio/pocketbase:0.38.2`)
+- [ ] **INFRA-02**: Subdomain definido e DNS apontado (Cloudflare) com TLS via Traefik
+- [ ] **INFRA-03**: First superuser criado via shell do container ANTES do DNS ser atachado (fecha janela CVE-2024-31218)
+- [ ] **INFRA-04**: PocketBase respeita IP real do cliente via `CF-Connecting-IP` proxy header (rate limiter funciona corretamente)
+- [ ] **INFRA-05**: Healthcheck `/api/health` configurado no Coolify; container reinicia automaticamente em falha
+- [ ] **INFRA-06**: SSE `/api/realtime` não é bufferizado pela Cloudflare — `curl -N` recebe chunks em ≤2s
+- [ ] **INFRA-07**: Decisão SPEC §6.2 resolvida (escopo do Cloudflare Access — recomendado: hybrid, só `/_/*`)
+
+### Schema
+
+- [ ] **SCHEMA-01**: Collection `users` (built-in) estendida com campos `name`, `role` (enum: admin/funcionario), `active` (bool, default true)
+- [ ] **SCHEMA-02**: Collection `pages` com campos atuais + `owner` (relation users)
+- [ ] **SCHEMA-03**: Collection `personas` com campos atuais + `owner`
+- [ ] **SCHEMA-04**: Collection `scenarios` com campos atuais (legacy id, scenario_code, name, description, persona_id, environment_type, time_of_day, visual_mood, status); decisão SPEC §6.3 (shared vs per-user) resolvida e refletida no schema (com ou sem `owner`)
+- [ ] **SCHEMA-05**: Collections `outfits`, `technical_specs`, `speeches` com campos atuais + `owner`
+- [ ] **SCHEMA-06**: Collection `generated_prompts` com campos atuais + `owner`; enum `status` em (`generated`, `video_ready`, `posted`)
+- [ ] **SCHEMA-07**: Todas as collections com campo `legacy_id` (text, unique opcional) para idempotência da migração one-shot
+- [ ] **SCHEMA-08**: Schema versionado como código em `deploy/pocketbase/pb_migrations/` no repo; admin UI usada para design, não como fonte de verdade
+
+### Authentication
+
+- [ ] **AUTH-01**: Tela `/login` aceitando email/senha bloqueia acesso a qualquer rota da aplicação
+- [ ] **AUTH-02**: Sessão persiste entre refreshes do browser via `pb.authStore` (LocalAuthStore default)
+- [ ] **AUTH-03**: Botão de logout disponível no Layout limpa authStore e redireciona para `/login`
+- [ ] **AUTH-04**: Token expirado → SDK retorna 401 → frontend redireciona para `/login?next=<rota-atual>`
+- [ ] **AUTH-05**: Token TTL para admin ≤1h com refresh automático em background; CSP header configurada no Express para mitigar XSS sobre `localStorage`
+- [ ] **AUTH-06**: Singleton `src/lib/pb.js` é a única instância PB client da aplicação (nunca construído por componente)
+- [ ] **AUTH-07**: `RequireAuth` wrapper aplicado em todas as rotas existentes da app
+
+### Data Layer
+
+- [ ] **DATA-01**: `src/lib/storage.js` reescrito como wrapper async sobre PocketBase SDK preservando assinatura pública (`getCollection`, `addItem`, `updateItem`, `deleteItem`, `getById`)
+- [ ] **DATA-02**: `addItem`/`updateItem` auto-injetam `owner = pb.authStore.record.id` no payload de write para collections com owner
+- [ ] **DATA-03**: `setCollection` (bulk overwrite) NÃO é re-exportado — chamadas existentes refatoradas para add/update/delete específicos
+- [ ] **DATA-04**: Todas as ~15 páginas/libs que consomem storage migradas para async + estados de loading + estados de error
+- [ ] **DATA-05**: `ProductionQueue.jsx` é o canary do refactor (mais complexa; pattern documentado lá antes de aplicar nas outras)
+- [ ] **DATA-06**: ErrorBoundary global + AbortController em fetches longos; loading flickers eliminados em testes em slow-3G
+
+### Data Migration
+
+- [ ] **MIGR-01**: Snapshot do localStorage do Alex (JSON dump via DevTools) capturado antes de qualquer cache-clear
+- [ ] **MIGR-02**: Script one-shot server-side (Node) lê o snapshot e POSTa em batch para PocketBase usando `legacy_id` como idempotency key
+- [ ] **MIGR-03**: Modo dry-run que reporta o que seria criado/skipado sem efetuar mudanças
+- [ ] **MIGR-04**: Log de migração persistido (`migration_log` por collection) para auditoria; re-execução é segura (idempotente)
+- [ ] **MIGR-05**: Dados do Alex (~10 prompts, 160 scenarios, personas, pages) presentes em produção com `owner = alex` após execução
+
+### Roles & API Rules
+
+- [ ] **ROLES-01**: Dois roles funcionais: `admin` (Alex — full CRUD em tudo, todos os usuários) e `funcionario`
+- [ ] **ROLES-02**: Matriz de 5 API rules (list/view/create/update/delete) explicitamente preenchida em cada collection (vazia = admin-only, NUNCA público)
+- [ ] **ROLES-03**: Toda create rule de collection com owner inclui `@request.body.owner = @request.auth.id` (impede forja de owner)
+- [ ] **ROLES-04**: Toda update rule inclui `@request.body.owner:isset = false` (impede reassign de owner)
+- [ ] **ROLES-05**: `users.create` rule restrita a admin (signup público desabilitado)
+- [ ] **ROLES-06**: Rules checam `active = true` (usuários desativados ficam sem acesso sem precisar deletar)
+- [ ] **ROLES-07**: Decisão SPEC §6.4 (funcionario cria `generated_prompts` ou só opera) resolvida e refletida nas rules
+- [ ] **ROLES-08**: UI esconde botões/rotas que o role atual não pode usar (apenas UX — enforcement real é nas rules)
+- [ ] **ROLES-09**: Per-role smoke tests automatizados commitados (funcionario forjando owner retorna 403; admin acessa tudo; etc.)
+- [ ] **ROLES-10**: Alex consegue criar funcionário via PocketBase admin UI (`/_/`); fluxo de password handoff documentado
+
+### Realtime Sync
+
+- [ ] **RT-01**: Hook `useRealtimeCollection(name, {filter})` em `src/lib/realtime.js` com cleanup canônico (cancelled flag + unsub Promise) que sobrevive React Strict Mode + HMR
+- [ ] **RT-02**: `ProductionQueue.jsx` assina `generated_prompts` filtrado por `owner = currentUser` — mudou status num device, aparece no outro
+- [ ] **RT-03**: DevTools mostra exatamente 1 conexão `/api/realtime` ativa por aba (sem leak de subscriptions)
+- [ ] **RT-04**: Indicador visual de status da conexão WS (opcional v1, mas valioso para troubleshooting)
+
+### Operations & Backup
+
+- [ ] **OPS-01**: Decisão SPEC §6.5 (destino + frequência) resolvida e documentada
+- [ ] **OPS-02**: Backup automatizado via `POST /api/backups` (SQLite online backup API — nunca `cp` raw) com retenção definida
+- [ ] **OPS-03**: Arquivo de backup transferido off-host (rsync para laptop do Alex ou bucket S3-compatível)
+- [ ] **OPS-04**: Restore drill executado pelo menos uma vez — backup restaurado em container scratch, `PRAGMA integrity_check` retorna `ok`, app boota e lista dados
+- [ ] **OPS-05**: Runbook escrito: como restaurar, onde estão os backups, qual a frequência, como rodar drill
+
+### Cloudflare Access Cleanup
+
+- [ ] **CFA-01**: Decisão SPEC §6.6 documentada — manter Access no app pós-auth próprio ou remover
+- [ ] **CFA-02**: Se removido: redirect chain verificada com `curl -v -L` terminando em ≤3 redirects (sem loops)
+- [ ] **CFA-03**: Se mantido: comportamento de double-login documentado para Alex e funcionários
+
+## v2 Requirements
+
+Deferred to future release. Tracked but not in current roadmap.
+
+### Auth Hardening
+
+- **AUTH-V2-01**: OAuth (Google/GitHub) login
+- **AUTH-V2-02**: 2FA via TOTP
+- **AUTH-V2-03**: Email-based password reset self-service (hoje admin reseta via PB UI)
+
+### Observability
+
+- **OBS-V2-01**: Tela de auditoria dedicada (quem fez o quê quando) — hoje fica nos logs do PocketBase
+- **OBS-V2-02**: Métricas operacionais (request count, error rate, realtime connections) em dashboard
+
+### Multi-tenancy
+
+- **MT-V2-01**: Vários "Alex" no mesmo PocketBase com isolamento por tenant — abriria possibilidade de oferecer o app pra terceiros
+
+## Out of Scope
+
+Explicitly excluded. Documented to prevent scope creep.
+
+| Feature | Reason |
+|---------|--------|
+| OAuth / 2FA / email-based reset (v1) | 2-5 usuários internos; complexidade não justifica para o escopo atual |
+| Tela própria de auditoria | PocketBase já loga; UI dedicada não vale o esforço agora |
+| Multi-tenancy ("vários Alex" no mesmo PB) | Single-tenant por design — operação Weuker é isolada |
+| API pública / endpoint para terceiros | Operação interna apenas |
+| Refactor da geração OpenAI no Express | Não toca persistência; fora do escopo da migração |
+| Migrar app do Weuker (`YesMonetize/prompt-factory`) | Operação separada — não compartilha dados nem código |
+| PWA / offline / optimistic UI em toda parte | Não é pain point e adiciona complexidade |
+| Self-service signup | Admin (Alex) cria usuários via PB admin UI; signup público é vetor de risco |
+| Real-time em todas as páginas | Só ProductionQueue tem pain point real; resto é fetch-on-mount |
+| TanStack Query / Zustand / SWR | PB SDK + LocalAuthStore + `getFullList` são suficientes; layer extra invalida cache do realtime |
+
+## Traceability
+
+Which phases cover which requirements. Updated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| INFRA-01..07 | Phase 1 | Pending |
+| SCHEMA-01..08 | Phase 1 | Pending |
+| AUTH-01..07 | Phase 2 | Pending |
+| DATA-01..06 | Phase 3 | Pending |
+| MIGR-01..05 | Phase 4 | Pending |
+| ROLES-01..10 | Phase 5 | Pending |
+| RT-01..04 | Phase 6 | Pending |
+| OPS-01..05 | Phase 7 | Pending |
+| CFA-01..03 | Phase 8 | Pending |
+
+**Coverage:**
+- v1 requirements: 55 total
+- Mapped to phases: 55
+- Unmapped: 0 ✓
+
+(Coverage is provisional — roadmapper will validate and fill the table phase-by-phase.)
+
+---
+*Requirements defined: 2026-05-24*
+*Last updated: 2026-05-24 after initial definition*
