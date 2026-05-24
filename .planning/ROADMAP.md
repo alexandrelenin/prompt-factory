@@ -32,15 +32,15 @@
 
 **Requirements:** INFRA-01, INFRA-02, INFRA-03, INFRA-04, INFRA-05, INFRA-06, INFRA-07, SCHEMA-01, SCHEMA-02, SCHEMA-03, SCHEMA-04, SCHEMA-05, SCHEMA-06, SCHEMA-07, SCHEMA-08
 
-**Blocking decisions:**
-- SPEC §6.2 — Cloudflare Access scope (recommended: hybrid `/_/*` only, `/api/*` open)
-- SPEC §6.3 — Seeds shared vs per-user (affects whether `scenarios` has `owner`)
+**Resolved decisions:**
+- SPEC §6.2 — **No Cloudflare Access** on PB subdomain. Cloudflare DNS only (**grey-cloud**), Traefik termina TLS. `/_/` protegido por senha forte do superuser + **MFA TOTP** (PB v0.38). Sem buffering de SSE como bônus.
+- SPEC §6.3 — **Scenarios shared** (sem `owner`). Catálogo único curado pelo admin; funcionario tem read-only nos scenarios.
 
 **Success Criteria** (what must be TRUE):
-  1. `curl https://pb-…/api/health` returns 200 from outside Coolify; container restarts automatically when killed.
-  2. Unauthenticated `curl https://pb-…/_/` returns Cloudflare Access challenge (or `_superusers` login form) — **never** the "create first superuser" form.
-  3. `curl -N -H "Authorization: $TOKEN" https://pb-…/api/realtime` flushes `id:`/`event:`/`data:` chunks within 2 seconds (Deploy gate — SSE not buffered by CF).
-  4. All 8 collections exist with `owner` (where applicable), `legacy_id`, `role`/`active` on users — visible via admin UI and matching files committed in `deploy/pocketbase/pb_migrations/`.
+  1. `curl https://pb-…/api/health` returns 200 from outside; container restarts automatically when killed.
+  2. Unauthenticated `curl https://pb-…/_/` retorna a tela de login do superuser (NUNCA a tela "create first superuser"). MFA habilitado para o superuser.
+  3. `curl -N -H "Authorization: $TOKEN" https://pb-…/api/realtime` flushes `id:`/`event:`/`data:` chunks within 2 seconds (Deploy gate — grey-cloud bypassa buffering).
+  4. All 8 collections exist with `owner` where applicable (NOT on `scenarios`), `legacy_id`, `role`/`active` on users — visible via admin UI and matching files committed in `deploy/pocketbase/pb_migrations/`.
   5. Write-healthcheck: writing a record, restarting the container, and reading the record back succeeds (volume permissions correct, data persists).
 
 **Plans:** TBD
@@ -207,7 +207,7 @@
 
 ## Pre-Launch Gates (must pass before declaring v1 done)
 
-1. **Deploy gate (end of Phase 1):** SSE flushes within 2s via `curl -N`; admin UI not publicly reachable (returns Access challenge, not the create-superuser form); first superuser exists; write-healthcheck passes; data survives container restart.
+1. **Deploy gate (end of Phase 1):** SSE flushes within 2s via `curl -N` (grey-cloud, no buffering); `/_/` retorna tela de login do superuser (não a tela de create); first superuser existe com MFA habilitado; write-healthcheck passa; dados sobrevivem restart do container.
 2. **Roles gate (end of Phase 5):** Funcionario cannot forge `owner` on create; cannot reassign `owner` on update; all 5 rules explicitly set per collection; per-role smoke tests pass.
 3. **Restore drill (end of Phase 7):** Backup restored to scratch container; `PRAGMA integrity_check` returns `ok`; app boots against the restored DB; lists return data.
 

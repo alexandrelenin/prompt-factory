@@ -10,19 +10,20 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Infrastructure (PocketBase Deploy)
 
 - [ ] **INFRA-01**: PocketBase container deployed via Coolify na druska com volume persistente nomeado em `/pb/pb_data` e imagem pinada (`ghcr.io/coollabsio/pocketbase:0.38.2`)
-- [ ] **INFRA-02**: Subdomain definido e DNS apontado (Cloudflare) com TLS via Traefik
+- [ ] **INFRA-02**: Subdomain definido e DNS apontado (Cloudflare em modo **grey-cloud / DNS-only**); Traefik termina TLS no Coolify; sem CF na frente do tráfego
 - [ ] **INFRA-03**: First superuser criado via shell do container ANTES do DNS ser atachado (fecha janela CVE-2024-31218)
-- [ ] **INFRA-04**: PocketBase respeita IP real do cliente via `CF-Connecting-IP` proxy header (rate limiter funciona corretamente)
+- [ ] **INFRA-04**: PocketBase aceita conexões diretas do Traefik (grey-cloud — não há `CF-Connecting-IP`); rate limiter usa IP do Traefik
 - [ ] **INFRA-05**: Healthcheck `/api/health` configurado no Coolify; container reinicia automaticamente em falha
-- [ ] **INFRA-06**: SSE `/api/realtime` não é bufferizado pela Cloudflare — `curl -N` recebe chunks em ≤2s
-- [ ] **INFRA-07**: Decisão SPEC §6.2 resolvida (escopo do Cloudflare Access — recomendado: hybrid, só `/_/*`)
+- [ ] **INFRA-06**: SSE `/api/realtime` flushes em ≤2s (grey-cloud bypassa o buffering de SSE da Cloudflare; sem workarounds necessários)
+- [ ] **INFRA-07**: ✓ **Resolvido** — Sem Cloudflare Access no PB. Cloudflare apenas DNS (grey-cloud). Auth nativa do PB cobre `/api/*` e admin UI.
+- [ ] **INFRA-08**: Superuser do PocketBase com **MFA TOTP** habilitado (PB v0.38+); senha forte armazenada no 1Password
 
 ### Schema
 
 - [ ] **SCHEMA-01**: Collection `users` (built-in) estendida com campos `name`, `role` (enum: admin/funcionario), `active` (bool, default true)
 - [ ] **SCHEMA-02**: Collection `pages` com campos atuais + `owner` (relation users)
 - [ ] **SCHEMA-03**: Collection `personas` com campos atuais + `owner`
-- [ ] **SCHEMA-04**: Collection `scenarios` com campos atuais (legacy id, scenario_code, name, description, persona_id, environment_type, time_of_day, visual_mood, status); decisão SPEC §6.3 (shared vs per-user) resolvida e refletida no schema (com ou sem `owner`)
+- [ ] **SCHEMA-04**: Collection `scenarios` com campos atuais (legacy id, scenario_code, name, description, persona_id, environment_type, time_of_day, visual_mood, status) **sem campo `owner`** — catálogo compartilhado (SPEC §6.3 resolvido: shared). Admin cria/edita; funcionário tem read-only.
 - [ ] **SCHEMA-05**: Collections `outfits`, `technical_specs`, `speeches` com campos atuais + `owner`
 - [ ] **SCHEMA-06**: Collection `generated_prompts` com campos atuais + `owner`; enum `status` em (`generated`, `video_ready`, `posted`)
 - [ ] **SCHEMA-07**: Todas as collections com campo `legacy_id` (text, unique opcional) para idempotência da migração one-shot
@@ -137,7 +138,8 @@ Which phases cover which requirements. Validated by roadmapper 2026-05-24.
 | INFRA-04 | Phase 1 | Pending |
 | INFRA-05 | Phase 1 | Pending |
 | INFRA-06 | Phase 1 | Pending |
-| INFRA-07 | Phase 1 | Pending |
+| INFRA-07 | Phase 1 | Resolved (no CF Access) |
+| INFRA-08 | Phase 1 | Pending |
 | SCHEMA-01 | Phase 1 | Pending |
 | SCHEMA-02 | Phase 1 | Pending |
 | SCHEMA-03 | Phase 1 | Pending |
@@ -188,10 +190,10 @@ Which phases cover which requirements. Validated by roadmapper 2026-05-24.
 | CFA-03 | Phase 8 | Pending |
 
 **Coverage:**
-- v1 requirements: 55 total
-- Mapped to phases: 55
+- v1 requirements: 56 total
+- Mapped to phases: 56
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-05-24*
-*Last updated: 2026-05-24 after roadmap traceability validation*
+*Last updated: 2026-05-24 after SPEC §6.2 / §6.3 resolution (grey-cloud, no CF Access, MFA on superuser, scenarios shared)*

@@ -72,8 +72,8 @@ Migração da camada de persistência do **prompt-factory** (app React+Vite + Ex
 | Express atual continua como API OpenAI | Geração de speeches/captions não toca persistência; refatorar agora é escopo extra | — Pending |
 | Email/senha sem OAuth em v1 | 2-5 usuários internos; OAuth adiciona configuração externa sem ganho proporcional | — Pending |
 | Subdomain do PocketBase | `pb-promptfactory.institutosintonia.com.br` vs `pb.institutosintonia.com.br` (genérico) | — Pending (SPEC §6.1) |
-| Cloudflare Access na frente do PB | Decidir se admin UI fica gated ou só auth nativa | — Pending (SPEC §6.2) |
-| Seeds de scenarios | Compartilhado (sem owner) vs per-usuário (fork) | — Pending (SPEC §6.3) |
+| Sem Cloudflare Access no PB; CF apenas DNS grey-cloud | Auth nativa do PB cobre `/api/*` e `/_/`; grey-cloud evita SSE buffering; menos camadas para debugar. Superuser protegido por senha forte + MFA TOTP. | ✓ Decided 2026-05-24 (SPEC §6.2) |
+| Scenarios compartilhados (sem `owner`) | Catálogo único, admin cura, funcionário read-only. Mais simples para 2-5 usuários. Per-user fork pode virar v2 se necessário. | ✓ Decided 2026-05-24 (SPEC §6.3) |
 | Funcionário pode criar prompts | CRUD próprio vs só operar prompts do admin | — Pending (SPEC §6.4) |
 | Estratégia de backup do `/pb_data` | Destino e frequência | — Pending (SPEC §6.5) |
 | Cloudflare Access no app pós-auth | Remover ou manter como camada extra | — Pending (SPEC §6.6) |
@@ -96,4 +96,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-05-24 after initialization*
+*Last updated: 2026-05-24 after SPEC §6.2 / §6.3 resolution*
