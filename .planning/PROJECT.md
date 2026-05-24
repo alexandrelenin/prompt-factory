@@ -1,0 +1,99 @@
+# prompt-factory-db — Migração para banco real
+
+## What This Is
+
+Migração da camada de persistência do **prompt-factory** (app React+Vite + Express que gera prompts Veo3 e legendas em espanhol para Reels de Instagram) de **localStorage do browser** para **PocketBase**. Resolve perda de dados entre devices, falta de backup e impossibilidade de operação multi-usuário (Alex + funcionários da operação dele).
+
+## Core Value
+
+**Dados do Alex precisam viver fora do browser** — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
+
+## Requirements
+
+### Validated
+
+(None yet — ship to validate)
+
+### Active
+
+- [ ] Deploy PocketBase no Coolify (druska) com volume persistente
+- [ ] Schema completo das collections (users, pages, personas, scenarios, outfits, technical_specs, speeches, generated_prompts) espelhando localStorage atual + campo `owner`
+- [ ] Tela de login (email/senha) antes de qualquer rota da app
+- [ ] Dois roles funcionais: `admin` (Alex, full CRUD) e `funcionario` (CRUD restrito)
+- [ ] API rules por collection que implementam as permissões dos roles
+- [ ] Substituir `src/lib/storage.js` por wrapper sobre PocketBase SDK mantendo a mesma API pública (`getCollection`, `addItem`, `updateItem`, `deleteItem`)
+- [ ] Migrar todas as ~15 páginas/libs que chamam storage para async + estados de loading
+- [ ] Sync multi-device do mesmo usuário (realtime WebSocket no mínimo na Production Queue)
+- [ ] Script one-shot de migração dos dados atuais do localStorage do Alex (~10 prompts, 160 scenarios, personas, pages)
+- [ ] Admin UI do PocketBase acessível para o Alex criar funcionários e editar dados crus
+- [ ] Backup automatizado do `/pb_data` (snapshot SQLite + uploads) com frequência e destino definidos
+- [ ] Decisões pendentes do SPEC §6 resolvidas e documentadas em Key Decisions
+
+### Out of Scope
+
+- OAuth (Google/GitHub) — só email/senha em v1
+- 2FA — não justifica complexidade para 2-5 usuários internos
+- Tela própria de auditoria — PocketBase já loga, não vale UI dedicada agora
+- Multi-tenancy (vários "Alex" no mesmo PB com isolamento) — single-tenant por design
+- Endpoint público / API para terceiros consumirem — operação interna
+- Refactor da geração OpenAI no Express atual — continua como está
+- Migrar app do Weuker (`YesMonetize/prompt-factory`) — operação separada, não compartilha dados nem código com Alex
+
+## Context
+
+**App existente** em `/home/alex/projects/prompt-factory/` (repo `alexandrelenin/prompt-factory`), já em produção em `prompt-factory.institutosintonia.com.br` via Coolify na druska, hoje atrás de Cloudflare Access.
+
+**Persistência atual:** 100% localStorage do browser via `src/lib/storage.js` (54 linhas, prefixo `pf_`). Collections: `pages`, `personas`, `scenarios` (160 itens seedados), `outfits`, `technical_specs`, `speeches`, `generated_prompts`.
+
+**Backend atual:** `api/server.js` (Express) servindo build estático + endpoints OpenAI gpt-4o-mini (`/api/generate-speeches`, `/api/generate-captions`, `/api/health`). Não toca dados — passa-prompt OpenAI apenas. Permanece como está.
+
+**Trigger da migração (2026-05-24):** sessão de debugging mostrou que o app do Alex e do Weuker tinham comportamentos diferentes em prompts porque o estado em localStorage era diferente entre browsers/devices — não era diferença de código. Confirmou que o modelo localStorage não escala para a operação que o Alex quer rodar (multi-device + funcionário).
+
+**Frontend:** React Router. Páginas-chave: Personas, Pages, Scenarios, Speeches, Outfits, Technical Specs, Generated Prompts, Production Queue, Production Calendar, Prompt Generator, Bulk Generator. `ProductionQueue.jsx` é o caso mais complexo (bom estudo para o refactor).
+
+**Operação alvo:** single-tenant Alex (+ funcionários dele). Weuker é parceiro de código mas tem operação isolada — fora do escopo.
+
+## Constraints
+
+- **Tech stack**: PocketBase (Go binário + SQLite + admin UI nativa). Decidido vs Supabase/Postgres custom/SQLite direto por simplicidade, auth/realtime/admin UI prontos, e R$0 de custo.
+- **Deploy**: Druska via Coolify, 1 container PocketBase + 1 volume persistente. Mesmo host do Express atual.
+- **Frontend wrapper**: o refactor da camada de dados deve manter a API pública de `storage.js` para minimizar diff nas ~15 páginas.
+- **Operação Alex apenas**: nada que mistura dados ou usuários com a operação do Weuker.
+- **Validação antes de envio externo**: qualquer ação no Coolify, criação de subdomain, mudança de Cloudflare Access ou exposição pública precisa de aprovação explícita do Alex antes.
+- **Operações pequenas**: commits atômicos, fixes pontuais sem cerimônia. Sem bundles grandes.
+
+## Key Decisions
+
+| Decision | Rationale | Outcome |
+|----------|-----------|---------|
+| PocketBase como backend de dados | Auth + roles + realtime + admin UI prontos; 1 binário deployável; SQLite ok para volume previsto (<100MB) | — Pending |
+| Manter API pública de `storage.js` (`getCollection`, etc.) | Reduzir o blast radius do refactor pelas ~15 páginas; trocar implementação interna por PB SDK | — Pending |
+| Single-tenant (Alex + funcionários) | Operação Weuker é separada; multi-tenant inflaria complexidade sem ganho | — Pending |
+| Express atual continua como API OpenAI | Geração de speeches/captions não toca persistência; refatorar agora é escopo extra | — Pending |
+| Email/senha sem OAuth em v1 | 2-5 usuários internos; OAuth adiciona configuração externa sem ganho proporcional | — Pending |
+| Subdomain do PocketBase | `pb-promptfactory.institutosintonia.com.br` vs `pb.institutosintonia.com.br` (genérico) | — Pending (SPEC §6.1) |
+| Cloudflare Access na frente do PB | Decidir se admin UI fica gated ou só auth nativa | — Pending (SPEC §6.2) |
+| Seeds de scenarios | Compartilhado (sem owner) vs per-usuário (fork) | — Pending (SPEC §6.3) |
+| Funcionário pode criar prompts | CRUD próprio vs só operar prompts do admin | — Pending (SPEC §6.4) |
+| Estratégia de backup do `/pb_data` | Destino e frequência | — Pending (SPEC §6.5) |
+| Cloudflare Access no app pós-auth | Remover ou manter como camada extra | — Pending (SPEC §6.6) |
+
+## Evolution
+
+This document evolves at phase transitions and milestone boundaries.
+
+**After each phase transition** (via `/gsd-transition`):
+1. Requirements invalidated? → Move to Out of Scope with reason
+2. Requirements validated? → Move to Validated with phase reference
+3. New requirements emerged? → Add to Active
+4. Decisions to log? → Add to Key Decisions
+5. "What This Is" still accurate? → Update if drifted
+
+**After each milestone** (via `/gsd:complete-milestone`):
+1. Full review of all sections
+2. Core Value check — still the right priority?
+3. Audit Out of Scope — reasons still valid?
+4. Update Context with current state
+
+---
+*Last updated: 2026-05-24 after initialization*
