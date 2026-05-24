@@ -1,3 +1,17 @@
+---
+gsd_state_version: 1.0
+milestone: v0.38
+milestone_name: milestone
+status: "Not started — roadmap just created, awaiting `/gsd:plan-phase 1`"
+last_updated: "2026-05-24T22:47:49.371Z"
+progress:
+  total_phases: 8
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
+---
+
 # State: prompt-factory-db
 
 **Last updated:** 2026-05-24 (after roadmap creation)
