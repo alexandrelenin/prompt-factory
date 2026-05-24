@@ -1,0 +1,224 @@
+# Roadmap: prompt-factory-db
+
+**Defined:** 2026-05-24
+**Granularity:** coarse (8 phases — upper edge; do not split further)
+**Mode:** standard (horizontal layers — hard sequential chain, vertical MVP slicing does not fit)
+**Coverage:** 55/55 v1 requirements mapped
+
+## Project Reference
+
+**Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
+
+**Build order (from research SUMMARY.md):** PB up → schema → auth (admin first) → storage.js wrapper → migration script → roles + rules → realtime → backup → CF Access cleanup. Phases 1→2→3→4 are a hard chain; Phase 7 (backup) can run in parallel from end of Phase 1.
+
+## Phases
+
+- [ ] **Phase 1: PocketBase Deploy + Schema + First Superuser** — Reachable PB on Coolify with all 8 collections, pinned image, named volume, superuser created pre-DNS, schema-as-code in `pb_migrations/`.
+- [ ] **Phase 2: Frontend Auth** — Login screen, RequireAuth route guard, logout, pb.js singleton, CSP header, short admin TTL with auto-refresh.
+- [ ] **Phase 3: Data Layer Refactor** — `storage.js` rewritten as async PB SDK wrapper preserving public API; all ~15 pages migrated to async with loading + error states; ProductionQueue as canary.
+- [ ] **Phase 4: One-Shot Migration** — Server-side Node script imports Alex's localStorage snapshot to PB using stable `legacy_id` idempotency keys; dry-run mode; per-collection migration_log.
+- [ ] **Phase 5: Roles + API Rule Hardening** — Full 5-rule matrix per collection; `funcionario` role wired; forge-owner and reassign-owner attacks blocked; per-role smoke tests committed.
+- [ ] **Phase 6: Realtime on ProductionQueue** — `useRealtimeCollection` hook with canonical cleanup; `ProductionQueue.jsx` subscribed with `owner` filter; exactly 1 `/api/realtime` per tab verified.
+- [ ] **Phase 7: Backup Automation + Restore Drill** — Cron calling `POST /api/backups`; off-host transfer; restore drill executed; runbook written. Can run parallel from end of Phase 1.
+- [ ] **Phase 8: Cloudflare Access Cleanup** — SPEC §6.6 decided and implemented; redirect chain verified with `curl -v -L` terminating in ≤3 redirects.
+
+## Phase Details
+
+### Phase 1: PocketBase Deploy + Schema + First Superuser
+
+**Goal:** PocketBase reachable on druska with hardened deploy, all 8 collections (users + 7 data collections) defined as schema-as-code, and the public superuser-creation window closed.
+
+**Depends on:** Nothing (first phase).
+
+**Requirements:** INFRA-01, INFRA-02, INFRA-03, INFRA-04, INFRA-05, INFRA-06, INFRA-07, SCHEMA-01, SCHEMA-02, SCHEMA-03, SCHEMA-04, SCHEMA-05, SCHEMA-06, SCHEMA-07, SCHEMA-08
+
+**Blocking decisions:**
+- SPEC §6.2 — Cloudflare Access scope (recommended: hybrid `/_/*` only, `/api/*` open)
+- SPEC §6.3 — Seeds shared vs per-user (affects whether `scenarios` has `owner`)
+
+**Success Criteria** (what must be TRUE):
+  1. `curl https://pb-…/api/health` returns 200 from outside Coolify; container restarts automatically when killed.
+  2. Unauthenticated `curl https://pb-…/_/` returns Cloudflare Access challenge (or `_superusers` login form) — **never** the "create first superuser" form.
+  3. `curl -N -H "Authorization: $TOKEN" https://pb-…/api/realtime` flushes `id:`/`event:`/`data:` chunks within 2 seconds (Deploy gate — SSE not buffered by CF).
+  4. All 8 collections exist with `owner` (where applicable), `legacy_id`, `role`/`active` on users — visible via admin UI and matching files committed in `deploy/pocketbase/pb_migrations/`.
+  5. Write-healthcheck: writing a record, restarting the container, and reading the record back succeeds (volume permissions correct, data persists).
+
+**Plans:** TBD
+**UI hint:** no
+
+---
+
+### Phase 2: Frontend Auth (Login, RequireAuth, Logout, pb.js Singleton)
+
+**Goal:** Users cannot reach any app route without authenticating against PocketBase; session survives refresh; expired tokens redirect cleanly; admin token blast radius is minimized.
+
+**Depends on:** Phase 1 (need a reachable PB with a `users` collection and at least one user to log in as).
+
+**Requirements:** AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07
+
+**Success Criteria** (what must be TRUE):
+  1. Unauthenticated user visiting any app route is redirected to `/login?next=<route>`; submitting valid email/password navigates to the original route.
+  2. After login, hard-refreshing the browser keeps the user logged in (LocalAuthStore persists token); opening a second tab inherits the session.
+  3. Logout button (in Layout) clears `pb.authStore` and redirects to `/login`; subsequent navigation requires re-login.
+  4. Token expiry mid-session (e.g., admin TTL ≤1h elapsed) → next API call returns 401 → user is redirected to `/login?next=<current>` without a crash or blank screen.
+  5. `src/lib/pb.js` is the single source of the PB client (grep confirms no `new PocketBase()` in components); Express response includes a `Content-Security-Policy` header that restricts script sources.
+
+**Plans:** TBD
+**UI hint:** yes
+
+---
+
+### Phase 3: Data Layer Refactor (`storage.js` Wrapper + Page-by-Page Async)
+
+**Goal:** The app reads and writes through PocketBase instead of localStorage; the public `storage.js` API is preserved; every page renders explicit loading and error states instead of crashing on undefined data.
+
+**Depends on:** Phase 2 (storage relies on `pb.authStore.record.id` for owner injection; pages need `RequireAuth` to guarantee an authenticated session before fetching).
+
+**Requirements:** DATA-01, DATA-02, DATA-03, DATA-04, DATA-05, DATA-06
+
+**Success Criteria** (what must be TRUE):
+  1. `src/lib/storage.js` exports the same names (`getCollection`, `addItem`, `updateItem`, `deleteItem`, `getById`) but all return Promises backed by the PB SDK; `setCollection` is no longer exported and all former callers have been refactored.
+  2. All ~15 pages that consumed storage now show a loading indicator while fetching and a recoverable error state on failure (no "cannot read property of undefined" crashes under slow-3G throttling).
+  3. `ProductionQueue.jsx` (the canary) renders correctly under React Strict Mode + slow-3G + navigation churn without stale-state warnings; the pattern used there is documented and applied mechanically across the other pages.
+  4. `addItem`/`updateItem` for owned collections automatically inject `owner = pb.authStore.record.id` server-side without the page passing it explicitly; admin user can create+read+update+delete records end-to-end across all 7 data collections.
+  5. An intentional throw inside any page is caught by a global `ErrorBoundary` and renders a fallback instead of a white screen; in-flight fetches abort cleanly on unmount via `AbortController`.
+
+**Plans:** TBD
+**UI hint:** yes
+
+---
+
+### Phase 4: One-Shot Migration Script (Alex's localStorage → PB)
+
+**Goal:** Alex's existing localStorage data (~10 prompts, 160 scenarios, personas, pages) lives in PocketBase under his admin account, importable safely and re-runnable without producing duplicates.
+
+**Depends on:** Phase 3 (script reuses `storage.js` write path / PB SDK with the same auth + owner-injection semantics, so the import behaves identically to in-app writes).
+
+**Requirements:** MIGR-01, MIGR-02, MIGR-03, MIGR-04, MIGR-05
+
+**Success Criteria** (what must be TRUE):
+  1. Alex's localStorage snapshot is captured as a JSON file via DevTools BEFORE any cache-clear or device migration; the snapshot is stored in the repo or a known location.
+  2. Running the migration script with `--dry-run` prints exactly the counts that would be created/skipped per collection and writes nothing to PB.
+  3. Running the script for real imports the snapshot; admin sees ~10 prompts, 160 scenarios, all personas, all pages in PB with `owner = alex` and `legacy_id` populated.
+  4. Re-running the script (or running it from a second device after it succeeded once) is a no-op — counts unchanged, no duplicates, log shows skipped items.
+  5. The `migration_log` collection (or equivalent) records each completed run with collection, source_count, imported_count, completed_at — auditable after the fact.
+
+**Plans:** TBD
+**UI hint:** no
+
+---
+
+### Phase 5: Roles + API Rule Hardening
+
+**Goal:** The two-role model (admin / funcionario) is enforced server-side by API rules; clients cannot forge or reassign `owner`; inactive users lose access without being deleted.
+
+**Depends on:** Phase 4 (rules must be tested against real data — empty PB hides correctness; funcionario login against Alex's seeded prompts is the real test).
+
+**Blocking decision:**
+- SPEC §6.4 — Funcionario create rights on `generated_prompts` (recommended: allow create with `owner = @request.auth.id`)
+
+**Requirements:** ROLES-01, ROLES-02, ROLES-03, ROLES-04, ROLES-05, ROLES-06, ROLES-07, ROLES-08, ROLES-09, ROLES-10
+
+**Success Criteria** (what must be TRUE — Roles gate):
+  1. Exported collections JSON shows all 5 rules (list/view/create/update/delete) explicitly set on every collection — no rule is silently empty/admin-only by accident.
+  2. Automated smoke test: a funcionario token POSTing a record with `{owner: "<admin_id>", ...}` returns 403; same record with `{owner: "<funcionario_id>", ...}` (or no owner — auto-injected) succeeds.
+  3. Automated smoke test: a funcionario token PATCHing one of its own records to set `owner` to another id returns 403; the same PATCH without changing owner succeeds.
+  4. Setting a user's `active = false` via admin UI causes that user's subsequent API calls to fail (rules check `@request.auth.active = true`), without the user being deleted.
+  5. Alex can create a new funcionario via PocketBase admin UI (`/_/`); the documented password-handoff flow works end-to-end; the new funcionario can log in and only sees the records they are entitled to (no admin's prompts leaking via list, view, or realtime).
+
+**Plans:** TBD
+**UI hint:** yes
+
+---
+
+### Phase 6: Realtime on ProductionQueue
+
+**Goal:** Status changes to `generated_prompts` made on one device appear on another device's ProductionQueue without refresh; the subscription is leak-proof under React Strict Mode and navigation churn.
+
+**Depends on:** Phase 5 (realtime frames are filtered by the same API rules — testing realtime against unhardened rules produces silent drops and false debugging trails).
+
+**Requirements:** RT-01, RT-02, RT-03, RT-04
+
+**Success Criteria** (what must be TRUE):
+  1. `src/lib/realtime.js` exports `useRealtimeCollection(name, {filter})` using the canonical cleanup pattern (cancelled flag + unsub Promise) that survives React Strict Mode double-invocation and Vite HMR.
+  2. `ProductionQueue.jsx` subscribes to `generated_prompts` with `filter` scoped to the current user's owner — changing a prompt's status on Device A (logged in as Alex) appears on Device B (same Alex session) within ~2 seconds.
+  3. Opening DevTools → Network → EventStream after navigating ProductionQueue → Calendar → ProductionQueue five times shows exactly 1 `/api/realtime` connection per tab (no subscription leak).
+  4. A funcionario subscribed to `generated_prompts` does NOT receive events for records they cannot list (server-side filter by API rule, not just client-side filter).
+
+**Plans:** TBD
+**UI hint:** yes
+
+---
+
+### Phase 7: Backup Automation + Restore Drill
+
+**Goal:** `/pb_data` is automatically backed up using SQLite's online backup API (never raw `cp`), the backup file lives off-host, and a tested restore procedure exists so backups are real, not theoretical.
+
+**Depends on:** Phase 1 (needs `/pb_data` volume + admin token). **Can run in parallel from end of Phase 1** — does not block any frontend phase.
+
+**Blocking decision:**
+- SPEC §6.5 — Backup destination + frequency (recommended: daily off-host rsync to Alex's laptop + hourly on-host snapshot via PB `/api/backups`)
+
+**Requirements:** OPS-01, OPS-02, OPS-03, OPS-04, OPS-05
+
+**Success Criteria** (what must be TRUE — Restore drill gate):
+  1. Cron (Coolify or host-level) calls `POST /api/backups` on the documented schedule with a stored admin token; resulting zip lands in the `/pb_data/backups/` directory.
+  2. The backup zip is transferred off-host (rsync to Alex's laptop OR push to an S3-compatible bucket) within the chosen RPO window; no backup mechanism uses raw `cp` of `data.db`.
+  3. Restore drill executed at least once: a backup file is restored to a scratch PocketBase container, `sqlite3 data.db "PRAGMA integrity_check"` returns `ok`, the app boots against that container, and lists return Alex's data.
+  4. A runbook (`deploy/backup/RUNBOOK.md` or equivalent) documents where backups are, how to restore, frequency, retention, and how to re-run the restore drill.
+
+**Plans:** TBD
+**UI hint:** no
+
+---
+
+### Phase 8: Cloudflare Access Cleanup
+
+**Goal:** The legacy Cloudflare Access layer on the app subdomain is either deliberately retained (with documented double-login UX) or cleanly removed (with verified non-looping redirects); the PB admin UI stays gated.
+
+**Depends on:** Phases 1, 2, 5, 7 (PB auth must work end-to-end and backups must exist before relaxing the outer security layer — otherwise a misconfig = lockout or data loss).
+
+**Blocking decision:**
+- SPEC §6.6 — Keep Access in front of the app post-auth, or remove
+
+**Requirements:** CFA-01, CFA-02, CFA-03
+
+**Success Criteria** (what must be TRUE):
+  1. SPEC §6.6 decision is documented in PROJECT.md Key Decisions with rationale; Cloudflare config screenshots are stored in the repo or planning folder.
+  2. If Access is removed from the app: `curl -v -L https://prompt-factory.…/` from a non-authenticated client terminates within ≤3 redirects, lands on `/login`, and no `ERR_TOO_MANY_REDIRECTS` occurs.
+  3. If Access is retained: the double-login flow (Access challenge → PB login) is documented for Alex and funcionarios, and Access on `/_/*` of the PB subdomain remains in place.
+  4. Admin UI on PB subdomain remains gated by Cloudflare Access on `/_/*` only (unchanged from Phase 1); `/api/*` continues to respond to the SPA without Access intercepting it.
+
+**Plans:** TBD
+**UI hint:** no
+
+## Progress Table
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. PocketBase Deploy + Schema + First Superuser | 0/0 | Not started | - |
+| 2. Frontend Auth | 0/0 | Not started | - |
+| 3. Data Layer Refactor | 0/0 | Not started | - |
+| 4. One-Shot Migration | 0/0 | Not started | - |
+| 5. Roles + API Rule Hardening | 0/0 | Not started | - |
+| 6. Realtime on ProductionQueue | 0/0 | Not started | - |
+| 7. Backup Automation + Restore Drill | 0/0 | Not started | - |
+| 8. Cloudflare Access Cleanup | 0/0 | Not started | - |
+
+## Pre-Launch Gates (must pass before declaring v1 done)
+
+1. **Deploy gate (end of Phase 1):** SSE flushes within 2s via `curl -N`; admin UI not publicly reachable (returns Access challenge, not the create-superuser form); first superuser exists; write-healthcheck passes; data survives container restart.
+2. **Roles gate (end of Phase 5):** Funcionario cannot forge `owner` on create; cannot reassign `owner` on update; all 5 rules explicitly set per collection; per-role smoke tests pass.
+3. **Restore drill (end of Phase 7):** Backup restored to scratch container; `PRAGMA integrity_check` returns `ok`; app boots against the restored DB; lists return data.
+
+## Phase Ordering Rationale
+
+- **Phases 1→2→3→4 are a hard chain.** Each strictly depends on the previous (PB existing → user to log in as → authStore for storage → migrated data).
+- **Phase 5 (roles) is intentionally after Phase 4 (migration)** so rules are tested against real data; a funcionario login against an empty PB reveals nothing about rule correctness.
+- **Phase 6 (realtime) is after Phase 5 (rules)** because realtime is filtered by API rules — testing realtime against broken rules produces silent drops and false debugging trails.
+- **Phase 7 (backup) is parallelizable from end of Phase 1.** It depends only on `/pb_data` existing and an admin token, not on any frontend work.
+- **Phase 8 (CF Access) is last** — flipping Access off before PB auth is solid = lockout; flipping it off after backups exist = clean redundancy removal with rollback.
+
+---
+*Roadmap defined: 2026-05-24*
+*Last updated: 2026-05-24 after initial creation*

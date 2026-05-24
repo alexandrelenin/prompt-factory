@@ -127,27 +127,71 @@ Explicitly excluded. Documented to prevent scope creep.
 
 ## Traceability
 
-Which phases cover which requirements. Updated during roadmap creation.
+Which phases cover which requirements. Validated by roadmapper 2026-05-24.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| INFRA-01..07 | Phase 1 | Pending |
-| SCHEMA-01..08 | Phase 1 | Pending |
-| AUTH-01..07 | Phase 2 | Pending |
-| DATA-01..06 | Phase 3 | Pending |
-| MIGR-01..05 | Phase 4 | Pending |
-| ROLES-01..10 | Phase 5 | Pending |
-| RT-01..04 | Phase 6 | Pending |
-| OPS-01..05 | Phase 7 | Pending |
-| CFA-01..03 | Phase 8 | Pending |
+| INFRA-01 | Phase 1 | Pending |
+| INFRA-02 | Phase 1 | Pending |
+| INFRA-03 | Phase 1 | Pending |
+| INFRA-04 | Phase 1 | Pending |
+| INFRA-05 | Phase 1 | Pending |
+| INFRA-06 | Phase 1 | Pending |
+| INFRA-07 | Phase 1 | Pending |
+| SCHEMA-01 | Phase 1 | Pending |
+| SCHEMA-02 | Phase 1 | Pending |
+| SCHEMA-03 | Phase 1 | Pending |
+| SCHEMA-04 | Phase 1 | Pending |
+| SCHEMA-05 | Phase 1 | Pending |
+| SCHEMA-06 | Phase 1 | Pending |
+| SCHEMA-07 | Phase 1 | Pending |
+| SCHEMA-08 | Phase 1 | Pending |
+| AUTH-01 | Phase 2 | Pending |
+| AUTH-02 | Phase 2 | Pending |
+| AUTH-03 | Phase 2 | Pending |
+| AUTH-04 | Phase 2 | Pending |
+| AUTH-05 | Phase 2 | Pending |
+| AUTH-06 | Phase 2 | Pending |
+| AUTH-07 | Phase 2 | Pending |
+| DATA-01 | Phase 3 | Pending |
+| DATA-02 | Phase 3 | Pending |
+| DATA-03 | Phase 3 | Pending |
+| DATA-04 | Phase 3 | Pending |
+| DATA-05 | Phase 3 | Pending |
+| DATA-06 | Phase 3 | Pending |
+| MIGR-01 | Phase 4 | Pending |
+| MIGR-02 | Phase 4 | Pending |
+| MIGR-03 | Phase 4 | Pending |
+| MIGR-04 | Phase 4 | Pending |
+| MIGR-05 | Phase 4 | Pending |
+| ROLES-01 | Phase 5 | Pending |
+| ROLES-02 | Phase 5 | Pending |
+| ROLES-03 | Phase 5 | Pending |
+| ROLES-04 | Phase 5 | Pending |
+| ROLES-05 | Phase 5 | Pending |
+| ROLES-06 | Phase 5 | Pending |
+| ROLES-07 | Phase 5 | Pending |
+| ROLES-08 | Phase 5 | Pending |
+| ROLES-09 | Phase 5 | Pending |
+| ROLES-10 | Phase 5 | Pending |
+| RT-01 | Phase 6 | Pending |
+| RT-02 | Phase 6 | Pending |
+| RT-03 | Phase 6 | Pending |
+| RT-04 | Phase 6 | Pending |
+| OPS-01 | Phase 7 | Pending |
+| OPS-02 | Phase 7 | Pending |
+| OPS-03 | Phase 7 | Pending |
+| OPS-04 | Phase 7 | Pending |
+| OPS-05 | Phase 7 | Pending |
+| CFA-01 | Phase 8 | Pending |
+| CFA-02 | Phase 8 | Pending |
+| CFA-03 | Phase 8 | Pending |
 
 **Coverage:**
 - v1 requirements: 55 total
 - Mapped to phases: 55
 - Unmapped: 0 ✓
 
-(Coverage is provisional — roadmapper will validate and fill the table phase-by-phase.)
-
 ---
 *Requirements defined: 2026-05-24*
-*Last updated: 2026-05-24 after initial definition*
+*Last updated: 2026-05-24 after roadmap traceability validation*
