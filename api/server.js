@@ -2,8 +2,12 @@ import express from 'express'
 import cors from 'cors'
 import OpenAI from 'openai'
 import { config } from 'dotenv'
+import path from 'path'
+import { fileURLToPath } from 'url'
 
 config()
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const app = express()
 app.use(cors())
@@ -164,6 +168,14 @@ REGLAS:
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', model: 'gpt-4o-mini' })
 })
+
+// Serve the front-end build (same origin as the API)
+app.use('/prompt-factory', express.static(path.join(__dirname, 'public')))
+// SPA fallback — React Router handles /queue, /personas, etc. on the client
+app.get('/prompt-factory/*', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'))
+})
+app.get('/', (req, res) => res.redirect('/prompt-factory/'))
 
 const PORT = process.env.PORT || 3050
 app.listen(PORT, () => {
