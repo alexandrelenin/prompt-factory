@@ -1,0 +1,88 @@
+# ============================================================
+# REFERENCE FILE — DO NOT `docker compose up` AGAINST PRODUCTION
+# ============================================================
+# This file documents the Coolify provisioning shape for the
+# PocketBase service. The actual deploy uses Coolify's Docker
+# Image application type (not a Compose project). This file
+# is documentation-as-config per D-12: it mirrors the
+# parameters Coolify configures internally so the settings are
+# readable and version-controlled alongside the runbook.
+# ============================================================
+
+services:
+  pocketbase:
+    image: ghcr.io/coollabsio/pocketbase:0.38.2
+    # Pin the tag — never use `latest`. PocketBase is pre-1.0;
+    # minor versions have broken the API before (v0.23 was a
+    # hard break). An unattended `latest` pull can take the app
+    # down without notice.
+
+    restart: unless-stopped
+
+    volumes:
+      # Mount the DIRECTORY, not the file (Coolify issue #5337:
+      # pointing at a specific SQLite file breaks the volume UI
+      # and can corrupt the DB on container recreation).
+      # Named volume — not a host bind mount. Named volumes
+      # survive container recreation without ownership churn
+      # (PITFALLS Pitfall 9) and back up cleanly via
+      # `docker volume`.
+      - pb-promptfactory-data:/pb/pb_data
+
+    # -------------------------------------------------------
+    # In Coolify PRODUCTION the host port mapping below is
+    # removed. Coolify's Traefik reverse proxy routes the
+    # subdomain directly to the container on port 8080 — no
+    # host port binding is needed or desired.
+    # The mapping is included here for local smoke-testing
+    # only (e.g. verifying the image starts correctly before
+    # the first Coolify deploy).
+    # -------------------------------------------------------
+    ports:
+      - "8080:8080"
+
+    # The coollabsio image entrypoint is:
+    #   pocketbase serve --http=0.0.0.0:8080
+    # Do NOT override the command with --autocert or --https
+    # flags — TLS is terminated by Coolify's Traefik, not PB.
+    # PB serves plain HTTP on 8080 inside the container.
+
+    healthcheck:
+      # Mirrors the healthcheck baked into the coollabsio image
+      # (30s interval, 5s timeout, 5s startup grace, 3 retries).
+      # Included here so the file is self-explanatory. Coolify
+      # inherits the image-level check and surfaces it as
+      # red/green — no extra Coolify config needed.
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
+
+    # -------------------------------------------------------
+    # INTENTIONALLY OMITTED ENVIRONMENT VARIABLES
+    # -------------------------------------------------------
+    # PB_ENCRYPTION_KEY   — deferred to a later phase; adds a
+    #                        failure mode (lose the key = lose
+    #                        settings/OAuth secrets). Not
+    #                        needed for v1 (no OAuth, no
+    #                        third-party tokens).
+    # GOMEMLIMIT          — druska is not memory-constrained;
+    #                        omit unless you profile OOM events.
+    # -------------------------------------------------------
+    # environment: (none required)
+
+volumes:
+  pb-promptfactory-data:
+    # Named Coolify volume. In the actual Coolify deploy this
+    # volume is created by Coolify's volume management UI —
+    # not by this compose file. The name here is informational:
+    # it must match what Coolify provisions.
+    #
+    # Contents: /pb/pb_data/
+    #   ├── data.db        — main SQLite database (WAL mode)
+    #   ├── data.db-wal    — write-ahead log
+    #   ├── data.db-shm    — shared memory index
+    #   ├── storage/       — uploaded files
+    #   ├── logs/          — PB request logs
+    #   └── backups/       — PB zip backups (via /api/backups)
