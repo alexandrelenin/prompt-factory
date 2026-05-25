@@ -43,7 +43,12 @@
   4. All 8 collections exist with `owner` where applicable (NOT on `scenarios`), `legacy_id`, `role`/`active` on users — visible via admin UI and matching files committed in `deploy/pocketbase/pb_migrations/`.
   5. Write-healthcheck: writing a record, restarting the container, and reading the record back succeeds (volume permissions correct, data persists).
 
-**Plans:** TBD
+**Plans:** 4 plans
+- [ ] 01-01-PLAN.md — Coolify deploy config (docker-compose.example.yml, README Initial Deploy, checks/01-health.sh) + [HANDOFF] container creation
+- [ ] 01-02-PLAN.md — Superuser bootstrap docs + checks/04-superuser-login-page.sh + [HANDOFF] docker exec superuser create
+- [ ] 01-03-PLAN.md — pb_migrations/1700000000_initial_schema.js (all 8 collections) + checks/05-schema-snapshot.sh + [HANDOFF] docker cp + restart
+- [ ] 01-04-PLAN.md — checks/02-sse-flush.sh + checks/03-write-restart-read.sh + checks/run-all.sh + [HANDOFF] Cloudflare grey-cloud DNS + Coolify Domain bind
+
 **UI hint:** no
 
 ---
@@ -196,7 +201,7 @@
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. PocketBase Deploy + Schema + First Superuser | 0/0 | Not started | - |
+| 1. PocketBase Deploy + Schema + First Superuser | 0/4 | Not started | - |
 | 2. Frontend Auth | 0/0 | Not started | - |
 | 3. Data Layer Refactor | 0/0 | Not started | - |
 | 4. One-Shot Migration | 0/0 | Not started | - |

@@ -2,19 +2,19 @@
 gsd_state_version: 1.0
 milestone: v0.38
 milestone_name: milestone
-status: "Not started — roadmap just created, awaiting `/gsd:plan-phase 1`"
-last_updated: "2026-05-24T22:47:49.371Z"
+status: "Phase 1 planned (4 plans) — awaiting `/gsd:execute-phase 1`"
+last_updated: "2026-05-24T23:30:00.000Z"
 progress:
   total_phases: 8
   completed_phases: 0
-  total_plans: 0
+  total_plans: 4
   completed_plans: 0
   percent: 0
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-05-24 (after roadmap creation)
+**Last updated:** 2026-05-24 (Phase 1 planned + plan-checked + revised)
 
 ## Project Reference
 
@@ -26,8 +26,8 @@ progress:
 
 - **Milestone:** v1 (PocketBase migration)
 - **Phase:** 1 — PocketBase Deploy + Schema + First Superuser
-- **Plan:** (none — phase not yet planned)
-- **Status:** Not started — roadmap just created, awaiting `/gsd:plan-phase 1`
+- **Plan:** 4 plans drafted (01-01..01-04), wave 1→2→3→4 hard sequential chain
+- **Status:** Planned (verified by gsd-plan-checker after one revision pass) — awaiting `/gsd:execute-phase 1`
 - **Progress:** ▱▱▱▱▱▱▱▱ 0/8 phases complete
 
 ## Performance Metrics
@@ -50,18 +50,28 @@ progress:
 
 | Decision | Blocks | Recommendation |
 |----------|--------|----------------|
-| §6.2 Cloudflare Access scope | Phase 1 | Hybrid: Access on `/_/*` only; `/api/*` open for SPA |
-| §6.3 Seeds shared vs per-user fork | Phase 1 (schema) | Shared (no `owner` on scenarios) for v1 |
 | §6.4 Funcionario create rights on `generated_prompts` | Phase 5 | Allow create with `owner = @request.auth.id` (funcionario operates own pipeline) |
 | §6.5 Backup destination + frequency | Phase 7 | Daily off-host rsync to laptop + hourly on-host via PB `/api/backups` |
 | §6.6 Cloudflare Access on app post-auth | Phase 8 | Decide at Phase 8 (recommend remove from app, keep on `/_/*` of PB) |
-| §6.1 Subdomain naming | Phase 1 | `pb-promptfactory.institutosintonia.com.br` (project-scoped) |
+
+### Phase 1 Decisions Locked During Planning
+
+| Decision | Resolution |
+|----------|------------|
+| §6.1 Subdomain | `pb.institutosintonia.com.br` (D-01, generic) |
+| §6.2 CF Access on PB | None (grey-cloud DNS + strong superuser password, MFA deferred per D-10) |
+| §6.3 Seeds | Shared, `scenarios` has no `owner` (D-08) |
+| D-02 (revised) | Initial migration hand-authored; subsequent edits use admin-UI → `migrate collections` |
+| D-03 (revised) | `scenarios.persona_id`: `cascadeDelete: false` only — orphaned refs tolerated (operational discipline) |
+| D-06 (revised) | `owner`: `cascadeDelete: false` only — restrict is operational discipline, not DB-enforced |
+| D-14 (new) | `pb_migrations/` not on volume — recovery via `docker cp` on container recreation |
 
 ### Todos
 
-- [ ] Resolve SPEC §6.1, §6.2, §6.3 before/during Phase 1 planning
+- [x] Resolve SPEC §6.1, §6.2, §6.3 — done during Phase 1 discuss/plan
 - [ ] Capture Alex's localStorage snapshot (JSON dump via DevTools) before any cache-clear — gate for Phase 4
-- [ ] Run `/gsd:plan-phase 1` to decompose Phase 1 into executable plans
+- [x] Run `/gsd:plan-phase 1` — 4 plans drafted + verified (one revision pass)
+- [ ] Run `/gsd:execute-phase 1` to start the Coolify deploy + schema migration chain
 
 ### Blockers
 
@@ -69,9 +79,9 @@ None.
 
 ## Session Continuity
 
-**Next command:** `/gsd:plan-phase 1`
+**Next command:** `/gsd:execute-phase 1`
 
-**Resume context:** Roadmap created from PROJECT.md + REQUIREMENTS.md + research/* on 2026-05-24. Build order locked by research convergence: PB up → schema → auth → storage.js → migration → roles → realtime → backup → CF cleanup. 100% requirement coverage (55/55). Phase 1 is the first planning target.
+**Resume context:** Phase 1 planned on 2026-05-24 with 4 plans in a strict wave chain (01-01 → 01-02 → 01-03 → 01-04). Each plan ends with a `[HANDOFF]` checkpoint requiring Alex to perform the next Coolify/Cloudflare/`docker exec` step manually (per "Validação antes de envio externo" constraint). One plan-checker revision pass relaxed D-06/D-03 to operational discipline after confirming PocketBase v0.38 has no schema-level `restrict`/`setNull` primitive; D-14 added to document `pb_migrations/` recovery on container recreation.
 
 ---
-*State initialized: 2026-05-24*
+*State initialized: 2026-05-24 — last updated 2026-05-24 (Phase 1 planned)*
