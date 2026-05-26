@@ -27,7 +27,16 @@ services:
       # survive container recreation without ownership churn
       # (PITFALLS Pitfall 9) and back up cleanly via
       # `docker volume`.
-      - pb-promptfactory-data:/pb/pb_data
+      #
+      # Mount path MUST be /app/pb_data — the coollabsio image
+      # entrypoint is `/app/pocketbase serve --http=0.0.0.0:8080`
+      # with no --dir override, and PocketBase's default data
+      # dir is /app/pb_data. Mounting at /pb/pb_data instead
+      # leaves PB writing to the container's ephemeral layer
+      # (silent data loss on container recreation). The
+      # /pb/pb_data path applies only to PocketBase's upstream
+      # Dockerfile example which uses a custom WORKDIR /pb.
+      - pb-promptfactory-data:/app/pb_data
 
     # -------------------------------------------------------
     # In Coolify PRODUCTION the host port mapping below is
@@ -79,7 +88,7 @@ volumes:
     # not by this compose file. The name here is informational:
     # it must match what Coolify provisions.
     #
-    # Contents: /pb/pb_data/
+    # Contents: /app/pb_data/
     #   ├── data.db        — main SQLite database (WAL mode)
     #   ├── data.db-wal    — write-ahead log
     #   ├── data.db-shm    — shared memory index
