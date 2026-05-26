@@ -170,8 +170,19 @@ if [ "$HEALTHY" != "true" ]; then
   exit 5
 fi
 
-echo "INFO: container healthy; re-authenticating"
-TOKEN=$(auth_superuser) || { echo "FAIL: post-restart auth failed"; exit 2; }
+echo "INFO: container healthy; re-authenticating (with retry — Coolify Traefik can return 503 briefly while upstream re-registers)"
+TOKEN=""
+for attempt in 1 2 3 4 5; do
+  if TOKEN=$(auth_superuser 2>/dev/null); then
+    break
+  fi
+  TOKEN=""
+  sleep 2
+done
+if [ -z "$TOKEN" ]; then
+  echo "FAIL: post-restart auth failed after 5 retries (Traefik never returned 200 from /auth-with-password)"
+  exit 2
+fi
 
 # Read back via filter.
 FILTER_URL="${BASE}/api/collections/personas/records?filter=legacy_id%3D%22${SENTINEL_LEGACY_ID}%22"
