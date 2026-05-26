@@ -14,6 +14,7 @@ COPY api/package.json ./
 RUN npm install --omit=dev --no-audit --no-fund
 COPY api/server.js ./
 COPY --from=frontend /build/dist ./public
+ENV NODE_ENV=production
 ENV PORT=3050
 EXPOSE 3050
 CMD ["node", "server.js"]
