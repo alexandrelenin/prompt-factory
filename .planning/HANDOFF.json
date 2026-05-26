@@ -1,46 +1,42 @@
 {
   "version": "1.0",
-  "timestamp": "2026-05-26T13:01:21.337Z",
+  "timestamp": "2026-05-26T18:55:00.000Z",
   "phase": "01",
   "phase_name": "pocketbase-deploy-schema-first-superuser",
   "phase_dir": ".planning/phases/01-pocketbase-deploy-schema-first-superuser",
-  "plan": 2,
-  "task": 1,
+  "plan": 3,
+  "task": 0,
   "total_tasks": 3,
-  "status": "paused",
+  "status": "ready",
   "completed_tasks": [
-    {"id": "01-01", "name": "Coolify Initial Deploy (no subdomain)", "status": "done", "commit": "9e3d75b"}
+    {"id": "01-01", "name": "Coolify Initial Deploy (no subdomain)", "status": "done", "commit": "9e3d75b"},
+    {"id": "01-02", "name": "Superuser Bootstrap", "status": "done", "commits": ["939876c", "0da2a7e"]}
   ],
   "remaining_tasks": [
-    {"id": "01-02", "name": "Superuser Bootstrap", "status": "not_started"},
     {"id": "01-03", "name": "Schema Migration (8 collections)", "status": "not_started"},
-    {"id": "01-04", "name": "Bind Subdomain + run-all gate", "status": "not_started"}
+    {"id": "01-04", "name": "Bind Subdomain + run-all gate", "status": "not_started", "requires_alex_approval": "Cloudflare/DNS is outside the druska/Coolify scope authorized in this session"}
   ],
-  "blockers": [
-    {
-      "description": "Need a superuser password decision before running `docker exec pocketbase superuser create <email> <password>` on druska",
-      "type": "human_action",
-      "workaround": "Alex picks one of: (a) supply a password in next message, or (b) ask agent to generate a 32-char random password and return it once for 1Password storage"
-    }
-  ],
+  "blockers": [],
   "human_actions_pending": [
     {
-      "action": "Decide superuser password sourcing strategy and provide email + password (or authorize agent-generated password)",
-      "context": "Needed before plan 01-02 task 3 (docker exec superuser create) can run. Per D-10, no MFA in v1 — strong password in 1Password is the only safeguard, so this decision is load-bearing.",
-      "blocking": true
+      "action": "Decide whether agent should proceed to plan 01-03 (Schema Migration) immediately or pause here",
+      "context": "Plan 01-03 is autonomous-capable (no external-scope ops) and Alex's prior authorization 'vc tem tudo que precisa, nao preciso intervir' covers druska+Coolify scope, which 01-03 stays within (docker cp + docker exec on existing container; no Cloudflare).",
+      "blocking": false
     }
   ],
   "decisions": [
     {"decision": "Plan HANDOFFs in scope of druska + Coolify API are executed directly by the agent (Alex authorized: 'vc tem tudo que precisa, nao preciso intervir')", "rationale": "Agent has SSH passwordless to druska + Coolify v4 API token at ~/.coolify/api-token. The plan's checkpoint:human-action tasks assumed no agent access, which is wrong for this project.", "phase": "01"},
     {"decision": "Cloudflare/DNS handoff in wave 4 still requires explicit re-confirmation", "rationale": "DNS is outside the druska scope Alex authorized; needs separate approval per CLAUDE.md 'Validação antes de envio externo'.", "phase": "01"},
     {"decision": "Coolify Application named `pocketbase` placed under project `prompt-factory` / env `production`", "rationale": "Reuses the existing project where the React+Vite app lives. UUID s85n1n1l759rw79ochoq813f.", "phase": "01"},
-    {"decision": "Coolify named-volume `s85n1n1l759rw79ochoq813f-pb-promptfactory-data` (Coolify auto-prefixes UUID) mounted at /pb/pb_data", "rationale": "The plan asked for name `pb-promptfactory-data`; Coolify v4 prefixes with the app uuid. Functionally equivalent — named, persistent, survives container recreate.", "phase": "01"},
-    {"decision": "FQDN explicitly cleared on the Coolify app after auto-assignment of sslip.io domain", "rationale": "D-09: no subdomain bound until superuser exists (CVE-2024-31218).", "phase": "01"}
+    {"decision": "Coolify named-volume `s85n1n1l759rw79ochoq813f-pb-promptfactory-data` (Coolify auto-prefixes UUID) mounted at /app/pb_data — CORRECTED from initial /pb/pb_data", "rationale": "coollabsio image entrypoint has no --dir flag; PB defaults to /app/pb_data. Original /pb/pb_data path was a stale assumption from PB's upstream Dockerfile example (which uses WORKDIR /pb). Fix applied during plan 01-02 via Coolify UI (Persistent Storages tab — directory volumes not creatable via REST API in v4.0.0-beta.474). See .planning/phases/01-.../01-02-SUMMARY.md D1 for full discovery + dead-end log.", "phase": "01"},
+    {"decision": "Superuser alexandre.lenin@gmail.com created in /app/pb_data/data.db (persistent volume)", "rationale": "Alex supplied credentials directly; piped via stdin through ssh to docker exec so the password never appeared in shell history, process listing, or any committed artifact.", "phase": "01"},
+    {"decision": "1Password not yet provisioned — credentials in equivalent secure store", "rationale": "D-10/D-11 still treat 1Password as the canonical destination; the constraint is functional (recoverable by Alex AND never committed). Re-evaluate when 1Password (or alternative) is provisioned.", "phase": "01"},
+    {"decision": "FQDN explicitly cleared on the Coolify app after auto-assignment of sslip.io domain", "rationale": "D-09: no subdomain bound until superuser exists (CVE-2024-31218). Will be set in wave 4 with explicit Alex re-approval.", "phase": "01"}
   ],
   "uncommitted_files": [
     ".planning/config.json (workflow._auto_chain_active toggle from session start)",
     "SPEC.md (untracked — pre-existing before this session)"
   ],
-  "next_action": "Ask Alex which superuser password strategy (supply / agent-generate). Once answered: spawn gsd-executor for plan 01-02 (writes README Superuser Bootstrap section + checks/04-superuser-login-page.sh), then run `ssh druska \"docker exec 26d33257f675 /app/pocketbase superuser create <email> <password>\"`, verify via curl /_/ returns login page not create-first-superuser page, update SUMMARY.md.",
-  "context_notes": "Container 26d33257f675 is healthy and running. Volume /pb/pb_data is empty (no data.db yet — gets created on first write, i.e. when superuser is created). Coolify-sentinel quirk: manual `docker kill` does NOT auto-restart container despite unless-stopped policy; manual `docker start` works. Not a production failure mode. Saved memories: druska_coolify_access.md (SSH+Coolify tooling) and handoffs_vs_direct_execution.md (when to convert HANDOFFs to direct execution)."
+  "next_action": "Await Alex confirmation to proceed with plan 01-03 (Schema Migration). When approved: spawn gsd-executor for plan 01-03 — authors deploy/pocketbase/pb_migrations/1700000000_initial_schema.js (8 collections per fields documented in plan 01-03 interfaces block), appends ## Schema Apply section to deploy/pocketbase/README.md, writes deploy/pocketbase/checks/05-schema-snapshot.sh, then runs `docker cp deploy/pocketbase/pb_migrations/. 355d590276bd:/app/pb_migrations/` + `docker restart 355d590276bd`, then check 05.",
+  "context_notes": "Container 355d590276bd healthy on druska (previous IDs 26d33257f675 / 806bdaee132f / 90edf4280997 are gone — all destroyed during the mount-path correction). Volume mounted at /app/pb_data, populated with data.db + auxiliary.db + .notify/ + types.d.ts. Coolify-sentinel quirk: manual `docker kill` does NOT auto-restart container despite unless-stopped policy; manual `docker start` works. Not a production failure mode. Saved memories: druska_coolify_access.md (SSH+Coolify tooling) and handoffs_vs_direct_execution.md (when to convert HANDOFFs to direct execution)."
 }

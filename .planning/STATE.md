@@ -3,18 +3,18 @@ gsd_state_version: 1.0
 milestone: v0.38
 milestone_name: milestone
 status: executing
-last_updated: "2026-05-25T00:47:10Z"
+last_updated: "2026-05-26T18:55:00Z"
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 4
-  completed_plans: 0
-  percent: 0
+  completed_plans: 2
+  percent: 6
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-05-25 (Plan 01-01 executed — stopped at checkpoint:human-action Task 3)
+**Last updated:** 2026-05-26 (Plans 01-01 + 01-02 executed; superuser exists in persistent volume; wave 3 next)
 
 ## Project Reference
 
@@ -25,13 +25,13 @@ progress:
 ## Current Position
 
 Phase: 01 (pocketbase-deploy-schema-first-superuser) — EXECUTING
-Plan: 1 of 4 — WAITING ON HANDOFF (checkpoint:human-action Task 3)
+Plan: 2 of 4 complete — ready to start plan 01-03 (Schema Migration)
 
 - **Milestone:** v1 (PocketBase migration)
 - **Phase:** 1 — PocketBase Deploy + Schema + First Superuser
 - **Plan:** 4 plans drafted (01-01..01-04), wave 1→2→3→4 hard sequential chain
-- **Status:** Executing Phase 01 — Plan 01-01 stopped at checkpoint:human-action (Task 3: Alex must deploy in Coolify)
-- **Progress:** ▱▱▱▱▱▱▱▱ 0/8 phases complete
+- **Status:** Wave 1 (Initial Deploy) + Wave 2 (Superuser Bootstrap) complete. Container 355d590276bd healthy on druska with volume bound at /app/pb_data (corrected from plan-01's stale /pb/pb_data — see 01-02-SUMMARY D1). Superuser alexandre.lenin@gmail.com persisted; checks 01 + 04 both PASS at http://localhost:8080. Ready for wave 3.
+- **Progress:** ▱▱▱▱▱▱▱▱ 0/8 phases complete (2/4 plans of phase 01 done)
 
 ## Performance Metrics
 
@@ -74,8 +74,11 @@ Plan: 1 of 4 — WAITING ON HANDOFF (checkpoint:human-action Task 3)
 - [x] Resolve SPEC §6.1, §6.2, §6.3 — done during Phase 1 discuss/plan
 - [ ] Capture Alex's localStorage snapshot (JSON dump via DevTools) before any cache-clear — gate for Phase 4
 - [x] Run `/gsd:plan-phase 1` — 4 plans drafted + verified (one revision pass)
-- [x] Run `/gsd:execute-phase 1` — plan 01-01 tasks 1+2 committed; waiting on Alex handoff for Task 3
-- [ ] Alex executes Initial Deploy in Coolify (Task 3 of plan 01-01) — reply with container ID + "approved — container healthy, no subdomain bound"
+- [x] Run `/gsd:execute-phase 1` — plan 01-01 wave 1 committed (39c308b, 5597eac, 03a2c71, 9e3d75b)
+- [x] Plan 01-01 Task 3 (Initial Deploy) — executed by agent via Coolify API; container 26d33257f675 healthy
+- [x] Plan 01-02 (Superuser Bootstrap) — committed (939876c, 0da2a7e). Includes the /pb/pb_data → /app/pb_data mount-path correction (854f0df sweeps the rest of the planning docs).
+- [ ] Plan 01-03 (Schema Migration) — author migration JS for 8 collections + Schema Apply README section + check 05
+- [ ] Plan 01-04 (Subdomain + Cloudflare DNS) — REQUIRES explicit Alex re-approval (Cloudflare scope was NOT in the original druska/Coolify authorization)
 
 ### Blockers
 
@@ -83,9 +86,11 @@ None.
 
 ## Session Continuity
 
-**Next action:** Alex executes Initial Deploy in Coolify (plan 01-01 Task 3 handoff)
+**Next action:** Decide whether to proceed to wave 3 (plan 01-03 Schema Migration) immediately or pause here.
 
-**Resume context:** Plan 01-01 tasks 1 and 2 are committed (commits 39c308b + 5597eac). Three artifacts exist: docker-compose.example.yml (reference), README.md (Initial Deploy runbook), checks/01-health.sh (PASS/FAIL probe). The plan stopped at Task 3 (checkpoint:human-action, gate=blocking) — Alex must create the PocketBase Application in Coolify on druska with image ghcr.io/coollabsio/pocketbase:0.38.2, named volume pb-promptfactory-data at /pb/pb_data, port 8080, and Domain field EMPTY. After verification he replies with container ID + confirmation. Plan 01-02 cannot start until that handoff is received.
+**Resume context:** Phase 01 wave 1 + wave 2 done. PocketBase container `355d590276bd` healthy on druska under Coolify app `s85n1n1l759rw79ochoq813f` with named volume `s85n1n1l759rw79ochoq813f-pb-promptfactory-data` mounted at `/app/pb_data`. Superuser `alexandre.lenin@gmail.com` row 1 in `_superusers` (created via `docker exec ... /app/pocketbase superuser create`). checks/01-health.sh + checks/04-superuser-login-page.sh both PASS at http://localhost:8080. No subdomain bound yet (CVE-2024-31218 surface closed pre-DNS).
+
+Wave 3 (plan 01-03) is autonomous-capable: authors the 8-collection JS migration in `deploy/pocketbase/pb_migrations/`, appends Schema Apply section to README, writes checks/05-schema-snapshot.sh, applies migration via `docker cp + restart`, verifies via check 05. Wave 4 (plan 01-04) is NOT autonomous-authorized — Cloudflare scope requires explicit Alex re-approval.
 
 ---
-*State initialized: 2026-05-24 — last updated 2026-05-24 (Phase 1 planned)*
+*State initialized: 2026-05-24 — last updated 2026-05-26 (wave 1 + 2 complete)*
