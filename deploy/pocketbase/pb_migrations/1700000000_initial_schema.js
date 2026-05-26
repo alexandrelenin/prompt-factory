@@ -32,6 +32,12 @@
  *
  * API rules: intentionally left at PocketBase defaults (admin-only) on every
  * collection. Phase 5 will open them with the funcionario/admin matrix.
+ *
+ * Field-spec format: plain JS objects with explicit `type:` strings (the format
+ * `pocketbase migrate collections` emits from the admin UI). This is the path
+ * that survives JSVM round-tripping; the alternative `new TextField()` / etc.
+ * constructors are silently dropped when nested in a Collection's `fields:`
+ * array (Goja → Go interop loses the type ref).
  */
 
 const MID = "1700000000_initial_schema";
@@ -41,6 +47,9 @@ migrate((app) => {
 
   // -----------------------------------------------------------------------
   // 1. EXTEND users (built-in auth collection) — SCHEMA-01
+  //    The `users.fields.add(new <Field>())` path DOES survive JSVM correctly
+  //    (in contrast to inlined `fields: [...]` array on a fresh Collection),
+  //    so the existing-collection extension keeps the constructor form.
   // -----------------------------------------------------------------------
   const users = app.findCollectionByNameOrId("users");
   users.fields.add(new SelectField({
@@ -72,29 +81,30 @@ migrate((app) => {
     type: "base",
     name: "personas",
     fields: [
-      new TextField({ name: "persona_name", required: true, max: 255 }),
-      new TextField({ name: "persona_code", max: 64 }),
-      new NumberField({ name: "age", min: 0 }),
-      new TextField({ name: "nationality", max: 128 }),
-      new TextField({ name: "appearance", max: 2000 }),
-      new TextField({ name: "hair", max: 2000 }),
-      new TextField({ name: "beard", max: 2000 }),
-      new TextField({ name: "eyes", max: 2000 }),
-      new TextField({ name: "body", max: 2000 }),
-      new TextField({ name: "skin_texture", max: 4000 }),
-      new TextField({ name: "emotional_energy", max: 2000 }),
-      new TextField({ name: "voice_style", max: 2000 }),
-      new TextField({ name: "personality_rules", max: 4000 }),
-      new TextField({ name: "negative_rules", max: 4000 }),
-      new TextField({ name: "status", max: 32 }),
-      new RelationField({
+      { name: "persona_name",      type: "text",     required: true, max: 255 },
+      { name: "persona_code",      type: "text",     max: 64 },
+      { name: "age",               type: "number",   min: 0 },
+      { name: "nationality",       type: "text",     max: 128 },
+      { name: "appearance",        type: "text",     max: 2000 },
+      { name: "hair",              type: "text",     max: 2000 },
+      { name: "beard",             type: "text",     max: 2000 },
+      { name: "eyes",              type: "text",     max: 2000 },
+      { name: "body",              type: "text",     max: 2000 },
+      { name: "skin_texture",      type: "text",     max: 4000 },
+      { name: "emotional_energy",  type: "text",     max: 2000 },
+      { name: "voice_style",       type: "text",     max: 2000 },
+      { name: "personality_rules", type: "text",     max: 4000 },
+      { name: "negative_rules",    type: "text",     max: 4000 },
+      { name: "status",            type: "text",     max: 32 },
+      {
         name: "owner",
+        type: "relation",
         required: true,
         maxSelect: 1,
-        cascadeDelete: false, // D-06 revised: NO DB-level restrict; operational discipline
+        cascadeDelete: false, // D-06 revised: NO DB-level restrict
         collectionId: usersId,
-      }),
-      new TextField({ name: "legacy_id", max: 255 }),
+      },
+      { name: "legacy_id",         type: "text",     max: 255 },
     ],
     indexes: [
       "CREATE UNIQUE INDEX `idx_personas_legacy_id` ON `personas` (`legacy_id`) WHERE `legacy_id` != ''",
@@ -111,27 +121,29 @@ migrate((app) => {
     type: "base",
     name: "pages",
     fields: [
-      new TextField({ name: "page_name", required: true, max: 255 }),
-      new TextField({ name: "niche", max: 255 }),
-      new TextField({ name: "target_audience", max: 255 }),
-      new TextField({ name: "language", max: 64 }),
-      new RelationField({
+      { name: "page_name",        type: "text",   required: true, max: 255 },
+      { name: "niche",            type: "text",   max: 255 },
+      { name: "target_audience",  type: "text",   max: 255 },
+      { name: "language",         type: "text",   max: 64 },
+      {
         name: "persona_id",
+        type: "relation",
         maxSelect: 1,
         cascadeDelete: false,
         required: false,
         collectionId: personasId,
-      }),
-      new NumberField({ name: "daily_video_goal", min: 0 }),
-      new TextField({ name: "status", max: 32 }),
-      new RelationField({
+      },
+      { name: "daily_video_goal", type: "number", min: 0 },
+      { name: "status",           type: "text",   max: 32 },
+      {
         name: "owner",
+        type: "relation",
         required: true,
         maxSelect: 1,
         cascadeDelete: false, // D-06 revised
         collectionId: usersId,
-      }),
-      new TextField({ name: "legacy_id", max: 255 }),
+      },
+      { name: "legacy_id",        type: "text",   max: 255 },
     ],
     indexes: [
       "CREATE UNIQUE INDEX `idx_pages_legacy_id` ON `pages` (`legacy_id`) WHERE `legacy_id` != ''",
@@ -147,21 +159,22 @@ migrate((app) => {
     type: "base",
     name: "scenarios",
     fields: [
-      new TextField({ name: "scenario_code", required: true, max: 64 }),
-      new TextField({ name: "scenario_name", required: true, max: 255 }),
-      new TextField({ name: "scenario_description", required: true, max: 4000 }),
-      new RelationField({
+      { name: "scenario_code",        type: "text", required: true, max: 64 },
+      { name: "scenario_name",        type: "text", required: true, max: 255 },
+      { name: "scenario_description", type: "text", required: true, max: 4000 },
+      {
         name: "persona_id",
+        type: "relation",
         maxSelect: 1,
         cascadeDelete: false, // D-03 revised: NO DB-level setNull; stale persona_id tolerated
         required: false,
         collectionId: personasId,
-      }),
-      new TextField({ name: "environment_type", max: 64 }),
-      new TextField({ name: "time_of_day", max: 64 }),
-      new TextField({ name: "visual_mood", max: 255 }),
-      new TextField({ name: "status", max: 32 }),
-      new TextField({ name: "legacy_id", max: 255 }),
+      },
+      { name: "environment_type", type: "text", max: 64 },
+      { name: "time_of_day",      type: "text", max: 64 },
+      { name: "visual_mood",      type: "text", max: 255 },
+      { name: "status",           type: "text", max: 32 },
+      { name: "legacy_id",        type: "text", max: 255 },
     ],
     indexes: [
       "CREATE UNIQUE INDEX `idx_scenarios_legacy_id` ON `scenarios` (`legacy_id`) WHERE `legacy_id` != ''",
@@ -177,26 +190,28 @@ migrate((app) => {
     type: "base",
     name: "outfits",
     fields: [
-      new TextField({ name: "outfit_code", required: true, max: 64 }),
-      new TextField({ name: "outfit_description", required: true, max: 4000 }),
-      new RelationField({
+      { name: "outfit_code",        type: "text", required: true, max: 64 },
+      { name: "outfit_description", type: "text", required: true, max: 4000 },
+      {
         name: "persona_id",
+        type: "relation",
         maxSelect: 1,
         cascadeDelete: false,
         required: false,
         collectionId: personasId,
-      }),
-      new TextField({ name: "color_palette", max: 255 }),
-      new TextField({ name: "style", max: 255 }),
-      new TextField({ name: "status", max: 32 }),
-      new RelationField({
+      },
+      { name: "color_palette", type: "text", max: 255 },
+      { name: "style",         type: "text", max: 255 },
+      { name: "status",        type: "text", max: 32 },
+      {
         name: "owner",
+        type: "relation",
         required: true,
         maxSelect: 1,
         cascadeDelete: false, // D-06 revised
         collectionId: usersId,
-      }),
-      new TextField({ name: "legacy_id", max: 255 }),
+      },
+      { name: "legacy_id",     type: "text", max: 255 },
     ],
     indexes: [
       "CREATE UNIQUE INDEX `idx_outfits_legacy_id` ON `outfits` (`legacy_id`) WHERE `legacy_id` != ''",
@@ -213,17 +228,18 @@ migrate((app) => {
     type: "base",
     name: "technical_specs",
     fields: [
-      new TextField({ name: "name", required: true, max: 255 }),
-      new TextField({ name: "technical_text", required: true, max: 10000 }),
-      new TextField({ name: "status", max: 32 }),
-      new RelationField({
+      { name: "name",           type: "text", required: true, max: 255 },
+      { name: "technical_text", type: "text", required: true, max: 10000 },
+      { name: "status",         type: "text", max: 32 },
+      {
         name: "owner",
+        type: "relation",
         required: true,
         maxSelect: 1,
         cascadeDelete: false, // D-06 revised
         collectionId: usersId,
-      }),
-      new TextField({ name: "legacy_id", max: 255 }),
+      },
+      { name: "legacy_id",      type: "text", max: 255 },
     ],
     indexes: [
       "CREATE UNIQUE INDEX `idx_technical_specs_legacy_id` ON `technical_specs` (`legacy_id`) WHERE `legacy_id` != ''",
@@ -240,22 +256,23 @@ migrate((app) => {
     type: "base",
     name: "speeches",
     fields: [
-      new TextField({ name: "speech_code", required: true, max: 64 }),
-      new TextField({ name: "speech_text", required: true, max: 2000 }),
-      new TextField({ name: "language", max: 64 }),
-      new TextField({ name: "emotion_category", max: 128 }),
-      new NumberField({ name: "intensity_level", min: 1, max: 5 }),
-      new TextField({ name: "engagement_goal", max: 128 }),
-      new TextField({ name: "target_audience", max: 255 }),
-      new TextField({ name: "status", max: 32 }),
-      new RelationField({
+      { name: "speech_code",      type: "text",   required: true, max: 64 },
+      { name: "speech_text",      type: "text",   required: true, max: 2000 },
+      { name: "language",         type: "text",   max: 64 },
+      { name: "emotion_category", type: "text",   max: 128 },
+      { name: "intensity_level",  type: "number", min: 1, max: 5 },
+      { name: "engagement_goal",  type: "text",   max: 128 },
+      { name: "target_audience",  type: "text",   max: 255 },
+      { name: "status",           type: "text",   max: 32 },
+      {
         name: "owner",
+        type: "relation",
         required: true,
         maxSelect: 1,
         cascadeDelete: false, // D-06 revised
         collectionId: usersId,
-      }),
-      new TextField({ name: "legacy_id", max: 255 }),
+      },
+      { name: "legacy_id",        type: "text",   max: 255 },
     ],
     indexes: [
       "CREATE UNIQUE INDEX `idx_speeches_legacy_id` ON `speeches` (`legacy_id`) WHERE `legacy_id` != ''",
@@ -276,31 +293,33 @@ migrate((app) => {
     type: "base",
     name: "generated_prompts",
     fields: [
-      new RelationField({ name: "page_id",      maxSelect: 1, cascadeDelete: false, required: false, collectionId: pagesId }),
-      new RelationField({ name: "persona_id",   maxSelect: 1, cascadeDelete: false, required: false, collectionId: personasId }),
-      new RelationField({ name: "scenario_id",  maxSelect: 1, cascadeDelete: false, required: false, collectionId: scenariosId }),
-      new RelationField({ name: "speech_id",    maxSelect: 1, cascadeDelete: false, required: false, collectionId: speechesId }),
-      new RelationField({ name: "outfit_id",    maxSelect: 1, cascadeDelete: false, required: false, collectionId: outfitsId }),
-      new RelationField({ name: "technical_id", maxSelect: 1, cascadeDelete: false, required: false, collectionId: technicalSpecsId }),
-      new TextField({ name: "final_prompt", required: true, max: 20000 }),
-      new DateField({ name: "production_date" }),
-      new TextField({ name: "post_slot", max: 64 }),
-      new SelectField({
+      { name: "page_id",      type: "relation", maxSelect: 1, cascadeDelete: false, required: false, collectionId: pagesId },
+      { name: "persona_id",   type: "relation", maxSelect: 1, cascadeDelete: false, required: false, collectionId: personasId },
+      { name: "scenario_id",  type: "relation", maxSelect: 1, cascadeDelete: false, required: false, collectionId: scenariosId },
+      { name: "speech_id",    type: "relation", maxSelect: 1, cascadeDelete: false, required: false, collectionId: speechesId },
+      { name: "outfit_id",    type: "relation", maxSelect: 1, cascadeDelete: false, required: false, collectionId: outfitsId },
+      { name: "technical_id", type: "relation", maxSelect: 1, cascadeDelete: false, required: false, collectionId: technicalSpecsId },
+      { name: "final_prompt", type: "text",     required: true, max: 20000 },
+      { name: "production_date", type: "date" },
+      { name: "post_slot",    type: "text", max: 64 },
+      {
         name: "status",
+        type: "select",
         required: true,
         values: ["generated", "video_ready", "posted"], // D-04
         maxSelect: 1,
-      }),
-      new DateField({ name: "used_at" }),
-      new TextField({ name: "notes", max: 4000 }),
-      new RelationField({
+      },
+      { name: "used_at",      type: "date" },
+      { name: "notes",        type: "text", max: 4000 },
+      {
         name: "owner",
+        type: "relation",
         required: true,
         maxSelect: 1,
         cascadeDelete: false, // D-06 revised
         collectionId: usersId,
-      }),
-      new TextField({ name: "legacy_id", max: 255 }),
+      },
+      { name: "legacy_id",    type: "text", max: 255 },
     ],
     indexes: [
       "CREATE UNIQUE INDEX `idx_generated_prompts_legacy_id` ON `generated_prompts` (`legacy_id`) WHERE `legacy_id` != ''",
