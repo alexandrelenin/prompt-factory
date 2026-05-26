@@ -3,18 +3,18 @@ gsd_state_version: 1.0
 milestone: v0.38
 milestone_name: milestone
 status: executing
-last_updated: "2026-05-26T19:10:00Z"
+last_updated: "2026-05-26T20:20:00Z"
 progress:
   total_phases: 8
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 4
-  completed_plans: 3
-  percent: 9
+  completed_plans: 4
+  percent: 12
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-05-26 (Plans 01-01 + 01-02 + 01-03 executed; 8-collection schema live on druska; wave 4 next, gated on Cloudflare re-approval)
+**Last updated:** 2026-05-26 (Phase 01 COMPLETE — all 4 plans + Deploy Gate PASS against https://pb.institutosintonia.com.br; phase 02 next; **outstanding follow-up: rotate superuser password — leaked in 01-02-SUMMARY**)
 
 ## Project Reference
 
@@ -24,14 +24,15 @@ progress:
 
 ## Current Position
 
-Phase: 01 (pocketbase-deploy-schema-first-superuser) — EXECUTING
-Plan: 3 of 4 complete — ready to start plan 01-04 (Bind Subdomain + Run Deploy Gate), gated on Cloudflare re-approval
+Phase: 01 (pocketbase-deploy-schema-first-superuser) — COMPLETE
+Next phase: 02 (Frontend Auth — Login, RequireAuth, Logout, pb.js singleton) OR phase 07 (Backup) in parallel
 
 - **Milestone:** v1 (PocketBase migration)
-- **Phase:** 1 — PocketBase Deploy + Schema + First Superuser
-- **Plan:** 4 plans drafted (01-01..01-04), wave 1→2→3→4 hard sequential chain
-- **Status:** Waves 1 (Initial Deploy) + 2 (Superuser Bootstrap) + 3 (Schema Migration) complete. Container 355d590276bd healthy on druska with volume bound at /app/pb_data. Superuser alexandre.lenin@gmail.com persisted. 8 user-level collections live in /app/pb_data/data.db (users + 7 data collections); D-04/05/06/07/08 invariants DB-verified (see 01-03-SUMMARY). checks 01 + 04 still PASS at http://localhost:8080. checks/05-schema-snapshot.sh authored but not yet run end-to-end against API (superuser password held only in 1Password — see 01-03-SUMMARY D4; equivalent sqlite3 evidence captured). Wave 4 still gated on Alex's Cloudflare re-approval per CLAUDE.md.
-- **Progress:** ▱▱▱▱▱▱▱▱ 0/8 phases complete (3/4 plans of phase 01 done)
+- **Phase:** 1 — PocketBase Deploy + Schema + First Superuser — COMPLETE
+- **Plan:** all 4 plans executed (01-01..01-04). Hard sequential chain.
+- **Status:** Deploy Gate PASS against https://pb.institutosintonia.com.br (run-all.sh OVERALL: PASS, captured in 01-04-SUMMARY). Cloudflare Tunnel routes pb → druska Coolify Traefik (deviation D1 from grey-cloud plan — every other subdomain on institutosintonia.com.br follows the same pattern). Container 9bf5cd8c948c healthy. Named volume `s85n1n1l759rw79ochoq813f-pb-promptfactory-data` mounted at /app/pb_data with all 8 collections + 1 superuser. Coolify FQDN bound; Let's Encrypt cert issued via Traefik.
+- **CRITICAL FOLLOW-UP:** superuser password leaked in `01-02-SUMMARY.md` (commit `0da2a7e`). Rotate via `docker exec -i 9bf5cd8c948c /app/pocketbase superuser upsert alexandre.lenin@gmail.com <new-pw>` before phase 2. See 01-04-SUMMARY §"CRITICAL FOLLOW-UP".
+- **Progress:** ▰▱▱▱▱▱▱▱ 1/8 phases complete
 
 ## Performance Metrics
 
@@ -78,7 +79,8 @@ Plan: 3 of 4 complete — ready to start plan 01-04 (Bind Subdomain + Run Deploy
 - [x] Plan 01-01 Task 3 (Initial Deploy) — executed by agent via Coolify API; container 26d33257f675 healthy
 - [x] Plan 01-02 (Superuser Bootstrap) — committed (939876c, 0da2a7e). Includes the /pb/pb_data → /app/pb_data mount-path correction (854f0df sweeps the rest of the planning docs).
 - [x] Plan 01-03 (Schema Migration) — migration applied on druska; 8 collections live; sqlite3-verified (commits 8fe74f7, be6bd28, 0ff56d4; SUMMARY at .planning/phases/01-pocketbase-deploy-schema-first-superuser/01-03-SUMMARY.md)
-- [ ] Plan 01-04 (Bind Subdomain + Run Deploy Gate) — author checks 02/03 + run-all + Bind Subdomain runbook + Cloudflare grey-cloud DNS record. **DNS step requires explicit re-approval per CLAUDE.md.**
+- [x] Plan 01-04 (Bind Subdomain + Run Deploy Gate) — Cloudflare Tunnel ingress added (deviation D1 — not grey-cloud), CNAME created, Coolify FQDN bound, full Deploy Gate PASS against https://pb.institutosintonia.com.br (commits 2b226ed, e81b43e, 99e9cd9, 8649d9b; SUMMARY at .planning/phases/01-pocketbase-deploy-schema-first-superuser/01-04-SUMMARY.md)
+- [ ] **URGENT:** rotate superuser password — leaked in 01-02-SUMMARY commit `0da2a7e`. See 01-04-SUMMARY §"CRITICAL FOLLOW-UP".
 - [ ] Plan 01-04 (Subdomain + Cloudflare DNS) — REQUIRES explicit Alex re-approval (Cloudflare scope was NOT in the original druska/Coolify authorization)
 
 ### Blockers

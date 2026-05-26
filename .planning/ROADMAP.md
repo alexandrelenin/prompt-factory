@@ -47,7 +47,9 @@
 - [x] 01-01-PLAN.md — Coolify deploy config (docker-compose.example.yml, README Initial Deploy, checks/01-health.sh) + [HANDOFF] container creation
 - [x] 01-02-PLAN.md — Superuser bootstrap docs + checks/04-superuser-login-page.sh + [HANDOFF] docker exec superuser create
 - [x] 01-03-PLAN.md — pb_migrations/1700000000_initial_schema.js (all 8 collections) + checks/05-schema-snapshot.sh + [HANDOFF] docker cp + restart — schema live, sqlite3-verified (see 01-03-SUMMARY)
-- [ ] 01-04-PLAN.md — checks/02-sse-flush.sh + checks/03-write-restart-read.sh + checks/run-all.sh + [HANDOFF] Cloudflare grey-cloud DNS + Coolify Domain bind — DNS step requires explicit Alex re-approval
+- [x] 01-04-PLAN.md — checks/02-sse-flush.sh + checks/03-write-restart-read.sh + checks/run-all.sh + [HANDOFF] Cloudflare Tunnel route (deviation D1 — not grey-cloud) + Coolify Domain bind — Deploy Gate PASS against https://pb.institutosintonia.com.br (see 01-04-SUMMARY)
+
+**Phase 1 status: COMPLETE.** Outstanding follow-up: rotate superuser password (leaked in 01-02-SUMMARY commit 0da2a7e).
 
 **UI hint:** no
 
