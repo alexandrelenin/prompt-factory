@@ -7,7 +7,7 @@
 
 ## Executive Summary
 
-This is a persistence migration of an already-shipped React+Vite SPA from browser `localStorage` to a real backend. The four researchers converged decisively on PocketBase v0.38.x + JS SDK v0.27.x deployed via Coolify's `ghcr.io/coollabsio/pocketbase` image with a named volume at `/pb/pb_data`, leaving the existing Express OpenAI proxy untouched. The SPA talks to PocketBase directly for data and to Express only for OpenAI — there is no BFF, no data proxy. The single load-bearing frontend decision is to preserve the public signature of `src/lib/storage.js` (`getCollection / addItem / updateItem / deleteItem`) and swap the implementation to async PB SDK calls, so the ~15 page diff stays mechanical (add `async`/`await` + loading/error states) rather than structural.
+This is a persistence migration of an already-shipped React+Vite SPA from browser `localStorage` to a real backend. The four researchers converged decisively on PocketBase v0.38.x + JS SDK v0.27.x deployed via Coolify's `ghcr.io/coollabsio/pocketbase` image with a named volume at `/app/pb_data`, leaving the existing Express OpenAI proxy untouched. The SPA talks to PocketBase directly for data and to Express only for OpenAI — there is no BFF, no data proxy. The single load-bearing frontend decision is to preserve the public signature of `src/lib/storage.js` (`getCollection / addItem / updateItem / deleteItem`) and swap the implementation to async PB SDK calls, so the ~15 page diff stays mechanical (add `async`/`await` + loading/error states) rather than structural.
 
 Authorization lives in PocketBase API rules (filter expressions per collection x per operation), NOT in the SPA. The role model is binary (`admin`, `funcionario`) on the built-in `users` collection, with an `owner` relation on every owned collection and an `active` boolean for soft-disable. Realtime is SSE (not WebSocket — a common misconception) and v1 only subscribes on `ProductionQueue` via a `useRealtimeCollection` hook; everything else stays fetch-on-mount. The migration of Alex's existing localStorage (~10 prompts, 160 scenarios, personas, pages) is a strictly one-shot operation that must be idempotent via stable `legacy_id` keys — and is safer as a server-side Node script than as an in-app `/admin/migrate` page.
 
@@ -17,13 +17,13 @@ The risk profile is dominated by five well-documented PocketBase footguns: (1) c
 
 ### Recommended Stack
 
-PocketBase 0.38.2 (single Go binary, SQLite, admin UI at `/_/`, realtime SSE, auth + API rules) on Coolify via the maintained `ghcr.io/coollabsio/pocketbase:0.38.2` image (pinned tag, port 8080, named volume at `/pb/pb_data`, baked-in `/api/health`). Frontend adds exactly one runtime dependency: the official `pocketbase` JS SDK v0.27.0. No TanStack Query, no Zustand, no SWR — the SDK's `LocalAuthStore` + `getFullList` + `subscribe` are sufficient for ~15 pages with realtime on one screen.
+PocketBase 0.38.2 (single Go binary, SQLite, admin UI at `/_/`, realtime SSE, auth + API rules) on Coolify via the maintained `ghcr.io/coollabsio/pocketbase:0.38.2` image (pinned tag, port 8080, named volume at `/app/pb_data`, baked-in `/api/health`). Frontend adds exactly one runtime dependency: the official `pocketbase` JS SDK v0.27.0. No TanStack Query, no Zustand, no SWR — the SDK's `LocalAuthStore` + `getFullList` + `subscribe` are sufficient for ~15 pages with realtime on one screen.
 
 **Core technologies:**
 - **PocketBase 0.38.2 server** — auth + collections + API rules + realtime + admin UI in one binary. Pin the image tag (pre-1.0, minor versions break).
 - **pocketbase JS SDK ^0.27.0** — single shared instance in `src/lib/pb.js`; never construct per-component.
 - **coollabsio/pocketbase Docker image** — Coolify-maintained, auto-rebuilt daily, alpine, multi-arch, healthcheck on `/api/health` on port 8080.
-- **Coolify (existing)** — Traefik terminates TLS; PB serves plain HTTP on 8080; named volume `pb-promptfactory-data` mounted at `/pb/pb_data`.
+- **Coolify (existing)** — Traefik terminates TLS; PB serves plain HTTP on 8080; named volume `pb-promptfactory-data` mounted at `/app/pb_data`.
 - **Schema-as-code via `pb_migrations/`** — every schema change committed in git; admin UI used to design then export, never as the production source of truth.
 
 Express (`api/server.js`) stays untouched as OpenAI proxy. React 18 / Vite 6 / Tailwind 3 / React Router 6 / lucide-react / date-fns / uuid all remain.
@@ -59,7 +59,7 @@ The CRUD UI for pages/personas/scenarios/outfits/technical_specs/speeches/genera
 Two-container topology, one frontend: Container A (existing Express) serves the SPA build and proxies OpenAI; Container B (new PocketBase) owns auth + data + realtime + admin UI. They never talk to each other. The SPA hits PocketBase directly for data (over HTTPS REST + SSE) and Express only for OpenAI calls.
 
 **Major components:**
-1. **PocketBase container** — auth, all CRUD, API rule enforcement, realtime SSE, admin UI at `/_/`, backup source. SQLite at `/pb/pb_data/data.db`.
+1. **PocketBase container** — auth, all CRUD, API rule enforcement, realtime SSE, admin UI at `/_/`, backup source. SQLite at `/app/pb_data/data.db`.
 2. **Express container (unchanged)** — serves `dist/` + `/api/generate-speeches` + `/api/generate-captions` + `/api/health`. Anonymous OpenAI relay. Does NOT touch PocketBase.
 3. **`src/lib/pb.js`** (new) — singleton `PocketBase` client + `authStore.onChange` + boot-time `authRefresh()`.
 4. **`src/lib/storage.js`** (refactored) — same public API, async PB SDK calls inside, auto-injects `owner` on writes.

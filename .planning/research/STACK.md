@@ -61,7 +61,7 @@ This is the prescriptive deploy recipe. **Do not change these defaults without r
 - **Host port:** managed by Coolify Traefik — don't bind a host port; let Coolify route the subdomain.
 
 ### Volume
-- **Mount:** `/pb/pb_data` → named Coolify volume (e.g. `pb-promptfactory-data`)
+- **Mount:** `/app/pb_data` → named Coolify volume (e.g. `pb-promptfactory-data`)
 - **Why named (not bind):** named volumes back up cleanly with `docker volume`, perform better than bind mounts on Linux, and survive container recreation without permission churn.
 - **Contents:** SQLite DB (`data.db`), uploads, logs, backups subdir.
 - **Single mount only.** Do not mount `/pb/pb_public` unless you're serving custom static files — not needed for this project.
@@ -212,7 +212,7 @@ PocketBase API rules are filter expressions evaluated server-side. They are NOT 
 | Putting Alex's daily login in `_superusers` | Superusers bypass ALL API rules — you can't test role enforcement as Alex. Also, leaked superuser credentials = full data exfiltration. | Two `users` records: `alex@...` with `role=admin` (daily use, exercised through API rules) and a separate superuser only for emergency admin UI access. |
 | Constructing `new PocketBase()` inside components | Each instance has its own authStore — `onChange` won't fire across instances, auth state diverges. | Single instance in `src/lib/pb.js`, imported everywhere. |
 | `--http` + autocert flags on PB while behind Traefik | Double TLS termination, certificate conflicts, port confusion. | PB serves plain HTTP on 8080; Coolify's Traefik terminates TLS. |
-| Bind-mounting `/pb/pb_data` to a host directory | Permission churn on container recreation, weaker backup story. | Coolify named volume. |
+| Bind-mounting `/app/pb_data` to a host directory | Permission churn on container recreation, weaker backup story. | Coolify named volume. |
 | Filtering by `owner` in client-side JS | Bypassable, leaks data on any rule misconfiguration, duplicates server work. | Set the API rule on the collection; the SDK request will return only authorized records. |
 | PB's built-in `--encryptionEnv` for v1 | Adds an extra failure mode (lose the key = lose settings/OAuth secrets). | Skip for v1. Revisit if adding OAuth or storing third-party tokens. |
 | Subscribing in `useEffect` without `unsubscribe` in cleanup | Memory leaks + duplicate handlers on hot reload. | Always return `() => pb.collection(x).unsubscribe(topic)` from the effect. |
@@ -238,7 +238,7 @@ PocketBase API rules are filter expressions evaluated server-side. They are NOT 
 - `/pocketbase/js-sdk` (Context7) — confirmed v0.26.2 indexed (latest npm v0.27.0 per GitHub releases)
 - https://github.com/pocketbase/pocketbase/releases — v0.38.2 (May 22, 2026) confirmed latest stable; HIGH confidence
 - https://github.com/pocketbase/js-sdk/releases — v0.27.0 (May 24) confirmed latest SDK; HIGH confidence
-- https://pocketbase.io/docs/going-to-production/ — official Docker pattern, volume path `/pb/pb_data`, port 8080, proxy header config; HIGH confidence
+- https://pocketbase.io/docs/going-to-production/ — official Docker pattern, volume path `/app/pb_data`, port 8080, proxy header config; HIGH confidence
 - https://github.com/coollabsio/pocketbase — Coolify-maintained image, alpine base, port 8080, daily auto-builds since v0.31.0, healthcheck on `/api/health`; HIGH confidence
 - https://github.com/coollabsio/pocketbase/blob/main/Dockerfile — `ARG PB_VERSION`, alpine:latest base, `ENTRYPOINT ["/app/pocketbase","serve","--http=0.0.0.0:8080"]`, healthcheck configured; HIGH confidence
 - https://coolify.io/docs/services/pocketbase — Coolify lists PB as a one-click service; MEDIUM confidence (page is a stub; details cross-verified from coollabsio repo)

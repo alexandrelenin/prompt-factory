@@ -52,7 +52,7 @@ Migração da camada de persistência do **prompt-factory** (app React+Vite + Ex
 - **Container port:** `8080` (this is what the coollabsio image listens on — note: differs from PB's own example which uses 8090)
 - **Host port:** managed by Coolify Traefik — don't bind a host port; let Coolify route the subdomain.
 ### Volume
-- **Mount:** `/pb/pb_data` → named Coolify volume (e.g. `pb-promptfactory-data`)
+- **Mount:** `/app/pb_data` → named Coolify volume (e.g. `pb-promptfactory-data`). This is PocketBase's compile-time default `--dir`; the coollabsio image entrypoint (`/app/pocketbase serve --http=0.0.0.0:8080`) has no `--dir` override, so the volume MUST land here or writes go to the ephemeral container layer. The `/pb/pb_data` path applies only to PocketBase's upstream Dockerfile example (custom `WORKDIR /pb`), which the coollabsio image does not use.
 - **Why named (not bind):** named volumes back up cleanly with `docker volume`, perform better than bind mounts on Linux, and survive container recreation without permission churn.
 - **Contents:** SQLite DB (`data.db`), uploads, logs, backups subdir.
 - **Single mount only.** Do not mount `/pb/pb_public` unless you're serving custom static files — not needed for this project.
@@ -107,7 +107,7 @@ Migração da camada de persistência do **prompt-factory** (app React+Vite + Ex
 | Putting Alex's daily login in `_superusers` | Superusers bypass ALL API rules — you can't test role enforcement as Alex. Also, leaked superuser credentials = full data exfiltration. | Two `users` records: `alex@...` with `role=admin` (daily use, exercised through API rules) and a separate superuser only for emergency admin UI access. |
 | Constructing `new PocketBase()` inside components | Each instance has its own authStore — `onChange` won't fire across instances, auth state diverges. | Single instance in `src/lib/pb.js`, imported everywhere. |
 | `--http` + autocert flags on PB while behind Traefik | Double TLS termination, certificate conflicts, port confusion. | PB serves plain HTTP on 8080; Coolify's Traefik terminates TLS. |
-| Bind-mounting `/pb/pb_data` to a host directory | Permission churn on container recreation, weaker backup story. | Coolify named volume. |
+| Bind-mounting `/app/pb_data` to a host directory | Permission churn on container recreation, weaker backup story. | Coolify named volume. |
 | Filtering by `owner` in client-side JS | Bypassable, leaks data on any rule misconfiguration, duplicates server work. | Set the API rule on the collection; the SDK request will return only authorized records. |
 | PB's built-in `--encryptionEnv` for v1 | Adds an extra failure mode (lose the key = lose settings/OAuth secrets). | Skip for v1. Revisit if adding OAuth or storing third-party tokens. |
 | Subscribing in `useEffect` without `unsubscribe` in cleanup | Memory leaks + duplicate handlers on hot reload. | Always return `() => pb.collection(x).unsubscribe(topic)` from the effect. |

@@ -9,7 +9,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Infrastructure (PocketBase Deploy)
 
-- [ ] **INFRA-01**: PocketBase container deployed via Coolify na druska com volume persistente nomeado em `/pb/pb_data` e imagem pinada (`ghcr.io/coollabsio/pocketbase:0.38.2`)
+- [ ] **INFRA-01**: PocketBase container deployed via Coolify na druska com volume persistente nomeado em `/app/pb_data` (default dir da imagem coollabsio — `/pb/pb_data` só serve para o Dockerfile upstream com WORKDIR /pb, que NÃO é usado) e imagem pinada (`ghcr.io/coollabsio/pocketbase:0.38.2`)
 - [ ] **INFRA-02**: Subdomain definido e DNS apontado (Cloudflare em modo **grey-cloud / DNS-only**); Traefik termina TLS no Coolify; sem CF na frente do tráfego
 - [ ] **INFRA-03**: First superuser criado via shell do container ANTES do DNS ser atachado (fecha janela CVE-2024-31218)
 - [ ] **INFRA-04**: PocketBase aceita conexões diretas do Traefik (grey-cloud — não há `CF-Connecting-IP`); rate limiter usa IP do Traefik

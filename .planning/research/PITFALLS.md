@@ -254,15 +254,15 @@ PB container starts as UID 1000, but the Coolify-managed volume is owned by root
 - After a volume migration / rename in Coolify, the new mount may have different ownership.
 
 **How to avoid:**
-1. **Mount the DIRECTORY, not the file:** persistent storage path = `/pb/pb_data` (or `/app/pb_data`), never `/pb/pb_data/data.db`.
+1. **Mount the DIRECTORY, not the file:** persistent storage path = `/app/pb_data` (or `/app/pb_data`), never `/app/pb_data/data.db`.
 2. **Dockerfile sets explicit user:**
    ```dockerfile
    RUN adduser -D -u 1000 pb
    USER pb
    ```
-   And in Coolify's "Custom startup command" or post-deploy hook: `chown -R 1000:1000 /pb/pb_data` running as root before dropping privileges (or use an init container pattern).
+   And in Coolify's "Custom startup command" or post-deploy hook: `chown -R 1000:1000 /app/pb_data` running as root before dropping privileges (or use an init container pattern).
 3. **Healthcheck that actually writes:** Coolify default healthcheck hits `/api/health` — which is read-only. Write a custom healthcheck that does a no-op write to a `_healthcheck` collection. Otherwise read-only-mode FS issues won't trip the healthcheck.
-4. **Pre-deploy script:** `docker exec <container> ls -la /pb/pb_data && sqlite3 /pb/pb_data/data.db "PRAGMA integrity_check;"` — runs once after deploy, fails the deploy on `not ok`.
+4. **Pre-deploy script:** `docker exec <container> ls -la /app/pb_data && sqlite3 /app/pb_data/data.db "PRAGMA integrity_check;"` — runs once after deploy, fails the deploy on `not ok`.
 
 **Warning signs:**
 - PB logs: `unable to open database file` or `attempt to write a readonly database`
@@ -277,7 +277,7 @@ PB container starts as UID 1000, but the Coolify-managed volume is owned by root
 ### Pitfall 10: SQLite hot backup via raw `cp` corrupts in WAL mode
 
 **What goes wrong:**
-Backup cron does `cp /pb/pb_data/data.db /backup/$(date).db` (or rsyncs the directory). WAL mode means writes might be in `data.db-wal` but not yet checkpointed into `data.db`. The copy is either inconsistent (missing recent writes) or worse — the backup file fails `PRAGMA integrity_check` when restored.
+Backup cron does `cp /app/pb_data/data.db /backup/$(date).db` (or rsyncs the directory). WAL mode means writes might be in `data.db-wal` but not yet checkpointed into `data.db`. The copy is either inconsistent (missing recent writes) or worse — the backup file fails `PRAGMA integrity_check` when restored.
 
 **Why it happens:**
 - PocketBase defaults to WAL mode for concurrent reads + writes. The DB is actually 2-3 files: `data.db`, `data.db-wal`, `data.db-shm`.
@@ -286,7 +286,7 @@ Backup cron does `cp /pb/pb_data/data.db /backup/$(date).db` (or rsyncs the dire
 
 **How to avoid:**
 1. **Use PocketBase's built-in backup API:** `POST /api/backups` (admin token) — creates a self-contained zip via SQLite's online backup API. Schedule via cron calling curl with a stored admin token. This is the only officially correct path.
-2. **OR** `sqlite3 /pb/pb_data/data.db ".backup /backup/data-$(date).db"` (uses SQLite's backup API directly). Safe under WAL.
+2. **OR** `sqlite3 /app/pb_data/data.db ".backup /backup/data-$(date).db"` (uses SQLite's backup API directly). Safe under WAL.
 3. **OR** `VACUUM INTO '/backup/data-$(date).db'` — transactional snapshot, but blocks writers for the duration (small DB: fine).
 4. **Never** `cp` / `rsync` the live `data.db` file unless PB is stopped first.
 5. **Restore drill before declaring backup done:** every backup mechanism must be tested by restoring to a scratch container and running `PRAGMA integrity_check`. Untested backup = no backup.
@@ -407,7 +407,7 @@ Alex enables the v0.23+ built-in rate limiter with defaults (e.g., 60/min). The 
 |-------------|----------------|------------------|
 | Cloudflare → PB realtime (SSE) | Assuming WebSocket toggle is enough; not setting `X-Accel-Buffering: no` | Enable WS toggle, set the header, disable caching on `/api/realtime`, test with `curl -N` |
 | Cloudflare → PB rate limiting | Limit applies to CF edge IP (single bucket) | Configure PB's "User IP proxy headers" to `CF-Connecting-IP, X-Forwarded-For` |
-| Coolify → PB volume | Mount path points at a file, or wrong UID ownership | Mount the `/pb/pb_data` directory; ensure UID matches container user; verify with write-healthcheck |
+| Coolify → PB volume | Mount path points at a file, or wrong UID ownership | Mount the `/app/pb_data` directory; ensure UID matches container user; verify with write-healthcheck |
 | Cloudflare Access → PB Admin UI | Putting Access on entire hostname → SPA can't reach API | Scope Access "application" to `/_/*` path only |
 | PB JS SDK → React Strict Mode | `subscribe()` called twice in dev → silently doubled in prod | Use a custom `useRealtimeCollection` hook with proper async cleanup; test under Strict Mode |
 | Express OpenAI server ↔ PB | Two separate auth domains (Express has none, PB has its own) | If Express must call PB, store a service-account admin token in Express env; never share user tokens |
@@ -481,7 +481,7 @@ Alex enables the v0.23+ built-in rate limiter with defaults (e.g., 60/min). The 
 | Migration created duplicates | MEDIUM | SQL: `DELETE FROM <collection> WHERE id IN (SELECT id FROM ... GROUP BY legacy_id HAVING COUNT(*) > 1 EXCEPT MIN(created))`; or restore from pre-migration backup and re-run with idempotency keys |
 | SQLite corrupted from `cp` backup | HIGH | Restore from a different (correct) backup if exists; otherwise `sqlite3 data.db ".recover"` recovers what it can; partial data loss expected |
 | Realtime subscription leak crashed app in prod | LOW | Restart the container (clears all subs); push a hotfix with proper cleanup; advise users to hard-reload |
-| Volume permission issue → read-only DB | LOW | `docker exec --user root <ctr> chown -R 1000:1000 /pb/pb_data`; restart container |
+| Volume permission issue → read-only DB | LOW | `docker exec --user root <ctr> chown -R 1000:1000 /app/pb_data`; restart container |
 | Cloudflare Access redirect loop | LOW | Clear cookies, narrow Access "application" path to `/_/*` only |
 | Stolen admin token | HIGH | PB Settings → "Rotate auth secret" invalidates all tokens; force re-login for everyone; check IP allowlist; enable MFA if not on |
 | Wrong schema deployed (renamed field broke clients) | MEDIUM | Re-add old field as a duplicate, dual-write from a hotfix; deploy correct frontend; then drop the duplicate after a cooldown |
