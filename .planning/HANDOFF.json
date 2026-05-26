@@ -1,0 +1,46 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-05-26T13:01:21.337Z",
+  "phase": "01",
+  "phase_name": "pocketbase-deploy-schema-first-superuser",
+  "phase_dir": ".planning/phases/01-pocketbase-deploy-schema-first-superuser",
+  "plan": 2,
+  "task": 1,
+  "total_tasks": 3,
+  "status": "paused",
+  "completed_tasks": [
+    {"id": "01-01", "name": "Coolify Initial Deploy (no subdomain)", "status": "done", "commit": "9e3d75b"}
+  ],
+  "remaining_tasks": [
+    {"id": "01-02", "name": "Superuser Bootstrap", "status": "not_started"},
+    {"id": "01-03", "name": "Schema Migration (8 collections)", "status": "not_started"},
+    {"id": "01-04", "name": "Bind Subdomain + run-all gate", "status": "not_started"}
+  ],
+  "blockers": [
+    {
+      "description": "Need a superuser password decision before running `docker exec pocketbase superuser create <email> <password>` on druska",
+      "type": "human_action",
+      "workaround": "Alex picks one of: (a) supply a password in next message, or (b) ask agent to generate a 32-char random password and return it once for 1Password storage"
+    }
+  ],
+  "human_actions_pending": [
+    {
+      "action": "Decide superuser password sourcing strategy and provide email + password (or authorize agent-generated password)",
+      "context": "Needed before plan 01-02 task 3 (docker exec superuser create) can run. Per D-10, no MFA in v1 — strong password in 1Password is the only safeguard, so this decision is load-bearing.",
+      "blocking": true
+    }
+  ],
+  "decisions": [
+    {"decision": "Plan HANDOFFs in scope of druska + Coolify API are executed directly by the agent (Alex authorized: 'vc tem tudo que precisa, nao preciso intervir')", "rationale": "Agent has SSH passwordless to druska + Coolify v4 API token at ~/.coolify/api-token. The plan's checkpoint:human-action tasks assumed no agent access, which is wrong for this project.", "phase": "01"},
+    {"decision": "Cloudflare/DNS handoff in wave 4 still requires explicit re-confirmation", "rationale": "DNS is outside the druska scope Alex authorized; needs separate approval per CLAUDE.md 'Validação antes de envio externo'.", "phase": "01"},
+    {"decision": "Coolify Application named `pocketbase` placed under project `prompt-factory` / env `production`", "rationale": "Reuses the existing project where the React+Vite app lives. UUID s85n1n1l759rw79ochoq813f.", "phase": "01"},
+    {"decision": "Coolify named-volume `s85n1n1l759rw79ochoq813f-pb-promptfactory-data` (Coolify auto-prefixes UUID) mounted at /pb/pb_data", "rationale": "The plan asked for name `pb-promptfactory-data`; Coolify v4 prefixes with the app uuid. Functionally equivalent — named, persistent, survives container recreate.", "phase": "01"},
+    {"decision": "FQDN explicitly cleared on the Coolify app after auto-assignment of sslip.io domain", "rationale": "D-09: no subdomain bound until superuser exists (CVE-2024-31218).", "phase": "01"}
+  ],
+  "uncommitted_files": [
+    ".planning/config.json (workflow._auto_chain_active toggle from session start)",
+    "SPEC.md (untracked — pre-existing before this session)"
+  ],
+  "next_action": "Ask Alex which superuser password strategy (supply / agent-generate). Once answered: spawn gsd-executor for plan 01-02 (writes README Superuser Bootstrap section + checks/04-superuser-login-page.sh), then run `ssh druska \"docker exec 26d33257f675 /app/pocketbase superuser create <email> <password>\"`, verify via curl /_/ returns login page not create-first-superuser page, update SUMMARY.md.",
+  "context_notes": "Container 26d33257f675 is healthy and running. Volume /pb/pb_data is empty (no data.db yet — gets created on first write, i.e. when superuser is created). Coolify-sentinel quirk: manual `docker kill` does NOT auto-restart container despite unless-stopped policy; manual `docker start` works. Not a production failure mode. Saved memories: druska_coolify_access.md (SSH+Coolify tooling) and handoffs_vs_direct_execution.md (when to convert HANDOFFs to direct execution)."
+}
