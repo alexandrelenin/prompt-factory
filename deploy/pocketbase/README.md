@@ -487,4 +487,185 @@ Once the subdomain is bound (plan 04) and you can reach `/_/`:
 
 ---
 
-_This README is appended to by plans 02, 03, and 04 — do not delete prior sections._
+## Bind Subdomain (D-09 step 4 — FINAL bootstrap action)
+
+> **This section is a `[HANDOFF]` payload.** Per the project constraint
+> _"Validação antes de envio externo: ... criação de subdomain, mudança de
+> Cloudflare Access ou exposição pública precisa de aprovação explícita do
+> Alex antes"_, no automated agent touches Cloudflare DNS or Coolify
+> routing without explicit Alex approval. Once approved (per session), an
+> agent with druska access may execute the steps below.
+
+### Deviation from original plan: Cloudflare Tunnel (not grey-cloud DNS)
+
+Plan 01-04 was authored assuming a Cloudflare **grey-cloud** DNS record
+pointing at druska's public IP. Discovery during execution: druska does
+not expose its IP directly — every other subdomain on
+`institutosintonia.com.br` (smartquote, autoinsta, coolify, jrnetwork,
+rotador, smart-tech-relatorios, …) routes through Cloudflare **Tunnel**
+(`cloudflared`) instead. The tunnel pattern is what already works on
+this host. We follow it.
+
+What this changes vs the plan:
+- **PITFALLS Pitfall 3 (SSE buffering) still applies to Cloudflare's
+  regular CDN proxy, NOT to Tunnel.** Cloudflare Tunnel does not buffer
+  streamed responses; SSE flushes flow through with low latency.
+  `checks/02-sse-flush.sh` is still the regression detector.
+- The DNS record is a `CNAME pb → <tunnel-uuid>.cfargotunnel.com`,
+  proxied (orange-cloud is **mandatory** for Tunnel routes). This is
+  different from the orange-cloud risk in PITFALLS Pitfall 3 (Tunnel ≠
+  CDN proxy) and is the standard Tunnel pattern.
+- TLS is still terminated by Coolify's Traefik on druska; Tunnel forwards
+  HTTPS to `https://localhost:443` with `noTLSVerify` + `originServerName`
+  set to the public hostname (the same pattern used by every other app on
+  this host).
+- No Cloudflare Access is configured for the hostname (per CONTEXT and
+  SPEC §6.2 resolved — only PocketBase's native auth gates `/_/`).
+
+### Preconditions
+
+- Plan 01 `[HANDOFF]` complete (container running, no subdomain bound).
+- Plan 02 `[HANDOFF]` complete (one row in `_superusers`).
+- Plan 03 `[HANDOFF]` complete (8 collections, migration committed).
+- Running `bash deploy/pocketbase/checks/run-all.sh http://localhost:8080`
+  via `docker exec` wrapping (or directly on druska if PB is reachable
+  on localhost:8080) prints `OVERALL: PASS` for the localhost-scoped
+  checks. This guards against attaching the public hostname to a still-
+  broken container.
+
+### Steps
+
+1. **Add a tunnel ingress rule** on druska so Cloudflare Tunnel routes
+   `pb.institutosintonia.com.br` to the local Traefik that Coolify uses.
+   `cloudflared` config on druska lives at `/etc/cloudflared/config.yml`
+   (root-owned; needs sudo). Pattern (matches existing entries):
+   ```yaml
+   - hostname: pb.institutosintonia.com.br
+     service: https://localhost:443
+     originRequest:
+       noTLSVerify: true
+       originServerName: pb.institutosintonia.com.br
+   ```
+   Add this BEFORE the catch-all `service: http_status:404` entry at the
+   bottom. Save a `config.yml.bak_pb-promptfactory_$(date +%Y%m%d_%H%M%S)`
+   backup first (the existing config carries similar timestamped backups
+   per host convention).
+
+2. **Reload `cloudflared`** so the new ingress takes effect:
+   ```bash
+   sudo systemctl reload cloudflared    # if running as systemd unit
+   # or, if running as a manual long-lived process, restart it:
+   sudo systemctl restart cloudflared
+   ```
+
+3. **Create the DNS CNAME** for the tunnel route. Easiest path (uses
+   `cloudflared`'s own credentials and creates the proxied CNAME
+   automatically):
+   ```bash
+   sudo -u $(stat -c %U ~/.cloudflared) cloudflared tunnel route dns \
+     f24f5d99-8da6-4b6e-9163-f41d205915f4 pb.institutosintonia.com.br
+   ```
+   (Replace `f24f5d99-…` with the tunnel UUID from `~/.cloudflared/config.yml`
+   if you've rotated tunnels — verify with `cloudflared tunnel list`.)
+   The command creates a proxied (orange-cloud) CNAME pointing to
+   `<tunnel-uuid>.cfargotunnel.com`. This is the standard Tunnel route
+   record — NOT the grey-cloud pattern the original plan described.
+
+4. **Wait for DNS propagation**:
+   ```bash
+   dig pb.institutosintonia.com.br +short
+   ```
+   Must return either Cloudflare's anycast IPs OR a `*.cfargotunnel.com`
+   CNAME chain — typically <2 minutes.
+
+5. **Bind the domain in Coolify** to the existing PocketBase Application
+   (the one from plan 01 — do NOT create a second app):
+   - Coolify → PocketBase app → General → Domains → set
+     `pb.institutosintonia.com.br`.
+   - Save. Coolify's Traefik auto-issues a Let's Encrypt cert in the
+     background.
+
+6. **Wait for Coolify** to report the app as healthy with the new domain
+   and the cert to be in place (visible under Coolify's domain settings
+   panel; typically <60s for a fresh cert). Verify externally:
+   ```bash
+   curl -fsS -o /dev/null -w '%{http_code}\n' https://pb.institutosintonia.com.br/api/health
+   ```
+   Must print `200`.
+
+7. **Spot-check the admin UI** at `https://pb.institutosintonia.com.br/_/`
+   in a browser — must show the PocketBase admin LOGIN page. There must
+   NEVER be a "create first superuser" form: plans 01-02-03 already
+   populated `_superusers`, so an attacker discovering the URL only sees
+   the login form.
+
+8. **Confirm no Cloudflare Access** is configured for the hostname
+   (Cloudflare → Zero Trust → Access → Applications — `pb.institutosintonia.com.br`
+   must not appear). Native PocketBase auth is the only gate per
+   CONTEXT and SPEC §6.2.
+
+## Run the Deploy Gate (phase 1 exit criterion)
+
+This is the autonomous closing action. The output is the artifact for
+the phase summary.
+
+### Steps
+
+1. From druska (or anywhere with `docker` access to the PB host),
+   ensure the check scripts are executable (they are, but in case of a
+   fresh clone): `chmod +x deploy/pocketbase/checks/*.sh`.
+
+2. Capture the container ID:
+   ```bash
+   CTR=$(docker ps --filter ancestor=ghcr.io/coollabsio/pocketbase:0.38.2 \
+     --format '{{.ID}}' | head -n1)
+   echo "$CTR"
+   ```
+
+3. Run the full suite against the public URL:
+   ```bash
+   PB_URL=https://pb.institutosintonia.com.br \
+     PB_SUPERUSER_EMAIL='<email-from-1Password>' \
+     PB_SUPERUSER_PASSWORD='<password-from-1Password>' \
+     PB_CONTAINER_ID="$CTR" \
+     bash deploy/pocketbase/checks/run-all.sh
+   ```
+
+4. Expected closing block:
+   ```
+   === SUMMARY ===
+   01-health.sh:                    PASS
+   04-superuser-login-page.sh:      PASS
+   05-schema-snapshot.sh:           PASS
+   02-sse-flush.sh:                 PASS
+   03-write-restart-read.sh:        PASS
+   ---
+   OVERALL: PASS
+   ```
+
+5. Paste the SUMMARY block into the plan-04 resume-signal — that's the
+   canonical phase exit proof. Phase 7's restore drill reruns the same
+   suite against a scratch container (D-13).
+
+### What "OVERALL: PASS" proves
+
+| Check | Phase 1 success criterion | Requirement(s) |
+|-------|---------------------------|----------------|
+| 01-health.sh | (1) public `/api/health` returns 200 | INFRA-01, INFRA-04, INFRA-05 |
+| 04-superuser-login-page.sh | (2) `/_/` shows login, not "create first superuser" | INFRA-03 + D-10 (no MFA) |
+| 02-sse-flush.sh | (3) SSE flush ≤2s | INFRA-06 |
+| 05-schema-snapshot.sh | (4) 8 collections + owner/legacy_id/status enum | SCHEMA-01..08 |
+| 03-write-restart-read.sh | (5) volume persists across restart | INFRA-01 (volume), Pitfall 9 regression |
+
+### Closing remarks for Phase 1
+
+Phase 1 deliberately leaves API rules empty (admin-only) on every
+collection. Phase 5 will fill the funcionario/admin matrix per PITFALLS
+Pitfall 1 + Pitfall 2 (`@request.auth.id` filters with the role check).
+Phase 7 (backups) can begin in parallel from this point — backups depend
+only on `/app/pb_data` existing and the superuser token, both of which
+are now stable.
+
+---
+
+_Phase 1 complete. Future schema changes: ADD a new file in pb_migrations/, never edit `1700000000_initial_schema.js` (Pitfall 6)._
