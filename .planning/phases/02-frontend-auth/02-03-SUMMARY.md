@@ -69,6 +69,42 @@ If any step fails, the most likely causes:
 - Step 3 fails with "Email ou senha inválidos" → the `users.authWithPassword` raw curl returned a token, so credentials are correct; check the browser DevTools network tab to see what URL the SDK is calling (should be `https://pb.institutosintonia.com.br/api/collections/users/auth-with-password`).
 - Step 5/8 fail to redirect across tabs → `pb.authStore.onChange` may not be firing; check the browser console for errors from RequireAuth.
 
+## Deploy outcome (post-push, 2026-05-26 21:45)
+
+Push to `origin/main` of `alexandrelenin/prompt-factory` triggered Coolify deploy #68. Container `71a7bd6f4938` is now running image tag `nlcuerhphhsx5colix4qteam:9bceb3ec…` (matches the last commit SHA).
+
+Live verifications:
+- `docker exec ... node -e 'console.log(process.env.NODE_ENV)'` → `production` ✓
+- helmet 8.2.0 resolved in `/app/node_modules/helmet/package.json` ✓
+- Internal probe (bypassing the CF Access layer) `wget http://localhost:3050/api/health`:
+  ```
+  Content-Security-Policy: default-src 'self'; connect-src 'self' https://pb.institutosintonia.com.br;
+    script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:;
+    frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none';
+    script-src-attr 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  ```
+  → AUTH-05 / phase 02 success criterion #5 (CSP) PASS in prod.
+
+**Auto-deploy pipeline confirmed working:** `git push origin main` → GitHub webhook → Coolify rebuild → new container with the latest SHA, no manual intervention.
+
+## Known limitation — double-auth during v1 (CF Access + PocketBase login)
+
+`prompt-factory.institutosintonia.com.br` still sits behind **Cloudflare Access** (the external SSO layer at `sintonia.cloudflareaccess.com` — predates this migration). All external requests to the hostname get a 302 to the CF Access login page BEFORE the request reaches Coolify/Traefik/the container. This is why no CSP header is visible to external curl probes — CF Access intercepts the request and replies with its own page (with its own CSP).
+
+End-user experience post-deploy (Alex's primary use):
+
+1. Visit `https://prompt-factory.institutosintonia.com.br/` → CF Access SSO login (existing SSO at `sintonia.cloudflareaccess.com`).
+2. After CF Access grants the session, request reaches the container → React Router → RequireAuth → `<Navigate to="/login">`.
+3. **Second login** at the new PocketBase Login page → enter `alexandre.lenin@gmail.com` + the v1 password.
+4. Goes to Dashboard. Subsequent navigation honors the PB token (in localStorage); CF Access session stays cached for ~24h.
+5. Logout (Sair button in sidebar footer) clears the PB token only — CF Access session remains.
+
+**This double-auth is by design for v1.** Phase 08 (Cloudflare Access Cleanup — last phase of the v1 milestone) removes the external CF Access layer, leaving only the native PocketBase auth as the gate. The roadmap success criterion for phase 08 is: "Alex can reach the production app via the public subdomain with ONLY the PocketBase login (CF Access removed); no redirect to sintonia.cloudflareaccess.com." Until that phase ships, both gates are active.
+
+No fix needed in phase 02 — the helmet/CSP/login stack is correct; CF Access is an external infra layer that has no relation to the app code. Phase 08 will remove it via Cloudflare Zero Trust admin (out of band from any code change).
+
 ## Deviations
 
 **D1 — Visual e2e deferred to Alex.** Chrome-devtools-mcp could not attach to a fresh profile because Alex's chrome was already running on the default profile, and `--isolated` is a server-side flag not exposed at tool-call time. API-side smoke (steps 1-4 in the verification table above) is PASS; browser-side (the 8-step protocol) is deferred.

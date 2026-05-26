@@ -30,7 +30,8 @@ Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async)
 - **Milestone:** v1 (PocketBase migration)
 - **Phase:** 2 — Frontend Auth — COMPLETE
 - **Plans:** 3 plans executed (02-01 foundation, 02-02 Login+RequireAuth, 02-03 Layout footer). Sequential.
-- **Status:** Three commits on `prompt-factory` main: `a016b1e`, `44a5467`, `be2f0b7`. AUTH-01..AUTH-07 covered. Build green. `users` collection now has alex's row (role=admin), created via admin API mid-execution to enable the auth flow. Visual 8-step e2e deferred to Alex (browser-mcp could not attach because Alex's chrome was running — API-side smoke PASS).
+- **Status:** Four commits on `prompt-factory` main: `a016b1e`, `44a5467`, `be2f0b7`, `9bceb3e` (Dockerfile NODE_ENV=production). Pushed; Coolify deploy #68 finished; container `71a7bd6f4938` running with helmet CSP confirmed active via internal probe. AUTH-01..AUTH-07 covered. `users` collection has alex's row (role=admin), created via admin API. Visual e2e deferred to Alex (browser-mcp blocked by existing chrome profile).
+- **Known limitation:** `prompt-factory.institutosintonia.com.br` still has Cloudflare Access in front (external SSO at `sintonia.cloudflareaccess.com`). Result: **double-auth** (CF Access + PocketBase login) until phase 08 removes the external layer. By design, not a defect. See 02-03-SUMMARY §"Known limitation — double-auth during v1".
 - **Progress:** ▰▰▱▱▱▱▱▱ 2/8 phases complete
 
 ## Performance Metrics
