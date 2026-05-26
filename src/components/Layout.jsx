@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Globe, User, MapPin, MessageSquare,
   Shirt, Settings, Wand2, Zap, History, Calendar,
-  Menu, X, Factory, Play
+  Menu, X, Factory, Play, LogOut
 } from 'lucide-react'
+import pb from '../lib/pb'
 
 const navItems = [
   { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
@@ -23,6 +24,13 @@ const navItems = [
 
 export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const navigate = useNavigate()
+  const userEmail = pb.authStore.record?.email || ''
+
+  function handleLogout() {
+    pb.authStore.clear()
+    navigate('/login')
+  }
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -32,7 +40,7 @@ export default function Layout() {
       )}
 
       {/* Sidebar */}
-      <aside className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-dark-800 border-r border-dark-600 transform transition-transform lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-dark-800 border-r border-dark-600 transform transition-transform lg:translate-x-0 flex flex-col ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex items-center gap-3 px-5 py-4 border-b border-dark-600">
           <Factory className="w-7 h-7 text-brand-primary" />
           <div>
@@ -44,7 +52,7 @@ export default function Layout() {
           </button>
         </div>
 
-        <nav className="p-3 space-y-1 overflow-y-auto h-[calc(100vh-72px)]">
+        <nav className="p-3 space-y-1 overflow-y-auto flex-1">
           {navItems.map(item => (
             <NavLink
               key={item.path}
@@ -63,6 +71,22 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+
+        <div className="px-3 py-3 border-t border-dark-600 mt-auto">
+          {userEmail && (
+            <p className="text-xs text-gray-500 truncate mb-2" title={userEmail}>
+              {userEmail}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-brand-red hover:bg-dark-700 transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Sair</span>
+          </button>
+        </div>
       </aside>
 
       {/* Main content */}
