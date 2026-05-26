@@ -44,10 +44,10 @@
   5. Write-healthcheck: writing a record, restarting the container, and reading the record back succeeds (volume permissions correct, data persists).
 
 **Plans:** 4 plans
-- [~] 01-01-PLAN.md — Coolify deploy config (docker-compose.example.yml, README Initial Deploy, checks/01-health.sh) + [HANDOFF] container creation — tasks 1+2 committed; waiting on Alex handoff (Task 3)
-- [ ] 01-02-PLAN.md — Superuser bootstrap docs + checks/04-superuser-login-page.sh + [HANDOFF] docker exec superuser create
-- [ ] 01-03-PLAN.md — pb_migrations/1700000000_initial_schema.js (all 8 collections) + checks/05-schema-snapshot.sh + [HANDOFF] docker cp + restart
-- [ ] 01-04-PLAN.md — checks/02-sse-flush.sh + checks/03-write-restart-read.sh + checks/run-all.sh + [HANDOFF] Cloudflare grey-cloud DNS + Coolify Domain bind
+- [x] 01-01-PLAN.md — Coolify deploy config (docker-compose.example.yml, README Initial Deploy, checks/01-health.sh) + [HANDOFF] container creation
+- [x] 01-02-PLAN.md — Superuser bootstrap docs + checks/04-superuser-login-page.sh + [HANDOFF] docker exec superuser create
+- [x] 01-03-PLAN.md — pb_migrations/1700000000_initial_schema.js (all 8 collections) + checks/05-schema-snapshot.sh + [HANDOFF] docker cp + restart — schema live, sqlite3-verified (see 01-03-SUMMARY)
+- [ ] 01-04-PLAN.md — checks/02-sse-flush.sh + checks/03-write-restart-read.sh + checks/run-all.sh + [HANDOFF] Cloudflare grey-cloud DNS + Coolify Domain bind — DNS step requires explicit Alex re-approval
 
 **UI hint:** no
 

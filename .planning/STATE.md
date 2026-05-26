@@ -3,18 +3,18 @@ gsd_state_version: 1.0
 milestone: v0.38
 milestone_name: milestone
 status: executing
-last_updated: "2026-05-26T18:55:00Z"
+last_updated: "2026-05-26T19:10:00Z"
 progress:
   total_phases: 8
   completed_phases: 0
   total_plans: 4
-  completed_plans: 2
-  percent: 6
+  completed_plans: 3
+  percent: 9
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-05-26 (Plans 01-01 + 01-02 executed; superuser exists in persistent volume; wave 3 next)
+**Last updated:** 2026-05-26 (Plans 01-01 + 01-02 + 01-03 executed; 8-collection schema live on druska; wave 4 next, gated on Cloudflare re-approval)
 
 ## Project Reference
 
@@ -25,13 +25,13 @@ progress:
 ## Current Position
 
 Phase: 01 (pocketbase-deploy-schema-first-superuser) — EXECUTING
-Plan: 2 of 4 complete — ready to start plan 01-03 (Schema Migration)
+Plan: 3 of 4 complete — ready to start plan 01-04 (Bind Subdomain + Run Deploy Gate), gated on Cloudflare re-approval
 
 - **Milestone:** v1 (PocketBase migration)
 - **Phase:** 1 — PocketBase Deploy + Schema + First Superuser
 - **Plan:** 4 plans drafted (01-01..01-04), wave 1→2→3→4 hard sequential chain
-- **Status:** Wave 1 (Initial Deploy) + Wave 2 (Superuser Bootstrap) complete. Container 355d590276bd healthy on druska with volume bound at /app/pb_data (corrected from plan-01's stale /pb/pb_data — see 01-02-SUMMARY D1). Superuser alexandre.lenin@gmail.com persisted; checks 01 + 04 both PASS at http://localhost:8080. Ready for wave 3.
-- **Progress:** ▱▱▱▱▱▱▱▱ 0/8 phases complete (2/4 plans of phase 01 done)
+- **Status:** Waves 1 (Initial Deploy) + 2 (Superuser Bootstrap) + 3 (Schema Migration) complete. Container 355d590276bd healthy on druska with volume bound at /app/pb_data. Superuser alexandre.lenin@gmail.com persisted. 8 user-level collections live in /app/pb_data/data.db (users + 7 data collections); D-04/05/06/07/08 invariants DB-verified (see 01-03-SUMMARY). checks 01 + 04 still PASS at http://localhost:8080. checks/05-schema-snapshot.sh authored but not yet run end-to-end against API (superuser password held only in 1Password — see 01-03-SUMMARY D4; equivalent sqlite3 evidence captured). Wave 4 still gated on Alex's Cloudflare re-approval per CLAUDE.md.
+- **Progress:** ▱▱▱▱▱▱▱▱ 0/8 phases complete (3/4 plans of phase 01 done)
 
 ## Performance Metrics
 
@@ -77,7 +77,8 @@ Plan: 2 of 4 complete — ready to start plan 01-03 (Schema Migration)
 - [x] Run `/gsd:execute-phase 1` — plan 01-01 wave 1 committed (39c308b, 5597eac, 03a2c71, 9e3d75b)
 - [x] Plan 01-01 Task 3 (Initial Deploy) — executed by agent via Coolify API; container 26d33257f675 healthy
 - [x] Plan 01-02 (Superuser Bootstrap) — committed (939876c, 0da2a7e). Includes the /pb/pb_data → /app/pb_data mount-path correction (854f0df sweeps the rest of the planning docs).
-- [ ] Plan 01-03 (Schema Migration) — author migration JS for 8 collections + Schema Apply README section + check 05
+- [x] Plan 01-03 (Schema Migration) — migration applied on druska; 8 collections live; sqlite3-verified (commits 8fe74f7, be6bd28, 0ff56d4; SUMMARY at .planning/phases/01-pocketbase-deploy-schema-first-superuser/01-03-SUMMARY.md)
+- [ ] Plan 01-04 (Bind Subdomain + Run Deploy Gate) — author checks 02/03 + run-all + Bind Subdomain runbook + Cloudflare grey-cloud DNS record. **DNS step requires explicit re-approval per CLAUDE.md.**
 - [ ] Plan 01-04 (Subdomain + Cloudflare DNS) — REQUIRES explicit Alex re-approval (Cloudflare scope was NOT in the original druska/Coolify authorization)
 
 ### Blockers
