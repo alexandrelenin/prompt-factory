@@ -110,7 +110,11 @@ if [ -z "${TOKEN}" ]; then
   exit 2
 fi
 
-OWNED_COLLECTIONS="users pages personas outfits technical_specs speeches generated_prompts"
+# OWNED_COLLECTIONS: the 6 data collections that carry an `owner` relation to users.
+# `users` is intentionally NOT here — it IS the user table; it has the role/active/
+# legacy_id extension instead of an owner. `scenarios` is intentionally NOT here per
+# D-08 (shared catalog, no owner).
+OWNED_COLLECTIONS="pages personas outfits technical_specs speeches generated_prompts"
 ALL_COLLECTIONS="users pages personas scenarios outfits technical_specs speeches generated_prompts"
 
 # Fetch each expected collection individually and assert its shape.
