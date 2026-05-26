@@ -3,18 +3,18 @@ gsd_state_version: 1.0
 milestone: v0.38
 milestone_name: milestone
 status: executing
-last_updated: "2026-05-26T20:20:00Z"
+last_updated: "2026-05-26T21:00:00Z"
 progress:
   total_phases: 8
-  completed_phases: 1
-  total_plans: 4
-  completed_plans: 4
-  percent: 12
+  completed_phases: 2
+  total_plans: 7
+  completed_plans: 7
+  percent: 25
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-05-26 (Phase 01 COMPLETE — all 4 plans + Deploy Gate PASS against https://pb.institutosintonia.com.br; phase 02 next)
+**Last updated:** 2026-05-26 (Phase 02 COMPLETE — Frontend Auth shipped to prompt-factory; visual e2e deferred to Alex)
 
 ## Project Reference
 
@@ -24,15 +24,14 @@ progress:
 
 ## Current Position
 
-Phase: 01 (pocketbase-deploy-schema-first-superuser) — COMPLETE
-Next phase: 02 (Frontend Auth — Login, RequireAuth, Logout, pb.js singleton) OR phase 07 (Backup) in parallel
+Phase: 02 (frontend-auth) — COMPLETE
+Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async) OR phase 07 (Backup) in parallel
 
 - **Milestone:** v1 (PocketBase migration)
-- **Phase:** 1 — PocketBase Deploy + Schema + First Superuser — COMPLETE
-- **Plan:** all 4 plans executed (01-01..01-04). Hard sequential chain.
-- **Status:** Deploy Gate PASS against https://pb.institutosintonia.com.br (run-all.sh OVERALL: PASS, captured in 01-04-SUMMARY). Cloudflare Tunnel routes pb → druska Coolify Traefik (deviation D1 from grey-cloud plan — every other subdomain on institutosintonia.com.br follows the same pattern). Container 9bf5cd8c948c healthy. Named volume `s85n1n1l759rw79ochoq813f-pb-promptfactory-data` mounted at /app/pb_data with all 8 collections + 1 superuser. Coolify FQDN bound; Let's Encrypt cert issued via Traefik.
-- **Note:** superuser password is in `01-02-SUMMARY.md` git history (commit `0da2a7e`). Acceptable for v1 (single-user, personal-tools deploy, private repo). Re-evaluate when funcionarios are provisioned (phase 5+) or if the repo is ever made public. See 01-04-SUMMARY §"Note".
-- **Progress:** ▰▱▱▱▱▱▱▱ 1/8 phases complete
+- **Phase:** 2 — Frontend Auth — COMPLETE
+- **Plans:** 3 plans executed (02-01 foundation, 02-02 Login+RequireAuth, 02-03 Layout footer). Sequential.
+- **Status:** Three commits on `prompt-factory` main: `a016b1e`, `44a5467`, `be2f0b7`. AUTH-01..AUTH-07 covered. Build green. `users` collection now has alex's row (role=admin), created via admin API mid-execution to enable the auth flow. Visual 8-step e2e deferred to Alex (browser-mcp could not attach because Alex's chrome was running — API-side smoke PASS).
+- **Progress:** ▰▰▱▱▱▱▱▱ 2/8 phases complete
 
 ## Performance Metrics
 

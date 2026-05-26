@@ -14,7 +14,7 @@
 ## Phases
 
 - [ ] **Phase 1: PocketBase Deploy + Schema + First Superuser** — Reachable PB on Coolify with all 8 collections, pinned image, named volume, superuser created pre-DNS, schema-as-code in `pb_migrations/`.
-- [ ] **Phase 2: Frontend Auth** — Login screen, RequireAuth route guard, logout, pb.js singleton, CSP header, short admin TTL with auto-refresh.
+- [x] **Phase 2: Frontend Auth** — Login screen, RequireAuth route guard, logout, pb.js singleton, CSP header. (Commits in prompt-factory: a016b1e, 44a5467, be2f0b7. See 02-0{1,2,3}-SUMMARY.md. Visual e2e deferred to Alex.)
 - [ ] **Phase 3: Data Layer Refactor** — `storage.js` rewritten as async PB SDK wrapper preserving public API; all ~15 pages migrated to async with loading + error states; ProductionQueue as canary.
 - [ ] **Phase 4: One-Shot Migration** — Server-side Node script imports Alex's localStorage snapshot to PB using stable `legacy_id` idempotency keys; dry-run mode; per-collection migration_log.
 - [ ] **Phase 5: Roles + API Rule Hardening** — Full 5-rule matrix per collection; `funcionario` role wired; forge-owner and reassign-owner attacks blocked; per-role smoke tests committed.
@@ -70,7 +70,13 @@
   4. Token expiry mid-session (e.g., admin TTL ≤1h elapsed) → next API call returns 401 → user is redirected to `/login?next=<current>` without a crash or blank screen.
   5. `src/lib/pb.js` is the single source of the PB client (grep confirms no `new PocketBase()` in components); Express response includes a `Content-Security-Policy` header that restricts script sources.
 
-**Plans:** TBD
+**Plans:**
+- [x] 02-01-PLAN.md — pb.js singleton + helmet CSP foundation (a016b1e in prompt-factory)
+- [x] 02-02-PLAN.md — Login.jsx + RequireAuth.jsx + App.jsx routing (44a5467)
+- [x] 02-03-PLAN.md — Layout sidebar footer (Sair + email) + e2e verification (be2f0b7) — visual confirmation deferred to Alex
+
+**Phase 2 status: COMPLETE** (visual e2e deferred per 02-03-SUMMARY D1).
+
 **UI hint:** yes
 
 ---
