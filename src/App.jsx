@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout'
+import RequireAuth from './components/RequireAuth'
+import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Pages from './pages/Pages'
 import Personas from './pages/Personas'
@@ -24,19 +26,22 @@ export default function App() {
 
   return (
     <Routes>
-      <Route element={<Layout />}>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/generator" element={<PromptGenerator />} />
-        <Route path="/bulk" element={<BulkGenerator />} />
-        <Route path="/pages" element={<Pages />} />
-        <Route path="/personas" element={<Personas />} />
-        <Route path="/scenarios" element={<Scenarios />} />
-        <Route path="/speeches" element={<Speeches />} />
-        <Route path="/outfits" element={<Outfits />} />
-        <Route path="/technical" element={<TechnicalSpecs />} />
-        <Route path="/history" element={<GeneratedPrompts />} />
-        <Route path="/calendar" element={<ProductionCalendar />} />
-        <Route path="/queue" element={<ProductionQueue />} />
+      <Route path="/login" element={<Login />} />
+      <Route element={<RequireAuth />}>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/generator" element={<PromptGenerator />} />
+          <Route path="/bulk" element={<BulkGenerator />} />
+          <Route path="/pages" element={<Pages />} />
+          <Route path="/personas" element={<Personas />} />
+          <Route path="/scenarios" element={<Scenarios />} />
+          <Route path="/speeches" element={<Speeches />} />
+          <Route path="/outfits" element={<Outfits />} />
+          <Route path="/technical" element={<TechnicalSpecs />} />
+          <Route path="/history" element={<GeneratedPrompts />} />
+          <Route path="/calendar" element={<ProductionCalendar />} />
+          <Route path="/queue" element={<ProductionQueue />} />
+        </Route>
       </Route>
     </Routes>
   )
