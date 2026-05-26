@@ -311,4 +311,180 @@ integration, more than ~10 users) or after any security incident.
 
 ---
 
+## Schema Apply (D-02)
+
+Per D-02 (revised 2026-05-24), schema lives in `pb_migrations/` as the source of
+truth. The **initial** 8-collection schema ships as a hand-authored JS migration
+(`1700000000_initial_schema.js`) because every field shape is already known from
+the sibling repo's `storage.js` — the admin-UI round-trip adds no signal for the
+first migration. **Subsequent** schema changes follow the admin-UI →
+export-migration flow (see "How to add a schema change AFTER v1" below).
+
+> This is a `[HANDOFF]` payload. Per the project constraint _"Validação antes de
+> envio externo"_, Alex (or an agent that Alex has explicitly authorized for the
+> druska/Coolify scope — see project memory `handoffs_vs_direct_execution.md`)
+> executes the `docker cp` + restart against druska. The superuser password
+> lives in 1Password (or equivalent) per D-11 and is never committed, logged,
+> or pasted into a planning artifact.
+
+### Apply the initial migration
+
+1. From a druska shell, capture the container ID:
+   ```bash
+   CTR=$(docker ps --filter ancestor=ghcr.io/coollabsio/pocketbase:0.38.2 \
+     --format '{{.ID}}' | head -n1)
+   echo "$CTR"
+   ```
+
+2. Copy the migration file into the container's `/app/pb_migrations` directory
+   (sibling to `/app/pb_data`, per the coollabsio image conventions — there is
+   no `/pb` prefix on this image; the upstream Dockerfile's `WORKDIR /pb`
+   convention does NOT apply here):
+   ```bash
+   # If the repo is checked out on druska:
+   docker cp deploy/pocketbase/pb_migrations/1700000000_initial_schema.js \
+     "$CTR":/app/pb_migrations/1700000000_initial_schema.js
+   # Or, if applying from a workstation that can ssh druska:
+   scp deploy/pocketbase/pb_migrations/1700000000_initial_schema.js \
+     druska:/tmp/1700000000_initial_schema.js
+   ssh druska "docker cp /tmp/1700000000_initial_schema.js \
+     ${CTR}:/app/pb_migrations/1700000000_initial_schema.js"
+   ```
+
+3. Restart the container so PocketBase's migration runner picks up the new file
+   on next boot:
+   ```bash
+   docker restart "$CTR"
+   sleep 10
+   ```
+
+4. Confirm the migration applied:
+   ```bash
+   docker logs "$CTR" --since 30s 2>&1 \
+     | grep -E '1700000000_initial_schema|applying initial 8-collection'
+   ```
+   Expected: at least one line containing
+   `[migration 1700000000_initial_schema] applying initial 8-collection schema`.
+   Then verify no schema-related errors:
+   ```bash
+   docker logs "$CTR" --since 30s 2>&1 \
+     | grep -iE 'error|panic|fail' \
+     | grep -v 'previously applied' || true
+   ```
+   Must be empty (or contain only unrelated entries).
+
+5. Re-run plan 01's health check:
+   ```bash
+   docker exec "$CTR" sh -c \
+     'wget --spider -q http://localhost:8080/api/health && echo PASS || echo FAIL'
+   ```
+   Expected: `PASS`.
+
+6. Re-run plan 02's superuser-login-page check:
+   ```bash
+   PB_URL=http://localhost:8080 \
+     docker exec -i "$CTR" sh -s \
+     < deploy/pocketbase/checks/04-superuser-login-page.sh
+   ```
+   Expected: `PASS: superuser exists — /_/ would show login page, ...`.
+
+7. Run THIS plan's schema check (authenticated — requires the superuser
+   credentials from 1Password):
+   ```bash
+   PB_URL=http://localhost:8080 \
+     PB_SUPERUSER_EMAIL='<email-from-1Password>' \
+     PB_SUPERUSER_PASSWORD='<password-from-1Password>' \
+     docker exec -i \
+       -e PB_URL \
+       -e PB_SUPERUSER_EMAIL \
+       -e PB_SUPERUSER_PASSWORD \
+       "$CTR" sh -s \
+     < deploy/pocketbase/checks/05-schema-snapshot.sh
+   ```
+   Expected line:
+   `PASS: all 8 collections present with required fields and indexes`.
+
+### Schema Trade-offs (v1)
+
+PocketBase v0.38 has no schema-level `restrict` or `setNull` primitive — only
+`cascadeDelete: true | false`. v1 accepts the gap and replaces DB enforcement
+with operational discipline.
+
+- **D-06 (owner → users):** `owner` is `cascadeDelete: false, required: true`
+  on every owned collection. PocketBase does NOT block the parent delete — that
+  intent is operational discipline. Concrete rule: **before deleting a `users`
+  record via `/_/`, transfer or delete all rows that user owns across pages,
+  personas, outfits, technical_specs, speeches, generated_prompts.** The admin
+  UI is the only path to user deletion, so this discipline is auditable by
+  Alex.
+- **D-03 (scenarios.persona_id → personas):** `persona_id` on scenarios is
+  `cascadeDelete: false, required: false`. Deleting a persona leaves dependent
+  scenarios with a stale `persona_id` value (orphaned reference). v1 tolerates
+  this; downstream code (Phase 3 storage wrapper, Phase 6 realtime) must treat
+  `persona_id` reads as "may point to a missing record".
+
+Re-evaluate this trade-off if persona or user deletion becomes routine — at
+that point, a `pb_hooks/main.pb.js` JSVM hook on `onRecordDeleteRequest` can
+enforce restrict/setNull in code.
+
+### How to add a schema change AFTER v1
+
+1. Edit collections in the admin UI at `/_/` on the running container (add a
+   field, add an index, change a select enum, …).
+
+2. From a druska shell, export the resulting schema diff as a new migration
+   file inside the container:
+   ```bash
+   docker exec "$CTR" /app/pocketbase migrate collections
+   ```
+   PocketBase writes a new file inside the container at
+   `/app/pb_migrations/<timestamp>_<auto_name>.js`.
+
+3. Copy that new file back to the repo and inspect the diff before committing:
+   ```bash
+   docker exec "$CTR" sh -c 'ls -t /app/pb_migrations/*.js | head -n1'
+   # then docker cp <container>:<path> deploy/pocketbase/pb_migrations/
+   ```
+
+4. Commit the new migration file. **Never edit `1700000000_initial_schema.js`
+   in place** — the initial seed is immutable from this point forward
+   (PITFALLS Pitfall 6).
+
+5. The new file is already applied on the running container. For other
+   environments (Phase 7 restore drill, fresh container after recreation),
+   re-run the recovery procedure below.
+
+### After container recreation
+
+If Coolify ever recreates the container (image update, app edit), the
+`pb_migrations/` directory inside the container is wiped. Migrations remain
+applied (the `_migrations` table is on the data volume) so the schema is
+intact, BUT `pocketbase migrate down` will fail without the files. Recovery:
+re-run the `docker cp` (or `scp` + `docker cp`) of every file in
+`deploy/pocketbase/pb_migrations/` into the container's `/app/pb_migrations/`
+after every container recreation, then `docker restart "$CTR"`. Per D-14, this
+is the documented recovery step.
+
+```bash
+# On druska, if the repo is checked out:
+docker cp deploy/pocketbase/pb_migrations/. "$CTR":/app/pb_migrations/
+docker restart "$CTR"
+```
+
+### What you should see in the admin UI
+
+Once the subdomain is bound (plan 04) and you can reach `/_/`:
+
+- Collections list shows 8 entries: `users`, `pages`, `personas`, `scenarios`,
+  `outfits`, `technical_specs`, `speeches`, `generated_prompts`.
+- `users` shows the extra fields `role` (select admin/funcionario), `active`
+  (bool), `legacy_id` (text).
+- `scenarios` has NO `owner` field (D-08 — shared catalog).
+- `generated_prompts.status` is a select with exactly the values
+  `generated`, `video_ready`, `posted` (D-04).
+- Every collection has API rules set to default (admin-only). Phase 5 opens
+  them with the funcionario/admin matrix.
+
+---
+
 _This README is appended to by plans 02, 03, and 04 — do not delete prior sections._
