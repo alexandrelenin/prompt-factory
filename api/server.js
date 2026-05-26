@@ -1,5 +1,6 @@
 import express from 'express'
 import cors from 'cors'
+import helmet from 'helmet'
 import OpenAI from 'openai'
 import { config } from 'dotenv'
 import path from 'path'
@@ -12,6 +13,23 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
 app.use(cors())
 app.use(express.json())
+
+// CSP — production only. Dev (vite, local proxy) skips it because HMR needs unsafe-eval.
+if (process.env.NODE_ENV === 'production') {
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        connectSrc: ["'self'", 'https://pb.institutosintonia.com.br'],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:'],
+        fontSrc: ["'self'", 'data:'],
+        frameAncestors: ["'none'"],
+      },
+    },
+  }))
+}
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 

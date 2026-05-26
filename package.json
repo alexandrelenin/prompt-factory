@@ -9,11 +9,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "date-fns": "^3.3.1",
     "lucide-react": "^0.468.0",
+    "pocketbase": "^0.27.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.22.0",
-    "date-fns": "^3.3.1",
     "uuid": "^9.0.0"
   },
   "devDependencies": {
