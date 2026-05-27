@@ -1,9 +1,37 @@
-import { useState, useMemo, useCallback } from 'react'
-import { getCollection, updateItem } from '../lib/storage'
+/**
+ * ProductionQueue — the Phase 3 canary (DATA-05).
+ *
+ * Five D-09 behaviors locked here as the smoke checklist applied to every
+ * subsequent page refactor (Phase 3 plans 03-03..03-06):
+ *
+ *   1. Async fetch + loading state — <LoadingState> visible until
+ *      generated_prompts arrives.
+ *   2. Recoverable error state — <ErrorState onRetry={refetchPrompts} />
+ *      renders on network failure; retry recovers cleanly.
+ *   3. Parallel auxiliary fetches — personas/pages/scenarios load via their
+ *      own useCollection hooks WITHOUT blocking the primary list render
+ *      (auxiliary errors are non-fatal; lookups degrade to ID display).
+ *   4. Optimistic advanceStatus with rollback — UI flips immediately, awaits
+ *      updateItem, refetch() on success, rollback + inline error on failure.
+ *   5. ErrorBoundary catch — an intentional `throw new Error('canary')` is
+ *      caught by the global ErrorBoundary inside <Layout>, preserving the
+ *      sidebar.
+ *
+ * Pitfall 5 (RESEARCH §"Optimistic mutation"): without rollback, a failed
+ * advanceStatus leaves the UI showing the next status while the server still
+ * has the previous — the `pending` overrides map + try/catch handles this.
+ */
+import { useState, useMemo } from 'react'
+import { updateItem } from '../lib/storage'
+import { useCollection } from '../lib/useCollection'
+import { mapPbError } from '../lib/pbError'
+import LoadingState from '../components/LoadingState'
+import ErrorState from '../components/ErrorState'
+import EmptyState from '../components/EmptyState'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import {
-  Play, CheckCircle, Copy, Download, Eye, X, ChevronLeft, ChevronRight,
-  ArrowRight, Filter, CalendarDays, Clipboard, Send, Video, Clock, FileText
+  CheckCircle, Copy, Download, Eye, X,
+  ArrowRight, Filter, Clipboard, Send, Video, FileText, ListChecks
 } from 'lucide-react'
 
 const STATUS_FLOW = [
@@ -13,7 +41,12 @@ const STATUS_FLOW = [
 ]
 
 export default function ProductionQueue() {
-  const [prompts, setPrompts] = useState(() => getCollection('generated_prompts'))
+  // D-02: N independent useCollection calls — primary drives loading, auxiliaries fill in.
+  const { data: prompts, loading: lPrompts, error: ePrompts, refetch: refetchPrompts } = useCollection('generated_prompts')
+  const { data: personas } = useCollection('personas')
+  const { data: pages } = useCollection('pages')
+  const { data: scenarios } = useCollection('scenarios')
+
   const [copiedIds, setCopiedIds] = useState(() => {
     try { return new Set(JSON.parse(localStorage.getItem('pq_copied_prompts') || '[]')) } catch { return new Set() }
   })
@@ -25,28 +58,28 @@ export default function ProductionQueue() {
   const [filterDate, setFilterDate] = useState('')
   const [filterPage, setFilterPage] = useState('')
 
-  const personas = useMemo(() => getCollection('personas'), [])
-  const pages = useMemo(() => getCollection('pages'), [])
-  const scenarios = useMemo(() => getCollection('scenarios'), [])
+  // D-09 #4: optimistic overrides map keyed by prompt id — `{[id]: {status: nextStatus}}`.
+  const [pending, setPending] = useState({})
+  const [inlineError, setInlineError] = useState('')
 
   // Get unique dates
   const uniqueDates = useMemo(() =>
-    [...new Set(prompts.map(p => p.production_date))].sort()
+    [...new Set((prompts ?? []).map(p => p.production_date))].sort()
   , [prompts])
 
   // Unique pages used in prompts
   const usedPages = useMemo(() => {
-    const ids = [...new Set(prompts.map(p => p.page_id).filter(Boolean))]
-    return ids.map(id => ({ id, name: pages.find(p => p.id === id)?.page_name || id })).sort((a, b) => a.name.localeCompare(b.name))
+    const ids = [...new Set((prompts ?? []).map(p => p.page_id).filter(Boolean))]
+    return ids.map(id => ({ id, name: pages?.find(p => p.id === id)?.page_name || id })).sort((a, b) => a.name.localeCompare(b.name))
   }, [prompts, pages])
 
   // Filtered prompts
   const filtered = useMemo(() => {
-    let result = prompts
+    let result = prompts ?? []
     if (filterStatus) result = result.filter(p => p.status === filterStatus)
     if (filterDate) result = result.filter(p => p.production_date === filterDate)
     if (filterPage) result = result.filter(p => p.page_id === filterPage)
-    return result.sort((a, b) => a.production_date.localeCompare(b.production_date))
+    return result.slice().sort((a, b) => a.production_date.localeCompare(b.production_date))
   }, [prompts, filterStatus, filterDate, filterPage])
 
   // Group by date
@@ -60,27 +93,51 @@ export default function ProductionQueue() {
     return Object.entries(groups).sort(([a], [b]) => a.localeCompare(b))
   }, [filtered])
 
-  // Stats
-  const stats = useMemo(() => ({
-    total: prompts.length,
-    generated: prompts.filter(p => p.status === 'generated').length,
-    video_ready: prompts.filter(p => p.status === 'video_ready').length,
-    posted: prompts.filter(p => p.status === 'posted').length,
-  }), [prompts])
+  // Stats — read from `prompts` with optimistic `pending` overlay so the pill counts move with UI flips.
+  const effectiveStatus = (p) => pending[p.id]?.status ?? p.status
+  const stats = useMemo(() => {
+    const list = prompts ?? []
+    return {
+      total: list.length,
+      generated: list.filter(p => effectiveStatus(p) === 'generated').length,
+      video_ready: list.filter(p => effectiveStatus(p) === 'video_ready').length,
+      posted: list.filter(p => effectiveStatus(p) === 'posted').length,
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prompts, pending])
 
   // Find next prompt to process (first non-posted, prefer generated over video_ready)
   const nextPrompt = useMemo(() =>
-    prompts.find(p => p.status === 'generated') ||
-    prompts.find(p => p.status === 'video_ready')
-  , [prompts])
+    (prompts ?? []).find(p => effectiveStatus(p) === 'generated') ||
+    (prompts ?? []).find(p => effectiveStatus(p) === 'video_ready')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  , [prompts, pending])
 
-  function advanceStatus(id) {
-    const prompt = prompts.find(p => p.id === id)
-    if (!prompt) return
-    const nextStatus = prompt.status === 'generated' ? 'video_ready'
-      : prompt.status === 'video_ready' ? 'posted' : 'posted'
-    updateItem('generated_prompts', id, { status: nextStatus, used_at: nextStatus === 'posted' ? new Date().toISOString() : prompt.used_at })
-    setPrompts(getCollection('generated_prompts'))
+  // ─── State guards (D-09 #1 + #2) — MUST come after all hooks ─────────────
+  if (lPrompts) return <LoadingState label="Carregando prompts…" />
+  if (ePrompts) return <ErrorState message={ePrompts.message} onRetry={refetchPrompts} />
+
+  async function advanceStatus(id) {
+    const prev = (prompts ?? []).find(p => p.id === id)
+    if (!prev) return
+    const currentStatus = pending[id]?.status ?? prev.status
+    const nextStatus = currentStatus === 'generated' ? 'video_ready'
+      : currentStatus === 'video_ready' ? 'posted' : 'posted'
+    // Optimistic flip
+    setPending(m => ({ ...m, [id]: { status: nextStatus } }))
+    setInlineError('')
+    try {
+      await updateItem('generated_prompts', id, {
+        status: nextStatus,
+        used_at: nextStatus === 'posted' ? new Date().toISOString() : prev.used_at
+      })
+      setPending(m => { const { [id]: _omit, ...rest } = m; return rest })
+      refetchPrompts()
+    } catch (err) {
+      // Rollback
+      setPending(m => { const { [id]: _omit, ...rest } = m; return rest })
+      setInlineError(mapPbError(err).message)
+    }
   }
 
   function copyAndAdvance(prompt) {
@@ -138,33 +195,57 @@ export default function ProductionQueue() {
     exportAsMarkdown(combined, `prompts-${date}.md`)
   }
 
-  function markDayPosted(date) {
-    const dayPrompts = prompts.filter(p => p.production_date === date)
-    for (const p of dayPrompts) {
-      if (p.status !== 'posted') {
+  // D-09 #4 bulk variant — Promise.all of per-record updateItem; reconcile via refetch.
+  async function markDayPosted(date) {
+    const dayPrompts = (prompts ?? []).filter(p => p.production_date === date && p.status !== 'posted')
+    setInlineError('')
+    try {
+      await Promise.all(dayPrompts.map(p =>
         updateItem('generated_prompts', p.id, { status: 'posted', used_at: new Date().toISOString() })
-      }
+      ))
+      refetchPrompts()
+    } catch (err) {
+      setInlineError(mapPbError(err).message)
+      refetchPrompts()  // reconcile partial successes
     }
-    setPrompts(getCollection('generated_prompts'))
   }
 
   function getPageName(pageId) {
-    return pages.find(p => p.id === pageId)?.page_name || '(Sem página)'
+    return pages?.find(p => p.id === pageId)?.page_name ?? pageId ?? '(Sem página)'
   }
 
   function getPersonaName(personaId) {
-    return personas.find(p => p.id === personaId)?.persona_name || '—'
+    return personas?.find(p => p.id === personaId)?.persona_name ?? personaId ?? '—'
   }
 
   function getScenarioName(scenarioId) {
     if (!scenarioId) return null
-    return scenarios.find(s => s.id === scenarioId)?.scenario_name || null
+    return scenarios?.find(s => s.id === scenarioId)?.scenario_name ?? scenarioId
   }
 
   function formatDateLabel(dateStr) {
     return new Date(dateStr + 'T12:00:00').toLocaleDateString('pt-BR', {
       weekday: 'short', day: '2-digit', month: 'short'
     })
+  }
+
+  // Empty state (after all guards passed; `prompts` is guaranteed to be an array here)
+  if (prompts.length === 0) {
+    return (
+      <div>
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="text-2xl font-bold">Production Queue</h1>
+            <p className="text-gray-500 text-sm">Gerencie o fluxo: Prompt → Veo3 → Postado</p>
+          </div>
+        </div>
+        <EmptyState
+          icon={ListChecks}
+          heading="Nenhum prompt salvo"
+          body='Gere prompts no Bulk Generator e salve para vê-los aqui.'
+        />
+      </div>
+    )
   }
 
   return (
@@ -236,123 +317,123 @@ export default function ProductionQueue() {
         <span className="text-xs text-gray-500 ml-auto">{filtered.length} prompts</span>
       </div>
 
+      {/* Inline error (D-09 #4 rollback surface) */}
+      {inlineError && (
+        <p className="text-brand-red text-sm mb-3">{inlineError}</p>
+      )}
+
       {/* Queue by Date */}
-      {prompts.length === 0 ? (
-        <div className="card text-center py-12">
-          <p className="text-gray-500">Nenhum prompt salvo. Gere prompts no <span className="text-brand-primary">Bulk Generator</span> e salve.</p>
-        </div>
-      ) : (
-        <div className="space-y-6">
-          {groupedByDate.map(([date, dayPrompts]) => {
-            const dayStats = {
-              generated: dayPrompts.filter(p => p.status === 'generated').length,
-              video_ready: dayPrompts.filter(p => p.status === 'video_ready').length,
-              posted: dayPrompts.filter(p => p.status === 'posted').length,
-            }
-            const allPosted = dayStats.posted === dayPrompts.length
+      <div className="space-y-6">
+        {groupedByDate.map(([date, dayPrompts]) => {
+          const dayStats = {
+            generated: dayPrompts.filter(p => effectiveStatus(p) === 'generated').length,
+            video_ready: dayPrompts.filter(p => effectiveStatus(p) === 'video_ready').length,
+            posted: dayPrompts.filter(p => effectiveStatus(p) === 'posted').length,
+          }
+          const allPosted = dayStats.posted === dayPrompts.length
 
-            return (
-              <div key={date}>
-                <div className="flex items-center gap-3 mb-3">
-                  <h2 className="text-lg font-bold">
-                    {new Date(date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}
-                  </h2>
-                  <span className="text-xs px-2 py-0.5 bg-dark-600 rounded">{dayPrompts.length} prompts</span>
-                  {dayStats.generated > 0 && <span className="text-xs px-2 py-0.5 bg-gray-500/10 text-gray-400 rounded">{dayStats.generated} aguardando</span>}
-                  {dayStats.video_ready > 0 && <span className="text-xs px-2 py-0.5 bg-brand-yellow/10 text-brand-yellow rounded">{dayStats.video_ready} prontos</span>}
-                  {dayStats.posted > 0 && <span className="text-xs px-2 py-0.5 bg-brand-green/10 text-brand-green rounded">{dayStats.posted} postados</span>}
-                  <div className="ml-auto flex gap-2">
-                    <button onClick={() => exportDay(date, dayPrompts)} className="text-xs text-gray-400 hover:text-white flex items-center gap-1">
-                      <Download className="w-3 h-3" /> Export dia
+          return (
+            <div key={date}>
+              <div className="flex items-center gap-3 mb-3">
+                <h2 className="text-lg font-bold">
+                  {new Date(date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}
+                </h2>
+                <span className="text-xs px-2 py-0.5 bg-dark-600 rounded">{dayPrompts.length} prompts</span>
+                {dayStats.generated > 0 && <span className="text-xs px-2 py-0.5 bg-gray-500/10 text-gray-400 rounded">{dayStats.generated} aguardando</span>}
+                {dayStats.video_ready > 0 && <span className="text-xs px-2 py-0.5 bg-brand-yellow/10 text-brand-yellow rounded">{dayStats.video_ready} prontos</span>}
+                {dayStats.posted > 0 && <span className="text-xs px-2 py-0.5 bg-brand-green/10 text-brand-green rounded">{dayStats.posted} postados</span>}
+                <div className="ml-auto flex gap-2">
+                  <button onClick={() => exportDay(date, dayPrompts)} className="text-xs text-gray-400 hover:text-white flex items-center gap-1">
+                    <Download className="w-3 h-3" /> Export dia
+                  </button>
+                  {!allPosted && (
+                    <button onClick={() => markDayPosted(date)} className="text-xs text-brand-green hover:underline flex items-center gap-1">
+                      <CheckCircle className="w-3 h-3" /> Marcar tudo postado
                     </button>
-                    {!allPosted && (
-                      <button onClick={() => markDayPosted(date)} className="text-xs text-brand-green hover:underline flex items-center gap-1">
-                        <CheckCircle className="w-3 h-3" /> Marcar tudo postado
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Progress bar */}
-                <div className="w-full h-1.5 bg-dark-600 rounded-full mb-3 overflow-hidden">
-                  <div className="h-full flex">
-                    <div className="bg-brand-green transition-all" style={{ width: `${(dayStats.posted / dayPrompts.length) * 100}%` }} />
-                    <div className="bg-brand-yellow transition-all" style={{ width: `${(dayStats.video_ready / dayPrompts.length) * 100}%` }} />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  {dayPrompts.map(p => {
-                    const statusInfo = STATUS_FLOW.find(s => s.key === p.status) || STATUS_FLOW[0]
-                    const StatusIcon = statusInfo.icon
-                    const isCopied = copiedIds.has(p.id)
-                    const isNext = nextPrompt?.id === p.id
-
-                    return (
-                      <div key={p.id} className={`flex items-center gap-3 p-3 rounded-lg transition ${isNext ? 'bg-brand-primary/5 border border-brand-primary/30' : 'bg-dark-800 border border-dark-700'}`}>
-                        {/* Status */}
-                        <button
-                          onClick={() => advanceStatus(p.id)}
-                          className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium ${statusInfo.bg} ${statusInfo.color} hover:brightness-125 transition min-w-[110px]`}
-                          title="Clique para avançar status"
-                        >
-                          <StatusIcon className="w-3.5 h-3.5" />
-                          {statusInfo.label}
-                          {p.status !== 'posted' && <ArrowRight className="w-3 h-3 ml-auto opacity-50" />}
-                        </button>
-
-                        {/* Info */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-0.5">
-                            <span className="text-xs text-gray-500">{getPageName(p.page_id)}</span>
-                            <span className="text-xs text-gray-600">·</span>
-                            <span className="text-xs text-gray-500">{getPersonaName(p.persona_id)}</span>
-                            {getScenarioName(p.scenario_id) && (
-                              <>
-                                <span className="text-xs text-gray-600">·</span>
-                                <span className="text-xs text-brand-primary/70">{getScenarioName(p.scenario_id)}</span>
-                              </>
-                            )}
-                          </div>
-                          <p className="text-sm text-gray-300 truncate">
-                            {p.final_prompt?.split('"')[1]?.substring(0, 80) || '...'}
-                          </p>
-                        </div>
-
-                        {/* Next indicator */}
-                        {isNext && <span className="text-xs px-2 py-0.5 bg-brand-primary/20 text-brand-primary rounded font-medium">PRÓXIMO</span>}
-
-                        {/* Actions */}
-                        <div className="flex items-center gap-1">
-                          <button
-                            onClick={() => copyAndAdvance(p)}
-                            className={`p-1.5 rounded transition ${isCopied ? 'bg-brand-green/20 text-brand-green' : 'hover:bg-dark-600 text-gray-500 hover:text-white'}`}
-                            title="Copiar prompt"
-                          >
-                            {isCopied ? <CheckCircle className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                          </button>
-                          {extractCaption(p.final_prompt) && (
-                            <button
-                              onClick={() => copyCaption(p)}
-                              className={`p-1.5 rounded transition ${copiedCaptionIds.has(p.id) ? 'bg-brand-yellow/20 text-brand-yellow' : 'hover:bg-dark-600 text-gray-500 hover:text-white'}`}
-                              title="Copiar legenda"
-                            >
-                              {copiedCaptionIds.has(p.id) ? <CheckCircle className="w-3.5 h-3.5" /> : <FileText className="w-3.5 h-3.5" />}
-                            </button>
-                          )}
-                          <button onClick={() => setViewPrompt(p)} className="p-1.5 hover:bg-dark-600 rounded text-gray-500 hover:text-white" title="Ver prompt">
-                            <Eye className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-                    )
-                  })}
+                  )}
                 </div>
               </div>
-            )
-          })}
-        </div>
-      )}
+
+              {/* Progress bar */}
+              <div className="w-full h-1.5 bg-dark-600 rounded-full mb-3 overflow-hidden">
+                <div className="h-full flex">
+                  <div className="bg-brand-green transition-all" style={{ width: `${(dayStats.posted / dayPrompts.length) * 100}%` }} />
+                  <div className="bg-brand-yellow transition-all" style={{ width: `${(dayStats.video_ready / dayPrompts.length) * 100}%` }} />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                {dayPrompts.map(p => {
+                  const displayStatus = effectiveStatus(p)
+                  const statusInfo = STATUS_FLOW.find(s => s.key === displayStatus) || STATUS_FLOW[0]
+                  const StatusIcon = statusInfo.icon
+                  const isCopied = copiedIds.has(p.id)
+                  const isNext = nextPrompt?.id === p.id
+
+                  return (
+                    <div key={p.id} className={`flex items-center gap-3 p-3 rounded-lg transition ${isNext ? 'bg-brand-primary/5 border border-brand-primary/30' : 'bg-dark-800 border border-dark-700'}`}>
+                      {/* Status */}
+                      <button
+                        onClick={() => advanceStatus(p.id)}
+                        className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium ${statusInfo.bg} ${statusInfo.color} hover:brightness-125 transition min-w-[110px]`}
+                        title="Clique para avançar status"
+                      >
+                        <StatusIcon className="w-3.5 h-3.5" />
+                        {statusInfo.label}
+                        {displayStatus !== 'posted' && <ArrowRight className="w-3 h-3 ml-auto opacity-50" />}
+                      </button>
+
+                      {/* Info */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-0.5">
+                          <span className="text-xs text-gray-500">{getPageName(p.page_id)}</span>
+                          <span className="text-xs text-gray-600">·</span>
+                          <span className="text-xs text-gray-500">{getPersonaName(p.persona_id)}</span>
+                          {getScenarioName(p.scenario_id) && (
+                            <>
+                              <span className="text-xs text-gray-600">·</span>
+                              <span className="text-xs text-brand-primary/70">{getScenarioName(p.scenario_id)}</span>
+                            </>
+                          )}
+                        </div>
+                        <p className="text-sm text-gray-300 truncate">
+                          {p.final_prompt?.split('"')[1]?.substring(0, 80) || '...'}
+                        </p>
+                      </div>
+
+                      {/* Next indicator */}
+                      {isNext && <span className="text-xs px-2 py-0.5 bg-brand-primary/20 text-brand-primary rounded font-medium">PRÓXIMO</span>}
+
+                      {/* Actions */}
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => copyAndAdvance(p)}
+                          className={`p-1.5 rounded transition ${isCopied ? 'bg-brand-green/20 text-brand-green' : 'hover:bg-dark-600 text-gray-500 hover:text-white'}`}
+                          title="Copiar prompt"
+                        >
+                          {isCopied ? <CheckCircle className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                        </button>
+                        {extractCaption(p.final_prompt) && (
+                          <button
+                            onClick={() => copyCaption(p)}
+                            className={`p-1.5 rounded transition ${copiedCaptionIds.has(p.id) ? 'bg-brand-yellow/20 text-brand-yellow' : 'hover:bg-dark-600 text-gray-500 hover:text-white'}`}
+                            title="Copiar legenda"
+                          >
+                            {copiedCaptionIds.has(p.id) ? <CheckCircle className="w-3.5 h-3.5" /> : <FileText className="w-3.5 h-3.5" />}
+                          </button>
+                        )}
+                        <button onClick={() => setViewPrompt(p)} className="p-1.5 hover:bg-dark-600 rounded text-gray-500 hover:text-white" title="Ver prompt">
+                          <Eye className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )
+        })}
+      </div>
 
       {/* View Modal */}
       {viewPrompt && (
