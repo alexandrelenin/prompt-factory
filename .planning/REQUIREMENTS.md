@@ -46,7 +46,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **DATA-03**: `setCollection` (bulk overwrite) NÃO é re-exportado — chamadas existentes refatoradas para add/update/delete específicos
 - [ ] **DATA-04**: Todas as ~15 páginas/libs que consomem storage migradas para async + estados de loading + estados de error
 - [ ] **DATA-05**: `ProductionQueue.jsx` é o canary do refactor (mais complexa; pattern documentado lá antes de aplicar nas outras)
-- [ ] **DATA-06**: ErrorBoundary global + AbortController em fetches longos; loading flickers eliminados em testes em slow-3G
+- [x] **DATA-06**: ErrorBoundary global + AbortController em fetches longos; loading flickers eliminados em testes em slow-3G
 
 ### Data Migration
 
@@ -160,7 +160,7 @@ Which phases cover which requirements. Validated by roadmapper 2026-05-24.
 | DATA-03 | Phase 3 | Pending |
 | DATA-04 | Phase 3 | Pending |
 | DATA-05 | Phase 3 | Pending |
-| DATA-06 | Phase 3 | Pending |
+| DATA-06 | Phase 3 | Complete |
 | MIGR-01 | Phase 4 | Pending |
 | MIGR-02 | Phase 4 | Pending |
 | MIGR-03 | Phase 4 | Pending |

@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v0.38
 milestone_name: milestone
 status: executing
-last_updated: "2026-05-27T20:06:48.192Z"
+last_updated: "2026-05-27T20:30:27.236Z"
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 18
-  completed_plans: 11
+  completed_plans: 12
   percent: 38
 ---
 
@@ -20,11 +20,12 @@ progress:
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 08 — cloudflare-access-cleanup
+**Current focus:** Phase 03 — data-layer-refactor-storage-js-wrapper-page-by-page-async
 
 ## Current Position
 
-Phase: 08 (cloudflare-access-cleanup) — COMPLETE
+Phase: 03 (data-layer-refactor-storage-js-wrapper-page-by-page-async) — EXECUTING
+Plan: 2 of 7
 Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async) OR phase 07 (Backup) in parallel
 
 - **Milestone:** v1 (PocketBase migration)
@@ -32,7 +33,7 @@ Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async)
 - **Plans:** 4 plans executed (08-01 BEFORE snapshot via API, 08-02 DELETE app, 08-03 AFTER evidence + D-08, 08-04 doc closeout). Sequential.
 - **Status:** Ready to execute
 - **Resolved 2026-05-26 (Phase 8):** the Cloudflare Access layer on `prompt-factory.institutosintonia.com.br` is removed — single PB native auth gate going forward. See 08-CFA-REMOVAL-LOG.md for the curl diff and snapshots/ for the rollback artifact (API JSON capture per deviation D-A).
-- **Progress:** ▰▰▰▱▱▱▱▱ 3/8 phases complete
+- **Progress:** [███████░░░] 67%
 
 ## Performance Metrics
 
@@ -49,6 +50,11 @@ Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async)
 | Granularity = coarse, 8 phases | Hard sequential chain (PB deploy → schema → auth → data layer → migration → roles → realtime → backup → CF cleanup) — vertical MVP slicing does not fit | Roadmap |
 | Horizontal layers (standard mode) | Each phase depends on the previous layer existing; cannot deliver "auth + data + realtime" without first deploying PB | Roadmap |
 | Phase 7 (backup) parallelizable from end of Phase 1 | Depends only on `/pb_data` volume + admin token, not on any frontend work | Roadmap |
+| Phase 03 P01 | 4min | 3 tasks | 7 files |
+
+- [Phase ?]: useCollection uses unique requestKey + cancelled flag, NOT AbortController — SDK overwrites user-supplied abort signal whenever auto-cancel is on (Pitfall 1)
+- [Phase ?]: ErrorBoundary inside Layout wrapping Outlet (not at App root) so sidebar persists on render throw and RequireAuth stays outside the boundary
+- [Phase ?]: Single seam mapPbError(err) owns the six locked Portuguese error strings; pages MUST NOT compose error copy
 
 ### Pending Decisions (SPEC §6 — block specific phases)
 
