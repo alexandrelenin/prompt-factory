@@ -202,7 +202,12 @@
   3. If Access is retained: the double-login flow (Access challenge → PB login) is documented for Alex and funcionarios, and Access on `/_/*` of the PB subdomain remains in place.
   4. Admin UI on PB subdomain remains gated by Cloudflare Access on `/_/*` only (unchanged from Phase 1); `/api/*` continues to respond to the SPA without Access intercepting it.
 
-**Plans:** TBD
+**Plans:** 4 plans
+- [ ] 08-01-PLAN.md — Pre-change snapshot: snapshots/ directory + 3 CF Access screenshots/UUID (HANDOFF) + BEFORE curl baseline in 08-CFA-REMOVAL-LOG.md
+- [ ] 08-02-PLAN.md — [HANDOFF] Alex unbinds hostname + deletes CF Access application in Cloudflare Zero Trust; PB subdomain integrity guard
+- [ ] 08-03-PLAN.md — AFTER curl + PB /api/health + /_/ guard probes appended to 08-CFA-REMOVAL-LOG.md; [HANDOFF] Alex incognito browser login
+- [ ] 08-04-PLAN.md — Documentation closeout: PROJECT.md §Key Decisions §6.6 + STATE.md Pending Decisions + REQUIREMENTS.md traceability for CFA-01/02/03
+
 **UI hint:** no
 
 ## Progress Table
