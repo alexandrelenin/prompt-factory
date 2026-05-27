@@ -76,7 +76,7 @@ Migração da camada de persistência do **prompt-factory** (app React+Vite + Ex
 | Scenarios compartilhados (sem `owner`) | Catálogo único, admin cura, funcionário read-only. Mais simples para 2-5 usuários. Per-user fork pode virar v2 se necessário. | ✓ Decided 2026-05-24 (SPEC §6.3) |
 | Funcionário pode criar prompts | CRUD próprio vs só operar prompts do admin | — Pending (SPEC §6.4) |
 | Estratégia de backup do `/pb_data` | Destino e frequência | — Pending (SPEC §6.5) |
-| Cloudflare Access no app pós-auth | Remover ou manter como camada extra | — Pending (SPEC §6.6) |
+| Cloudflare Access no app pós-auth | Remover ou manter como camada extra | ✓ Decided 2026-05-26 — REMOVED (D-01, Phase 8). Snapshots: .planning/phases/08-cloudflare-access-cleanup/snapshots/. Evidence: 08-CFA-REMOVAL-LOG.md (BEFORE chain hits sintonia.cloudflareaccess.com; AFTER chain bypasses it entirely, ≤3 redirects). |
 
 ## Evolution
 
@@ -96,4 +96,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-05-24 after SPEC §6.2 / §6.3 resolution*
+*Last updated: 2026-05-26 after SPEC §6.6 resolution (Phase 8 — CF Access removed from app subdomain)*

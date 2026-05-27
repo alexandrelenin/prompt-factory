@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v0.38
 milestone_name: milestone
 status: executing
-last_updated: "2026-05-27T00:27:34.196Z"
+last_updated: "2026-05-27T01:10:00.000Z"
 progress:
   total_phases: 8
   completed_phases: 2
@@ -14,25 +14,25 @@ progress:
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-05-26 (Phase 02 COMPLETE — Frontend Auth shipped to prompt-factory; visual e2e deferred to Alex)
+**Last updated:** 2026-05-26 (Phase 08 COMPLETE — CF Access removed from app subdomain via API; double-auth eliminated)
 
 ## Project Reference
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 01 — pocketbase-deploy-schema-first-superuser
+**Current focus:** Phase 08 — cloudflare-access-cleanup
 
 ## Current Position
 
-Phase: 02 (frontend-auth) — COMPLETE
+Phase: 08 (cloudflare-access-cleanup) — COMPLETE
 Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async) OR phase 07 (Backup) in parallel
 
 - **Milestone:** v1 (PocketBase migration)
-- **Phase:** 2 — Frontend Auth — COMPLETE
-- **Plans:** 3 plans executed (02-01 foundation, 02-02 Login+RequireAuth, 02-03 Layout footer). Sequential.
-- **Status:** Ready to execute
-- **Known limitation:** `prompt-factory.institutosintonia.com.br` still has Cloudflare Access in front (external SSO at `sintonia.cloudflareaccess.com`). Result: **double-auth** (CF Access + PocketBase login) until phase 08 removes the external layer. By design, not a defect. See 02-03-SUMMARY §"Known limitation — double-auth during v1".
-- **Progress:** ▰▰▱▱▱▱▱▱ 2/8 phases complete
+- **Phase:** 8 — Cloudflare Access Cleanup — COMPLETE
+- **Plans:** 4 plans executed (08-01 BEFORE snapshot via API, 08-02 DELETE app, 08-03 AFTER evidence + D-08, 08-04 doc closeout). Sequential.
+- **Status:** Phase 8 complete; ready for /gsd:complete-phase 8
+- **Resolved 2026-05-26 (Phase 8):** the Cloudflare Access layer on `prompt-factory.institutosintonia.com.br` is removed — single PB native auth gate going forward. See 08-CFA-REMOVAL-LOG.md for the curl diff and snapshots/ for the rollback artifact (API JSON capture per deviation D-A).
+- **Progress:** ▰▰▰▱▱▱▱▱ 3/8 phases complete
 
 ## Performance Metrics
 
@@ -56,7 +56,6 @@ Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async)
 |----------|--------|----------------|
 | §6.4 Funcionario create rights on `generated_prompts` | Phase 5 | Allow create with `owner = @request.auth.id` (funcionario operates own pipeline) |
 | §6.5 Backup destination + frequency | Phase 7 | Daily off-host rsync to laptop + hourly on-host via PB `/api/backups` |
-| §6.6 Cloudflare Access on app post-auth | Phase 8 | Decide at Phase 8 (recommend remove from app, keep on `/_/*` of PB) |
 
 ### Phase 1 Decisions Locked During Planning
 

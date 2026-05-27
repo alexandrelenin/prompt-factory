@@ -86,9 +86,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Cloudflare Access Cleanup
 
-- [ ] **CFA-01**: Decisão SPEC §6.6 documentada — manter Access no app pós-auth próprio ou remover
-- [ ] **CFA-02**: Se removido: redirect chain verificada com `curl -v -L` terminando em ≤3 redirects (sem loops)
-- [ ] **CFA-03**: Se mantido: comportamento de double-login documentado para Alex e funcionários
+- [x] **CFA-01**: Decisão SPEC §6.6 documentada — REMOVED (D-01, Phase 8, ver PROJECT.md Key Decisions e 08-CFA-REMOVAL-LOG.md)
+- [x] **CFA-02**: Redirect chain verificada com `curl -v -L` em 08-CFA-REMOVAL-LOG.md (BEFORE chain hits sintonia.cloudflareaccess.com; AFTER chain ≤3 redirects, sem cloudflareaccess.com)
+- [x] **CFA-03**: N/A — Access foi REMOVIDO (D-01), não mantido. Funcionários usam apenas o /login do PB. Branch "Se mantido" não se aplica.
 
 ## v2 Requirements
 
@@ -185,9 +185,9 @@ Which phases cover which requirements. Validated by roadmapper 2026-05-24.
 | OPS-03 | Phase 7 | Pending |
 | OPS-04 | Phase 7 | Pending |
 | OPS-05 | Phase 7 | Pending |
-| CFA-01 | Phase 8 | Pending |
-| CFA-02 | Phase 8 | Pending |
-| CFA-03 | Phase 8 | Pending |
+| CFA-01 | Phase 8 | Resolved (Phase 8, 2026-05-26) |
+| CFA-02 | Phase 8 | Resolved (Phase 8, 2026-05-26) |
+| CFA-03 | Phase 8 | Resolved (Phase 8, 2026-05-26) |
 
 **Coverage:**
 - v1 requirements: 56 total
@@ -197,3 +197,4 @@ Which phases cover which requirements. Validated by roadmapper 2026-05-24.
 ---
 *Requirements defined: 2026-05-24*
 *Last updated: 2026-05-24 after SPEC §6.2 / §6.3 resolution (grey-cloud, no CF Access, MFA on superuser, scenarios shared)*
+*Last updated: 2026-05-26 after Phase 8 closeout (CFA-01/02/03 resolved; §6.6 — REMOVED)*
