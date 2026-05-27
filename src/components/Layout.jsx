@@ -6,6 +6,7 @@ import {
   Menu, X, Factory, Play, LogOut
 } from 'lucide-react'
 import pb from '../lib/pb'
+import ErrorBoundary from './ErrorBoundary'
 
 const navItems = [
   { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
@@ -97,7 +98,9 @@ export default function Layout() {
           </button>
         </header>
         <div className="p-6">
-          <Outlet />
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </div>
       </main>
     </div>
