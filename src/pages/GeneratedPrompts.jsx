@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { getCollection, setCollection } from '../lib/storage'
+import { getCollection } from '../lib/storage'
 import { copyToClipboard, exportAsMarkdown, exportAllAsMarkdown } from '../lib/exportUtils'
 import { Copy, Download, CheckCircle, Trash2, Eye, X, Filter } from 'lucide-react'
 

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { getCollection, setCollection, generateId } from '../lib/storage'
+import { getCollection, generateId } from '../lib/storage'
 import { Plus, Edit2, Trash2, X, MessageSquare, Sparkles, Loader2 } from 'lucide-react'
 
 const CATEGORIES = ['conexão emocional', 'curiosidade', 'comentário', 'romance', 'sedução leve', 'vulnerabilidade', 'nostalgia', 'pergunta direta']

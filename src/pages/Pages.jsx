@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { getCollection, setCollection, generateId } from '../lib/storage'
+import { getCollection, generateId } from '../lib/storage'
 import { Plus, Edit2, Trash2, X } from 'lucide-react'
 
 export default function Pages() {

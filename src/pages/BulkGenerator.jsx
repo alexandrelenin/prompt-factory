@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { getCollection, addItem, generateId, setCollection } from '../lib/storage'
+import { getCollection, addItem, generateId } from '../lib/storage'
 import { buildPrompt, getSlotConfig } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2 } from 'lucide-react'
