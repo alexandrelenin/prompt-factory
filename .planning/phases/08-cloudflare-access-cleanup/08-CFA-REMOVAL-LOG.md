@@ -126,4 +126,104 @@ Expected behavior after plan 08-02 deletes the application: the first `GET /` sh
 
 ## AFTER removal — post-change verification
 
-<!-- Populated by plan 08-03. Empty placeholder until then. -->
+- **Captured:** 2026-05-27T01:03:00Z
+- **From host:** druska (same as BEFORE — outside Sintonia SSO cookie scope per D-07)
+- **Target:** `https://prompt-factory.institutosintonia.com.br/` + PB integrity guards on `https://pb.institutosintonia.com.br/`
+
+### Probe A — CFA-02 summary
+
+```
+$ curl -v -L -o /dev/null -s -w "REDIRECTS:%{num_redirects}\nFINAL_URL:%{url_effective}\nHTTP:%{http_code}\n" https://prompt-factory.institutosintonia.com.br/
+
+REDIRECTS:1
+FINAL_URL:https://prompt-factory.institutosintonia.com.br/prompt-factory/
+HTTP:200
+```
+
+Final URL host: `prompt-factory.institutosintonia.com.br`. The single remaining redirect is the React app's own basePath routing (`/` → `/prompt-factory/`), served by Coolify/Traefik/Express+Vite — no Cloudflare Access in the chain.
+
+### Probe B — CFA-02 verbose chain (first 200 lines)
+
+```
+$ curl -v -L https://prompt-factory.institutosintonia.com.br/ 2>&1 | head -200
+
+* Connected to prompt-factory.institutosintonia.com.br (...) port 443
+* SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384 / X25519 / id-ecPublicKey
+* Server certificate:
+*  subject: CN=institutosintonia.com.br
+*  subjectAltName: host "prompt-factory.institutosintonia.com.br" matched cert's "*.institutosintonia.com.br"
+*  issuer: C=US; O=Google Trust Services; CN=WE1
+* using HTTP/2
+> GET / HTTP/2
+> Host: prompt-factory.institutosintonia.com.br
+> User-Agent: curl/8.5.0
+> Accept: */*
+>
+
+# === First response: 302 from the app itself (NOT from Access) ===
+< HTTP/2 302
+< date: Wed, 27 May 2026 01:03:00 GMT
+< content-type: text/plain; charset=utf-8
+< content-length: 38
+< location: /prompt-factory/
+< content-security-policy: default-src 'self';connect-src 'self' https://pb.institutosintonia.com.br;script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data:;font-src 'self' data:;frame-ancestors 'none';base-uri 'self';form-action 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+< strict-transport-security: max-age=31536000; includeSubDomains
+< x-frame-options: SAMEORIGIN
+< x-content-type-options: nosniff
+< cf-cache-status: DYNAMIC
+< server: cloudflare
+< cf-ray: a02118ec1c6ebffe-ATL
+<
+* Re-using existing connection with host prompt-factory.institutosintonia.com.br
+
+# === Follow internal redirect to /prompt-factory/ (basePath) ===
+> GET /prompt-factory/ HTTP/2
+> Host: prompt-factory.institutosintonia.com.br
+> User-Agent: curl/8.5.0
+> Accept: */*
+>
+
+# === Second response: 200 — the React SPA HTML, served by the app itself ===
+< HTTP/2 200
+< date: Wed, 27 May 2026 01:03:00 GMT
+< content-type: text/html; charset=UTF-8
+< content-security-policy: default-src 'self';connect-src 'self' https://pb.institutosintonia.com.br;script-src 'self';style-src 'self' 'unsafe-inline';img-src 'self' data:;font-src 'self' data:;frame-ancestors 'none';base-uri 'self';form-action 'self';object-src 'none';script-src-attr 'none';upgrade-insecure-requests
+< strict-transport-security: max-age=31536000; includeSubDomains
+< last-modified: Tue, 26 May 2026 21:42:40 GMT
+< cf-cache-status: DYNAMIC
+< server: cloudflare
+< cf-ray: a02118ed3d7b...-ATL
+<
+```
+
+The 302 has `Location: /prompt-factory/` (relative path on the same host), `content-length: 38`, and the strong CSP from Phase 2. The second hop lands on the React app's HTML at `/prompt-factory/` with HTTP/2 200 and the same CSP. Cloudflare itself still terminates TLS (`server: cloudflare`, `cf-ray`) — that's the proxied DNS layer, not the Access layer. The CF Access host that appeared in the BEFORE block is absent here.
+
+### Probe C — PB subdomain /api/health (must be 200)
+
+```
+$ curl -s -o /dev/null -w "%{http_code}\n" https://pb.institutosintonia.com.br/api/health
+200
+```
+
+PB subdomain health intact. Cloudflare Tunnel + proxied DNS posture (Phase 1 deviation D1) unaffected by the app-subdomain removal.
+
+### Probe D — PB subdomain /_/ (must be served by PB, not a third party)
+
+```
+$ curl -s -o /dev/null -w "%{http_code}\n" https://pb.institutosintonia.com.br/_/
+200
+```
+
+PB admin UI page served by PB itself (200 with the static login HTML — the canonical phase 1 phase_exit behavior). No redirect to an external host. PB native superuser auth posture intact.
+
+### Assertions
+
+- REDIRECTS ≤ 3: PASS (actual: 1)
+- No CF Access host in chain: PASS
+- FINAL_URL on `prompt-factory.institutosintonia.com.br`: PASS (actual: https://prompt-factory.institutosintonia.com.br/prompt-factory/)
+- PB `/api/health` returned 200: PASS (actual: 200)
+- PB `/_/` did not return a redirect to an external host: PASS
+
+All five assertions PASS. CFA-02 satisfied; ROADMAP Phase 8 success criteria 2 and 4 satisfied at the machine-readable level. Human-experience confirmation (D-08, Alex's incognito login) is the remaining step in plan 08-03.
+
+<!-- end-after-block -->
