@@ -1,4 +1,4 @@
-import { getCollection, getById } from './storage'
+import { getCollection } from './storage'
 
 // ═══════════════════════════════════════════════════════════════
 // GERADOR DE LEGENDAS (CAPTIONS) PARA REELS
@@ -141,15 +141,15 @@ export function validatePromptSelection({ persona, scenario, speech, outfit, tec
   return errors
 }
 
-export function checkAlerts({ pageId, speechId, scenarioId, slotIntensity, speechIntensity }) {
+export async function checkAlerts({ pageId, speechId, scenarioId, slotIntensity, speechIntensity }) {
   const alerts = []
-  const prompts = getCollection('generated_prompts')
+  const prompts = await getCollection('generated_prompts')
   const now = new Date()
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
   const today = now.toISOString().split('T')[0]
 
-  const recentPagePrompts = prompts.filter(p => 
-    p.page_id === pageId && 
+  const recentPagePrompts = prompts.filter(p =>
+    p.page_id === pageId &&
     new Date(p.production_date) >= sevenDaysAgo
   )
 
@@ -158,9 +158,9 @@ export function checkAlerts({ pageId, speechId, scenarioId, slotIntensity, speec
     alerts.push({ type: 'warning', message: '⚠️ Esta fala já foi usada nesta página nos últimos 7 dias' })
   }
 
-  const scenarioUsedToday = prompts.filter(p => 
-    p.page_id === pageId && 
-    p.scenario_id === scenarioId && 
+  const scenarioUsedToday = prompts.filter(p =>
+    p.page_id === pageId &&
+    p.scenario_id === scenarioId &&
     p.production_date === today
   ).length
   if (scenarioUsedToday >= 2) {
@@ -174,17 +174,17 @@ export function checkAlerts({ pageId, speechId, scenarioId, slotIntensity, speec
   return alerts
 }
 
-export function generateRandomPrompt(pageId) {
-  const pages = getCollection('pages')
+export async function generateRandomPrompt(pageId) {
+  const pages = await getCollection('pages')
   const page = pages.find(p => p.id === pageId)
   if (!page) return null
 
-  const personas = getCollection('personas')
-  const scenarios = getCollection('scenarios')
-  const speeches = getCollection('speeches')
-  const outfits = getCollection('outfits')
-  const technicalSpecs = getCollection('technical_specs')
-  const prompts = getCollection('generated_prompts')
+  const personas = await getCollection('personas')
+  const scenarios = await getCollection('scenarios')
+  const speeches = await getCollection('speeches')
+  const outfits = await getCollection('outfits')
+  const technicalSpecs = await getCollection('technical_specs')
+  const prompts = await getCollection('generated_prompts')
 
   const persona = personas.find(p => p.id === page.persona_id)
   if (!persona) return null

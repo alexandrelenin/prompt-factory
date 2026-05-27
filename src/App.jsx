@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import Layout from './components/Layout'
 import RequireAuth from './components/RequireAuth'
@@ -15,15 +14,8 @@ import BulkGenerator from './pages/BulkGenerator'
 import GeneratedPrompts from './pages/GeneratedPrompts'
 import ProductionCalendar from './pages/ProductionCalendar'
 import ProductionQueue from './pages/ProductionQueue'
-import { seedDatabase } from './lib/seedData'
-import { expandDatabase } from './lib/expandData'
 
 export default function App() {
-  useEffect(() => {
-    seedDatabase()
-    expandDatabase()
-  }, [])
-
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
