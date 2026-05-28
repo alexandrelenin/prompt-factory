@@ -3,18 +3,18 @@ gsd_state_version: 1.0
 milestone: v0.38
 milestone_name: milestone
 status: executing
-last_updated: "2026-05-27T20:30:27.236Z"
+last_updated: "2026-05-28T03:29:55.563Z"
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 18
-  completed_plans: 12
+  completed_plans: 13
   percent: 38
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-05-27 (Phase 03 plan 02 — D-09 smoke matrix APPROVED 5/5 PASS via chrome-devtools-mcp; tactical API rules installed pre-Phase-5)
+**Last updated:** 2026-05-27 (Phase 03 plan 03 — Personas, Pages, Outfits, TechnicalSpecs refactored to async useCollection; 4 atomic commits; build green)
 
 ## Project Reference
 
@@ -25,13 +25,13 @@ progress:
 ## Current Position
 
 Phase: 03 (data-layer-refactor-storage-js-wrapper-page-by-page-async) — EXECUTING
-Plan: 2 of 7 — Task 4 (D-09 checkpoint) APPROVED 2026-05-27; ready to dispatch plans 03-03..03-06
+Plan: 1 of 7
 Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async) OR phase 07 (Backup) in parallel
 
 - **Milestone:** v1 (PocketBase migration)
 - **Phase:** 8 — Cloudflare Access Cleanup — COMPLETE
 - **Plans:** 4 plans executed (08-01 BEFORE snapshot via API, 08-02 DELETE app, 08-03 AFTER evidence + D-08, 08-04 doc closeout). Sequential.
-- **Status:** Ready to execute
+- **Status:** Executing Phase 03
 - **Resolved 2026-05-26 (Phase 8):** the Cloudflare Access layer on `prompt-factory.institutosintonia.com.br` is removed — single PB native auth gate going forward. See 08-CFA-REMOVAL-LOG.md for the curl diff and snapshots/ for the rollback artifact (API JSON capture per deviation D-A).
 - **Progress:** [███████░░░] 67%
 
@@ -94,9 +94,9 @@ None.
 
 ## Session Continuity
 
-**Next action:** Dispatch Phase 3 plans 03-03..03-06 (Wave 3) — mechanically apply the canary template to the 12 remaining pages.
+**Next action:** Dispatch Phase 3 plan 03-04 (Wave 3 continued) — Scenarios, Speeches, GeneratedPrompts.
 
-**Resume context (2026-05-27):** Phase 3 plan 02 D-09 smoke matrix passed 5/5 via chrome-devtools-mcp. See `03-02-SUMMARY.md §"Task 4 — D-09 Smoke Matrix Run (2026-05-27)"` for the full evidence + deviations D-09-01..03.
+**Resume context (2026-05-27):** Phase 3 plan 03 complete. Personas, Pages, Outfits, TechnicalSpecs refactored to useCollection pattern (commits bfe309b, 847d2fc, 6c81eb2, 4841b45 in prompt-factory). Build green (342kB, 1607 modules). See `03-03-SUMMARY.md` for details.
 
 Pre-Phase-5 carry-over: **7 base collections now have permissive `@request.auth.id != ""` rules installed via API** (not in `pb_migrations/`; live-instance-only). Phase 5 inherits and hardens. If PB is rebuilt before Phase 5, replay the rule install script from the SUMMARY.
 

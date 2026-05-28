@@ -96,10 +96,10 @@
   4. `addItem`/`updateItem` for owned collections automatically inject `owner = pb.authStore.record.id` server-side without the page passing it explicitly; admin user can create+read+update+delete records end-to-end across all 7 data collections.
   5. An intentional throw inside any page is caught by a global `ErrorBoundary` and renders a fallback instead of a white screen; in-flight fetches abort cleanly on unmount via `AbortController`.
 
-**Plans:** 1/7 plans executed
+**Plans:** 3/7 plans executed
 - [x] 03-01-PLAN.md — Foundation: pbError + useCollection + 4 state components + ErrorBoundary wrapped in Layout
-- [ ] 03-02-PLAN.md — Atomic flip: storage.js async rewrite + promptEngine async + delete seedData/expandData + App.jsx cleanup + ProductionQueue canary (D-09 smoke checkpoint)
-- [ ] 03-03-PLAN.md — List pages wave A: Personas, Pages, Outfits, TechnicalSpecs
+- [x] 03-02-PLAN.md — Atomic flip: storage.js async rewrite + promptEngine async + delete seedData/expandData + App.jsx cleanup + ProductionQueue canary (D-09 smoke checkpoint)
+- [x] 03-03-PLAN.md — List pages wave A: Personas, Pages, Outfits, TechnicalSpecs
 - [ ] 03-04-PLAN.md — List pages wave B: Scenarios, Speeches (AI bulk-add via Promise.all), GeneratedPrompts
 - [ ] 03-05-PLAN.md — Computed pages: Dashboard, ProductionCalendar
 - [ ] 03-06-PLAN.md — Form pages: PromptGenerator, BulkGenerator (Promise.all bulk write)
@@ -223,7 +223,7 @@
 |-------|----------------|--------|-----------|
 | 1. PocketBase Deploy + Schema + First Superuser | 0/4 | In progress — plan 01-01 waiting on handoff | - |
 | 2. Frontend Auth | 0/0 | Not started | - |
-| 3. Data Layer Refactor | 1/7 | In Progress|  |
+| 3. Data Layer Refactor | 3/7 | In Progress|  |
 | 4. One-Shot Migration | 0/0 | Not started | - |
 | 5. Roles + API Rule Hardening | 0/0 | Not started | - |
 | 6. Realtime on ProductionQueue | 0/0 | Not started | - |
