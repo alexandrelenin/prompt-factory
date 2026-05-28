@@ -1,5 +1,10 @@
-import { useState, useEffect } from 'react'
-import { getCollection, generateId } from '../lib/storage'
+import { useState } from 'react'
+import { addItem, updateItem, deleteItem } from '../lib/storage'
+import { useCollection } from '../lib/useCollection'
+import { mapPbError } from '../lib/pbError'
+import LoadingState from '../components/LoadingState'
+import ErrorState from '../components/ErrorState'
+import EmptyState from '../components/EmptyState'
 import { Plus, Edit2, Trash2, X, Shirt } from 'lucide-react'
 
 const emptyForm = {
@@ -8,30 +13,36 @@ const emptyForm = {
 }
 
 export default function Outfits() {
-  const [outfits, setOutfits] = useState([])
-  const [personas, setPersonas] = useState([])
+  const { data: outfits, loading, error, refetch } = useCollection('outfits')
+  const { data: personas } = useCollection('personas')
+
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
+  const [inlineError, setInlineError] = useState('')
 
-  useEffect(() => {
-    setOutfits(getCollection('outfits'))
-    setPersonas(getCollection('personas'))
-  }, [])
+  if (loading) return <LoadingState label="Carregando outfits…" />
+  if (error)   return <ErrorState message={error.message} onRetry={refetch} />
+  if (outfits.length === 0) return (
+    <EmptyState
+      icon={Shirt}
+      heading="Nenhum outfit ainda"
+      body='Crie um outfit pelo botão "Nova Roupa" acima.'
+    />
+  )
 
-  function save() {
+  async function save() {
     if (!form.outfit_code || !form.outfit_description) return
-    let updated
-    if (editing) {
-      updated = outfits.map(o => o.id === editing.id ? { ...o, ...form } : o)
-    } else {
-      updated = [...outfits, { id: generateId(), ...form }]
+    try {
+      if (editing) await updateItem('outfits', editing.id, form)
+      else         await addItem('outfits', form)
+      refetch()
+      setShowModal(false)
+      setEditing(null)
+      setForm(emptyForm)
+    } catch (err) {
+      setInlineError(mapPbError(err).message)
     }
-    setCollection('outfits', updated)
-    setOutfits(updated)
-    setShowModal(false)
-    setEditing(null)
-    setForm(emptyForm)
   }
 
   function handleEdit(outfit) {
@@ -40,11 +51,15 @@ export default function Outfits() {
     setShowModal(true)
   }
 
-  function handleDelete(id) {
+  async function handleDelete(id) {
     if (!confirm('Deletar esta roupa?')) return
-    const updated = outfits.filter(o => o.id !== id)
-    setCollection('outfits', updated)
-    setOutfits(updated)
+    try {
+      await deleteItem('outfits', id)
+      refetch()
+    } catch (err) {
+      setInlineError('Não foi possível deletar. Tente novamente.')
+      refetch()
+    }
   }
 
   return (
@@ -59,9 +74,13 @@ export default function Outfits() {
         </button>
       </div>
 
+      {inlineError && (
+        <p className="text-sm text-brand-red mb-3">{inlineError}</p>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {outfits.map(outfit => {
-          const persona = personas.find(p => p.id === outfit.persona_id)
+          const persona = personas?.find(p => p.id === outfit.persona_id)
           return (
             <div key={outfit.id} className="card">
               <div className="flex items-start justify-between mb-2">
@@ -101,7 +120,7 @@ export default function Outfits() {
                 <label className="label">Persona</label>
                 <select className="select-field" value={form.persona_id} onChange={e => setForm({...form, persona_id: e.target.value})}>
                   <option value="">Selecionar...</option>
-                  {personas.map(p => <option key={p.id} value={p.id}>{p.persona_name}</option>)}
+                  {(personas ?? []).map(p => <option key={p.id} value={p.id}>{p.persona_name}</option>)}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
