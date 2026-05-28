@@ -1,5 +1,9 @@
-import { useState, useMemo } from 'react'
-import { getCollection, addItem, generateId } from '../lib/storage'
+import { useState } from 'react'
+import { addItem } from '../lib/storage'
+import { useCollection } from '../lib/useCollection'
+import { mapPbError } from '../lib/pbError'
+import LoadingState from '../components/LoadingState'
+import ErrorState from '../components/ErrorState'
 import { buildPrompt, getSlotConfig } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2 } from 'lucide-react'
@@ -21,6 +25,8 @@ export default function BulkGenerator() {
   const [viewPrompt, setViewPrompt] = useState(null)
   const [copiedAll, setCopiedAll] = useState(false)
   const [savedAll, setSavedAll] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const [promptsPerPage, setPromptsPerPage] = useState(0) // 0 = usar daily_video_goal da página
   const [filterPersona, setFilterPersona] = useState('')
   const [dateMode, setDateMode] = useState('single') // single, week, range
@@ -34,13 +40,34 @@ export default function BulkGenerator() {
     ? 'http://localhost:3050'
     : window.location.origin
 
-  const pages = useMemo(() => getCollection('pages').filter(p => p.status === 'active'), [])
-  const personas = useMemo(() => getCollection('personas'), [])
-  const scenarios = useMemo(() => getCollection('scenarios').filter(s => s.status === 'active'), [])
-  const speeches = useMemo(() => getCollection('speeches').filter(s => s.status === 'active'), [])
-  const outfits = useMemo(() => getCollection('outfits').filter(o => o.status === 'active'), [])
-  const technicalSpecs = useMemo(() => getCollection('technical_specs').filter(t => t.status === 'active'), [])
+  // 6 independent useCollection calls for dropdown/generation data
+  const { data: pagesRaw, loading: lPages, error: ePages, refetch: refetchPages } = useCollection('pages')
+  const { data: personasRaw, loading: lPersonas, error: ePersonas, refetch: refetchPersonas } = useCollection('personas')
+  const { data: scenariosRaw, loading: lScenarios, error: eScenarios, refetch: refetchScenarios } = useCollection('scenarios')
+  const { data: speechesRaw, loading: lSpeeches, error: eSpeeches, refetch: refetchSpeeches } = useCollection('speeches')
+  const { data: outfitsRaw, loading: lOutfits, error: eOutfits, refetch: refetchOutfits } = useCollection('outfits')
+  const { data: technicalSpecsRaw, loading: lTechSpecs, error: eTechSpecs, refetch: refetchTechSpecs } = useCollection('technical_specs')
+  // 7th hook for deduplication in generateBulk — non-blocking (no loading guard)
+  const { data: existingPromptsData } = useCollection('generated_prompts')
+
+  const allLoading = lPages && lPersonas && lScenarios && lSpeeches && lOutfits && lTechSpecs
+  const anyError = ePages || ePersonas || eScenarios || eSpeeches || eOutfits || eTechSpecs
+
+  const pages = (pagesRaw ?? []).filter(p => p.status === 'active')
+  const personas = personasRaw ?? []
+  const scenarios = (scenariosRaw ?? []).filter(s => s.status === 'active')
+  const speeches = (speechesRaw ?? []).filter(s => s.status === 'active')
+  const outfits = (outfitsRaw ?? []).filter(o => o.status === 'active')
+  const technicalSpecs = (technicalSpecsRaw ?? []).filter(t => t.status === 'active')
   const slots = getSlotConfig()
+
+  function handleRefetchAll() {
+    refetchPages(); refetchPersonas(); refetchScenarios()
+    refetchSpeeches(); refetchOutfits(); refetchTechSpecs()
+  }
+
+  if (allLoading) return <LoadingState label="Carregando gerador…" />
+  if (anyError) return <ErrorState message={(anyError).message} onRetry={handleRefetchAll} />
 
   function togglePage(pageId) {
     setSelectedPages(prev =>
@@ -92,11 +119,11 @@ export default function BulkGenerator() {
         if (!response.ok) throw new Error('AI API error')
         const data = await response.json()
 
-        // Save AI speeches to database
-        const allSpeeches = getCollection('speeches')
-        const nextCode = allSpeeches.length + 1
+        // Save AI speeches to database via Promise.all parallel inserts
+        // speechesRaw (unfiltered) to compute next speech code
+        const allSpeechesForCode = speechesRaw ?? []
+        const nextCode = allSpeechesForCode.length + 1
         aiSpeeches = data.speeches.map((s, i) => ({
-          id: generateId(),
           speech_code: `AI${nextCode + i}`,
           speech_text: s.speech_text,
           language: 'Spanish',
@@ -106,7 +133,9 @@ export default function BulkGenerator() {
           target_audience: 'Mujeres 40+',
           status: 'active',
         }))
-        setCollection('speeches', [...allSpeeches, ...aiSpeeches])
+        // TODO (Assumption A2): if PB rate-limiter triggers on parallel inserts >20, chunk into batches of 10 via for...of await
+        await Promise.all(aiSpeeches.map(s => addItem('speeches', s)))
+        refetchSpeeches()
         setAiStatus(`✅ ${aiSpeeches.length} falas novas geradas e salvas!`)
       } catch (err) {
         setAiStatus(`❌ Erro IA: ${err.message}. Usando falas existentes.`)
@@ -118,7 +147,8 @@ export default function BulkGenerator() {
       : speeches
 
     const results = []
-    const existingPrompts = getCollection('generated_prompts')
+    // Use hook data for deduplication (already loaded, no extra fetch needed)
+    const existingPrompts = existingPromptsData ?? []
     const targetDates = getTargetDates()
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
     const isPersonaOnly = filterPersona && selectedPages.length === 0
@@ -172,7 +202,6 @@ export default function BulkGenerator() {
           const finalPrompt = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec })
 
           results.push({
-            id: generateId(),
             pageId: null,
             pageName: '(Sem página)',
             personaName: persona.persona_name,
@@ -199,7 +228,6 @@ export default function BulkGenerator() {
               status: 'generated',
               used_at: null,
               notes: '',
-              created_at: new Date().toISOString()
             },
             saved: false
           })
@@ -272,7 +300,6 @@ export default function BulkGenerator() {
           const finalPrompt = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec })
 
           results.push({
-            id: generateId(),
             pageId: page.id,
             pageName: page.page_name,
             personaName: persona.persona_name,
@@ -299,7 +326,6 @@ export default function BulkGenerator() {
               status: 'generated',
               used_at: null,
               notes: '',
-              created_at: new Date().toISOString()
             },
             saved: false
           })
@@ -354,12 +380,20 @@ export default function BulkGenerator() {
     setCopiedAll(false)
   }
 
-  function saveAll() {
-    const existing = getCollection('generated_prompts')
-    const toSave = generated.filter(g => !g.saved).map(g => ({ id: g.id, ...g.promptData }))
-    setCollection('generated_prompts', [...existing, ...toSave])
-    setGenerated(prev => prev.map(g => ({ ...g, saved: true })))
-    setSavedAll(true)
+  async function saveAll() {
+    setSaveError('')
+    setSubmitting(true)
+    try {
+      const toSave = generated.filter(g => !g.saved).map(g => ({ ...g.promptData }))
+      // TODO (Assumption A2): if PB rate-limiter triggers on parallel inserts >20, chunk into batches of 10 via for...of await
+      await Promise.all(toSave.map(p => addItem('generated_prompts', p)))
+      setGenerated(prev => prev.map(g => ({ ...g, saved: true })))
+      setSavedAll(true)
+    } catch (err) {
+      setSaveError(mapPbError(err).message)
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   function copyAll() {
@@ -598,11 +632,11 @@ export default function BulkGenerator() {
             </p>
             <button
               onClick={generateBulk}
-              disabled={pages.length === 0 && !filterPersona}
+              disabled={generating || (pages.length === 0 && !filterPersona)}
               className="btn-primary flex items-center gap-2 px-6 py-2.5 text-base"
             >
-              <Zap className="w-5 h-5" />
-              Gerar Todos os Prompts
+              {generating ? <Loader2 className="w-5 h-5 animate-spin" /> : <Zap className="w-5 h-5" />}
+              {generating ? 'Gerando…' : 'Gerar Todos os Prompts'}
             </button>
           </div>
           </div>
@@ -626,6 +660,9 @@ export default function BulkGenerator() {
                   <CheckCircle className="w-3 h-3" /> Salvos no histórico
                 </span>
               )}
+              {saveError && (
+                <span className="text-xs text-brand-red">{saveError}</span>
+              )}
             </div>
             <div className="flex items-center gap-2">
               <button onClick={() => { setGenerated([]); setSavedAll(false) }} className="btn-secondary flex items-center gap-2 text-sm">
@@ -639,8 +676,9 @@ export default function BulkGenerator() {
                 <Download className="w-4 h-4" /> Export .md
               </button>
               {!savedAll && (
-                <button onClick={saveAll} className="btn-primary flex items-center gap-2 text-sm">
-                  <CheckCircle className="w-4 h-4" /> Salvar Todos
+                <button onClick={saveAll} disabled={submitting} className="btn-primary flex items-center gap-2 text-sm">
+                  {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                  {submitting ? 'Salvando…' : 'Salvar Todos'}
                 </button>
               )}
             </div>
@@ -674,8 +712,8 @@ export default function BulkGenerator() {
                       </div>
 
                       <div className="space-y-2">
-                        {group.items.map((item) => (
-                          <div key={item.id} className="flex items-center gap-3 p-3 bg-dark-900 rounded-lg">
+                        {group.items.map((item, idx) => (
+                          <div key={`${item.pageId}-${item.slot}-${idx}`} className="flex items-center gap-3 p-3 bg-dark-900 rounded-lg">
                             <span className="text-xs font-mono text-brand-yellow w-16">{item.slotLabel}</span>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2 mb-0.5">
