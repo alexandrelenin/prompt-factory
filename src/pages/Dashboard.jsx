@@ -9,10 +9,7 @@ export default function Dashboard() {
   const { data: prompts, loading: lPrompts, error: ePrompts, refetch: refetchPrompts } = useCollection('generated_prompts')
   const { data: pages, loading: lPages } = useCollection('pages')
 
-  if (lPrompts || lPages) return <LoadingState label="Carregando dashboard…" />
-  if (ePrompts) return <ErrorState message={ePrompts.message} onRetry={refetchPrompts} />
-  // ePages degrades silently — the byPage section just shows empty
-
+  // All hooks must run before any early return (Rules of Hooks). useMemo is null-safe via `?? []`.
   const stats = useMemo(() => {
     const today = new Date().toISOString().split('T')[0]
 
@@ -40,6 +37,10 @@ export default function Dashboard() {
       pages: (pages ?? []).length
     }
   }, [prompts, pages])
+
+  if (lPrompts || lPages) return <LoadingState label="Carregando dashboard…" />
+  if (ePrompts) return <ErrorState message={ePrompts.message} onRetry={refetchPrompts} />
+  // ePages degrades silently — the byPage section just shows empty
 
   return (
     <div>
