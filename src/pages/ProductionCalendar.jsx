@@ -1,11 +1,17 @@
 import { useState, useMemo } from 'react'
-import { getCollection } from '../lib/storage'
+import { useCollection } from '../lib/useCollection'
+import LoadingState from '../components/LoadingState'
+import ErrorState from '../components/ErrorState'
 import { ChevronLeft, ChevronRight, CheckCircle, Clock } from 'lucide-react'
 
 export default function ProductionCalendar() {
   const [currentDate, setCurrentDate] = useState(new Date())
-  const pages = useMemo(() => getCollection('pages'), [])
-  const prompts = useMemo(() => getCollection('generated_prompts'), [])
+
+  const { data: prompts, loading: lPrompts, error: ePrompts, refetch: refetchPrompts } = useCollection('generated_prompts')
+  const { data: pages, loading: lPages } = useCollection('pages')
+
+  if (lPrompts || lPages) return <LoadingState label="Carregando calendário…" />
+  if (ePrompts) return <ErrorState message={ePrompts.message} onRetry={refetchPrompts} />
 
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth()
@@ -24,11 +30,11 @@ export default function ProductionCalendar() {
 
   function getDatePrompts(day) {
     const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-    return prompts.filter(p => p.production_date === dateStr)
+    return (prompts ?? []).filter(p => p.production_date === dateStr)
   }
 
   const today = new Date().toISOString().split('T')[0]
-  const totalGoal = pages.reduce((sum, p) => sum + (p.daily_video_goal || 0), 0)
+  const totalGoal = (pages ?? []).reduce((sum, p) => sum + (p.daily_video_goal || 0), 0)
 
   const days = []
   for (let i = 0; i < firstDayOfWeek; i++) {
@@ -43,7 +49,7 @@ export default function ProductionCalendar() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Production Calendar</h1>
-          <p className="text-gray-500 text-sm">Meta diária: {totalGoal} prompts ({pages.length} páginas)</p>
+          <p className="text-gray-500 text-sm">Meta diária: {totalGoal} prompts ({(pages ?? []).length} páginas)</p>
         </div>
       </div>
 
