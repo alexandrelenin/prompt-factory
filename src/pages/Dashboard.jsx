@@ -1,20 +1,27 @@
 import { useMemo } from 'react'
-import { getCollection } from '../lib/storage'
+import { useCollection } from '../lib/useCollection'
+import LoadingState from '../components/LoadingState'
+import ErrorState from '../components/ErrorState'
 import { FileText, CheckCircle, Clock, AlertCircle, Globe, Wand2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 export default function Dashboard() {
+  const { data: prompts, loading: lPrompts, error: ePrompts, refetch: refetchPrompts } = useCollection('generated_prompts')
+  const { data: pages, loading: lPages } = useCollection('pages')
+
+  if (lPrompts || lPages) return <LoadingState label="Carregando dashboard…" />
+  if (ePrompts) return <ErrorState message={ePrompts.message} onRetry={refetchPrompts} />
+  // ePages degrades silently — the byPage section just shows empty
+
   const stats = useMemo(() => {
-    const prompts = getCollection('generated_prompts')
-    const pages = getCollection('pages')
     const today = new Date().toISOString().split('T')[0]
 
-    const todayPrompts = prompts.filter(p => p.production_date === today)
-    const pending = prompts.filter(p => p.status === 'generated' || p.status === 'draft')
-    const used = prompts.filter(p => p.status === 'used')
-    const approved = prompts.filter(p => p.status === 'approved')
+    const todayPrompts = (prompts ?? []).filter(p => p.production_date === today)
+    const pending = (prompts ?? []).filter(p => p.status === 'generated' || p.status === 'draft')
+    const used = (prompts ?? []).filter(p => p.status === 'used')
+    const approved = (prompts ?? []).filter(p => p.status === 'approved')
 
-    const byPage = pages.map(page => {
+    const byPage = (pages ?? []).map(page => {
       const pagePrompts = todayPrompts.filter(p => p.page_id === page.id)
       return {
         ...page,
@@ -25,14 +32,14 @@ export default function Dashboard() {
 
     return {
       totalToday: todayPrompts.length,
-      totalAll: prompts.length,
+      totalAll: (prompts ?? []).length,
       pending: pending.length,
       used: used.length,
       approved: approved.length,
       byPage,
-      pages: pages.length
+      pages: (pages ?? []).length
     }
-  }, [])
+  }, [prompts, pages])
 
   return (
     <div>
