@@ -14,7 +14,7 @@ progress:
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-05-27 (Phase 03 plan 03 — Personas, Pages, Outfits, TechnicalSpecs refactored to async useCollection; 4 atomic commits; build green)
+**Last updated:** 2026-05-27 (Phase 03 plan 04 — Scenarios, Speeches, GeneratedPrompts refactored to async useCollection; 3 atomic commits; Promise.all AI bulk-add; build green)
 
 ## Project Reference
 
@@ -94,9 +94,9 @@ None.
 
 ## Session Continuity
 
-**Next action:** Dispatch Phase 3 plan 03-04 (Wave 3 continued) — Scenarios, Speeches, GeneratedPrompts.
+**Next action:** Dispatch Phase 3 plan 03-05 (Wave 4) — Outfits, TechnicalSpecs already done; remaining: Dashboard, PromptGenerator, BulkGenerator, ProductionCalendar, promptEngine.
 
-**Resume context (2026-05-27):** Phase 3 plan 03 complete. Personas, Pages, Outfits, TechnicalSpecs refactored to useCollection pattern (commits bfe309b, 847d2fc, 6c81eb2, 4841b45 in prompt-factory). Build green (342kB, 1607 modules). See `03-03-SUMMARY.md` for details.
+**Resume context (2026-05-27):** Phase 3 plan 04 complete. Scenarios, Speeches, GeneratedPrompts refactored to useCollection pattern (commits 75e7fd0, 291e86c, b8deb8a in prompt-factory). Speeches AI bulk-add uses Promise.all(addItem). GeneratedPrompts uses 3 hooks + D-09-03 date fix. Build green (343kB, 1607 modules). See `03-04-SUMMARY.md` for details.
 
 Pre-Phase-5 carry-over: **7 base collections now have permissive `@request.auth.id != ""` rules installed via API** (not in `pb_migrations/`; live-instance-only). Phase 5 inherits and hardens. If PB is rebuilt before Phase 5, replay the rule install script from the SUMMARY.
 
