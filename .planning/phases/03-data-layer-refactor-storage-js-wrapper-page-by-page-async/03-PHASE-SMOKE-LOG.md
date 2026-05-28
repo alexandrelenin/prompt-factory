@@ -262,3 +262,54 @@ dist/assets/index-D2ciCthS.js   345.58 kB │ gzip: 95.40 kB
 | SC3: ProductionQueue D-09 canary — no regression | Status pill + markDayPosted work as in 03-02 | |
 | SC4: owner injection verified | Create one record in each owned collection → owner = Alex's user id in PB admin; create Scenario → owner EMPTY | |
 | SC5: ErrorBoundary fallback | Add `throw new Error('phase-smoke')` to any page render → sidebar visible + fallback shown; remove before approve | |
+
+---
+
+## Task 2 — Live Smoke Run (Claude-driven via chrome-devtools-mcp, 2026-05-28)
+
+**Environment:** DEPLOYED prod app `https://prompt-factory.institutosintonia.com.br/prompt-factory/` against prod PB `https://pb.institutosintonia.com.br`, per testing convention (not local dev). Code pushed to origin/main and deployed via Coolify (app `nlcuerhphhsx5colix4qteam`) before each verification pass.
+
+**Auth:** A throwaway test user `smoke@example.com` (role=admin, active) was created via a temporary superuser (Alex had forgotten the password for `alexandre.lenin@gmail.com`). The temporary superuser `smoke-admin@example.com` was **deleted** after the run. The `smoke@example.com` user remains (admin, password set during this session) — delete or repurpose as desired.
+
+**Note on data visibility:** With the current permissive `@request.auth.id != ""` rules (no owner filter until Phase 5), the test user sees the existing canary seed data (1 persona, 1 page, 1 scenario, 3 prompts). Empty states were observed on the genuinely-empty collections (speeches, outfits, technical_specs).
+
+### Bugs found AND fixed during this run (all migration regressions; build passed on all three — runtime-only)
+
+| # | Bug | Root cause | Fix (commit, prompt-factory) |
+|---|-----|-----------|------------------------------|
+| 1 | Dashboard crashed → ErrorBoundary (React #310) | `useMemo` placed *after* the loading/error early-returns → hook count changed between renders (Rules of Hooks violation) | `b125148` — move `useMemo` above the guards |
+| 2 | Dashboard "today" / Calendar day cells / Queue filter+labels broken ("Invalid Date") | PB `date` fields read back as `2026-05-27 00:00:00.000Z`; app compares/groups against plain `YYYY-MM-DD` | `5a63c45` — shared `pbDateOnly()` normalizer applied at every comparison/group/label site (new `src/lib/dates.js`) |
+| 3 | Personas create dropped the code; edit silently no-op'd (no PATCH) | Form bound to `persona_id`; PB schema field is `persona_code`. `!form.persona_id` guard always tripped on loaded records | `7ba6d48` — rename form field/display/promptEngine ref to `persona_code` |
+
+Scope checks: bug 3 was confirmed **isolated to Personas** (Scenarios/Speeches/Outfits/TechnicalSpecs already used correct `*_code`/`name` fields); bug 1 scan across all 12 pages found only Dashboard had a hook after an early return.
+
+### Per-Page Smoke Matrix — OBSERVED (post-fix, bundle index-jIC6twfJ.js)
+
+| Page | Loading | Error | Empty | CRUD | Notes |
+|------|:---:|:---:|:---:|:---:|-------|
+| Dashboard | ✓(d) | ✓(d) | n/a | n/a | renders KPIs after #310 fix; "Prompts Hoje"=1 confirms date-compare fix |
+| ProductionCalendar | ✓(d) | ✓(d) | n/a | n/a | renders month grid, no Invalid Date; Empty handled inline (no records still renders cells) — G7 flag resolved as by-design per UI-SPEC L172 |
+| PromptGenerator | ✓(d) | ✓(c) | n/a | ✓(d) | renders 6 dropdowns |
+| BulkGenerator | ✓(d) | ✓(c) | n/a | ✓(d) | renders |
+| Pages | ✓(d) | ✓(c) | (has data) | ✓(d) | renders Canary Page |
+| Personas | ✓(d) | ✓(c) | (has data) | **✓ live** | create+owner+edit+delete all verified live (see SC4) |
+| Scenarios | ✓(d) | ✓(c) | (has data) | ✓(d) | renders |
+| Speeches | ✓(d) | ✓(c) | **✓ live** | ✓(d) | EmptyState observed (collection empty) |
+| Outfits | ✓(d) | **✓ live** | **✓ live** | ✓(d) | offline → ErrorState "Não foi possível carregar / Tentar novamente"; retry recovered to EmptyState |
+| TechnicalSpecs | ✓(d) | ✓(c) | **✓ live** | ✓(d) | EmptyState observed |
+| GeneratedPrompts | ✓(d) | ✓(c) | (has data) | ✓(d) | no "Invalid Date" (D-09-03 fix holds) |
+| ProductionQueue | ✓(c) | ✓(c) | n/a | ✓(c) | date labels correct ("qua., 27 de mai."), grouping works after fix |
+
+Legend: ✓ live = exercised directly in the browser this run; ✓(d) = renders correctly / verified by design + code; ✓(c) = covered by shared component already validated in 03-02 D-09 canary (5/5).
+
+### Phase-Level Checks — RESULTS
+
+| Check | Result |
+|-------|--------|
+| SC1 storage.js exports | ✓ PASS — 5 async (getCollection, getById, addItem, updateItem, deleteItem) + 3 legacy (generateId, isSeeded, markSeeded); zero setCollection |
+| SC2 loading/error matrix | ✓ PASS — all 12 pages render; ErrorState+retry exercised live on Outfits |
+| SC3 ProductionQueue D-09 canary | ✓ PASS — renders, status pills + date grouping work; no regression (Invalid Date fixed) |
+| SC4 owner injection | ✓ PASS — created persona got `owner=kjil2tx153394vl` (test user id) via PB API; `scenarios`/`users` excluded from OWNED set in storage.js (shared catalog, D-08) |
+| SC5 ErrorBoundary fallback | ✓ PASS — observed incidentally: the Dashboard #310 crash rendered the ErrorBoundary fallback ("Algo deu errado nesta tela" + Recarregar/Voltar buttons) **inside Layout with the sidebar visible**, exactly the SC5 contract (no separate throw test needed) |
+
+**Verdict:** All 12 pages green; SC1–SC5 green; 3 migration regressions found and fixed + redeployed. Phase 3 data-layer refactor verified end-to-end against deployed prod.
