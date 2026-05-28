@@ -1,5 +1,10 @@
-import { useState, useEffect } from 'react'
-import { getCollection, generateId } from '../lib/storage'
+import { useState } from 'react'
+import { addItem, updateItem, deleteItem } from '../lib/storage'
+import { useCollection } from '../lib/useCollection'
+import { mapPbError } from '../lib/pbError'
+import LoadingState from '../components/LoadingState'
+import ErrorState from '../components/ErrorState'
+import EmptyState from '../components/EmptyState'
 import { Plus, Edit2, Trash2, X, User } from 'lucide-react'
 
 const emptyForm = {
@@ -9,26 +14,36 @@ const emptyForm = {
 }
 
 export default function Personas() {
-  const [personas, setPersonas] = useState([])
+  const { data: personas, loading, error, refetch } = useCollection('personas')
+
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
+  const [inlineError, setInlineError] = useState('')
 
-  useEffect(() => { setPersonas(getCollection('personas')) }, [])
+  if (loading) return <LoadingState label="Carregando personas…" />
+  if (error)   return <ErrorState message={error.message} onRetry={refetch} />
+  if (personas.length === 0) return (
+    <EmptyState
+      icon={User}
+      heading="Nenhuma persona ainda"
+      body='Crie uma persona pelo botão "Nova Persona" acima.'
+    />
+  )
 
-  function save() {
+  async function save() {
     if (!form.persona_name || !form.persona_id) return
-    let updated
-    if (editing) {
-      updated = personas.map(p => p.id === editing.id ? { ...p, ...form, age: parseInt(form.age) || 0 } : p)
-    } else {
-      updated = [...personas, { id: generateId(), ...form, age: parseInt(form.age) || 0 }]
+    const payload = { ...form, age: parseInt(form.age) || 0 }
+    try {
+      if (editing) await updateItem('personas', editing.id, payload)
+      else         await addItem('personas', payload)
+      refetch()
+      setShowModal(false)
+      setEditing(null)
+      setForm(emptyForm)
+    } catch (err) {
+      setInlineError(mapPbError(err).message)
     }
-    setCollection('personas', updated)
-    setPersonas(updated)
-    setShowModal(false)
-    setEditing(null)
-    setForm(emptyForm)
   }
 
   function handleEdit(persona) {
@@ -37,11 +52,15 @@ export default function Personas() {
     setShowModal(true)
   }
 
-  function handleDelete(id) {
+  async function handleDelete(id) {
     if (!confirm('Deletar esta persona?')) return
-    const updated = personas.filter(p => p.id !== id)
-    setCollection('personas', updated)
-    setPersonas(updated)
+    try {
+      await deleteItem('personas', id)
+      refetch()
+    } catch (err) {
+      setInlineError('Não foi possível deletar. Tente novamente.')
+      refetch()
+    }
   }
 
   return (
@@ -55,6 +74,10 @@ export default function Personas() {
           <Plus className="w-4 h-4" /> Nova Persona
         </button>
       </div>
+
+      {inlineError && (
+        <p className="text-sm text-brand-red mb-3">{inlineError}</p>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {personas.map(persona => (
