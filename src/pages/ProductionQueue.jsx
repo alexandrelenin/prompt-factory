@@ -25,6 +25,7 @@ import { useState, useMemo } from 'react'
 import { updateItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
 import { mapPbError } from '../lib/pbError'
+import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
@@ -64,7 +65,7 @@ export default function ProductionQueue() {
 
   // Get unique dates
   const uniqueDates = useMemo(() =>
-    [...new Set((prompts ?? []).map(p => p.production_date))].sort()
+    [...new Set((prompts ?? []).map(p => pbDateOnly(p.production_date)))].sort()
   , [prompts])
 
   // Unique pages used in prompts
@@ -77,7 +78,7 @@ export default function ProductionQueue() {
   const filtered = useMemo(() => {
     let result = prompts ?? []
     if (filterStatus) result = result.filter(p => p.status === filterStatus)
-    if (filterDate) result = result.filter(p => p.production_date === filterDate)
+    if (filterDate) result = result.filter(p => pbDateOnly(p.production_date) === filterDate)
     if (filterPage) result = result.filter(p => p.page_id === filterPage)
     return result.slice().sort((a, b) => a.production_date.localeCompare(b.production_date))
   }, [prompts, filterStatus, filterDate, filterPage])
@@ -86,7 +87,7 @@ export default function ProductionQueue() {
   const groupedByDate = useMemo(() => {
     const groups = {}
     for (const p of filtered) {
-      const d = p.production_date
+      const d = pbDateOnly(p.production_date)
       if (!groups[d]) groups[d] = []
       groups[d].push(p)
     }
@@ -197,7 +198,7 @@ export default function ProductionQueue() {
 
   // D-09 #4 bulk variant — Promise.all of per-record updateItem; reconcile via refetch.
   async function markDayPosted(date) {
-    const dayPrompts = (prompts ?? []).filter(p => p.production_date === date && p.status !== 'posted')
+    const dayPrompts = (prompts ?? []).filter(p => pbDateOnly(p.production_date) === date && p.status !== 'posted')
     setInlineError('')
     try {
       await Promise.all(dayPrompts.map(p =>
@@ -224,7 +225,7 @@ export default function ProductionQueue() {
   }
 
   function formatDateLabel(dateStr) {
-    return new Date(dateStr + 'T12:00:00').toLocaleDateString('pt-BR', {
+    return new Date(pbDateOnly(dateStr) + 'T12:00:00').toLocaleDateString('pt-BR', {
       weekday: 'short', day: '2-digit', month: 'short'
     })
   }

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { addItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
 import { mapPbError } from '../lib/pbError'
+import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import { buildPrompt, getSlotConfig } from '../lib/promptEngine'
@@ -257,7 +258,7 @@ export default function BulkGenerator() {
         )
         const usedScenarioCount = {}
         existingPrompts
-          .filter(p => p.page_id === page.id && p.production_date === targetDate)
+          .filter(p => p.page_id === page.id && pbDateOnly(p.production_date) === targetDate)
           .forEach(p => { usedScenarioCount[p.scenario_id] = (usedScenarioCount[p.scenario_id] || 0) + 1 })
 
         const qty = promptsPerPage > 0 ? promptsPerPage : (page.daily_video_goal || 5)

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useCollection } from '../lib/useCollection'
+import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import { FileText, CheckCircle, Clock, AlertCircle, Globe, Wand2 } from 'lucide-react'
@@ -13,7 +14,7 @@ export default function Dashboard() {
   const stats = useMemo(() => {
     const today = new Date().toISOString().split('T')[0]
 
-    const todayPrompts = (prompts ?? []).filter(p => p.production_date === today)
+    const todayPrompts = (prompts ?? []).filter(p => pbDateOnly(p.production_date) === today)
     const pending = (prompts ?? []).filter(p => p.status === 'generated' || p.status === 'draft')
     const used = (prompts ?? []).filter(p => p.status === 'used')
     const approved = (prompts ?? []).filter(p => p.status === 'approved')

@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useCollection } from '../lib/useCollection'
+import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import { ChevronLeft, ChevronRight, CheckCircle, Clock } from 'lucide-react'
@@ -30,7 +31,7 @@ export default function ProductionCalendar() {
 
   function getDatePrompts(day) {
     const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-    return (prompts ?? []).filter(p => p.production_date === dateStr)
+    return (prompts ?? []).filter(p => pbDateOnly(p.production_date) === dateStr)
   }
 
   const today = new Date().toISOString().split('T')[0]
