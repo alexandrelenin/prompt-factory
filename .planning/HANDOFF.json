@@ -1,36 +1,36 @@
 {
   "version": "1.0",
-  "timestamp": "2026-05-27T22:30:00.000Z",
+  "timestamp": "2026-05-28T04:20:08.030Z",
   "phase": "03",
   "phase_name": "data-layer-refactor-storage-js-wrapper-page-by-page-async",
   "phase_dir": ".planning/phases/03-data-layer-refactor-storage-js-wrapper-page-by-page-async",
-  "plan": "02",
-  "task": null,
-  "total_tasks": 4,
-  "status": "ready_for_next_wave",
+  "plan": "07",
+  "task": 2,
+  "total_tasks": 2,
+  "status": "paused",
   "completed_tasks": [
-    {"id": 1, "name": "UI-SPEC.md drafted for Phase 3 (loading/error/empty/ErrorBoundary contract)", "status": "done", "commit": "0040922"},
-    {"id": 2, "name": "Plan-phase 3 — 7 plans drafted", "status": "done", "commit": "d141cd1"},
-    {"id": 3, "name": "Plan 03-01 (foundation: useCollection + UI states + ErrorBoundary)", "status": "done", "commit": "1eb730c"},
-    {"id": 4, "name": "Plan 03-02 Tasks 1-3 (storage.js async + canary refactor)", "status": "done", "commit": "26d0061"},
-    {"id": 5, "name": "Plan 03-02 Task 4 (D-09 smoke matrix)", "status": "done", "evidence": "03-02-SUMMARY.md Task 4 section", "result": "5/5 PASS"}
+    {"id": "03-03", "name": "Migrate Personas/Pages/Outfits/TechnicalSpecs to async useCollection", "status": "done", "commit": "ac6d7ce", "code_commits": ["bfe309b", "847d2fc", "6c81eb2", "4841b45"]},
+    {"id": "03-04", "name": "Migrate Scenarios/Speeches/GeneratedPrompts (twists: shared catalog, Promise.all bulk, 3x hooks)", "status": "done", "commit": "bb75a86", "code_commits": ["75e7fd0", "291e86c", "b8deb8a"]},
+    {"id": "03-05", "name": "Migrate Dashboard/ProductionCalendar (read-only computed, dual-hook)", "status": "done", "commit": "8c2801d", "code_commits": ["557f7fc", "58e57d1"]},
+    {"id": "03-06", "name": "Migrate PromptGenerator/BulkGenerator (6 collections, async promptEngine, Promise.all bulk write)", "status": "done", "commit": "16cb060", "code_commits": ["ea7482d", "74c6a2e"]},
+    {"id": "03-07-task1", "name": "Run grep gates G1-G7 + build + init smoke log", "status": "done", "commit": "73e0dc0", "result": "G1-G6 PASS; G7 flagged ProductionCalendar missing EmptyState import (likely false alarm per UI-SPEC line 172); build exit 0"}
   ],
   "remaining_tasks": [
-    {"id": 6, "name": "Plan 03-03..03-06: mechanically apply canary template to 12 remaining pages", "status": "not_started"},
-    {"id": 7, "name": "Plan 03-07: phase verification + wrap-up", "status": "not_started"}
+    {"id": "03-07-task2", "name": "Phase 3 smoke matrix: drive 12 pages (loading/error/empty/CRUD) + SC1-SC5 via chrome-devtools-mcp against deployed prod, fill 03-PHASE-SMOKE-LOG.md", "status": "not_started", "blocked_by": "PB user password for alexandre.lenin@gmail.com"},
+    {"id": "03-07-summary", "name": "Write 03-07-SUMMARY.md after Task 2 approved", "status": "not_started"},
+    {"id": "phase-verify", "name": "Run gsd-verifier, update roadmap, mark Phase 3 complete", "status": "not_started"}
   ],
-  "blockers": [],
-  "human_actions_pending": [],
+  "blockers": [
+    {"description": "Need PB user password for alexandre.lenin@gmail.com to log into the deployed app and drive the smoke matrix", "type": "human_action", "workaround": "Alex provides the password in chat"}
+  ],
+  "human_actions_pending": [
+    {"action": "Provide the PocketBase user password for alexandre.lenin@gmail.com (the app login, same account used in the 03-02 D-09 run)", "context": "Required for Claude to drive the 03-07 smoke matrix via chrome-devtools-mcp against the deployed prod app", "blocking": true}
+  ],
   "decisions": [
-    {"decision": "D-09-01: install permissive listRule/viewRule/createRule/updateRule/deleteRule = '@request.auth.id != \"\"' on 7 base collections via superuser API", "rationale": "Phase 1 left all rules null (admin-only). Without rules, Alex's regular users-row gets 403 on every getFullList — D-09 canary cannot validate. Phase 5 inherits and hardens with owner-based + active-check rules. Live-instance-only; not in pb_migrations/.", "phase": "03"},
-    {"decision": "D-09-02: skip the /queue<->/login 10x nav-churn sub-test", "rationale": "While authed, /login redirects to / via Login.jsx:26, and / is one of the 12 documented-broken non-canary pages -> triggers ErrorBoundary (no auto-reset). SDK auto-cancel under StrictMode reloads is the substituted evidence and passed.", "phase": "03"},
-    {"decision": "D-09-03: production_date 'Invalid Date' bug noted for plans 03-03..03-06", "rationale": "PB SDK returns dates as '2026-05-27 00:00:00.000Z' (space-separated) — old new Date(...) parsers don't handle it cleanly. Not a D-09 contract bug; flag during each page's refactor.", "phase": "03"}
+    {"decision": "Test the 03-07 smoke matrix against the DEPLOYED prod app (not a local dev server), driven by Claude via chrome-devtools-mcp", "rationale": "Alex chose 'Push + deploy, testar prod' over local dev / manual walkthrough; matches the testing convention (deployed druska app + prod PB). Mirrors how the 03-02 D-09 matrix was driven by Claude.", "phase": "03"},
+    {"decision": "Pushed prompt-factory main to origin (alexandrelenin) and triggered Coolify deploy via API (app uuid nlcuerhphhsx5colix4qteam, deploy dxvfce8q239vy4e6g4e95d9e)", "rationale": "Code was committed locally only; prod needed the new bundle to test against. Deploy finished; prod confirmed serving index-D2ciCthS.js (matches local build).", "phase": "03"}
   ],
-  "uncommitted_files": [
-    ".planning/STATE.md (modified — D-09 outcome recorded)",
-    ".planning/HANDOFF.json (this file)",
-    ".planning/phases/03-data-layer-refactor-storage-js-wrapper-page-by-page-async/03-02-SUMMARY.md (modified — Task 4 results appended)"
-  ],
-  "next_action": "Dispatch Phase 3 Wave 3 — plans 03-03..03-06 (mechanical canary-template application to 12 pages)",
-  "context_notes": "D-09 smoke matrix passed 5/5 driven by Claude via chrome-devtools-mcp at http://localhost:5200/prompt-factory/queue, authed as alexandre.lenin@gmail.com. Seed data created (1 persona, 1 page, 1 scenario, 3 generated_prompts). 7 base collections now have permissive '@request.auth.id != \"\"' rules — Phase 5 inherits + hardens. Dev server still running on port 5200 (background nohup)."
+  "uncommitted_files": [],
+  "next_action": "Get the PB user password for alexandre.lenin@gmail.com from Alex, then drive the 03-07 smoke matrix via chrome-devtools-mcp at https://prompt-factory.institutosintonia.com.br/prompt-factory/ : login, walk the 12 pages (loading via network throttle, error via offline, empty, CRUD), run SC1-SC5 (owner check in PB admin, ErrorBoundary throw test), fill 03-PHASE-SMOKE-LOG.md, commit it, then proceed to 03-07-SUMMARY.md and phase verification.",
+  "context_notes": "Phase 3 Wave 3 (4 plans, 12 pages) executed cleanly via sequential gsd-executor subagents (worktrees disabled). All 11 code commits pushed to origin/main and deployed to prod. The only remaining work is the human-verify smoke matrix in 03-07 Task 2, which Claude drives itself (do NOT ask Alex to walk pages manually — the established pattern from 03-02 D-09 is Claude-driven via chrome-devtools-mcp). G7 flag on ProductionCalendar (missing EmptyState import) is almost certainly a false alarm: UI-SPEC line 172 + the 03-05 plan explicitly say Dashboard/ProductionCalendar have NO empty state (computed pages always render). Confirm gracefully-empty calendar during the walkthrough rather than treating it as a defect. Deviation D-09-03 (PB space-separated dates rendering Invalid Date) was addressed per-page during the refactors (formatDatePb helper)."
 }
