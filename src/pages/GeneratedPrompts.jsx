@@ -1,7 +1,12 @@
-import { useState, useEffect } from 'react'
-import { getCollection } from '../lib/storage'
+import { useState } from 'react'
+import { updateItem, deleteItem } from '../lib/storage'
+import { useCollection } from '../lib/useCollection'
+import { mapPbError } from '../lib/pbError'
+import LoadingState from '../components/LoadingState'
+import ErrorState from '../components/ErrorState'
+import EmptyState from '../components/EmptyState'
 import { copyToClipboard, exportAsMarkdown, exportAllAsMarkdown } from '../lib/exportUtils'
-import { Copy, Download, CheckCircle, Trash2, Eye, X, Filter } from 'lucide-react'
+import { Copy, Download, CheckCircle, Trash2, Eye, X, Sparkles } from 'lucide-react'
 
 const STATUS_COLORS = {
   draft: 'bg-dark-500 text-gray-300',
@@ -11,20 +16,38 @@ const STATUS_COLORS = {
   rejected: 'bg-brand-red/10 text-brand-red'
 }
 
+// D-09-03: PB returns dates as "2026-05-27 00:00:00.000Z" (space-separated, not ISO T-format).
+// new Date("2026-05-27 00:00:00.000Z") parses correctly in V8 but formatDatePb ensures safety.
+function formatDatePb(dateStr) {
+  if (!dateStr) return '—'
+  // Normalize PB's space-separated format to ISO 8601 for cross-browser safety
+  const iso = dateStr.replace(' ', 'T')
+  const d = new Date(iso)
+  if (isNaN(d.getTime())) return dateStr
+  return d.toLocaleString('pt-BR')
+}
+
 export default function GeneratedPrompts() {
-  const [prompts, setPrompts] = useState([])
-  const [pages, setPages] = useState([])
-  const [personas, setPersonas] = useState([])
+  // 3 useCollection hooks: primary drives loading/error guards; pages + personas are auxiliary (non-fatal)
+  const { data: prompts, loading, error, refetch } = useCollection('generated_prompts')
+  const { data: pages } = useCollection('pages')
+  const { data: personas } = useCollection('personas')
+
   const [viewPrompt, setViewPrompt] = useState(null)
   const [copied, setCopied] = useState('')
   const [filterStatus, setFilterStatus] = useState('')
   const [filterPage, setFilterPage] = useState('')
+  const [inlineError, setInlineError] = useState('')
 
-  useEffect(() => {
-    setPrompts(getCollection('generated_prompts'))
-    setPages(getCollection('pages'))
-    setPersonas(getCollection('personas'))
-  }, [])
+  if (loading) return <LoadingState label="Carregando prompts gerados…" />
+  if (error)   return <ErrorState message={error.message} onRetry={refetch} />
+  if (prompts.length === 0) return (
+    <EmptyState
+      icon={Sparkles}
+      heading="Nenhum prompt gerado ainda"
+      body='Gere prompts no Bulk Generator ou no Prompt Generator.'
+    />
+  )
 
   const filtered = prompts
     .filter(p => {
@@ -32,19 +55,28 @@ export default function GeneratedPrompts() {
       if (filterPage && p.page_id !== filterPage) return false
       return true
     })
-    .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+    .sort((a, b) => new Date(b.created?.replace(' ', 'T') || b.created_at?.replace(' ', 'T') || 0) - new Date(a.created?.replace(' ', 'T') || a.created_at?.replace(' ', 'T') || 0))
 
-  function updateStatus(id, status) {
-    const updated = prompts.map(p => p.id === id ? { ...p, status, ...(status === 'used' ? { used_at: new Date().toISOString() } : {}) } : p)
-    setCollection('generated_prompts', updated)
-    setPrompts(updated)
+  async function updateStatus(id, status) {
+    const patch = { status, ...(status === 'used' ? { used_at: new Date().toISOString() } : {}) }
+    try {
+      await updateItem('generated_prompts', id, patch)
+      refetch()
+    } catch (err) {
+      setInlineError(mapPbError(err).message)
+      refetch()
+    }
   }
 
-  function handleDelete(id) {
+  async function handleDelete(id) {
     if (!confirm('Deletar este prompt?')) return
-    const updated = prompts.filter(p => p.id !== id)
-    setCollection('generated_prompts', updated)
-    setPrompts(updated)
+    try {
+      await deleteItem('generated_prompts', id)
+      refetch()
+    } catch (err) {
+      setInlineError('Não foi possível deletar. Tente novamente.')
+      refetch()
+    }
   }
 
   function handleCopy(prompt) {
@@ -71,6 +103,10 @@ export default function GeneratedPrompts() {
         )}
       </div>
 
+      {inlineError && (
+        <p className="text-sm text-brand-red mb-3">{inlineError}</p>
+      )}
+
       {/* Filters */}
       <div className="flex gap-3 mb-4">
         <select className="select-field w-44" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
@@ -83,51 +119,44 @@ export default function GeneratedPrompts() {
         </select>
         <select className="select-field w-48" value={filterPage} onChange={e => setFilterPage(e.target.value)}>
           <option value="">Todas páginas</option>
-          {pages.map(p => <option key={p.id} value={p.id}>{p.page_name}</option>)}
+          {(pages ?? []).map(p => <option key={p.id} value={p.id}>{p.page_name}</option>)}
         </select>
       </div>
 
       {/* List */}
-      {filtered.length === 0 ? (
-        <div className="card text-center py-12 text-gray-500">
-          <p>Nenhum prompt gerado ainda.</p>
-          <p className="text-sm mt-1">Vá ao Prompt Generator para criar prompts.</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {filtered.map(prompt => {
-            const page = pages.find(p => p.id === prompt.page_id)
-            const persona = personas.find(p => p.id === prompt.persona_id)
-            return (
-              <div key={prompt.id} className="card">
-                <div className="flex items-start justify-between">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-1">
-                      <span className={`text-xs px-2 py-0.5 rounded ${STATUS_COLORS[prompt.status]}`}>{prompt.status}</span>
-                      {page && <span className="text-xs text-gray-500">{page.page_name}</span>}
-                      {persona && <span className="text-xs text-gray-500">· {persona.persona_name}</span>}
-                      {prompt.post_slot && <span className="text-xs text-brand-yellow">· Slot: {prompt.post_slot}</span>}
-                    </div>
-                    <p className="text-sm text-gray-400 line-clamp-2 font-mono">{prompt.final_prompt?.substring(0, 150)}...</p>
-                    <p className="text-xs text-gray-600 mt-1">{new Date(prompt.created_at).toLocaleString('pt-BR')}</p>
+      <div className="space-y-3">
+        {filtered.map(prompt => {
+          const pageName = pages?.find(p => p.id === prompt.page_id)?.page_name ?? prompt.page_id
+          const personaName = personas?.find(p => p.id === prompt.persona_id)?.persona_name ?? prompt.persona_id
+          return (
+            <div key={prompt.id} className="card">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <div className="flex items-center gap-3 mb-1">
+                    <span className={`text-xs px-2 py-0.5 rounded ${STATUS_COLORS[prompt.status]}`}>{prompt.status}</span>
+                    {pageName && <span className="text-xs text-gray-500">{pageName}</span>}
+                    {personaName && <span className="text-xs text-gray-500">· {personaName}</span>}
+                    {prompt.post_slot && <span className="text-xs text-brand-yellow">· Slot: {prompt.post_slot}</span>}
                   </div>
-                  <div className="flex items-center gap-1 ml-4">
-                    <button onClick={() => setViewPrompt(prompt)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white" title="Ver"><Eye className="w-4 h-4" /></button>
-                    <button onClick={() => handleCopy(prompt)} className={`p-2 rounded-lg ${copied === prompt.id ? 'bg-brand-green/10 text-brand-green' : 'hover:bg-dark-600 text-gray-400 hover:text-white'}`} title="Copiar">
-                      {copied === prompt.id ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                    </button>
-                    <button onClick={() => handleExportOne(prompt)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white" title="Download"><Download className="w-4 h-4" /></button>
-                    {prompt.status !== 'used' && (
-                      <button onClick={() => updateStatus(prompt.id, 'used')} className="p-2 hover:bg-brand-green/10 rounded-lg text-gray-400 hover:text-brand-green" title="Marcar usado"><CheckCircle className="w-4 h-4" /></button>
-                    )}
-                    <button onClick={() => handleDelete(prompt.id)} className="p-2 hover:bg-brand-red/10 rounded-lg text-gray-400 hover:text-brand-red" title="Deletar"><Trash2 className="w-4 h-4" /></button>
-                  </div>
+                  <p className="text-sm text-gray-400 line-clamp-2 font-mono">{prompt.final_prompt?.substring(0, 150)}...</p>
+                  <p className="text-xs text-gray-600 mt-1">{formatDatePb(prompt.created || prompt.created_at)}</p>
+                </div>
+                <div className="flex items-center gap-1 ml-4">
+                  <button onClick={() => setViewPrompt(prompt)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white" title="Ver"><Eye className="w-4 h-4" /></button>
+                  <button onClick={() => handleCopy(prompt)} className={`p-2 rounded-lg ${copied === prompt.id ? 'bg-brand-green/10 text-brand-green' : 'hover:bg-dark-600 text-gray-400 hover:text-white'}`} title="Copiar">
+                    {copied === prompt.id ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  </button>
+                  <button onClick={() => handleExportOne(prompt)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white" title="Download"><Download className="w-4 h-4" /></button>
+                  {prompt.status !== 'used' && (
+                    <button onClick={() => updateStatus(prompt.id, 'used')} className="p-2 hover:bg-brand-green/10 rounded-lg text-gray-400 hover:text-brand-green" title="Marcar usado"><CheckCircle className="w-4 h-4" /></button>
+                  )}
+                  <button onClick={() => handleDelete(prompt.id)} className="p-2 hover:bg-brand-red/10 rounded-lg text-gray-400 hover:text-brand-red" title="Deletar"><Trash2 className="w-4 h-4" /></button>
                 </div>
               </div>
-            )
-          })}
-        </div>
-      )}
+            </div>
+          )
+        })}
+      </div>
 
       {/* View Modal */}
       {viewPrompt && (
