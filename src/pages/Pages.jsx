@@ -1,32 +1,45 @@
-import { useState, useEffect } from 'react'
-import { getCollection, generateId } from '../lib/storage'
-import { Plus, Edit2, Trash2, X } from 'lucide-react'
+import { useState } from 'react'
+import { addItem, updateItem, deleteItem } from '../lib/storage'
+import { useCollection } from '../lib/useCollection'
+import { mapPbError } from '../lib/pbError'
+import LoadingState from '../components/LoadingState'
+import ErrorState from '../components/ErrorState'
+import EmptyState from '../components/EmptyState'
+import { Plus, Edit2, Trash2, X, FileText } from 'lucide-react'
+
+const emptyForm = { page_name: '', niche: '', target_audience: '', language: 'Spanish', persona_id: '', daily_video_goal: 5, status: 'active' }
 
 export default function Pages() {
-  const [pages, setPages] = useState([])
-  const [personas, setPersonas] = useState([])
+  const { data: pages, loading, error, refetch } = useCollection('pages')
+  const { data: personas } = useCollection('personas')
+
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState(null)
-  const [form, setForm] = useState({ page_name: '', niche: '', target_audience: '', language: 'Spanish', persona_id: '', daily_video_goal: 5, status: 'active' })
+  const [form, setForm] = useState(emptyForm)
+  const [inlineError, setInlineError] = useState('')
 
-  useEffect(() => {
-    setPages(getCollection('pages'))
-    setPersonas(getCollection('personas'))
-  }, [])
+  if (loading) return <LoadingState label="Carregando páginas…" />
+  if (error)   return <ErrorState message={error.message} onRetry={refetch} />
+  if (pages.length === 0) return (
+    <EmptyState
+      icon={FileText}
+      heading="Nenhuma página ainda"
+      body='Crie uma página pelo botão "Nova Página" acima.'
+    />
+  )
 
-  function save() {
+  async function save() {
     if (!form.page_name) return
-    let updated
-    if (editing) {
-      updated = pages.map(p => p.id === editing.id ? { ...p, ...form } : p)
-    } else {
-      updated = [...pages, { id: generateId(), ...form }]
+    try {
+      if (editing) await updateItem('pages', editing.id, form)
+      else         await addItem('pages', form)
+      refetch()
+      setShowModal(false)
+      setEditing(null)
+      setForm(emptyForm)
+    } catch (err) {
+      setInlineError(mapPbError(err).message)
     }
-    setCollection('pages', updated)
-    setPages(updated)
-    setShowModal(false)
-    setEditing(null)
-    setForm({ page_name: '', niche: '', target_audience: '', language: 'Spanish', persona_id: '', daily_video_goal: 5, status: 'active' })
   }
 
   function handleEdit(page) {
@@ -35,11 +48,15 @@ export default function Pages() {
     setShowModal(true)
   }
 
-  function handleDelete(id) {
+  async function handleDelete(id) {
     if (!confirm('Deletar esta página?')) return
-    const updated = pages.filter(p => p.id !== id)
-    setCollection('pages', updated)
-    setPages(updated)
+    try {
+      await deleteItem('pages', id)
+      refetch()
+    } catch (err) {
+      setInlineError('Não foi possível deletar. Tente novamente.')
+      refetch()
+    }
   }
 
   return (
@@ -49,14 +66,18 @@ export default function Pages() {
           <h1 className="text-2xl font-bold">Pages</h1>
           <p className="text-gray-500 text-sm">{pages.length} páginas cadastradas</p>
         </div>
-        <button onClick={() => { setForm({ page_name: '', niche: '', target_audience: '', language: 'Spanish', persona_id: '', daily_video_goal: 5, status: 'active' }); setEditing(null); setShowModal(true) }} className="btn-primary flex items-center gap-2">
+        <button onClick={() => { setForm(emptyForm); setEditing(null); setShowModal(true) }} className="btn-primary flex items-center gap-2">
           <Plus className="w-4 h-4" /> Nova Página
         </button>
       </div>
 
+      {inlineError && (
+        <p className="text-sm text-brand-red mb-3">{inlineError}</p>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {pages.map(page => {
-          const persona = personas.find(p => p.id === page.persona_id)
+          const persona = personas?.find(p => p.id === page.persona_id)
           return (
             <div key={page.id} className="card">
               <div className="flex items-start justify-between mb-3">
@@ -120,7 +141,7 @@ export default function Pages() {
                 <label className="label">Persona</label>
                 <select className="select-field" value={form.persona_id} onChange={e => setForm({...form, persona_id: e.target.value})}>
                   <option value="">Selecionar...</option>
-                  {personas.map(p => <option key={p.id} value={p.id}>{p.persona_name} ({p.persona_id})</option>)}
+                  {(personas ?? []).map(p => <option key={p.id} value={p.id}>{p.persona_name} ({p.persona_id})</option>)}
                 </select>
               </div>
               <div>
