@@ -1,30 +1,44 @@
-import { useState, useEffect } from 'react'
-import { getCollection, generateId } from '../lib/storage'
+import { useState } from 'react'
+import { addItem, updateItem, deleteItem } from '../lib/storage'
+import { useCollection } from '../lib/useCollection'
+import { mapPbError } from '../lib/pbError'
+import LoadingState from '../components/LoadingState'
+import ErrorState from '../components/ErrorState'
+import EmptyState from '../components/EmptyState'
 import { Plus, Edit2, Trash2, X, Settings } from 'lucide-react'
 
 const emptyForm = { name: '', technical_text: '', status: 'active' }
 
 export default function TechnicalSpecs() {
-  const [specs, setSpecs] = useState([])
+  const { data: specs, loading, error, refetch } = useCollection('technical_specs')
+
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
+  const [inlineError, setInlineError] = useState('')
 
-  useEffect(() => { setSpecs(getCollection('technical_specs')) }, [])
+  if (loading) return <LoadingState label="Carregando especificações…" />
+  if (error)   return <ErrorState message={error.message} onRetry={refetch} />
+  if (specs.length === 0) return (
+    <EmptyState
+      icon={Settings}
+      heading="Nenhuma especificação técnica ainda"
+      body='Crie uma especificação pelo botão "Nova Spec" acima.'
+    />
+  )
 
-  function save() {
+  async function save() {
     if (!form.name || !form.technical_text) return
-    let updated
-    if (editing) {
-      updated = specs.map(s => s.id === editing.id ? { ...s, ...form } : s)
-    } else {
-      updated = [...specs, { id: generateId(), ...form }]
+    try {
+      if (editing) await updateItem('technical_specs', editing.id, form)
+      else         await addItem('technical_specs', form)
+      refetch()
+      setShowModal(false)
+      setEditing(null)
+      setForm(emptyForm)
+    } catch (err) {
+      setInlineError(mapPbError(err).message)
     }
-    setCollection('technical_specs', updated)
-    setSpecs(updated)
-    setShowModal(false)
-    setEditing(null)
-    setForm(emptyForm)
   }
 
   function handleEdit(spec) {
@@ -33,11 +47,15 @@ export default function TechnicalSpecs() {
     setShowModal(true)
   }
 
-  function handleDelete(id) {
+  async function handleDelete(id) {
     if (!confirm('Deletar esta spec?')) return
-    const updated = specs.filter(s => s.id !== id)
-    setCollection('technical_specs', updated)
-    setSpecs(updated)
+    try {
+      await deleteItem('technical_specs', id)
+      refetch()
+    } catch (err) {
+      setInlineError('Não foi possível deletar. Tente novamente.')
+      refetch()
+    }
   }
 
   return (
@@ -51,6 +69,10 @@ export default function TechnicalSpecs() {
           <Plus className="w-4 h-4" /> Nova Spec
         </button>
       </div>
+
+      {inlineError && (
+        <p className="text-sm text-brand-red mb-3">{inlineError}</p>
+      )}
 
       <div className="space-y-4">
         {specs.map(spec => (
