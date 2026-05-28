@@ -14,7 +14,7 @@ progress:
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-05-27 (Phase 03 plan 04 — Scenarios, Speeches, GeneratedPrompts refactored to async useCollection; 3 atomic commits; Promise.all AI bulk-add; build green)
+**Last updated:** 2026-05-27 (Phase 03 plan 05 — Dashboard and ProductionCalendar refactored to async useCollection; 2 atomic commits; dual-hook computed pages; build green)
 
 ## Project Reference
 
@@ -94,9 +94,9 @@ None.
 
 ## Session Continuity
 
-**Next action:** Dispatch Phase 3 plan 03-05 (Wave 4) — Outfits, TechnicalSpecs already done; remaining: Dashboard, PromptGenerator, BulkGenerator, ProductionCalendar, promptEngine.
+**Next action:** Dispatch Phase 3 plan 03-06 — PromptGenerator, BulkGenerator (form pages with async submit + Promise.all bulk write).
 
-**Resume context (2026-05-27):** Phase 3 plan 04 complete. Scenarios, Speeches, GeneratedPrompts refactored to useCollection pattern (commits 75e7fd0, 291e86c, b8deb8a in prompt-factory). Speeches AI bulk-add uses Promise.all(addItem). GeneratedPrompts uses 3 hooks + D-09-03 date fix. Build green (343kB, 1607 modules). See `03-04-SUMMARY.md` for details.
+**Resume context (2026-05-27):** Phase 3 plan 05 complete. Dashboard and ProductionCalendar refactored to dual-hook useCollection pattern (commits 557f7fc, 58e57d1 in prompt-factory). Both pages use combined loading guard (lPrompts || lPages), primary-only error guard; ePages degrades silently. No EmptyState per UI-SPEC line 172. Build green (344kB, 1607 modules). See `03-05-SUMMARY.md` for details.
 
 Pre-Phase-5 carry-over: **7 base collections now have permissive `@request.auth.id != ""` rules installed via API** (not in `pb_migrations/`; live-instance-only). Phase 5 inherits and hardens. If PB is rebuilt before Phase 5, replay the rule install script from the SUMMARY.
 

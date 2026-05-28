@@ -101,7 +101,7 @@
 - [x] 03-02-PLAN.md — Atomic flip: storage.js async rewrite + promptEngine async + delete seedData/expandData + App.jsx cleanup + ProductionQueue canary (D-09 smoke checkpoint)
 - [x] 03-03-PLAN.md — List pages wave A: Personas, Pages, Outfits, TechnicalSpecs
 - [x] 03-04-PLAN.md — List pages wave B: Scenarios, Speeches (AI bulk-add via Promise.all), GeneratedPrompts
-- [ ] 03-05-PLAN.md — Computed pages: Dashboard, ProductionCalendar
+- [x] 03-05-PLAN.md — Computed pages: Dashboard, ProductionCalendar
 - [ ] 03-06-PLAN.md — Form pages: PromptGenerator, BulkGenerator (Promise.all bulk write)
 - [ ] 03-07-PLAN.md — Phase smoke gate: final grep gates + 13-page CRUD smoke checkpoint
 **UI hint:** yes
@@ -223,7 +223,7 @@
 |-------|----------------|--------|-----------|
 | 1. PocketBase Deploy + Schema + First Superuser | 0/4 | In progress — plan 01-01 waiting on handoff | - |
 | 2. Frontend Auth | 0/0 | Not started | - |
-| 3. Data Layer Refactor | 4/7 | In Progress|  |
+| 3. Data Layer Refactor | 5/7 | In Progress|  |
 | 4. One-Shot Migration | 0/0 | Not started | - |
 | 5. Roles + API Rule Hardening | 0/0 | Not started | - |
 | 6. Realtime on ProductionQueue | 0/0 | Not started | - |
