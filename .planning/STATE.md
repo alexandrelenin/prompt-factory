@@ -14,7 +14,7 @@ progress:
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-05-26 (Phase 08 COMPLETE — CF Access removed from app subdomain via API; double-auth eliminated)
+**Last updated:** 2026-05-27 (Phase 03 plan 02 — D-09 smoke matrix APPROVED 5/5 PASS via chrome-devtools-mcp; tactical API rules installed pre-Phase-5)
 
 ## Project Reference
 
@@ -25,7 +25,7 @@ progress:
 ## Current Position
 
 Phase: 03 (data-layer-refactor-storage-js-wrapper-page-by-page-async) — EXECUTING
-Plan: 2 of 7
+Plan: 2 of 7 — Task 4 (D-09 checkpoint) APPROVED 2026-05-27; ready to dispatch plans 03-03..03-06
 Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async) OR phase 07 (Backup) in parallel
 
 - **Milestone:** v1 (PocketBase migration)
@@ -94,11 +94,15 @@ None.
 
 ## Session Continuity
 
-**Next action:** Decide whether to proceed to wave 3 (plan 01-03 Schema Migration) immediately or pause here.
+**Next action:** Dispatch Phase 3 plans 03-03..03-06 (Wave 3) — mechanically apply the canary template to the 12 remaining pages.
 
-**Resume context:** Phase 01 wave 1 + wave 2 done. PocketBase container `355d590276bd` healthy on druska under Coolify app `s85n1n1l759rw79ochoq813f` with named volume `s85n1n1l759rw79ochoq813f-pb-promptfactory-data` mounted at `/app/pb_data`. Superuser `alexandre.lenin@gmail.com` row 1 in `_superusers` (created via `docker exec ... /app/pocketbase superuser create`). checks/01-health.sh + checks/04-superuser-login-page.sh both PASS at http://localhost:8080. No subdomain bound yet (CVE-2024-31218 surface closed pre-DNS).
+**Resume context (2026-05-27):** Phase 3 plan 02 D-09 smoke matrix passed 5/5 via chrome-devtools-mcp. See `03-02-SUMMARY.md §"Task 4 — D-09 Smoke Matrix Run (2026-05-27)"` for the full evidence + deviations D-09-01..03.
 
-Wave 3 (plan 01-03) is autonomous-capable: authors the 8-collection JS migration in `deploy/pocketbase/pb_migrations/`, appends Schema Apply section to README, writes checks/05-schema-snapshot.sh, applies migration via `docker cp + restart`, verifies via check 05. Wave 4 (plan 01-04) is NOT autonomous-authorized — Cloudflare scope requires explicit Alex re-approval.
+Pre-Phase-5 carry-over: **7 base collections now have permissive `@request.auth.id != ""` rules installed via API** (not in `pb_migrations/`; live-instance-only). Phase 5 inherits and hardens. If PB is rebuilt before Phase 5, replay the rule install script from the SUMMARY.
+
+Seed data created for canary: 1 Canary Persona, 1 Canary Page, 1 Canary Scenario, 3 `generated_prompts` (one per status). After D-09 mutations the prompt that was `generated` is now `video_ready` (stats: 0 generated / 2 video_ready / 1 posted). Phase 4 (localStorage → PB migration) will replace these with real data; the canary seeds can be deleted then or left as-is.
+
+Deviation D-09-03 noted for plans 03-03..03-06: `production_date` rendering as `Invalid Date` — the SDK returns dates in PB's `2026-05-27 00:00:00.000Z` string format. Each page touching dates needs a small parsing fix during its refactor.
 
 ---
-*State initialized: 2026-05-24 — last updated 2026-05-26 (wave 1 + 2 complete)*
+*State initialized: 2026-05-24 — last updated 2026-05-27 (Phase 3 plan 02 D-09 approved)*

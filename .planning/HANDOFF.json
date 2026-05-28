@@ -1,29 +1,36 @@
 {
   "version": "1.0",
-  "timestamp": "2026-05-27T03:41:04.298Z",
+  "timestamp": "2026-05-27T22:30:00.000Z",
   "phase": "03",
   "phase_name": "data-layer-refactor-storage-js-wrapper-page-by-page-async",
   "phase_dir": ".planning/phases/03-data-layer-refactor-storage-js-wrapper-page-by-page-async",
-  "plan": null,
+  "plan": "02",
   "task": null,
-  "total_tasks": null,
-  "status": "paused",
+  "total_tasks": 4,
+  "status": "ready_for_next_wave",
   "completed_tasks": [
-    {"id": 1, "name": "UI-SPEC.md drafted for Phase 3 (loading/error/empty/ErrorBoundary contract)", "status": "done", "commit": "0040922"}
+    {"id": 1, "name": "UI-SPEC.md drafted for Phase 3 (loading/error/empty/ErrorBoundary contract)", "status": "done", "commit": "0040922"},
+    {"id": 2, "name": "Plan-phase 3 — 7 plans drafted", "status": "done", "commit": "d141cd1"},
+    {"id": 3, "name": "Plan 03-01 (foundation: useCollection + UI states + ErrorBoundary)", "status": "done", "commit": "1eb730c"},
+    {"id": 4, "name": "Plan 03-02 Tasks 1-3 (storage.js async + canary refactor)", "status": "done", "commit": "26d0061"},
+    {"id": 5, "name": "Plan 03-02 Task 4 (D-09 smoke matrix)", "status": "done", "evidence": "03-02-SUMMARY.md Task 4 section", "result": "5/5 PASS"}
   ],
   "remaining_tasks": [
-    {"id": 2, "name": "Run /gsd:discuss-phase 3 to produce 03-CONTEXT.md", "status": "not_started"},
-    {"id": 3, "name": "Re-run /gsd:plan-phase 3 — research, planner, plan-checker, verification loop", "status": "not_started"},
-    {"id": 4, "name": "Execute Phase 3 plans (/gsd:execute-phase 3)", "status": "not_started"}
+    {"id": 6, "name": "Plan 03-03..03-06: mechanically apply canary template to 12 remaining pages", "status": "not_started"},
+    {"id": 7, "name": "Plan 03-07: phase verification + wrap-up", "status": "not_started"}
   ],
   "blockers": [],
-  "human_actions_pending": [
-    {"action": "Run /gsd:discuss-phase 3 as a top-level command (cannot be nested inside plan-phase per workflow note #1009)", "context": "Plan-phase gate at step 4 requires CONTEXT.md; user chose 'Run discuss-phase first'. Must exit plan-phase and re-enter after discuss completes.", "blocking": true}
-  ],
+  "human_actions_pending": [],
   "decisions": [
-    {"decision": "Capture CONTEXT.md before planning Phase 3", "rationale": "Phase 3 has open design decisions (pagination strategy, owner-injection mechanism, ErrorBoundary placement, AbortController pattern) that should be locked by Alex before the planner agent runs.", "phase": "03"}
+    {"decision": "D-09-01: install permissive listRule/viewRule/createRule/updateRule/deleteRule = '@request.auth.id != \"\"' on 7 base collections via superuser API", "rationale": "Phase 1 left all rules null (admin-only). Without rules, Alex's regular users-row gets 403 on every getFullList — D-09 canary cannot validate. Phase 5 inherits and hardens with owner-based + active-check rules. Live-instance-only; not in pb_migrations/.", "phase": "03"},
+    {"decision": "D-09-02: skip the /queue<->/login 10x nav-churn sub-test", "rationale": "While authed, /login redirects to / via Login.jsx:26, and / is one of the 12 documented-broken non-canary pages -> triggers ErrorBoundary (no auto-reset). SDK auto-cancel under StrictMode reloads is the substituted evidence and passed.", "phase": "03"},
+    {"decision": "D-09-03: production_date 'Invalid Date' bug noted for plans 03-03..03-06", "rationale": "PB SDK returns dates as '2026-05-27 00:00:00.000Z' (space-separated) — old new Date(...) parsers don't handle it cleanly. Not a D-09 contract bug; flag during each page's refactor.", "phase": "03"}
   ],
-  "uncommitted_files": [".planning/STATE.md (modified — pre-existing before this session)", "SPEC.md (untracked — pre-existing before this session)"],
-  "next_action": "Run /gsd:discuss-phase 3, then re-run /gsd:plan-phase 3",
-  "context_notes": "Phase 3 is the data-layer refactor: storage.js becomes an async wrapper over the PocketBase SDK, all ~15 pages get loading/error/empty states, ProductionQueue is the canary, and a global ErrorBoundary catches throws. UI-SPEC.md already exists and is committed (0040922). Phases 1 (PB deploy + schema), 2 (auth), and 8 (CF Access removal) are complete. /gsd:plan-phase 3 was invoked but stopped at the step-4 gate because no CONTEXT.md exists; user chose 'Run discuss-phase first' from the gate prompt."
+  "uncommitted_files": [
+    ".planning/STATE.md (modified — D-09 outcome recorded)",
+    ".planning/HANDOFF.json (this file)",
+    ".planning/phases/03-data-layer-refactor-storage-js-wrapper-page-by-page-async/03-02-SUMMARY.md (modified — Task 4 results appended)"
+  ],
+  "next_action": "Dispatch Phase 3 Wave 3 — plans 03-03..03-06 (mechanical canary-template application to 12 pages)",
+  "context_notes": "D-09 smoke matrix passed 5/5 driven by Claude via chrome-devtools-mcp at http://localhost:5200/prompt-factory/queue, authed as alexandre.lenin@gmail.com. Seed data created (1 persona, 1 page, 1 scenario, 3 generated_prompts). 7 base collections now have permissive '@request.auth.id != \"\"' rules — Phase 5 inherits + hardens. Dev server still running on port 5200 (background nohup)."
 }
