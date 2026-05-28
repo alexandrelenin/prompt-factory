@@ -1,5 +1,10 @@
-import { useState, useEffect } from 'react'
-import { getCollection, generateId } from '../lib/storage'
+import { useState } from 'react'
+import { addItem, updateItem, deleteItem } from '../lib/storage'
+import { useCollection } from '../lib/useCollection'
+import { mapPbError } from '../lib/pbError'
+import LoadingState from '../components/LoadingState'
+import ErrorState from '../components/ErrorState'
+import EmptyState from '../components/EmptyState'
 import { Plus, Edit2, Trash2, X, MapPin } from 'lucide-react'
 
 const emptyForm = {
@@ -8,19 +13,26 @@ const emptyForm = {
 }
 
 export default function Scenarios() {
-  const [scenarios, setScenarios] = useState([])
-  const [personas, setPersonas] = useState([])
+  const { data: scenarios, loading, error, refetch } = useCollection('scenarios')
+  const { data: personas } = useCollection('personas')
+
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [filterCategory, setFilterCategory] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
+  const [inlineError, setInlineError] = useState('')
   const perPage = 12
 
-  useEffect(() => {
-    setScenarios(getCollection('scenarios'))
-    setPersonas(getCollection('personas'))
-  }, [])
+  if (loading) return <LoadingState label="Carregando cenários…" />
+  if (error)   return <ErrorState message={error.message} onRetry={refetch} />
+  if (scenarios.length === 0) return (
+    <EmptyState
+      icon={MapPin}
+      heading="Nenhum cenário ainda"
+      body='Crie um cenário pelo botão "Novo Cenário" acima.'
+    />
+  )
 
   const CATEGORY_LABELS = {
     'R': 'Ranch / Fazenda',
@@ -37,19 +49,20 @@ export default function Scenarios() {
   const totalPages = Math.ceil(filtered.length / perPage)
   const paginated = filtered.slice((currentPage - 1) * perPage, currentPage * perPage)
 
-  function save() {
+  async function save() {
     if (!form.scenario_name || !form.scenario_code) return
-    let updated
-    if (editing) {
-      updated = scenarios.map(s => s.id === editing.id ? { ...s, ...form } : s)
-    } else {
-      updated = [...scenarios, { id: generateId(), ...form }]
+    // scenarios is a shared catalog (Phase 1 D-08) — storage.js wrapper intentionally does NOT inject owner
+    const payload = { ...form }
+    try {
+      if (editing) await updateItem('scenarios', editing.id, payload)
+      else         await addItem('scenarios', payload)
+      refetch()
+      setShowModal(false)
+      setEditing(null)
+      setForm(emptyForm)
+    } catch (err) {
+      setInlineError(mapPbError(err).message)
     }
-    setCollection('scenarios', updated)
-    setScenarios(updated)
-    setShowModal(false)
-    setEditing(null)
-    setForm(emptyForm)
   }
 
   function handleEdit(scenario) {
@@ -58,11 +71,15 @@ export default function Scenarios() {
     setShowModal(true)
   }
 
-  function handleDelete(id) {
+  async function handleDelete(id) {
     if (!confirm('Deletar este cenário?')) return
-    const updated = scenarios.filter(s => s.id !== id)
-    setCollection('scenarios', updated)
-    setScenarios(updated)
+    try {
+      await deleteItem('scenarios', id)
+      refetch()
+    } catch (err) {
+      setInlineError('Não foi possível deletar. Tente novamente.')
+      refetch()
+    }
   }
 
   return (
@@ -76,6 +93,10 @@ export default function Scenarios() {
           <Plus className="w-4 h-4" /> Novo Cenário
         </button>
       </div>
+
+      {inlineError && (
+        <p className="text-sm text-brand-red mb-3">{inlineError}</p>
+      )}
 
       {/* Filter */}
       <div className="mb-4">
@@ -175,7 +196,7 @@ export default function Scenarios() {
                 <label className="label">Persona</label>
                 <select className="select-field" value={form.persona_id} onChange={e => setForm({...form, persona_id: e.target.value})}>
                   <option value="">Selecionar...</option>
-                  {personas.map(p => <option key={p.id} value={p.id}>{p.persona_name}</option>)}
+                  {(personas ?? []).map(p => <option key={p.id} value={p.id}>{p.persona_name}</option>)}
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
