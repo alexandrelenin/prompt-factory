@@ -1,8 +1,12 @@
-import { useState, useEffect, useMemo } from 'react'
-import { getCollection, addItem, generateId } from '../lib/storage'
+import { useState, useEffect } from 'react'
+import { addItem } from '../lib/storage'
+import { useCollection } from '../lib/useCollection'
+import { mapPbError } from '../lib/pbError'
+import LoadingState from '../components/LoadingState'
+import ErrorState from '../components/ErrorState'
 import { buildPrompt, getSlotConfig, validatePromptSelection, checkAlerts, generateRandomPrompt } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
-import { Wand2, Copy, Download, Save, Shuffle, CheckCircle, AlertTriangle, Info } from 'lucide-react'
+import { Wand2, Copy, Download, Save, Shuffle, CheckCircle, AlertTriangle, Info, Loader2 } from 'lucide-react'
 
 export default function PromptGenerator() {
   const [selectedPageId, setSelectedPageId] = useState('')
@@ -15,14 +19,66 @@ export default function PromptGenerator() {
   const [alerts, setAlerts] = useState([])
   const [copied, setCopied] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
 
-  const pages = useMemo(() => getCollection('pages').filter(p => p.status === 'active'), [])
-  const personas = useMemo(() => getCollection('personas'), [])
-  const scenarios = useMemo(() => getCollection('scenarios').filter(s => s.status === 'active'), [])
-  const speeches = useMemo(() => getCollection('speeches').filter(s => s.status === 'active'), [])
-  const outfits = useMemo(() => getCollection('outfits').filter(o => o.status === 'active'), [])
-  const technicalSpecs = useMemo(() => getCollection('technical_specs').filter(t => t.status === 'active'), [])
+  // 6 independent useCollection calls — D-02: primary drives loading guard, all equal here
+  const { data: pagesRaw, loading: lPages, error: ePages, refetch: refetchPages } = useCollection('pages')
+  const { data: personasRaw, loading: lPersonas, error: ePersonas, refetch: refetchPersonas } = useCollection('personas')
+  const { data: scenariosRaw, loading: lScenarios, error: eScenarios, refetch: refetchScenarios } = useCollection('scenarios')
+  const { data: speechesRaw, loading: lSpeeches, error: eSpeeches, refetch: refetchSpeeches } = useCollection('speeches')
+  const { data: outfitsRaw, loading: lOutfits, error: eOutfits, refetch: refetchOutfits } = useCollection('outfits')
+  const { data: technicalSpecsRaw, loading: lTechSpecs, error: eTechSpecs, refetch: refetchTechSpecs } = useCollection('technical_specs')
+
+  const allLoading = lPages && lPersonas && lScenarios && lSpeeches && lOutfits && lTechSpecs
+  const anyError = ePages || ePersonas || eScenarios || eSpeeches || eOutfits || eTechSpecs
+
+  const pages = (pagesRaw ?? []).filter(p => p.status === 'active')
+  const personas = personasRaw ?? []
+  const scenarios = (scenariosRaw ?? []).filter(s => s.status === 'active')
+  const speeches = (speechesRaw ?? []).filter(s => s.status === 'active')
+  const outfits = (outfitsRaw ?? []).filter(o => o.status === 'active')
+  const technicalSpecs = (technicalSpecsRaw ?? []).filter(t => t.status === 'active')
   const slots = getSlotConfig()
+
+  // Auto-select tech spec when only one exists
+  useEffect(() => {
+    if (technicalSpecs.length === 1) {
+      setSelectedTechId(technicalSpecs[0].id)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [technicalSpecsRaw])
+
+  // Async alerts check — checkAlerts is now async (promptEngine calls getCollection)
+  useEffect(() => {
+    if (!selectedPageId || !selectedSpeechId || !selectedScenarioId) {
+      setAlerts([])
+      return
+    }
+    let cancelled = false
+    const slot = slots.find(s => s.slot === selectedSlot)
+    const speech = speeches.find(s => s.id === selectedSpeechId)
+    checkAlerts({
+      pageId: selectedPageId,
+      speechId: selectedSpeechId,
+      scenarioId: selectedScenarioId,
+      slotIntensity: slot?.intensities,
+      speechIntensity: speech?.intensity_level
+    }).then(newAlerts => {
+      if (!cancelled) setAlerts(newAlerts)
+    }).catch(() => {
+      // non-critical: alerts are advisory only, ignore errors
+    })
+    return () => { cancelled = true }
+  }, [selectedPageId, selectedSpeechId, selectedScenarioId, selectedSlot])
+
+  function handleRefetchAll() {
+    refetchPages(); refetchPersonas(); refetchScenarios()
+    refetchSpeeches(); refetchOutfits(); refetchTechSpecs()
+  }
+
+  if (allLoading) return <LoadingState label="Carregando gerador…" />
+  if (anyError) return <ErrorState message={(anyError).message} onRetry={handleRefetchAll} />
 
   const selectedPage = pages.find(p => p.id === selectedPageId)
   const persona = selectedPage ? personas.find(p => p.id === selectedPage.persona_id) : null
@@ -30,29 +86,6 @@ export default function PromptGenerator() {
   const filteredScenarios = persona ? scenarios.filter(s => s.persona_id === persona.id || !s.persona_id || s.persona_id === 'all') : []
   const filteredOutfits = persona ? outfits.filter(o => o.persona_id === persona.id || !o.persona_id || o.persona_id === 'all') : []
   const filteredSpeeches = selectedPage ? speeches.filter(s => s.language === selectedPage.language) : speeches
-
-  useEffect(() => {
-    if (technicalSpecs.length === 1) {
-      setSelectedTechId(technicalSpecs[0].id)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!selectedPageId || !selectedSpeechId || !selectedScenarioId) {
-      setAlerts([])
-      return
-    }
-    const slot = slots.find(s => s.slot === selectedSlot)
-    const speech = speeches.find(s => s.id === selectedSpeechId)
-    const newAlerts = checkAlerts({
-      pageId: selectedPageId,
-      speechId: selectedSpeechId,
-      scenarioId: selectedScenarioId,
-      slotIntensity: slot?.intensities,
-      speechIntensity: speech?.intensity_level
-    })
-    setAlerts(newAlerts)
-  }, [selectedPageId, selectedSpeechId, selectedScenarioId, selectedSlot])
 
   function handleGenerate() {
     const scenario = scenarios.find(s => s.id === selectedScenarioId)
@@ -72,13 +105,13 @@ export default function PromptGenerator() {
     setCopied(false)
   }
 
-  function handleRandomGenerate() {
+  async function handleRandomGenerate() {
     if (!selectedPageId) {
       setAlerts([{ type: 'error', message: 'Selecione uma página primeiro' }])
       return
     }
 
-    const result = generateRandomPrompt(selectedPageId)
+    const result = await generateRandomPrompt(selectedPageId)
     if (!result) {
       setAlerts([{ type: 'error', message: 'Não foi possível gerar — verifique os dados da página' }])
       return
@@ -108,46 +141,58 @@ export default function PromptGenerator() {
     exportAsMarkdown(generatedPrompt, filename)
   }
 
-  function handleSave() {
-    const promptData = {
-      id: generateId(),
-      page_id: selectedPageId,
-      persona_id: persona?.id,
-      scenario_id: selectedScenarioId,
-      speech_id: selectedSpeechId,
-      outfit_id: selectedOutfitId,
-      technical_id: selectedTechId,
-      final_prompt: generatedPrompt,
-      production_date: new Date().toISOString().split('T')[0],
-      post_slot: selectedSlot || null,
-      status: 'generated',
-      used_at: null,
-      notes: '',
-      created_at: new Date().toISOString()
+  async function handleSave() {
+    setError('')
+    setSubmitting(true)
+    try {
+      const promptData = {
+        page_id: selectedPageId,
+        persona_id: persona?.id,
+        scenario_id: selectedScenarioId,
+        speech_id: selectedSpeechId,
+        outfit_id: selectedOutfitId,
+        technical_id: selectedTechId,
+        final_prompt: generatedPrompt,
+        production_date: new Date().toISOString().split('T')[0],
+        post_slot: selectedSlot || null,
+        status: 'generated',
+        used_at: null,
+        notes: '',
+      }
+      await addItem('generated_prompts', promptData)
+      setSaved(true)
+    } catch (err) {
+      setError(mapPbError(err).message)
+    } finally {
+      setSubmitting(false)
     }
-    addItem('generated_prompts', promptData)
-    setSaved(true)
   }
 
-  function handleMarkUsed() {
-    const promptData = {
-      id: generateId(),
-      page_id: selectedPageId,
-      persona_id: persona?.id,
-      scenario_id: selectedScenarioId,
-      speech_id: selectedSpeechId,
-      outfit_id: selectedOutfitId,
-      technical_id: selectedTechId,
-      final_prompt: generatedPrompt,
-      production_date: new Date().toISOString().split('T')[0],
-      post_slot: selectedSlot || null,
-      status: 'used',
-      used_at: new Date().toISOString(),
-      notes: '',
-      created_at: new Date().toISOString()
+  async function handleMarkUsed() {
+    setError('')
+    setSubmitting(true)
+    try {
+      const promptData = {
+        page_id: selectedPageId,
+        persona_id: persona?.id,
+        scenario_id: selectedScenarioId,
+        speech_id: selectedSpeechId,
+        outfit_id: selectedOutfitId,
+        technical_id: selectedTechId,
+        final_prompt: generatedPrompt,
+        production_date: new Date().toISOString().split('T')[0],
+        post_slot: selectedSlot || null,
+        status: 'used',
+        used_at: new Date().toISOString(),
+        notes: '',
+      }
+      await addItem('generated_prompts', promptData)
+      setSaved(true)
+    } catch (err) {
+      setError(mapPbError(err).message)
+    } finally {
+      setSubmitting(false)
     }
-    addItem('generated_prompts', promptData)
-    setSaved(true)
   }
 
   return (
@@ -180,6 +225,14 @@ export default function PromptGenerator() {
               {alert.message}
             </div>
           ))}
+        </div>
+      )}
+
+      {/* Inline error */}
+      {error && (
+        <div className="mb-4 px-4 py-2 rounded-lg text-sm bg-brand-red/10 text-brand-red flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4" />
+          {error}
         </div>
       )}
 
@@ -273,7 +326,7 @@ export default function PromptGenerator() {
                   <button onClick={handleExport} className="p-2 rounded-lg hover:bg-dark-600 text-gray-400" title="Exportar .md">
                     <Download className="w-4 h-4" />
                   </button>
-                  <button onClick={handleSave} className={`p-2 rounded-lg transition ${saved ? 'bg-brand-green/10 text-brand-green' : 'hover:bg-dark-600 text-gray-400'}`} title="Salvar">
+                  <button onClick={handleSave} disabled={submitting} className={`p-2 rounded-lg transition ${saved ? 'bg-brand-green/10 text-brand-green' : 'hover:bg-dark-600 text-gray-400'}`} title="Salvar">
                     {saved ? <CheckCircle className="w-4 h-4" /> : <Save className="w-4 h-4" />}
                   </button>
                 </div>
@@ -300,9 +353,18 @@ export default function PromptGenerator() {
                 <Copy className="w-4 h-4" />
                 {copied ? 'Copiado!' : 'Copy Prompt'}
               </button>
-              <button onClick={handleMarkUsed} className="btn-success flex-1 flex items-center justify-center gap-2">
-                <CheckCircle className="w-4 h-4" />
-                Mark as Used
+              <button onClick={handleMarkUsed} disabled={submitting} className="btn-success flex-1 flex items-center justify-center gap-2">
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Salvando…
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle className="w-4 h-4" />
+                    Mark as Used
+                  </>
+                )}
               </button>
               <button onClick={handleExport} className="btn-secondary flex items-center justify-center gap-2">
                 <Download className="w-4 h-4" />
