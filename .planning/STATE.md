@@ -14,7 +14,7 @@ progress:
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-05-27 (Phase 03 plan 05 — Dashboard and ProductionCalendar refactored to async useCollection; 2 atomic commits; dual-hook computed pages; build green)
+**Last updated:** 2026-05-27 (Phase 03 plan 06 — PromptGenerator and BulkGenerator refactored to async useCollection + async promptEngine; Promise.all bulk write for 30-60 generated_prompts; 2 atomic commits; build green. DATA-04 complete — all 13 pages on async storage.)
 
 ## Project Reference
 
@@ -94,9 +94,9 @@ None.
 
 ## Session Continuity
 
-**Next action:** Dispatch Phase 3 plan 03-06 — PromptGenerator, BulkGenerator (form pages with async submit + Promise.all bulk write).
+**Next action:** Dispatch Phase 3 plan 03-07 — Final smoke gate: grep checks + 13-page CRUD smoke checkpoint.
 
-**Resume context (2026-05-27):** Phase 3 plan 05 complete. Dashboard and ProductionCalendar refactored to dual-hook useCollection pattern (commits 557f7fc, 58e57d1 in prompt-factory). Both pages use combined loading guard (lPrompts || lPages), primary-only error guard; ePages degrades silently. No EmptyState per UI-SPEC line 172. Build green (344kB, 1607 modules). See `03-05-SUMMARY.md` for details.
+**Resume context (2026-05-27):** Phase 3 plan 06 complete. PromptGenerator refactored to 6 useCollection hooks + async promptEngine callers (await generateRandomPrompt, async checkAlerts via useEffect). BulkGenerator refactored to 7 useCollection hooks (6 dropdown/generation + 1 non-blocking generated_prompts for dedup), Promise.all(addItem) for both AI speech bulk-add and generated_prompts bulk write (~30-60 records). Both pages: Salvando… / Loader2 idiom, mapPbError error display. No setCollection anywhere in src/. Build green (345kB, 1607 modules). Commits: ea7482d (PromptGenerator), 74c6a2e (BulkGenerator) in prompt-factory. See `03-06-SUMMARY.md` for details.
 
 Pre-Phase-5 carry-over: **7 base collections now have permissive `@request.auth.id != ""` rules installed via API** (not in `pb_migrations/`; live-instance-only). Phase 5 inherits and hardens. If PB is rebuilt before Phase 5, replay the rule install script from the SUMMARY.
 
