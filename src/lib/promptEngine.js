@@ -92,7 +92,7 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec }
 
   const prompt = `# Prompt Veo3 — ${persona.persona_name} | ${scenario.scenario_name}
 
-**persona_id:** ${persona.persona_id}
+**persona_id:** ${persona.persona_code}
 **tipo:** solo
 
 **persona:** ${personaDescription}

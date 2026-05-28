@@ -8,7 +8,7 @@ import EmptyState from '../components/EmptyState'
 import { Plus, Edit2, Trash2, X, User } from 'lucide-react'
 
 const emptyForm = {
-  persona_name: '', persona_id: '', age: '', nationality: '', appearance: '',
+  persona_name: '', persona_code: '', age: '', nationality: '', appearance: '',
   hair: '', beard: '', eyes: '', body: '', skin_texture: '',
   emotional_energy: '', voice_style: '', personality_rules: '', negative_rules: '', status: 'active'
 }
@@ -32,7 +32,7 @@ export default function Personas() {
   )
 
   async function save() {
-    if (!form.persona_name || !form.persona_id) return
+    if (!form.persona_name || !form.persona_code) return
     const payload = { ...form, age: parseInt(form.age) || 0 }
     try {
       if (editing) await updateItem('personas', editing.id, payload)
@@ -89,7 +89,7 @@ export default function Personas() {
                 </div>
                 <div>
                   <h3 className="font-semibold">{persona.persona_name}</h3>
-                  <p className="text-xs text-gray-500">{persona.persona_id} · {persona.age}y · {persona.nationality}</p>
+                  <p className="text-xs text-gray-500">{persona.persona_code} · {persona.age}y · {persona.nationality}</p>
                 </div>
               </div>
               <span className={`text-xs px-2 py-0.5 rounded ${persona.status === 'active' ? 'bg-brand-green/10 text-brand-green' : 'bg-dark-500 text-gray-400'}`}>
@@ -126,7 +126,7 @@ export default function Personas() {
                 </div>
                 <div>
                   <label className="label">Persona ID</label>
-                  <input className="input-field" placeholder="P01" value={form.persona_id} onChange={e => setForm({...form, persona_id: e.target.value})} />
+                  <input className="input-field" placeholder="P01" value={form.persona_code} onChange={e => setForm({...form, persona_code: e.target.value})} />
                 </div>
                 <div>
                   <label className="label">Idade</label>
