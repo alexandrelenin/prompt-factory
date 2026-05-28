@@ -2,14 +2,15 @@
 gsd_state_version: 1.0
 milestone: v0.38
 milestone_name: milestone
-status: executing
-last_updated: "2026-05-28T03:29:55.563Z"
+status: ready_to_plan
+last_updated: 2026-05-28T15:17:54.648Z
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 18
-  completed_plans: 13
+  completed_plans: 18
   percent: 38
+stopped_at: Phase 03 complete (7/7) — ready to discuss Phase 08
 ---
 
 # State: prompt-factory-db
@@ -20,18 +21,18 @@ progress:
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 03 — data-layer-refactor-storage-js-wrapper-page-by-page-async
+**Current focus:** Phase 08 — cloudflare access cleanup
 
 ## Current Position
 
 Phase: 03 (data-layer-refactor-storage-js-wrapper-page-by-page-async) — EXECUTING
-Plan: 1 of 7
+Plan: Not started
 Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async) OR phase 07 (Backup) in parallel
 
 - **Milestone:** v1 (PocketBase migration)
-- **Phase:** 8 — Cloudflare Access Cleanup — COMPLETE
+- **Phase:** 08
 - **Plans:** 4 plans executed (08-01 BEFORE snapshot via API, 08-02 DELETE app, 08-03 AFTER evidence + D-08, 08-04 doc closeout). Sequential.
-- **Status:** Executing Phase 03
+- **Status:** Ready to plan
 - **Resolved 2026-05-26 (Phase 8):** the Cloudflare Access layer on `prompt-factory.institutosintonia.com.br` is removed — single PB native auth gate going forward. See 08-CFA-REMOVAL-LOG.md for the curl diff and snapshots/ for the rollback artifact (API JSON capture per deviation D-A).
 - **Progress:** [███████░░░] 67%
 
