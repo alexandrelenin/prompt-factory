@@ -1,5 +1,10 @@
-import { useState, useEffect } from 'react'
-import { getCollection, generateId } from '../lib/storage'
+import { useState } from 'react'
+import { addItem, updateItem, deleteItem } from '../lib/storage'
+import { useCollection } from '../lib/useCollection'
+import { mapPbError } from '../lib/pbError'
+import LoadingState from '../components/LoadingState'
+import ErrorState from '../components/ErrorState'
+import EmptyState from '../components/EmptyState'
 import { Plus, Edit2, Trash2, X, MessageSquare, Sparkles, Loader2 } from 'lucide-react'
 
 const CATEGORIES = ['conexão emocional', 'curiosidade', 'comentário', 'romance', 'sedução leve', 'vulnerabilidade', 'nostalgia', 'pergunta direta']
@@ -12,7 +17,9 @@ const emptyForm = {
 }
 
 export default function Speeches() {
-  const [speeches, setSpeeches] = useState([])
+  const { data: speeches, loading, error, refetch } = useCollection('speeches')
+  const { data: personas } = useCollection('personas')
+
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
@@ -24,13 +31,22 @@ export default function Speeches() {
   const [aiCategory, setAiCategory] = useState('')
   const [showAiModal, setShowAiModal] = useState(false)
   const [aiResult, setAiResult] = useState(null)
+  const [inlineError, setInlineError] = useState('')
   const perPage = 15
 
   const API_URL = window.location.hostname === 'localhost'
     ? 'http://localhost:3050'
     : window.location.origin
 
-  useEffect(() => { setSpeeches(getCollection('speeches')) }, [])
+  if (loading) return <LoadingState label="Carregando falas…" />
+  if (error)   return <ErrorState message={error.message} onRetry={refetch} />
+  if (speeches.length === 0) return (
+    <EmptyState
+      icon={MessageSquare}
+      heading="Nenhuma fala ainda"
+      body='Crie uma fala pelo botão "Nova Fala" acima ou use o gerador IA.'
+    />
+  )
 
   async function generateAiSpeeches() {
     setAiGenerating(true)
@@ -49,10 +65,9 @@ export default function Speeches() {
       if (!response.ok) throw new Error('API error')
       const data = await response.json()
 
-      // Add generated speeches to collection
+      // Build new speech objects — PB assigns IDs server-side (no client-side ID generation)
       const nextCode = speeches.length + 1
-      const newSpeeches = data.speeches.map((s, i) => ({
-        id: generateId(),
+      const aiSpeeches = data.speeches.map((s, i) => ({
         speech_code: `AI${nextCode + i}`,
         speech_text: s.speech_text,
         language: 'Spanish',
@@ -63,10 +78,16 @@ export default function Speeches() {
         status: 'active',
       }))
 
-      const updated = [...speeches, ...newSpeeches]
-      setCollection('speeches', updated)
-      setSpeeches(updated)
-      setAiResult({ count: newSpeeches.length, cost: data.usage?.estimated_cost })
+      // TODO: if PB rate limiter triggers on parallel inserts, chunk into batches of 10 via for...of await
+      try {
+        await Promise.all(aiSpeeches.map(s => addItem('speeches', s)))
+        refetch()
+        setAiResult({ count: aiSpeeches.length, cost: data.usage?.estimated_cost })
+      } catch (err) {
+        setInlineError(mapPbError(err).message)
+        refetch()  // reconcile partial successes
+        setAiResult({ error: err.message })
+      }
     } catch (err) {
       setAiResult({ error: err.message })
     }
@@ -82,19 +103,19 @@ export default function Speeches() {
   const totalPages = Math.ceil(filtered.length / perPage)
   const paginated = filtered.slice((currentPage - 1) * perPage, currentPage * perPage)
 
-  function save() {
+  async function save() {
     if (!form.speech_code || !form.speech_text) return
-    let updated
-    if (editing) {
-      updated = speeches.map(s => s.id === editing.id ? { ...s, ...form, intensity_level: parseInt(form.intensity_level) } : s)
-    } else {
-      updated = [...speeches, { id: generateId(), ...form, intensity_level: parseInt(form.intensity_level) }]
+    const payload = { ...form, intensity_level: parseInt(form.intensity_level) }
+    try {
+      if (editing) await updateItem('speeches', editing.id, payload)
+      else         await addItem('speeches', payload)
+      refetch()
+      setShowModal(false)
+      setEditing(null)
+      setForm(emptyForm)
+    } catch (err) {
+      setInlineError(mapPbError(err).message)
     }
-    setCollection('speeches', updated)
-    setSpeeches(updated)
-    setShowModal(false)
-    setEditing(null)
-    setForm(emptyForm)
   }
 
   function handleEdit(speech) {
@@ -103,11 +124,15 @@ export default function Speeches() {
     setShowModal(true)
   }
 
-  function handleDelete(id) {
+  async function handleDelete(id) {
     if (!confirm('Deletar esta fala?')) return
-    const updated = speeches.filter(s => s.id !== id)
-    setCollection('speeches', updated)
-    setSpeeches(updated)
+    try {
+      await deleteItem('speeches', id)
+      refetch()
+    } catch (err) {
+      setInlineError('Não foi possível deletar. Tente novamente.')
+      refetch()
+    }
   }
 
   const intensityColor = (level) => {
@@ -133,6 +158,10 @@ export default function Speeches() {
           </button>
         </div>
       </div>
+
+      {inlineError && (
+        <p className="text-sm text-brand-red mb-3">{inlineError}</p>
+      )}
 
       {/* Filters */}
       <div className="flex gap-3 mb-4">
