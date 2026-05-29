@@ -2,12 +2,12 @@
 gsd_state_version: 1.0
 milestone: v0.38
 milestone_name: milestone
-status: planning
-last_updated: "2026-05-28T17:00:47.765Z"
+status: executing
+last_updated: "2026-05-29T02:24:38.135Z"
 progress:
   total_phases: 8
   completed_phases: 4
-  total_plans: 18
+  total_plans: 22
   completed_plans: 18
   percent: 50
 ---
@@ -31,7 +31,7 @@ Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async)
 - **Milestone:** v1 (PocketBase migration)
 - **Phase:** 08
 - **Plans:** 4 plans executed (08-01 BEFORE snapshot via API, 08-02 DELETE app, 08-03 AFTER evidence + D-08, 08-04 doc closeout). Sequential.
-- **Status:** Ready to plan
+- **Status:** Ready to execute
 - **Resolved 2026-05-26 (Phase 8):** the Cloudflare Access layer on `prompt-factory.institutosintonia.com.br` is removed — single PB native auth gate going forward. See 08-CFA-REMOVAL-LOG.md for the curl diff and snapshots/ for the rollback artifact (API JSON capture per deviation D-A).
 - **Progress:** [███████░░░] 67%
 
