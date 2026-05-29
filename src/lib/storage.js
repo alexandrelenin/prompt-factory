@@ -22,10 +22,15 @@
  *   - getCollection previously returned `[]` on failure (try/catch swallow) →
  *     now propagates the SDK error so useCollection can render <ErrorState/>.
  *
- * Pitfall 1 (SDK signal-override — see useCollection.js JSDoc):
- *   This module NEVER passes an abort-signal option to PB SDK calls. Hooks
- *   handle cancellation via `requestKey` + `pb.cancelRequest()`. Storage
- *   mutation calls (create/update/delete) are short-lived and not cancellable.
+ * Pitfall 1 (SDK auto-cancellation — the "Salvar Todos saves only 3" bug):
+ *   The PB SDK auto-cancels in-flight requests that share a request key, and it
+ *   derives that key from method+path when none is given. So firing N mutations
+ *   at the SAME collection via `Promise.all` (e.g. saveAll) makes every create
+ *   share one key and cancel its predecessor — only the last few survive.
+ *   Mutations (create/update/delete) therefore pass `{ requestKey: null }`, which
+ *   opts each call out of auto-cancellation so parallel writes all complete.
+ *   Reads (getCollection/getById) keep the default — hooks manage their own
+ *   cancellation via `requestKey` + `pb.cancelRequest()` (see useCollection.js).
  *
  * Pitfall 2 (lazy owner read):
  *   `pb.authStore.record?.id` is read INSIDE injectOwner(), per call.
@@ -66,7 +71,8 @@ export async function getById(name, id) {
 }
 
 export async function addItem(name, payload) {
-  return pb.collection(name).create(injectOwner(name, payload))
+  // requestKey: null — opt out of SDK auto-cancellation so parallel saveAll() writes all complete (Pitfall 1).
+  return pb.collection(name).create(injectOwner(name, payload), { requestKey: null })
 }
 
 export async function updateItem(name, id, patch) {
@@ -75,9 +81,11 @@ export async function updateItem(name, id, patch) {
   // mode if a page passes `{ owner: ... }` accidentally.
   const body =
     OWNED.has(name) && !('owner' in patch) ? injectOwner(name, patch) : patch
-  return pb.collection(name).update(id, body)
+  // requestKey: null — opt out of SDK auto-cancellation so parallel bulk updates all complete (Pitfall 1).
+  return pb.collection(name).update(id, body, { requestKey: null })
 }
 
 export async function deleteItem(name, id) {
-  return pb.collection(name).delete(id)
+  // requestKey: null — opt out of SDK auto-cancellation so parallel bulk deletes all complete (Pitfall 1).
+  return pb.collection(name).delete(id, { requestKey: null })
 }
