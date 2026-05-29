@@ -1,0 +1,32 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-05-29T03:55:40.982Z",
+  "phase": "04",
+  "phase_name": "one-shot-migration-script-alex-s-localstorage-pb",
+  "phase_dir": ".planning/phases/04-one-shot-migration-script-alex-s-localstorage-pb",
+  "plan": 4,
+  "task": 4,
+  "total_tasks": 4,
+  "status": "phase_complete",
+  "completed_tasks": [
+    {"id": 1, "name": "04-01 capture localStorage snapshot", "status": "done", "commit": "45dc645"},
+    {"id": 2, "name": "04-02 write migrate.js + package.json + README", "status": "done", "commit": "6bbdb34"},
+    {"id": 3, "name": "04-03 D-09 cleanup (sibling repo storage.js)", "status": "done", "commit": "a7edb61"},
+    {"id": 4, "name": "04-04 execute migration to prod + idempotency + canary cleanup", "status": "done", "commit": "ddb28e0"}
+  ],
+  "remaining_tasks": [],
+  "blockers": [],
+  "human_actions_pending": [
+    {"action": "Decide fate of 10 orphan generated_prompts (page_id=page-1, deleted parent)", "context": "Preserved in snapshot-alex.json; re-importable if a page-1 is recreated. status=posted history.", "blocking": false},
+    {"action": "Rotate prod PB passwords if desired", "context": "Claude set superuser + users-admin passwords for alexandre.lenin@gmail.com during Phase 4 (system was new). Stored in gitignored deploy/migration/.env and in local memory.", "blocking": false},
+    {"action": "Optionally configure a git remote for prompt-factory-db", "context": "This repo has NO remote; all Phase 4 work is committed locally only. Sibling prompt-factory IS pushed to origin (alexandrelenin).", "blocking": false}
+  ],
+  "decisions": [
+    {"decision": "Ran migration as users-collection admin alexandre.lenin@gmail.com, not superuser", "rationale": "owner set naturally; matches D-05 and CLAUDE.md", "phase": "04"},
+    {"decision": "Imported all 550 resolvable prompts; skipped 10 orphans per D-03", "rationale": "Alex approved keeping production history; orphans reference deleted page/persona", "phase": "04"},
+    {"decision": "Deleted 6 Phase-3 canary seeds + Phase-1 healthcheck persona/user", "rationale": "D-10 canary cleanup on real run; healthcheck cruft removed at Alex's request", "phase": "04"}
+  ],
+  "uncommitted_files": ["SPEC.md (untracked, pre-existing, not part of this work)"],
+  "next_action": "Plan Phase 5 (roles & API rules / owner hardening): /gsd-plan-phase 5",
+  "context_notes": "Phase 4 fully complete and verified 5/5. Alex's real data lives in prod PocketBase (pb.institutosintonia.com.br) with owner=alexandre.lenin@gmail.com and legacy_id on every record; scenarios shared (no owner). Migration is idempotent (verified). Prod now has exactly 2 users (alex + smoke) and 10 personas. Next milestone work is Phase 5."
+}
