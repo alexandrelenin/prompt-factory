@@ -36,7 +36,7 @@ npm install
 ## Step 3 — Dry run (MANDATORY before the real run)
 
 ```bash
-PB_EMAIL=alex@institutosintonia.com.br PB_PASSWORD=<password> node migrate.js --dry-run
+PB_EMAIL=alexandre.lenin@gmail.com PB_PASSWORD=<password> node migrate.js --dry-run
 ```
 
 Review the per-collection count table printed to stdout. Confirm the source counts
@@ -46,7 +46,7 @@ until you have reviewed and approved the dry-run output.
 ## Step 4 — Real run
 
 ```bash
-PB_EMAIL=alex@institutosintonia.com.br PB_PASSWORD=<password> node migrate.js
+PB_EMAIL=alexandre.lenin@gmail.com PB_PASSWORD=<password> node migrate.js
 ```
 
 ## Environment variables
