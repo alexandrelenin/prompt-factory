@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v0.38
 milestone_name: milestone
 status: executing
-last_updated: "2026-05-29T02:58:08.996Z"
+last_updated: "2026-05-29T02:59:47.535Z"
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 22
-  completed_plans: 20
+  completed_plans: 21
   percent: 50
 ---
 
@@ -25,7 +25,7 @@ progress:
 ## Current Position
 
 Phase: 04 (one-shot-migration-script-alex-s-localstorage-pb) — EXECUTING
-Plan: 2 of 4
+Plan: 3 of 4
 Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async) OR phase 07 (Backup) in parallel
 
 - **Milestone:** v1 (PocketBase migration)
@@ -33,7 +33,7 @@ Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async)
 - **Plans:** 4 plans executed (08-01 BEFORE snapshot via API, 08-02 DELETE app, 08-03 AFTER evidence + D-08, 08-04 doc closeout). Sequential.
 - **Status:** Ready to execute
 - **Resolved 2026-05-26 (Phase 8):** the Cloudflare Access layer on `prompt-factory.institutosintonia.com.br` is removed — single PB native auth gate going forward. See 08-CFA-REMOVAL-LOG.md for the curl diff and snapshots/ for the rollback artifact (API JSON capture per deviation D-A).
-- **Progress:** [█████████░] 91%
+- **Progress:** [██████████] 95%
 
 ## Performance Metrics
 
@@ -57,6 +57,9 @@ Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async)
 - [Phase ?]: Single seam mapPbError(err) owns the six locked Portuguese error strings; pages MUST NOT compose error copy
 
 | Phase 04 P02 | 20min | 2 tasks | 5 files |
+| Phase 04 P03 | 3m | 1 tasks | 1 files |
+
+- [Phase ?]: D-09 complete: generateId/isSeeded/markSeeded removed from storage.js after grep-confirmed zero callers
 
 ### Pending Decisions (SPEC §6 — block specific phases)
 

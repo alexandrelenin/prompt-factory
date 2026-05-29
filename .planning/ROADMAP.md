@@ -123,10 +123,10 @@
   4. Re-running the script (or running it from a second device after it succeeded once) is a no-op — counts unchanged, no duplicates, log shows skipped items.
   5. The `migration_log` collection (or equivalent) records each completed run with collection, source_count, imported_count, completed_at — auditable after the fact.
 
-**Plans:** 2/4 plans executed
+**Plans:** 3/4 plans executed
 - [x] 04-01-PLAN.md — Snapshot capture (checkpoint:human-action — DevTools JSON dump committed to deploy/migration/snapshot-alex.json)
 - [x] 04-02-PLAN.md — Migration script: migrate.js + package.json + README.md (auto — all landmine guards, dry-run, orphan handling, audit log)
-- [ ] 04-03-PLAN.md — D-09 cleanup: remove generateId/isSeeded/markSeeded from storage.js (auto — sibling repo, atomic commit)
+- [x] 04-03-PLAN.md — D-09 cleanup: remove generateId/isSeeded/markSeeded from storage.js (auto — sibling repo, atomic commit)
 - [ ] 04-04-PLAN.md — Execute: dry-run review + real run + idempotency verify (autonomous: false — gated on Alex approval)
 **UI hint:** no
 
@@ -228,7 +228,7 @@
 | 1. PocketBase Deploy + Schema + First Superuser | 0/4 | In progress — plan 01-01 waiting on handoff | - |
 | 2. Frontend Auth | 0/0 | Not started | - |
 | 3. Data Layer Refactor | 7/7 | Complete   | 2026-05-28 |
-| 4. One-Shot Migration | 2/4 | In Progress|  |
+| 4. One-Shot Migration | 3/4 | In Progress|  |
 | 5. Roles + API Rule Hardening | 0/0 | Not started | - |
 | 6. Realtime on ProductionQueue | 0/0 | Not started | - |
 | 7. Backup Automation + Restore Drill | 0/0 | Not started | - |
