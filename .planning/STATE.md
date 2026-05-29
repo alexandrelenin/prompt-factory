@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v0.38
 milestone_name: milestone
-status: executing
-last_updated: "2026-05-29T23:39:59.872Z"
+status: verifying
+last_updated: "2026-05-29T23:55:52.254Z"
 progress:
   total_phases: 9
   completed_phases: 5
   total_plans: 25
-  completed_plans: 23
+  completed_plans: 24
   percent: 56
 ---
 
@@ -31,9 +31,9 @@ Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async)
 - **Milestone:** v1 (PocketBase migration)
 - **Phase:** 08
 - **Plans:** 4 plans executed (08-01 BEFORE snapshot via API, 08-02 DELETE app, 08-03 AFTER evidence + D-08, 08-04 doc closeout). Sequential.
-- **Status:** Ready to execute
+- **Status:** Phase complete — ready for verification
 - **Resolved 2026-05-26 (Phase 8):** the Cloudflare Access layer on `prompt-factory.institutosintonia.com.br` is removed — single PB native auth gate going forward. See 08-CFA-REMOVAL-LOG.md for the curl diff and snapshots/ for the rollback artifact (API JSON capture per deviation D-A).
-- **Progress:** [█████████░] 92%
+- **Progress:** [██████████] 96%
 
 ## Performance Metrics
 
@@ -64,6 +64,7 @@ Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async)
 | Phase 04 P03 | 3m | 1 tasks | 1 files |
 
 - [Phase ?]: D-09 complete: generateId/isSeeded/markSeeded removed from storage.js after grep-confirmed zero callers
+- [Phase ?]: API rule @request.auth.role (not .record.role) for PB 0.38.x non-superuser auth context
 
 ### Pending Decisions (SPEC §6 — block specific phases)
 
