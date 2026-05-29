@@ -15,9 +15,6 @@
  *   updateItem(name, id, patch)-> Promise<RecordModel>          // THROWS 404 if absent
  *   deleteItem(name, id)       -> Promise<boolean>
  *
- * Legacy helpers (Phase 4 will remove once migration eliminates callers):
- *   generateId(), isSeeded(), markSeeded()
- *
  * Behavioral diff vs the legacy sync impl (callers must adapt):
  *   - getById previously returned `undefined` for missing → now THROWS
  *     ClientResponseError { status: 404 }.
@@ -83,24 +80,4 @@ export async function updateItem(name, id, patch) {
 
 export async function deleteItem(name, id) {
   return pb.collection(name).delete(id)
-}
-
-// ─── Legacy helpers — KEPT this phase, REMOVED in Phase 4 ─────────────────────
-// These remain because removing them is conditional on Phase 4 grep proving
-// zero live callers. Phase 3 only ships the wrapper.
-
-export function generateId() {
-  // TODO(phase-4): remove after migration script lands. PB assigns 15-char IDs
-  // server-side; client-generated IDs become incorrect once writes go through PB.
-  return Date.now().toString(36) + Math.random().toString(36).substr(2, 9)
-}
-
-export function isSeeded() {
-  // TODO(phase-4): remove after migration script lands. localStorage-only flag.
-  return localStorage.getItem('pf_seeded') === 'true'
-}
-
-export function markSeeded() {
-  // TODO(phase-4): remove after migration script lands. localStorage-only flag.
-  localStorage.setItem('pf_seeded', 'true')
 }
