@@ -1,0 +1,92 @@
+{
+  "run_at": "2026-05-29T03:23:32.065Z",
+  "dry_run": false,
+  "pb_url": "https://pb.institutosintonia.com.br",
+  "completed_at": "2026-05-29T03:30:24.802Z",
+  "canary_seeds_deleted": 6,
+  "collections": {
+    "personas": {
+      "source_count": 10,
+      "imported_count": 10,
+      "skipped_count": 0,
+      "skipped_items": []
+    },
+    "pages": {
+      "source_count": 11,
+      "imported_count": 11,
+      "skipped_count": 0,
+      "skipped_items": []
+    },
+    "scenarios": {
+      "source_count": 160,
+      "imported_count": 160,
+      "skipped_count": 0,
+      "skipped_items": []
+    },
+    "outfits": {
+      "source_count": 45,
+      "imported_count": 45,
+      "skipped_count": 0,
+      "skipped_items": []
+    },
+    "technical_specs": {
+      "source_count": 1,
+      "imported_count": 1,
+      "skipped_count": 0,
+      "skipped_items": []
+    },
+    "speeches": {
+      "source_count": 590,
+      "imported_count": 590,
+      "skipped_count": 0,
+      "skipped_items": []
+    },
+    "generated_prompts": {
+      "source_count": 560,
+      "imported_count": 550,
+      "skipped_count": 10,
+      "skipped_items": [
+        {
+          "legacy_id": "mpgypbqjrjbxw8w2z",
+          "reason": "unresolved refs: page_id=page-1"
+        },
+        {
+          "legacy_id": "mpgypbqjkrh6pq45r",
+          "reason": "unresolved refs: page_id=page-1"
+        },
+        {
+          "legacy_id": "mpgypbqjbuzodkxm5",
+          "reason": "unresolved refs: page_id=page-1"
+        },
+        {
+          "legacy_id": "mpgypbqj3r7vnifoi",
+          "reason": "unresolved refs: page_id=page-1"
+        },
+        {
+          "legacy_id": "mpgypbqja704ctj2n",
+          "reason": "unresolved refs: page_id=page-1"
+        },
+        {
+          "legacy_id": "mpgypbqju09vlo1ep",
+          "reason": "unresolved refs: page_id=page-1"
+        },
+        {
+          "legacy_id": "mpgypbqk51s3etamm",
+          "reason": "unresolved refs: page_id=page-1"
+        },
+        {
+          "legacy_id": "mpgypbqk97ziqup6z",
+          "reason": "unresolved refs: page_id=page-1"
+        },
+        {
+          "legacy_id": "mpgypbqk91fpb5s5t",
+          "reason": "unresolved refs: page_id=page-1"
+        },
+        {
+          "legacy_id": "mpgypbqkuzjy7qqw4",
+          "reason": "unresolved refs: page_id=page-1"
+        }
+      ]
+    }
+  }
+}

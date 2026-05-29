@@ -16,7 +16,7 @@
 - [ ] **Phase 1: PocketBase Deploy + Schema + First Superuser** — Reachable PB on Coolify with all 8 collections, pinned image, named volume, superuser created pre-DNS, schema-as-code in `pb_migrations/`.
 - [x] **Phase 2: Frontend Auth** — Login screen, RequireAuth route guard, logout, pb.js singleton, CSP header. (Commits in prompt-factory: a016b1e, 44a5467, be2f0b7. See 02-0{1,2,3}-SUMMARY.md. Visual e2e deferred to Alex.)
 - [x] **Phase 3: Data Layer Refactor** — `storage.js` rewritten as async PB SDK wrapper preserving public API; all ~15 pages migrated to async with loading + error states; ProductionQueue as canary. (completed 2026-05-28)
-- [ ] **Phase 4: One-Shot Migration** — Server-side Node script imports Alex's localStorage snapshot to PB using stable `legacy_id` idempotency keys; dry-run mode; per-collection migration_log.
+- [x] **Phase 4: One-Shot Migration** — Server-side Node script imports Alex's localStorage snapshot to PB using stable `legacy_id` idempotency keys; dry-run mode; per-collection migration_log. (completed 2026-05-29)
 - [ ] **Phase 5: Roles + API Rule Hardening** — Full 5-rule matrix per collection; `funcionario` role wired; forge-owner and reassign-owner attacks blocked; per-role smoke tests committed.
 - [ ] **Phase 6: Realtime on ProductionQueue** — `useRealtimeCollection` hook with canonical cleanup; `ProductionQueue.jsx` subscribed with `owner` filter; exactly 1 `/api/realtime` per tab verified.
 - [ ] **Phase 7: Backup Automation + Restore Drill** — Cron calling `POST /api/backups`; off-host transfer; restore drill executed; runbook written. Can run parallel from end of Phase 1.
@@ -123,11 +123,11 @@
   4. Re-running the script (or running it from a second device after it succeeded once) is a no-op — counts unchanged, no duplicates, log shows skipped items.
   5. The `migration_log` collection (or equivalent) records each completed run with collection, source_count, imported_count, completed_at — auditable after the fact.
 
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans complete
 - [x] 04-01-PLAN.md — Snapshot capture (checkpoint:human-action — DevTools JSON dump committed to deploy/migration/snapshot-alex.json)
 - [x] 04-02-PLAN.md — Migration script: migrate.js + package.json + README.md (auto — all landmine guards, dry-run, orphan handling, audit log)
 - [x] 04-03-PLAN.md — D-09 cleanup: remove generateId/isSeeded/markSeeded from storage.js (auto — sibling repo, atomic commit)
-- [ ] 04-04-PLAN.md — Execute: dry-run review + real run + idempotency verify (autonomous: false — gated on Alex approval)
+- [x] 04-04-PLAN.md — Execute: dry-run review + real run + idempotency verify (autonomous: false — gated on Alex approval)
 **UI hint:** no
 
 ---
@@ -228,7 +228,7 @@
 | 1. PocketBase Deploy + Schema + First Superuser | 0/4 | In progress — plan 01-01 waiting on handoff | - |
 | 2. Frontend Auth | 0/0 | Not started | - |
 | 3. Data Layer Refactor | 7/7 | Complete   | 2026-05-28 |
-| 4. One-Shot Migration | 3/4 | In Progress|  |
+| 4. One-Shot Migration | 4/4 | Complete   | 2026-05-29 |
 | 5. Roles + API Rule Hardening | 0/0 | Not started | - |
 | 6. Realtime on ProductionQueue | 0/0 | Not started | - |
 | 7. Backup Automation + Restore Drill | 0/0 | Not started | - |
