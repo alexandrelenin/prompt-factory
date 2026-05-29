@@ -62,9 +62,13 @@ ENGAGEMENT GOALS:
 - follow: frase que genera curiosidad por seguir`
 
 // Generate a batch of speeches (max 15 per call)
-async function generateBatch(qty, category, intensity, existingSpeeches) {
+async function generateBatch(qty, category, intensity, existingSpeeches, competitorRefs = []) {
   const existingList = existingSpeeches.length > 0
     ? `\n\nFRASES QUE YA EXISTEN (NUNCA repitas ninguna):\n${existingSpeeches.slice(-50).map(s => `- "${s}"`).join('\n')}`
+    : ''
+
+  const refsContext = competitorRefs.length > 0
+    ? `\n\nREFERENCIAS DE ESTILO (inspiración de tono y engagement — úsalas SOLO como referencia de estilo; genera frases NUEVAS y ÚNICAS en español; NUNCA copies literalmente las referencias; Algunas referencias están en portugués — úsalas SOLO para inspiración de estilo; genera SIEMPRE en español):\n${competitorRefs.slice(0, 80).map(r => `- "${r}"`).join('\n')}`
     : ''
 
   const categoryInstruction = category
@@ -75,7 +79,7 @@ async function generateBatch(qty, category, intensity, existingSpeeches) {
     ? `\nNivel de intensidad: ${intensity} (1=suave, 2=medio, 3=fuerte, 4=muy fuerte)`
     : '\nVaría los niveles de intensidad entre 1 y 3'
 
-  const userPrompt = `Genera exactamente ${qty} frases nuevas y únicas.${categoryInstruction}${intensityInstruction}${existingList}
+  const userPrompt = `Genera exactamente ${qty} frases nuevas y únicas.${categoryInstruction}${intensityInstruction}${refsContext}${existingList}
 
 Responde SOLO con un JSON array. Formato:
 [{"speech_text":"frase","emotion_category":"categoría","intensity_level":1,"engagement_goal":"comentário"}]`
@@ -103,7 +107,7 @@ Responde SOLO con un JSON array. Formato:
 // Generate new speeches (handles large quantities via batching)
 app.post('/api/generate-speeches', async (req, res) => {
   try {
-    const { quantity = 10, category, intensity, existingSpeeches = [] } = req.body
+    const { quantity = 10, category, intensity, existingSpeeches = [], competitorRefs = [] } = req.body
     const BATCH_SIZE = 15
     const batches = Math.ceil(quantity / BATCH_SIZE)
 
@@ -116,7 +120,7 @@ app.post('/api/generate-speeches', async (req, res) => {
       const alreadyGenerated = allSpeeches.map(s => s.speech_text)
       const combined = [...existingSpeeches, ...alreadyGenerated]
 
-      const result = await generateBatch(batchQty, category, intensity, combined)
+      const result = await generateBatch(batchQty, category, intensity, combined, competitorRefs)
       allSpeeches.push(...result.speeches)
       totalPromptTokens += result.usage.prompt_tokens
       totalCompletionTokens += result.usage.completion_tokens
