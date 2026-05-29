@@ -97,6 +97,12 @@ Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async)
 
 None.
 
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 260529-jiv | Fix "Salvar Todos" only saving ~3 of N records (PB SDK auto-cancellation) | 2026-05-29 | a178219 | [260529-jiv-fix-saveall-autocancel](./quick/260529-jiv-fix-saveall-autocancel/) |
+
 ## Session Continuity
 
 **Next action:** Dispatch Phase 3 plan 03-07 — Final smoke gate: grep checks + 13-page CRUD smoke checkpoint.
