@@ -3,7 +3,7 @@ quick_id: 260529-jiv
 slug: fix-saveall-autocancel
 date: 2026-05-29
 status: complete
-commit: a178219
+commit: a178219, 98b70cc
 repo: prompt-factory (sibling)
 ---
 
@@ -33,9 +33,20 @@ BulkGenerator + Speeches bulk speech save, ProductionQueue bulk status update.
   persists in prod PB. The records lost on 2026-05-30 were not saved (only 3) and must be
   re-generated/re-saved.
 
+## Follow-up: second symptom → definitive class-fix (commit 98b70cc)
+After the mutation fix deployed, a second autocancellation surfaced during AI generation
+("❌ Erro IA: request aborted (autocancelled). Usando falas existentes."). Investigation showed
+the immediate error was the already-fixed `addItem('speeches')` Promise.all (line 138) — i.e. a
+STALE cached bundle. But it also revealed `useCollection` cancels EXPLICITLY (unique requestKey +
+`pb.cancelRequest`), so it does NOT depend on the SDK's implicit auto-cancel. That made disabling
+auto-cancellation globally both safe AND the definitive fix for the whole class (including
+concurrent direct `getCollection` reads in promptEngine). Added `pb.autoCancellation(false)` in
+`pb.js` (commit 98b70cc). Kept `requestKey: null` on mutations as belt-and-suspenders.
+
 ## Notes
 - Cross-repo: code change is in the sibling `prompt-factory` repo; this tracking lives in
   `prompt-factory-db`.
-- Same SDK landmine as the Phase 4 migration script (which used `pb.autoCancellation(false)`
-  globally because it is a standalone batch script). The app uses the surgical per-request
-  `requestKey: null` instead to keep read cancellation intact.
+- This is the same SDK landmine the Phase 4 migration script hit (it used
+  `pb.autoCancellation(false)` too). The app now matches that approach globally — safe because
+  the read hooks use explicit cancellation.
+- **Users must hard-refresh** (Ctrl+Shift+R) to drop the cached old bundle.
