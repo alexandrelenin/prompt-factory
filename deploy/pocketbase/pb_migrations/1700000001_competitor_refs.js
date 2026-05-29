@@ -29,9 +29,9 @@ migrate((app) => {
     name: "competitor_refs",
     listRule: "@request.auth.id != \"\"",
     viewRule: "@request.auth.id != \"\"",
-    createRule: "@request.auth.record.role = \"admin\"",
-    updateRule: "@request.auth.record.role = \"admin\"",
-    deleteRule: "@request.auth.record.role = \"admin\"",
+    createRule: "@request.auth.role = \"admin\"",
+    updateRule: "@request.auth.role = \"admin\"",
+    deleteRule: "@request.auth.role = \"admin\"",
     fields: [
       { name: "text",        type: "text",   required: true, max: 4000 },
       {
