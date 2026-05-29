@@ -6,6 +6,7 @@ import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
 import { Plus, Edit2, Trash2, X, MessageSquare, Sparkles, Loader2 } from 'lucide-react'
+import pb from '../lib/pb'
 
 const CATEGORIES = ['conexão emocional', 'curiosidade', 'comentário', 'romance', 'sedução leve', 'vulnerabilidade', 'nostalgia', 'pergunta direta']
 const GOALS = ['comentário', 'like', 'share', 'save', 'dm']
@@ -32,6 +33,7 @@ export default function Speeches() {
   const [showAiModal, setShowAiModal] = useState(false)
   const [aiResult, setAiResult] = useState(null)
   const [inlineError, setInlineError] = useState('')
+  const [useCompetitorRefs, setUseCompetitorRefs] = useState(true)
   const perPage = 15
 
   const API_URL = window.location.hostname === 'localhost'
@@ -53,6 +55,22 @@ export default function Speeches() {
     setAiResult(null)
     try {
       const existingTexts = speeches.map(s => s.speech_text)
+
+      // Buscar competitor_refs on-demand (dado compartilhado — acesso direto ao SDK, não via storage.js/OWNED)
+      let competitorRefTexts = []
+      if (useCompetitorRefs) {
+        try {
+          const allRefs = await pb.collection('competitor_refs').getFullList({
+            requestKey: 'competitor-refs-fetch',
+          })
+          // shuffle client-side + slice 80 (não usar sort:'@random' — pode não funcionar no PB 0.38)
+          const shuffled = allRefs.sort(() => Math.random() - 0.5)
+          competitorRefTexts = shuffled.slice(0, 80).map(r => r.text)
+        } catch (_err) {
+          // collection vazia ou erro de rede — continua sem contexto (degradação graciosa)
+        }
+      }
+
       const response = await fetch(`${API_URL}/api/generate-speeches`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -60,6 +78,7 @@ export default function Speeches() {
           quantity: aiQty,
           category: aiCategory || undefined,
           existingSpeeches: existingTexts.slice(-100),
+          competitorRefs: competitorRefTexts,
         })
       })
       if (!response.ok) throw new Error('API error')
@@ -370,6 +389,19 @@ export default function Speeches() {
                   <option value="">Todas (variadas)</option>
                   {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="useCompetitorRefs"
+                  checked={useCompetitorRefs}
+                  onChange={e => setUseCompetitorRefs(e.target.checked)}
+                  className="w-4 h-4 accent-brand-yellow"
+                />
+                <label htmlFor="useCompetitorRefs" className="text-sm text-gray-300 cursor-pointer">
+                  Usar referências de concorrente (engajamento comprovado)
+                </label>
               </div>
 
               <div className="bg-dark-900 rounded-lg p-3 text-xs text-gray-400">
