@@ -43,6 +43,10 @@ Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async)
 
 ## Accumulated Context
 
+### Roadmap Evolution
+
+- Phase 9 added: Motor de geração ancorada em concorrente + variedade de personas (escopo novo, pós-migração — porta o melhor do app do Weuker para o nosso prompt-factory PocketBase gerando conteúdo próprio/original)
+
 ### Decisions Made
 
 | Decision | Rationale | Phase |
