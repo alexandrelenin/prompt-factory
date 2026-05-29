@@ -248,6 +248,19 @@
 - **Phase 7 (backup) is parallelizable from end of Phase 1.** It depends only on `/pb_data` existing and an admin token, not on any frontend work.
 - **Phase 8 (CF Access) is last** — flipping Access off before PB auth is solid = lockout; flipping it off after backups exist = clean redundancy removal with rollback.
 
+### Phase 9: Motor de geração de falas ancorada em concorrente
+
+**Goal:** As a operador do prompt-factory, I want to gerar falas novas ancoradas em hooks de concorrente que comprovadamente viralizam, so that meus Reels engajem mais sem copiar conteúdo de ninguém.
+**Mode:** mvp
+**Requirements**: TBD
+**Depends on:** Phase 4 (app PocketBase no ar com storage async + dados migrados; fases 5-8 não são pré-requisito). Slice MVP: collection `competitor_refs` + import do dataset pronto (331+48 refs) + feature "Gerar com IA com contexto de concorrente" em Speeches (gera falas NOVAS, não copia). Adiado p/ fases novas: personas próprias; modal "Importar Concorrente" + geração de Scenarios.
+**Plans:** 3 plans
+
+Plans:
+- [ ] 09-01-PLAN.md — Migration schema competitor_refs + extração dataset JSON (379 refs)
+- [ ] 09-02-PLAN.md — Script de import idempotente + execução em produção
+- [ ] 09-03-PLAN.md — Extensão backend /api/generate-speeches + Speeches.jsx com contexto de concorrente
+
 ---
 *Roadmap defined: 2026-05-24*
 *Last updated: 2026-05-24 after initial creation*
