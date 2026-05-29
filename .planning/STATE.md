@@ -3,12 +3,12 @@ gsd_state_version: 1.0
 milestone: v0.38
 milestone_name: milestone
 status: executing
-last_updated: "2026-05-29T02:52:47.486Z"
+last_updated: "2026-05-29T02:58:08.996Z"
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 22
-  completed_plans: 18
+  completed_plans: 20
   percent: 50
 ---
 
@@ -25,15 +25,15 @@ progress:
 ## Current Position
 
 Phase: 04 (one-shot-migration-script-alex-s-localstorage-pb) — EXECUTING
-Plan: 1 of 4
+Plan: 2 of 4
 Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async) OR phase 07 (Backup) in parallel
 
 - **Milestone:** v1 (PocketBase migration)
 - **Phase:** 08
 - **Plans:** 4 plans executed (08-01 BEFORE snapshot via API, 08-02 DELETE app, 08-03 AFTER evidence + D-08, 08-04 doc closeout). Sequential.
-- **Status:** Executing Phase 04
+- **Status:** Ready to execute
 - **Resolved 2026-05-26 (Phase 8):** the Cloudflare Access layer on `prompt-factory.institutosintonia.com.br` is removed — single PB native auth gate going forward. See 08-CFA-REMOVAL-LOG.md for the curl diff and snapshots/ for the rollback artifact (API JSON capture per deviation D-A).
-- **Progress:** [███████░░░] 67%
+- **Progress:** [█████████░] 91%
 
 ## Performance Metrics
 
@@ -55,6 +55,8 @@ Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async)
 - [Phase ?]: useCollection uses unique requestKey + cancelled flag, NOT AbortController — SDK overwrites user-supplied abort signal whenever auto-cancel is on (Pitfall 1)
 - [Phase ?]: ErrorBoundary inside Layout wrapping Outlet (not at App root) so sidebar persists on render throw and RequireAuth stays outside the boundary
 - [Phase ?]: Single seam mapPbError(err) owns the six locked Portuguese error strings; pages MUST NOT compose error copy
+
+| Phase 04 P02 | 20min | 2 tasks | 5 files |
 
 ### Pending Decisions (SPEC §6 — block specific phases)
 

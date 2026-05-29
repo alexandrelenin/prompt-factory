@@ -51,9 +51,9 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Data Migration
 
 - [ ] **MIGR-01**: Snapshot do localStorage do Alex (JSON dump via DevTools) capturado antes de qualquer cache-clear
-- [ ] **MIGR-02**: Script one-shot server-side (Node) lê o snapshot e POSTa em batch para PocketBase usando `legacy_id` como idempotency key
-- [ ] **MIGR-03**: Modo dry-run que reporta o que seria criado/skipado sem efetuar mudanças
-- [ ] **MIGR-04**: Log de migração persistido (`migration_log` por collection) para auditoria; re-execução é segura (idempotente)
+- [x] **MIGR-02**: Script one-shot server-side (Node) lê o snapshot e POSTa em batch para PocketBase usando `legacy_id` como idempotency key
+- [x] **MIGR-03**: Modo dry-run que reporta o que seria criado/skipado sem efetuar mudanças
+- [x] **MIGR-04**: Log de migração persistido (`migration_log` por collection) para auditoria; re-execução é segura (idempotente)
 - [ ] **MIGR-05**: Dados do Alex (~10 prompts, 160 scenarios, personas, pages) presentes em produção com `owner = alex` após execução
 
 ### Roles & API Rules
@@ -162,9 +162,9 @@ Which phases cover which requirements. Validated by roadmapper 2026-05-24.
 | DATA-05 | Phase 3 | Pending |
 | DATA-06 | Phase 3 | Complete |
 | MIGR-01 | Phase 4 | Pending |
-| MIGR-02 | Phase 4 | Pending |
-| MIGR-03 | Phase 4 | Pending |
-| MIGR-04 | Phase 4 | Pending |
+| MIGR-02 | Phase 4 | Complete |
+| MIGR-03 | Phase 4 | Complete |
+| MIGR-04 | Phase 4 | Complete |
 | MIGR-05 | Phase 4 | Pending |
 | ROLES-01 | Phase 5 | Pending |
 | ROLES-02 | Phase 5 | Pending |
