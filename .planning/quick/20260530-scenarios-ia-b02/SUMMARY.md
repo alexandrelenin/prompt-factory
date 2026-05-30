@@ -25,8 +25,11 @@ files_modified:
 ## Verificação
 - `node -c api/server.js` OK; `npm run build` (vite) OK.
 - Commit 219757c, push origin (alexandrelenin).
-- **Deploy pendente:** ao verificar, o container Coolify ainda rodava a imagem do commit anterior
-  (351334b); `/api/generate-scenarios` retornou 404. Auto-deploy do Coolify deve propagar em minutos.
+- **Deploy disparado via Coolify API** (UUID nlcuerhphhsx5colix4qteam, deployment ynv4cjtujbhvly5o5lvkugpw)
+  com aprovação do Alex — endpoint subiu (HTTP 200).
+- **Endpoint testado de ponta a ponta** (persona Mateo/rancheiro, qty=2): gerou cenários coerentes
+  com o arquétipo (campo ao pôr do sol, celeiro rústico), descrição cinematográfica EN com framing
+  selfie, variando env/time/mood. Custo ~$0.0002. (teste só gerou, não salvou no banco.)
 
 ## Próximo / teste (Alex)
 - Após o deploy subir: tela Scenarios → "Gerar com IA" → escolher persona (ex: Mateo/rancheiro) →
