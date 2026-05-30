@@ -3,3 +3,4 @@ deploy/migration/node_modules/
 deploy/migration/migration-log-*.json
 deploy/migration/.env
 .env
+deploy/competitor-import/import-log-*.json
