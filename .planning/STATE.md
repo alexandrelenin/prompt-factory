@@ -108,6 +108,7 @@ None.
 |---|-------------|------|--------|-----------|
 | 260529-jiv | Fix "Salvar Todos" only saving ~3 of N records (PB SDK auto-cancellation) | 2026-05-29 | a178219 | [260529-jiv-fix-saveall-autocancel](./quick/260529-jiv-fix-saveall-autocancel/) |
 | 260530-0u0 | Export dia da Production Queue formatado para o agente Veo3 (instrução no topo, marcador por página, # Prompt N, sem legenda) — repo prompt-factory | 2026-05-30 | 0c52cf3 | [20260530-export-dia-veo3](./quick/20260530-export-dia-veo3/) |
+| 260530-mic | Modal "Importar Concorrente" na tela Speeches — competitor_refs manual via SDK (dedup por text_hash, sem script) — repo prompt-factory | 2026-05-30 | 351334b | [20260530-modal-importar-concorrente](./quick/20260530-modal-importar-concorrente/) |
 
 ## Session Continuity
 
