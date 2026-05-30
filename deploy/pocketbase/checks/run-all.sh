@@ -73,6 +73,7 @@ run_check() {
 run_check "01-health.sh"
 run_check "04-superuser-login-page.sh"
 run_check "05-schema-snapshot.sh" "PB_SUPERUSER_EMAIL PB_SUPERUSER_PASSWORD"
+run_check "06-backup-exists.sh" "PB_SUPERUSER_EMAIL PB_SUPERUSER_PASSWORD"
 run_check "02-sse-flush.sh"
 run_check "03-write-restart-read.sh" "PB_SUPERUSER_EMAIL PB_SUPERUSER_PASSWORD PB_CONTAINER_ID"
 
