@@ -160,7 +160,11 @@ export default function BulkGenerator() {
         const persona = personas.find(p => p.id === filterPersona)
         if (!persona) continue
 
-        const personaScenarios = scenarios.filter(s => s.persona_id === persona.id || !s.persona_id || s.persona_id === 'all')
+        // Cenários da própria persona primeiro; genéricos só se ela ainda não tiver os seus.
+        const ownScenarios = scenarios.filter(s => s.persona_id === persona.id)
+        const personaScenarios = ownScenarios.length > 0
+          ? ownScenarios
+          : scenarios.filter(s => !s.persona_id || s.persona_id === 'all')
         const personaSpeeches = currentSpeeches.filter(s => s.status === 'active')
         const personaOutfits = outfits.filter(o => o.persona_id === persona.id || !o.persona_id || o.persona_id === 'all')
         const techSpec = technicalSpecs[0]
@@ -244,7 +248,11 @@ export default function BulkGenerator() {
         const persona = personas.find(p => p.id === page.persona_id)
         if (!persona) continue
 
-        const pageScenarios = scenarios.filter(s => s.persona_id === persona.id || !s.persona_id || s.persona_id === 'all')
+        // Cenários da própria persona primeiro; genéricos só se ela ainda não tiver os seus.
+        const ownPageScenarios = scenarios.filter(s => s.persona_id === persona.id)
+        const pageScenarios = ownPageScenarios.length > 0
+          ? ownPageScenarios
+          : scenarios.filter(s => !s.persona_id || s.persona_id === 'all')
         const pageSpeeches = currentSpeeches.filter(s => s.language === page.language)
         const pageOutfits = outfits.filter(o => o.persona_id === persona.id || !o.persona_id || o.persona_id === 'all')
         const techSpec = technicalSpecs[0]

@@ -189,7 +189,11 @@ export async function generateRandomPrompt(pageId) {
   const persona = personas.find(p => p.id === page.persona_id)
   if (!persona) return null
 
-  const pageScenarios = scenarios.filter(s => (s.persona_id === persona.id || !s.persona_id || s.persona_id === 'all') && s.status === 'active')
+  // Cenários da própria persona primeiro; genéricos só se ela ainda não tiver os seus.
+  const ownScenarios = scenarios.filter(s => s.persona_id === persona.id && s.status === 'active')
+  const pageScenarios = ownScenarios.length > 0
+    ? ownScenarios
+    : scenarios.filter(s => (!s.persona_id || s.persona_id === 'all') && s.status === 'active')
   const pageSpeaches = speeches.filter(s => s.language === page.language && s.status === 'active')
   const pageOutfits = outfits.filter(o => (o.persona_id === persona.id || !o.persona_id || o.persona_id === 'all') && o.status === 'active')
   const activeTechSpec = technicalSpecs.find(t => t.status === 'active')
