@@ -110,6 +110,7 @@ None.
 | 260530-0u0 | Export dia da Production Queue formatado para o agente Veo3 (instrução no topo, marcador por página, # Prompt N, sem legenda) — repo prompt-factory | 2026-05-30 | 0c52cf3 | [20260530-export-dia-veo3](./quick/20260530-export-dia-veo3/) |
 | 260530-mic | Modal "Importar Concorrente" na tela Speeches — competitor_refs manual via SDK (dedup por text_hash, sem script) — repo prompt-factory | 2026-05-30 | 351334b | [20260530-modal-importar-concorrente](./quick/20260530-modal-importar-concorrente/) |
 | 260530-b01 | B-01 Personas próprias: 11 personas originais (1/página, silver-fox variados), páginas reatribuídas, 10 do Weuker desativadas — prod PB via seed idempotente | 2026-05-30 | (este commit) | [20260530-personas-proprias-b01](./quick/20260530-personas-proprias-b01/) |
+| 260530-b02 | B-02 Scenarios com IA por arquétipo: endpoint /api/generate-scenarios + botão "Gerar com IA" na tela Scenarios (salva com persona_id) — repo prompt-factory | 2026-05-30 | 219757c | [20260530-scenarios-ia-b02](./quick/20260530-scenarios-ia-b02/) |
 
 ## Session Continuity
 
