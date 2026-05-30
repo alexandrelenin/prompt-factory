@@ -111,6 +111,7 @@ None.
 | 260530-mic | Modal "Importar Concorrente" na tela Speeches — competitor_refs manual via SDK (dedup por text_hash, sem script) — repo prompt-factory | 2026-05-30 | 351334b | [20260530-modal-importar-concorrente](./quick/20260530-modal-importar-concorrente/) |
 | 260530-b01 | B-01 Personas próprias: 11 personas originais (1/página, silver-fox variados), páginas reatribuídas, 10 do Weuker desativadas — prod PB via seed idempotente | 2026-05-30 | (este commit) | [20260530-personas-proprias-b01](./quick/20260530-personas-proprias-b01/) |
 | 260530-b02 | B-02 Scenarios com IA por arquétipo: endpoint /api/generate-scenarios + botão "Gerar com IA" na tela Scenarios (salva com persona_id) — repo prompt-factory | 2026-05-30 | 219757c | [20260530-scenarios-ia-b02](./quick/20260530-scenarios-ia-b02/) |
+| 260530-fcp | Fluxo de geração usa cenários da própria persona (genérico só fallback) — corrige rancheiro caindo em Ferrari; BulkGenerator + promptEngine — repo prompt-factory | 2026-05-30 | 924d007 | [20260530-fluxo-cenarios-por-persona](./quick/20260530-fluxo-cenarios-por-persona/) |
 
 ## Session Continuity
 
