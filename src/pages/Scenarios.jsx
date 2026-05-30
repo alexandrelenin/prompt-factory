@@ -5,7 +5,7 @@ import { mapPbError } from '../lib/pbError'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
-import { Plus, Edit2, Trash2, X, MapPin } from 'lucide-react'
+import { Plus, Edit2, Trash2, X, MapPin, Sparkles, Loader2 } from 'lucide-react'
 
 const emptyForm = {
   persona_id: '', scenario_code: '', scenario_name: '', scenario_description: '',
@@ -22,7 +22,16 @@ export default function Scenarios() {
   const [filterCategory, setFilterCategory] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const [inlineError, setInlineError] = useState('')
+  const [showAiModal, setShowAiModal] = useState(false)
+  const [aiPersonaId, setAiPersonaId] = useState('')
+  const [aiQty, setAiQty] = useState(8)
+  const [aiGenerating, setAiGenerating] = useState(false)
+  const [aiResult, setAiResult] = useState(null)
   const perPage = 12
+
+  const API_URL = window.location.hostname === 'localhost'
+    ? 'http://localhost:3050'
+    : window.location.origin
 
   if (loading) return <LoadingState label="Carregando cenários…" />
   if (error)   return <ErrorState message={error.message} onRetry={refetch} />
@@ -82,6 +91,56 @@ export default function Scenarios() {
     }
   }
 
+  const activePersonas = (personas ?? []).filter(p => p.status === 'active')
+
+  // Gera cenários com IA coerentes com o arquétipo da persona escolhida e salva direto.
+  async function generateAiScenarios() {
+    const persona = activePersonas.find(p => p.id === aiPersonaId)
+    if (!persona) return
+    setAiGenerating(true)
+    setAiResult(null)
+    try {
+      const sameP = scenarios.filter(s => s.persona_id === aiPersonaId)
+      const existingNames = sameP.map(s => s.scenario_name)
+      const response = await fetch(`${API_URL}/api/generate-scenarios`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          quantity: aiQty,
+          persona: { persona_name: persona.persona_name, archetype: persona.appearance, nationality: persona.nationality },
+          existingScenarios: existingNames,
+        })
+      })
+      if (!response.ok) throw new Error('API error')
+      const data = await response.json()
+
+      const codeBase = persona.persona_code || persona.persona_name.slice(0, 3).toUpperCase()
+      const newScenarios = data.scenarios.map((s, i) => ({
+        persona_id: aiPersonaId,
+        scenario_code: `${codeBase}-S${sameP.length + i + 1}`,
+        scenario_name: s.scenario_name,
+        scenario_description: s.scenario_description,
+        environment_type: s.environment_type || 'outdoor',
+        time_of_day: s.time_of_day || 'sunset',
+        visual_mood: s.visual_mood || '',
+        status: 'active',
+      }))
+
+      try {
+        await Promise.all(newScenarios.map(s => addItem('scenarios', s)))
+        refetch()
+        setAiResult({ count: newScenarios.length, cost: data.usage?.estimated_cost })
+      } catch (err) {
+        setInlineError(mapPbError(err).message)
+        refetch()
+        setAiResult({ error: err.message })
+      }
+    } catch (err) {
+      setAiResult({ error: err.message })
+    }
+    setAiGenerating(false)
+  }
+
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
@@ -89,9 +148,14 @@ export default function Scenarios() {
           <h1 className="text-2xl font-bold">Scenarios</h1>
           <p className="text-gray-500 text-sm">{scenarios.length} cenários cadastrados</p>
         </div>
-        <button onClick={() => { setForm(emptyForm); setEditing(null); setShowModal(true) }} className="btn-primary flex items-center gap-2">
-          <Plus className="w-4 h-4" /> Novo Cenário
-        </button>
+        <div className="flex gap-2">
+          <button onClick={() => { setAiResult(null); setShowAiModal(true) }} className="btn-secondary flex items-center gap-2 border-brand-yellow/50 text-brand-yellow hover:bg-brand-yellow/10">
+            <Sparkles className="w-4 h-4" /> Gerar com IA
+          </button>
+          <button onClick={() => { setForm(emptyForm); setEditing(null); setShowModal(true) }} className="btn-primary flex items-center gap-2">
+            <Plus className="w-4 h-4" /> Novo Cenário
+          </button>
+        </div>
       </div>
 
       {inlineError && (
@@ -248,6 +312,59 @@ export default function Scenarios() {
               <button onClick={() => setShowModal(false)} className="btn-secondary flex-1">Cancelar</button>
               <button onClick={save} className="btn-primary flex-1">Salvar</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Gerar com IA */}
+      {showAiModal && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-dark-800 border border-dark-600 rounded-xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold flex items-center gap-2"><Sparkles className="w-5 h-5 text-brand-yellow" /> Gerar Cenários com IA</h2>
+              <button onClick={() => setShowAiModal(false)}><X className="w-5 h-5 text-gray-400" /></button>
+            </div>
+
+            {aiResult ? (
+              <div className="space-y-4">
+                {aiResult.error ? (
+                  <div className="bg-red-500/10 text-red-400 rounded-lg p-4 text-sm">❌ {aiResult.error}</div>
+                ) : (
+                  <div className="bg-brand-green/10 text-brand-green rounded-lg p-4 text-sm">
+                    ✅ {aiResult.count} cenário(s) gerado(s) e salvo(s).{aiResult.cost ? ` Custo: ~$${aiResult.cost}` : ''}
+                  </div>
+                )}
+                <div className="flex justify-end gap-2">
+                  <button onClick={() => setAiResult(null)} className="btn-secondary">Gerar mais</button>
+                  <button onClick={() => setShowAiModal(false)} className="btn-primary">Fechar</button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div>
+                  <label className="text-sm text-gray-400 block mb-1">Persona (arquétipo):</label>
+                  <select className="select-field w-full" value={aiPersonaId} onChange={e => setAiPersonaId(e.target.value)}>
+                    <option value="">Selecione uma persona…</option>
+                    {activePersonas.map(p => (
+                      <option key={p.id} value={p.id}>{p.persona_name}{p.persona_code ? ` (${p.persona_code})` : ''}</option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-gray-500 mt-1">A IA gera cenários coerentes com o arquétipo desta persona e salva vinculados a ela.</p>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <label className="text-sm text-gray-400">Quantidade:</label>
+                  <input type="number" min="1" max="20" className="input-field w-24 text-center" value={aiQty} onChange={e => setAiQty(Number(e.target.value) || 1)} />
+                </div>
+
+                <div className="flex gap-3 pt-2">
+                  <button onClick={() => setShowAiModal(false)} className="btn-secondary flex-1" disabled={aiGenerating}>Cancelar</button>
+                  <button onClick={generateAiScenarios} disabled={aiGenerating || !aiPersonaId} className="btn-primary flex-1 flex items-center justify-center gap-2">
+                    {aiGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> Gerando…</> : <><Sparkles className="w-4 h-4" /> Gerar {aiQty}</>}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

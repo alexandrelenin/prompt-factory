@@ -186,6 +186,56 @@ REGLAS:
   }
 })
 
+// Generate scenarios coherent with a persona archetype
+const SCENARIO_SYSTEM_PROMPT = `Eres un director de arte y cinematógrafo experto en Reels verticales (9:16) para Instagram.
+Diseñas ESCENARIOS/ambientes donde un hombre maduro (silver fox, 45-57 años) graba un selfie-video íntimo hablando a cámara, dirigido a mujeres 40+.
+
+REGLAS ESTRICTAS:
+- Cada escenario debe ser COHERENTE con el arquetipo/profesión del personaje indicado (ej: ranchero→campo/establo, médico→clínica/ciudad, capitán→puerto/mar, carpintero→taller).
+- La descripción visual SIEMPRE en INGLÉS, cinematográfica, lista para un modelo de video (Veo3).
+- Incluye: lugar, iluminación, atmósfera, encuadre selfie íntimo vertical, estética premium pero realista (filmado en iPhone, nunca CGI).
+- Nada de texto en pantalla, nada de otras personas visibles, nada explícito.
+- Varía lugares, momentos del día (sunrise/morning/afternoon/sunset/night) y mood.
+- NUNCA repitas escenarios que ya existen (se te dará la lista).`
+
+app.post('/api/generate-scenarios', async (req, res) => {
+  try {
+    const { quantity = 8, persona = {}, existingScenarios = [] } = req.body
+    const personaCtx = `PERSONAJE:\n- Nombre: ${persona.persona_name || '—'}\n- Arquetipo/aparencia: ${persona.archetype || persona.appearance || '—'}\n- Nacionalidad: ${persona.nationality || '—'}`
+    const existingList = existingScenarios.length > 0
+      ? `\n\nESCENARIOS QUE YA EXISTEN (NUNCA repitas ninguno):\n${existingScenarios.slice(-60).map(s => `- ${s}`).join('\n')}`
+      : ''
+
+    const userPrompt = `Genera exactamente ${quantity} escenarios NUEVOS, únicos y coherentes con el personaje.\n${personaCtx}${existingList}\n\nResponde SOLO con un JSON array. Formato:\n[{"scenario_name":"nombre corto en inglés","scenario_description":"cinematic English description for the video model","environment_type":"indoor|outdoor","time_of_day":"sunset","visual_mood":"warm romantic"}]`
+
+    const completion = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [
+        { role: 'system', content: SCENARIO_SYSTEM_PROMPT },
+        { role: 'user', content: userPrompt }
+      ],
+      temperature: 0.9,
+      max_tokens: Math.min(4000, quantity * 240),
+    })
+
+    const content = completion.choices[0].message.content
+    const jsonMatch = content.match(/\[[\s\S]*\]/)
+    if (!jsonMatch) return res.status(500).json({ error: 'Failed to parse scenarios' })
+
+    res.json({
+      scenarios: JSON.parse(jsonMatch[0]),
+      usage: {
+        prompt_tokens: completion.usage.prompt_tokens,
+        completion_tokens: completion.usage.completion_tokens,
+        estimated_cost: ((completion.usage.prompt_tokens * 0.15 + completion.usage.completion_tokens * 0.6) / 1000000).toFixed(6)
+      }
+    })
+  } catch (error) {
+    console.error('Error generating scenarios:', error)
+    res.status(500).json({ error: error.message })
+  }
+})
+
 // Health check
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', model: 'gpt-4o-mini' })
