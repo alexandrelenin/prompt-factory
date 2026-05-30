@@ -107,6 +107,7 @@ None.
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 260529-jiv | Fix "Salvar Todos" only saving ~3 of N records (PB SDK auto-cancellation) | 2026-05-29 | a178219 | [260529-jiv-fix-saveall-autocancel](./quick/260529-jiv-fix-saveall-autocancel/) |
+| 260530-0u0 | Export dia da Production Queue formatado para o agente Veo3 (instrução no topo, marcador por página, # Prompt N, sem legenda) — repo prompt-factory | 2026-05-30 | 0c52cf3 | [20260530-export-dia-veo3](./quick/20260530-export-dia-veo3/) |
 
 ## Session Continuity
 
