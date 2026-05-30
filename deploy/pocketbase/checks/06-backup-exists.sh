@@ -113,8 +113,8 @@ NEWEST_KEY=$(printf '%s' "$RESULT" | grep '^KEY=' | cut -d= -f2-)
 AGE_HOURS=$(printf '%s' "$RESULT" | grep '^AGE_HOURS=' | cut -d= -f2-)
 AGE_DAYS=$(printf '%s' "$RESULT" | grep '^AGE_DAYS=' | cut -d= -f2-)
 
-# Check age threshold
-if python3 -c "import sys; sys.exit(0 if float('${AGE_DAYS}') < ${MAX_AGE_DAYS} else 1)"; then
+# Check age threshold — pass values as argv (not interpolated into the body)
+if python3 -c "import sys; sys.exit(0 if float(sys.argv[1]) < float(sys.argv[2]) else 1)" "${AGE_DAYS}" "${MAX_AGE_DAYS}"; then
   echo "PASS: backup found — key=${NEWEST_KEY} age=${AGE_HOURS}h at ${BASE}"
   exit 0
 else

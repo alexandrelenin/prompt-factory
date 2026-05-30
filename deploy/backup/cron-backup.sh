@@ -82,6 +82,7 @@ if printf '%s' "$BACKUP_LIST" | grep -q "\"${BACKUP_NAME}\""; then
   echo "${TIMESTAMP} VERIFIED backup visible in GET /api/backups: ${BACKUP_NAME}" | tee -a "${LOG_DIR}/backup-pb.log"
 else
   echo "${TIMESTAMP} MISSING backup ${BACKUP_NAME} not found in GET /api/backups after creation" | tee -a "${LOG_DIR}/backup-pb.log"
+  exit 1
 fi
 
 # Rotate old host-log entries (log file stays; ZIPs live on the volume, not here)

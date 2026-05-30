@@ -86,10 +86,12 @@ echo "Prod auth: OK (token acquired, not printed)"
 BACKUP_LIST=$(curl -sf "${PROD_URL}/api/backups" \
   -H "Authorization: ${PROD_TOKEN}" 2>/dev/null)
 
-# Pick the backup with the most recent 'modified' timestamp using python3
-BACKUP_KEY=$(python3 -c "
+# Pick the backup with the most recent 'modified' timestamp using python3.
+# JSON is piped via stdin (not interpolated into the -c body) so a key/name
+# containing quotes can't break the script (CR-02).
+BACKUP_KEY=$(printf '%s' "$BACKUP_LIST" | python3 -c "
 import sys, json
-data = json.loads('''${BACKUP_LIST}''')
+data = json.load(sys.stdin)
 if not data:
     print('', end='')
     sys.exit(1)
@@ -324,9 +326,11 @@ echo "Re-auth: OK"
 PERSONAS_RESP=$(curl -sf "${SCRATCH_URL}/api/collections/personas/records" \
   -H "Authorization: ${NEW_TOKEN}" 2>/dev/null)
 
-TOTAL_ITEMS=$(python3 -c "
+# Pipe the API response via stdin (not interpolated) so persona field values
+# containing quotes can't throw a SyntaxError and force a false-negative (CR-02).
+TOTAL_ITEMS=$(printf '%s' "$PERSONAS_RESP" | python3 -c "
 import sys, json
-data = json.loads('''${PERSONAS_RESP}''')
+data = json.load(sys.stdin)
 print(data.get('totalItems', 0), end='')
 " 2>/dev/null || echo "0")
 
