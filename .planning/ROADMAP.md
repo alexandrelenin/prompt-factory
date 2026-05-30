@@ -237,6 +237,8 @@ Plans:
 | 6. Realtime on ProductionQueue | 0/0 | Not started | - |
 | 7. Backup Automation + Restore Drill | 3/3 | Complete   | 2026-05-30 |
 | 8. Cloudflare Access Cleanup | 0/0 | Not started | - |
+| 9. Motor de geração de falas ancorada em concorrente | 3/3 | Complete   | 2026-05-29 |
+| 10. Des-Weukerização + Engine de Geração Competitor-Informed | 0/0 | Not started | - |
 
 ## Pre-Launch Gates (must pass before declaring v1 done)
 
@@ -266,6 +268,30 @@ Plans:
 - [x] 09-03-PLAN.md — Extensão backend /api/generate-speeches + Speeches.jsx com contexto de concorrente
 
 **Phase 9 status: COMPLETE.** (verificado em prod 2026-05-29 — falas geradas novas/espanhol/0 cópias; ver 09-VERIFICATION.md)
+
+---
+
+### Phase 10: Des-Weukerização + Engine de Geração Competitor-Informed
+
+**Goal:** As a operador do prompt-factory, I want toda a geração (cenários, falas, legendas) rodar sobre assets próprios filtrados por arquétipo e ancorados em padrões estruturados do concorrente de sucesso, so that os Reels parem de misturar conteúdo legado do Weuker com personas novas e ganhem qualidade consistente.
+**Mode:** standard
+**Requirements**: TBD
+**Depends on:** Phase 9 (competitor_refs importados + geração AI de speeches já no ar) e B-01/B-02 (11 personas próprias P01–P11 ativas; geração own-first de cenários). Não depende das fases 5/6/8.
+
+**Decisões travadas (sessão 2026-05-30, não reabrir):**
+- **Estratégia HÍBRIDA:** apagar legado morto-óbvio já (10 personas americanas `inactive` + revisar destino dos scenarios/outfits ligados a elas), depois subir o engine e regenerar.
+- **Modelo CATÁLOGO COMPARTILHADO + FILTRO:** scenarios/outfits/speeches viram pool global tageado por compatibilidade de arquétipo/tom; a geração filtra o pool por persona. `persona_id` passa a opcional/legado.
+- **Concorrente: usar os 373 refs atuais + ESTRUTURAR** (1 fonte "Corazones que Conectan"; não coletar mais): extrair padrões (hooks, CTAs, gatilhos de comentário, arco emocional) e injetar sinal estruturado em scenarios + speeches + captions; matar o caminho de captions hardcoded em `promptEngine.js`.
+
+**Escopo (4 frentes):**
+1. Limpeza barata (pode sair em paralelo via gsd-quick): apagar 10 personas americanas inactive; decidir destino dos ~15 scenarios + ~17 outfits ligados a elas.
+2. Schema: dimensão de tag/compatibilidade por arquétipo em scenarios/outfits/speeches.
+3. Engine: estruturar os 373 refs uma vez + injetar em scenarios+speeches+captions + unificar captions no caminho AI (remover templates fixos do `promptEngine.js`).
+4. Regeneração do pool competitor-informed substituindo acervo Weuker.
+
+**Plans:** TBD
+
+**Phase 10 status: NOT STARTED.**
 
 ---
 *Roadmap defined: 2026-05-24*
