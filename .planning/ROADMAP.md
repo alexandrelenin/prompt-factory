@@ -191,9 +191,9 @@
   3. Restore drill executed at least once: a backup file is restored to a scratch PocketBase container, `sqlite3 data.db "PRAGMA integrity_check"` returns `ok`, the app boots against that container, and lists return Alex's data.
   4. A runbook (`deploy/backup/RUNBOOK.md` or equivalent) documents where backups are, how to restore, frequency, retention, and how to re-run the restore drill.
 
-**Plans:** 3 plans
+**Plans:** 1/3 plans executed
 Plans:
-- [ ] 07-01-PLAN.md — Configure PB native backup cron (PATCH /api/settings) + host cron script + check 06-backup-exists.sh
+- [x] 07-01-PLAN.md — Configure PB native backup cron (PATCH /api/settings) + host cron script + check 06-backup-exists.sh
 - [ ] 07-02-PLAN.md — Restore drill: scratch container + PRAGMA integrity_check + data verification
 - [ ] 07-03-PLAN.md — Runbook (deploy/backup/RUNBOOK.md) + §6.5 decision documented + B-04 deferred gap
 **UI hint:** no
@@ -235,7 +235,7 @@ Plans:
 | 4. One-Shot Migration | 4/4 | Complete   | 2026-05-29 |
 | 5. Roles + API Rule Hardening | 0/0 | Not started | - |
 | 6. Realtime on ProductionQueue | 0/0 | Not started | - |
-| 7. Backup Automation + Restore Drill | 0/0 | Not started | - |
+| 7. Backup Automation + Restore Drill | 1/3 | In Progress|  |
 | 8. Cloudflare Access Cleanup | 0/0 | Not started | - |
 
 ## Pre-Launch Gates (must pass before declaring v1 done)

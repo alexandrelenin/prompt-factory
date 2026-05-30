@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v0.38
 milestone_name: milestone
-status: verifying
-last_updated: "2026-05-29T23:55:52.254Z"
+status: executing
+last_updated: "2026-05-30T02:51:37.460Z"
 progress:
   total_phases: 9
-  completed_phases: 5
-  total_plans: 25
-  completed_plans: 24
-  percent: 56
+  completed_phases: 6
+  total_plans: 28
+  completed_plans: 26
+  percent: 67
 ---
 
 # State: prompt-factory-db
@@ -20,20 +20,20 @@ progress:
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 04 — one-shot-migration-script-alex-s-localstorage-pb
+**Current focus:** Phase 07 — backup-automation-restore-drill
 
 ## Current Position
 
-Phase: 04 — COMPLETE
-Plan: 4 of 4
+Phase: 07 (backup-automation-restore-drill) — EXECUTING
+Plan: 2 of 3
 Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async) OR phase 07 (Backup) in parallel
 
 - **Milestone:** v1 (PocketBase migration)
 - **Phase:** 08
 - **Plans:** 4 plans executed (08-01 BEFORE snapshot via API, 08-02 DELETE app, 08-03 AFTER evidence + D-08, 08-04 doc closeout). Sequential.
-- **Status:** Phase complete — ready for verification
+- **Status:** Ready to execute
 - **Resolved 2026-05-26 (Phase 8):** the Cloudflare Access layer on `prompt-factory.institutosintonia.com.br` is removed — single PB native auth gate going forward. See 08-CFA-REMOVAL-LOG.md for the curl diff and snapshots/ for the rollback artifact (API JSON capture per deviation D-A).
-- **Progress:** [██████████] 96%
+- **Progress:** [█████████░] 93%
 
 ## Performance Metrics
 
