@@ -5,8 +5,9 @@ import { mapPbError } from '../lib/pbError'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
-import { Plus, Edit2, Trash2, X, MessageSquare, Sparkles, Loader2 } from 'lucide-react'
+import { Plus, Edit2, Trash2, X, MessageSquare, Sparkles, Loader2, Users } from 'lucide-react'
 import pb from '../lib/pb'
+import ImportCompetitorModal from '../components/ImportCompetitorModal'
 
 const CATEGORIES = ['conexão emocional', 'curiosidade', 'comentário', 'romance', 'sedução leve', 'vulnerabilidade', 'nostalgia', 'pergunta direta']
 const GOALS = ['comentário', 'like', 'share', 'save', 'dm']
@@ -34,6 +35,7 @@ export default function Speeches() {
   const [aiResult, setAiResult] = useState(null)
   const [inlineError, setInlineError] = useState('')
   const [useCompetitorRefs, setUseCompetitorRefs] = useState(true)
+  const [showImportModal, setShowImportModal] = useState(false)
   const perPage = 15
 
   const API_URL = window.location.hostname === 'localhost'
@@ -169,6 +171,9 @@ export default function Speeches() {
           <p className="text-gray-500 text-sm">{speeches.length} falas cadastradas</p>
         </div>
         <div className="flex gap-2">
+          <button onClick={() => setShowImportModal(true)} className="btn-secondary flex items-center gap-2">
+            <Users className="w-4 h-4" /> Importar Concorrente
+          </button>
           <button onClick={() => setShowAiModal(true)} className="btn-secondary flex items-center gap-2 border-brand-yellow/50 text-brand-yellow hover:bg-brand-yellow/10">
             <Sparkles className="w-4 h-4" /> Gerar com IA
           </button>
@@ -439,6 +444,10 @@ export default function Speeches() {
             </div>
           </div>
         </div>
+      )}
+
+      {showImportModal && (
+        <ImportCompetitorModal onClose={() => setShowImportModal(false)} />
       )}
     </div>
   )
