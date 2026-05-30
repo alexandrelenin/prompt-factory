@@ -80,7 +80,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [ ] **OPS-01**: Decisão SPEC §6.5 (destino + frequência) resolvida e documentada
 - [ ] **OPS-02**: Backup automatizado via `POST /api/backups` (SQLite online backup API — nunca `cp` raw) com retenção definida
-- [ ] **OPS-03**: Arquivo de backup transferido off-host (rsync para laptop do Alex ou bucket S3-compatível)
+- [ ] **OPS-03**: ~~Arquivo de backup transferido off-host~~ **DEFERIDO p/ próx. milestone** (decisão Alex 2026-05-29; tech debt B-04 — rsync para servidor artur). Não implementado na Phase 7.
 - [ ] **OPS-04**: Restore drill executado pelo menos uma vez — backup restaurado em container scratch, `PRAGMA integrity_check` retorna `ok`, app boota e lista dados
 - [ ] **OPS-05**: Runbook escrito: como restaurar, onde estão os backups, qual a frequência, como rodar drill
 
@@ -182,7 +182,7 @@ Which phases cover which requirements. Validated by roadmapper 2026-05-24.
 | RT-04 | Phase 6 | Pending |
 | OPS-01 | Phase 7 | Pending |
 | OPS-02 | Phase 7 | Pending |
-| OPS-03 | Phase 7 | Pending |
+| OPS-03 | Phase 7 | Deferred → next milestone (B-04) |
 | OPS-04 | Phase 7 | Pending |
 | OPS-05 | Phase 7 | Pending |
 | CFA-01 | Phase 8 | Resolved (Phase 8, 2026-05-26) |

@@ -183,11 +183,11 @@
 **Blocking decision:**
 - SPEC §6.5 — Backup destination + frequency (recommended: daily off-host rsync to Alex's laptop + hourly on-host snapshot via PB `/api/backups`)
 
-**Requirements:** OPS-01, OPS-02, OPS-03, OPS-04, OPS-05
+**Requirements:** OPS-01, OPS-02, OPS-04, OPS-05 (OPS-03 off-host transfer DEFERRED to next milestone — tech debt B-04)
 
 **Success Criteria** (what must be TRUE — Restore drill gate):
   1. Cron (Coolify or host-level) calls `POST /api/backups` on the documented schedule with a stored admin token; resulting zip lands in the `/pb_data/backups/` directory.
-  2. The backup zip is transferred off-host (rsync to Alex's laptop OR push to an S3-compatible bucket) within the chosen RPO window; no backup mechanism uses raw `cp` of `data.db`.
+  2. ~~Off-host transfer~~ **DEFERRED to next milestone (§6.5 decision, 2026-05-29 — tech debt B-04).** This milestone delivers **on-host** backups only: the zip lands in `/app/pb_data/backups/` (verified via `GET /api/backups`); no backup mechanism uses raw `cp` of `data.db`. Off-host copy (rsync to the artur server) is documented as a known gap in RUNBOOK.md + BACKLOG.md B-04.
   3. Restore drill executed at least once: a backup file is restored to a scratch PocketBase container, `sqlite3 data.db "PRAGMA integrity_check"` returns `ok`, the app boots against that container, and lists return Alex's data.
   4. A runbook (`deploy/backup/RUNBOOK.md` or equivalent) documents where backups are, how to restore, frequency, retention, and how to re-run the restore drill.
 
