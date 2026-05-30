@@ -623,22 +623,25 @@ recreate the Docker container. The container filesystem is unchanged; only `pb_d
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Retention count: 7 days confirmed?**
    - What we know: 7 backups at ≤17 MB each = ≤120 MB; 827 GB free on the volume.
    - What's unclear: Whether Alex wants a longer window (14 or 30 days) given the small size.
    - Recommendation: Default to 7; mention in RUNBOOK.md that increasing `cronMaxKeep` is a one-PATCH change.
+   - **RESOLVED: cronMaxKeep=7** — implemented in 07-01 via PATCH /api/settings. RUNBOOK.md documents the one-PATCH upgrade path.
 
 2. **Secondary host cron: required or optional?**
    - What we know: PB native cron handles scheduling + rotation. Host script adds named backups + log.
    - What's unclear: Whether the added complexity of a host script is worth it given a single-user personal-tools deploy.
    - Recommendation: Include the host script — it follows the established druska pattern and provides auditable PASS/FAIL logs. If Alex prefers simplicity, PB native cron alone satisfies OPS-02.
+   - **RESOLVED: host cron included as secondary trigger** — deploy/backup/cron-backup.sh created in 07-01; crontab entry installed at 03:30 UTC.
 
 3. **Drill script: standalone file or RUNBOOK inline?**
    - What we know: `checks/03-write-restart-read.sh` is already designed for Phase 7 reuse (D-13).
    - What's unclear: Whether a dedicated `drill-restore.sh` is cleaner than RUNBOOK.md procedure steps.
    - Recommendation: Dedicated `deploy/backup/drill-restore.sh` — RUNBOOK.md references it; re-runnable without reading the whole runbook.
+   - **RESOLVED: standalone drill-restore.sh** — deploy/backup/drill-restore.sh created in 07-02; RUNBOOK.md references it by path.
 
 ---
 
