@@ -110,6 +110,12 @@ None.
 
 ## Session Continuity
 
+**Next action (2026-05-29):** Phase 9 COMPLETE & verified in prod. Next suggested phase = **personas próprias distintas** (3–10, nomes/aparências diferentes do Weuker) — fixes "repete personagem", barato (só dados). Create via `/gsd-phase add` → `/gsd-mvp-phase`. Also deferred: modal "Importar Concorrente" + geração de Scenarios (+ criar endpoint `/api/generate-scenarios`).
+
+**Resume context (Phase 9, 2026-05-29):** Motor de geração de falas ancorada em concorrente — DONE. Collection `competitor_refs` live in prod PB (373 refs: 327 desc PT + 46 transc ES). Feature "Gerar com IA com contexto de concorrente" live on Speeches.jsx (app pushed to alexandrelenin/prompt-factory, deployed druska). Verified end-to-end: generated speeches are NEW Spanish, 0 verbatim copies vs 373 refs. 7 test speeches kept in prod (AI593-597/AI700-701). Weuker side: separate repo YesMonetize/prompt-factory, his work preserved at commit c83c249; reference snapshot + LEVANTAMENTO at /home/alex/projects/_weuker-snapshot-20260529/; weuker clone at /home/alex/projects/prompt-factory-weuker. Deploy tip: hard-refresh (Ctrl+Shift+R) after Coolify deploys (index.html cache). **prompt-factory-db has NO git remote — commits local only.**
+
+---
+**[STALE — Phase 3 history below]**
 **Next action:** Dispatch Phase 3 plan 03-07 — Final smoke gate: grep checks + 13-page CRUD smoke checkpoint.
 
 **Resume context (2026-05-27):** Phase 3 plan 06 complete. PromptGenerator refactored to 6 useCollection hooks + async promptEngine callers (await generateRandomPrompt, async checkAlerts via useEffect). BulkGenerator refactored to 7 useCollection hooks (6 dropdown/generation + 1 non-blocking generated_prompts for dedup), Promise.all(addItem) for both AI speech bulk-add and generated_prompts bulk write (~30-60 records). Both pages: Salvando… / Loader2 idiom, mapPbError error display. No setCollection anywhere in src/. Build green (345kB, 1607 modules). Commits: ea7482d (PromptGenerator), 74c6a2e (BulkGenerator) in prompt-factory. See `03-06-SUMMARY.md` for details.
