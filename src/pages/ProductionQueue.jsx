@@ -41,6 +41,40 @@ const STATUS_FLOW = [
   { key: 'posted', label: 'Postado', icon: Send, color: 'text-brand-green', bg: 'bg-brand-green/10' },
 ]
 
+// Instrução fixa no topo do "Export dia" — direciona o agente Veo3 a gerar e renomear os vídeos.
+const EXPORT_INSTRUCTION = "Aja como meu assistente de produção de vídeos. Vou te enviar uma lista de prompts. Para cada um: 1) Gere um vídeo usando o modelo Veo 3.1 - fast, na proporção 9:16 e duração de 8 segundos. 2) Renomeie o arquivo no grid para o formato '[Número Sequencial] - [4 primeiras palavras da fala]'. Processe todos os itens da lista em paralelo. Aqui estão os prompts:"
+
+// Marcador de separação de página no export (20 traços).
+const PAGE_MARKER_PREFIX = '-'.repeat(20)
+
+/**
+ * Transforma um `final_prompt` para o formato compacto do export Veo3:
+ *  - remove a seção de legenda (marcador atual e o legado)
+ *  - troca a primeira linha de cabeçalho ('# …') por '# Prompt {seq}'
+ *  - remove as linhas '**persona_id:**' e '**tipo:**'
+ *  - remove linhas em branco e separadores '---' internos
+ *  - mantém persona, cenario, idioma, fala (+linha da fala), technical_specifications, negative_rules
+ * Função pura — não depende do estado do componente.
+ */
+function formatPromptForExport(finalPrompt, seq) {
+  let text = finalPrompt || ''
+  for (const marker of ['**📱 LEGENDA PARA O REELS:**', '**legenda_instagram:**']) {
+    const idx = text.indexOf(marker)
+    if (idx !== -1) text = text.slice(0, idx)
+  }
+  const out = []
+  let headerDone = false
+  for (const line of text.split('\n')) {
+    const t = line.trim()
+    if (t === '' || t === '---') continue
+    if (t.startsWith('# ')) { out.push(`# Prompt ${seq}`); headerDone = true; continue }
+    if (t.startsWith('**persona_id:**') || t.startsWith('**tipo:**')) continue
+    out.push(line)
+  }
+  if (!headerDone) out.unshift(`# Prompt ${seq}`)
+  return out.join('\n')
+}
+
 export default function ProductionQueue() {
   // D-02: N independent useCollection calls — primary drives loading, auxiliaries fill in.
   const { data: prompts, loading: lPrompts, error: ePrompts, refetch: refetchPrompts } = useCollection('generated_prompts')
@@ -192,7 +226,29 @@ export default function ProductionQueue() {
   }
 
   function exportDay(date, dayPrompts) {
-    const combined = dayPrompts.map(p => p.final_prompt).join('\n\n---\n\n')
+    // Sub-agrupa por página preservando a ordem de aparição na fila.
+    const sectionsByPage = []
+    const indexByPage = new Map()
+    for (const p of dayPrompts) {
+      const key = p.page_id || '__none__'
+      if (!indexByPage.has(key)) {
+        indexByPage.set(key, sectionsByPage.length)
+        sectionsByPage.push({ pageId: p.page_id || null, prompts: [] })
+      }
+      sectionsByPage[indexByPage.get(key)].prompts.push(p)
+    }
+
+    // Cada página: marcador + prompts numerados a partir de 1, separados por '---'.
+    const sections = sectionsByPage.map(({ pageId, prompts }) => {
+      const pageName = pageId ? getPageName(pageId) : '(Sem página)'
+      const marker = `${PAGE_MARKER_PREFIX} Página: ${pageName}`
+      const body = prompts
+        .map((p, i) => formatPromptForExport(p.final_prompt, i + 1))
+        .join('\n---\n')
+      return `${marker}\n${body}`
+    })
+
+    const combined = `${EXPORT_INSTRUCTION}\n\n${sections.join('\n')}\n`
     exportAsMarkdown(combined, `prompts-${date}.md`)
   }
 
