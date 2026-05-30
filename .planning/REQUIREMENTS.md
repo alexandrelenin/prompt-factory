@@ -82,7 +82,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **OPS-02**: Backup automatizado via `POST /api/backups` (SQLite online backup API — nunca `cp` raw) com retenção definida
 - [ ] **OPS-03**: ~~Arquivo de backup transferido off-host~~ **DEFERIDO p/ próx. milestone** (decisão Alex 2026-05-29; tech debt B-04 — rsync para servidor artur). Não implementado na Phase 7.
 - [x] **OPS-04**: Restore drill executado pelo menos uma vez — backup restaurado em container scratch, `PRAGMA integrity_check` retorna `ok`, app boota e lista dados
-- [ ] **OPS-05**: Runbook escrito: como restaurar, onde estão os backups, qual a frequência, como rodar drill
+- [x] **OPS-05**: Runbook escrito: como restaurar, onde estão os backups, qual a frequência, como rodar drill
 
 ### Cloudflare Access Cleanup
 
@@ -184,7 +184,7 @@ Which phases cover which requirements. Validated by roadmapper 2026-05-24.
 | OPS-02 | Phase 7 | Complete |
 | OPS-03 | Phase 7 | Deferred → next milestone (B-04) |
 | OPS-04 | Phase 7 | Complete |
-| OPS-05 | Phase 7 | Pending |
+| OPS-05 | Phase 7 | Complete |
 | CFA-01 | Phase 8 | Resolved (Phase 8, 2026-05-26) |
 | CFA-02 | Phase 8 | Resolved (Phase 8, 2026-05-26) |
 | CFA-03 | Phase 8 | Resolved (Phase 8, 2026-05-26) |
