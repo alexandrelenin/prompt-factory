@@ -43,12 +43,11 @@ import pb from './pb'
 // Intentional exclusions (DO NOT add):
 //   - 'scenarios' is a SHARED catalog with NO owner field (SCHEMA-04 + Phase 1 D-08).
 //   - 'users' IS the owner — injecting owner into a users record is meaningless.
+//   - outfits and speeches: shared catalog filtered by archetype (D-02, Phase 10)
 const OWNED = new Set([
   'pages',
   'personas',
-  'outfits',
   'technical_specs',
-  'speeches',
   'generated_prompts',
 ])
 
