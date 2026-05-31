@@ -3,6 +3,7 @@ import cors from 'cors'
 import helmet from 'helmet'
 import OpenAI from 'openai'
 import { config } from 'dotenv'
+import { readFileSync } from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -33,6 +34,16 @@ if (process.env.NODE_ENV === 'production') {
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
+const styleGuide = JSON.parse(
+  readFileSync(path.join(__dirname, '../src/lib/competitor-style-guide.json'), 'utf-8')
+)
+const guideSection = `\n\nPADRÕES DO CONCORRENTE (estrutura de engajamento comprovado — usar como referência de estilo, NUNCA copiar):
+HOOKS: ${styleGuide.hook_patterns.join(' | ')}
+CTAs: ${styleGuide.cta_types.map(c => c.type).join(' | ')}
+GATILHOS: ${styleGuide.comment_triggers.join(' | ')}
+ARCO EMOCIONAL: ${styleGuide.emotional_arc[0]}
+REGRA DE IDIOMA: ${styleGuide.language_note}`
+
 const SYSTEM_PROMPT = `Eres un copywriter experto en engagement para Reels de Instagram. 
 Tu trabajo es crear frases cortas y poderosas en español, diseñadas para que un hombre maduro (silver fox, 44 años) diga directamente a la cámara, dirigido a mujeres 40+.
 
@@ -59,16 +70,12 @@ ENGAGEMENT GOALS:
 - like: frase que provoca reacción inmediata
 - share: frase que la persona quiere compartir
 - save: frase que vale guardar
-- follow: frase que genera curiosidad por seguir`
+- follow: frase que genera curiosidad por seguir` + guideSection
 
 // Generate a batch of speeches (max 15 per call)
-async function generateBatch(qty, category, intensity, existingSpeeches, competitorRefs = []) {
+async function generateBatch(qty, category, intensity, existingSpeeches) {
   const existingList = existingSpeeches.length > 0
     ? `\n\nFRASES QUE YA EXISTEN (NUNCA repitas ninguna):\n${existingSpeeches.slice(-50).map(s => `- "${s}"`).join('\n')}`
-    : ''
-
-  const refsContext = competitorRefs.length > 0
-    ? `\n\nREFERENCIAS DE ESTILO (inspiración de tono y engagement — úsalas SOLO como referencia de estilo; genera frases NUEVAS y ÚNICAS en español; NUNCA copies literalmente las referencias; Algunas referencias están en portugués — úsalas SOLO para inspiración de estilo; genera SIEMPRE en español):\n${competitorRefs.slice(0, 80).map(r => `- "${r}"`).join('\n')}`
     : ''
 
   const categoryInstruction = category
@@ -79,7 +86,7 @@ async function generateBatch(qty, category, intensity, existingSpeeches, competi
     ? `\nNivel de intensidad: ${intensity} (1=suave, 2=medio, 3=fuerte, 4=muy fuerte)`
     : '\nVaría los niveles de intensidad entre 1 y 3'
 
-  const userPrompt = `Genera exactamente ${qty} frases nuevas y únicas.${categoryInstruction}${intensityInstruction}${refsContext}${existingList}
+  const userPrompt = `Genera exactamente ${qty} frases nuevas y únicas.${categoryInstruction}${intensityInstruction}${existingList}
 
 Responde SOLO con un JSON array. Formato:
 [{"speech_text":"frase","emotion_category":"categoría","intensity_level":1,"engagement_goal":"comentário"}]`
@@ -107,7 +114,7 @@ Responde SOLO con un JSON array. Formato:
 // Generate new speeches (handles large quantities via batching)
 app.post('/api/generate-speeches', async (req, res) => {
   try {
-    const { quantity = 10, category, intensity, existingSpeeches = [], competitorRefs = [] } = req.body
+    const { quantity = 10, category, intensity, existingSpeeches = [] } = req.body
     const BATCH_SIZE = 15
     const batches = Math.ceil(quantity / BATCH_SIZE)
 
@@ -120,7 +127,7 @@ app.post('/api/generate-speeches', async (req, res) => {
       const alreadyGenerated = allSpeeches.map(s => s.speech_text)
       const combined = [...existingSpeeches, ...alreadyGenerated]
 
-      const result = await generateBatch(batchQty, category, intensity, combined, competitorRefs)
+      const result = await generateBatch(batchQty, category, intensity, combined)
       allSpeeches.push(...result.speeches)
       totalPromptTokens += result.usage.prompt_tokens
       totalCompletionTokens += result.usage.completion_tokens
@@ -140,6 +147,16 @@ app.post('/api/generate-speeches', async (req, res) => {
   }
 })
 
+const CAPTION_SYSTEM_PROMPT = `Eres un experto en copywriting para Instagram Reels. Creas legendas/captions en español para Reels de un hombre maduro (44 años, silver fox) dirigido a mujeres 40+.
+
+REGLAS:
+- Hook emocional: máximo 1 línea, debe atrapar en 1 segundo, incluir emoji
+- CTA: máximo 1 línea, pregunta o invitación a comentar/guardar/compartir, incluir emoji
+- Hashtags: 5-8 hashtags relevantes separados por espacio
+- Tono: íntimo, cálido, provocador, auténtico
+- La legenda debe COMPLEMENTAR la frase del video, NO repetirla
+- Varía el estilo: preguntas, confesiones, retos, reflexiones` + guideSection
+
 // Generate captions for Instagram Reels
 app.post('/api/generate-captions', async (req, res) => {
   try {
@@ -151,15 +168,7 @@ app.post('/api/generate-captions', async (req, res) => {
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
-        { role: 'system', content: `Eres un experto en copywriting para Instagram Reels. Creas legendas/captions en español para Reels de un hombre maduro (44 años, silver fox) dirigido a mujeres 40+.
-
-REGLAS:
-- Hook emocional: máximo 1 línea, debe atrapar en 1 segundo, incluir emoji
-- CTA: máximo 1 línea, pregunta o invitación a comentar/guardar/compartir, incluir emoji
-- Hashtags: 5-8 hashtags relevantes separados por espacio
-- Tono: íntimo, cálido, provocador, auténtico
-- La legenda debe COMPLEMENTAR la frase del video, NO repetirla
-- Varía el estilo: preguntas, confesiones, retos, reflexiones` },
+        { role: 'system', content: CAPTION_SYSTEM_PROMPT },
         { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels:\n\n${speechList}\n\nResponde SOLO con un JSON array con campos separados:\n[{"hook":"frase gancho con emoji","cta":"CTA o pregunta con emoji","hashtags":"#tag1 #tag2 #tag3 #tag4 #tag5"}]` }
       ],
       temperature: 0.9,
@@ -196,12 +205,12 @@ REGLAS ESTRICTAS:
 - Incluye: lugar, iluminación, atmósfera, encuadre selfie íntimo vertical, estética premium pero realista (filmado en iPhone, nunca CGI).
 - Nada de texto en pantalla, nada de otras personas visibles, nada explícito.
 - Varía lugares, momentos del día (sunrise/morning/afternoon/sunset/night) y mood.
-- NUNCA repitas escenarios que ya existen (se te dará la lista).`
+- NUNCA repitas escenarios que ya existen (se te dará la lista).` + guideSection
 
 app.post('/api/generate-scenarios', async (req, res) => {
   try {
-    const { quantity = 8, persona = {}, existingScenarios = [] } = req.body
-    const personaCtx = `PERSONAJE:\n- Nombre: ${persona.persona_name || '—'}\n- Arquetipo/aparencia: ${persona.archetype || persona.appearance || '—'}\n- Nacionalidad: ${persona.nationality || '—'}`
+    const { quantity = 8, persona = {}, existingScenarios = [], archetype = '' } = req.body
+    const personaCtx = `PERSONAJE:\n- Nombre: ${persona.persona_name || '—'}\n- Arquetipo: ${archetype || persona.archetype || '—'}\n- Nacionalidad: ${persona.nationality || '—'}`
     const existingList = existingScenarios.length > 0
       ? `\n\nESCENARIOS QUE YA EXISTEN (NUNCA repitas ninguno):\n${existingScenarios.slice(-60).map(s => `- ${s}`).join('\n')}`
       : ''
@@ -232,6 +241,45 @@ app.post('/api/generate-scenarios', async (req, res) => {
     })
   } catch (error) {
     console.error('Error generating scenarios:', error)
+    res.status(500).json({ error: error.message })
+  }
+})
+
+const OUTFIT_SYSTEM_PROMPT = `Você é um estilista especialista em looks masculinos para Reels de Instagram voltados para mulheres 40+. Crie descrições de vestuário ORIGINAIS, coerentes com o arquétipo, que transmitam status, autenticidade e apelo. NUNCA copie nem adapte conteúdo de terceiros. NUNCA use textos de outros conteúdos. Output: array JSON com os campos outfit_code (string), outfit_description (string), color_palette (string), style (string).` + guideSection
+
+app.post('/api/generate-outfits', async (req, res) => {
+  try {
+    const { quantity = 6, archetype = '', existingOutfits = [] } = req.body
+    const existingList = existingOutfits.length > 0
+      ? `\n\nOUTFITS QUE JÁ EXISTEM (NUNCA repita nenhum):\n${existingOutfits.slice(-20).map(o => `- ${o}`).join('\n')}`
+      : ''
+
+    const userPrompt = `Arquétipo: ${archetype}. Gere exatamente ${quantity} looks distintos para esse personagem.${existingList}\n\nEvite repetir. Responda SOMENTE com um JSON array. Formato:\n[{"outfit_code":"código","outfit_description":"descrição do look","color_palette":"paleta de cores","style":"estilo"}]`
+
+    const completion = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [
+        { role: 'system', content: OUTFIT_SYSTEM_PROMPT },
+        { role: 'user', content: userPrompt }
+      ],
+      temperature: 0.9,
+      max_tokens: Math.min(4000, quantity * 240),
+    })
+
+    const content = completion.choices[0].message.content
+    const jsonMatch = content.match(/\[[\s\S]*\]/)
+    if (!jsonMatch) return res.status(500).json({ error: 'Failed to parse outfits' })
+
+    res.json({
+      items: JSON.parse(jsonMatch[0]),
+      usage: {
+        prompt_tokens: completion.usage.prompt_tokens,
+        completion_tokens: completion.usage.completion_tokens,
+        estimated_cost: ((completion.usage.prompt_tokens * 0.15 + completion.usage.completion_tokens * 0.6) / 1000000).toFixed(6)
+      }
+    })
+  } catch (error) {
+    console.error('Error generating outfits:', error)
     res.status(500).json({ error: error.message })
   }
 })
