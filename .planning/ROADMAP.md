@@ -297,7 +297,7 @@ Plans:
 - [ ] 10-05-PLAN.md — Frontend: Scenarios.jsx (archetype model) + Speeches.jsx (remove refs fetch) + Outfits.jsx (modal AI)
 - [ ] 10-06-PLAN.md — Backfill personas + regeneração pool por arquétipo + inativação legado Weuker
 
-**Phase 10 status: NOT STARTED.**
+**Phase 10 status: PLANNED (6 plans, 4 waves — ready for /gsd-execute-phase 10).**
 
 ---
 *Roadmap defined: 2026-05-24*
