@@ -83,8 +83,13 @@ export default function PromptGenerator() {
   const selectedPage = pages.find(p => p.id === selectedPageId)
   const persona = selectedPage ? personas.find(p => p.id === selectedPage.persona_id) : null
 
-  const filteredScenarios = persona ? scenarios.filter(s => s.persona_id === persona.id || !s.persona_id || s.persona_id === 'all') : []
-  const filteredOutfits = persona ? outfits.filter(o => o.persona_id === persona.id || !o.persona_id || o.persona_id === 'all') : []
+  // Catálogo compartilhado: filtra por archetype (D-02, Phase 10). Fallback para itens sem archetype (transição).
+  const matchScenarios = persona ? scenarios.filter(s => s.archetype === persona.archetype) : []
+  const fallbackScenarios = persona ? scenarios.filter(s => !s.archetype) : []
+  const filteredScenarios = matchScenarios.length > 0 ? matchScenarios : fallbackScenarios
+  const matchOutfits = persona ? outfits.filter(o => o.archetype === persona.archetype) : []
+  const fallbackOutfits = persona ? outfits.filter(o => !o.archetype) : []
+  const filteredOutfits = matchOutfits.length > 0 ? matchOutfits : fallbackOutfits
   const filteredSpeeches = selectedPage ? speeches.filter(s => s.language === selectedPage.language) : speeches
 
   function handleGenerate() {

@@ -160,13 +160,14 @@ export default function BulkGenerator() {
         const persona = personas.find(p => p.id === filterPersona)
         if (!persona) continue
 
-        // Cenários da própria persona primeiro; genéricos só se ela ainda não tiver os seus.
-        const ownScenarios = scenarios.filter(s => s.persona_id === persona.id)
-        const personaScenarios = ownScenarios.length > 0
-          ? ownScenarios
-          : scenarios.filter(s => !s.persona_id || s.persona_id === 'all')
+        // Catálogo compartilhado: filtra por archetype (D-02, Phase 10). Fallback para itens sem archetype (transição).
+        const matchScenarios = scenarios.filter(s => s.archetype === persona.archetype && s.status === 'active')
+        const fallbackScenarios = scenarios.filter(s => !s.archetype && s.status === 'active')
+        const personaScenarios = matchScenarios.length > 0 ? matchScenarios : fallbackScenarios
         const personaSpeeches = currentSpeeches.filter(s => s.status === 'active')
-        const personaOutfits = outfits.filter(o => o.persona_id === persona.id || !o.persona_id || o.persona_id === 'all')
+        const matchOutfits = outfits.filter(o => o.archetype === persona.archetype && o.status === 'active')
+        const fallbackOutfits = outfits.filter(o => !o.archetype && o.status === 'active')
+        const personaOutfits = matchOutfits.length > 0 ? matchOutfits : fallbackOutfits
         const techSpec = technicalSpecs[0]
 
         if (!personaScenarios.length || !personaSpeeches.length || !personaOutfits.length || !techSpec) continue
@@ -248,13 +249,14 @@ export default function BulkGenerator() {
         const persona = personas.find(p => p.id === page.persona_id)
         if (!persona) continue
 
-        // Cenários da própria persona primeiro; genéricos só se ela ainda não tiver os seus.
-        const ownPageScenarios = scenarios.filter(s => s.persona_id === persona.id)
-        const pageScenarios = ownPageScenarios.length > 0
-          ? ownPageScenarios
-          : scenarios.filter(s => !s.persona_id || s.persona_id === 'all')
+        // Catálogo compartilhado: filtra por archetype (D-02, Phase 10). Fallback para itens sem archetype (transição).
+        const matchPageScenarios = scenarios.filter(s => s.archetype === persona.archetype && s.status === 'active')
+        const fallbackPageScenarios = scenarios.filter(s => !s.archetype && s.status === 'active')
+        const pageScenarios = matchPageScenarios.length > 0 ? matchPageScenarios : fallbackPageScenarios
         const pageSpeeches = currentSpeeches.filter(s => s.language === page.language)
-        const pageOutfits = outfits.filter(o => o.persona_id === persona.id || !o.persona_id || o.persona_id === 'all')
+        const matchPageOutfits = outfits.filter(o => o.archetype === persona.archetype && o.status === 'active')
+        const fallbackPageOutfits = outfits.filter(o => !o.archetype && o.status === 'active')
+        const pageOutfits = matchPageOutfits.length > 0 ? matchPageOutfits : fallbackPageOutfits
         const techSpec = technicalSpecs[0]
 
         if (!pageScenarios.length || !pageSpeeches.length || !pageOutfits.length || !techSpec) continue
