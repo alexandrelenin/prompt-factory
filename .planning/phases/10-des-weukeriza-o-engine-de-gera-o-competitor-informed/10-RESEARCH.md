@@ -586,27 +586,20 @@ Não existe framework de testes automatizados no projeto. O padrão de validaç�
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Ordem das operações de limpeza e regen**
+1. **Ordem das operações de limpeza e regen** — **RESOLVIDA:** regen-primeiro. 10-06 (Fase 2+3) regenera por arquétipo até o piso D-09 e só então marca o legado Weuker `inactive`, arquétipo a arquétipo. App nunca fica magro.
    - O que sabemos: marcar speeches como `inactive` antes de regenerar deixa o app com apenas 7 falas.
-   - O que está incerto: o Alex opera o app diariamente — há tolerância para janela curta com pool magro?
-   - Recomendação: regenerar por arquétipo PRIMEIRO, depois inactive o legado conforme o piso é atingido arquétipo a arquétipo.
+   - Recomendação aplicada: regenerar por arquétipo PRIMEIRO, depois inactive o legado conforme o piso é atingido arquétipo a arquétipo.
 
-2. **outfits — endpoint `/api/generate-outfits` não existe**
-   - O que sabemos: os 3 endpoints existentes (scenarios, speeches, captions) cobrem 3 das 4 coleções. Outfits não tem endpoint de geração.
-   - O que está incerto: o planner deve incluir a criação desse endpoint nesta fase, ou tratar outfits manualmente (admin UI)?
-   - Recomendação: incluir na Phase 10 — o padrão de endpoint é trivial (copiar o de scenarios adaptando o system-prompt).
+2. **outfits — endpoint `/api/generate-outfits` não existe** — **RESOLVIDA:** criar nesta fase. 10-04 Task 1 adiciona `POST /api/generate-outfits` copiando o padrão de `/api/generate-scenarios`.
+   - Recomendação aplicada: incluir na Phase 10 — padrão trivial (copiar o de scenarios adaptando o system-prompt).
 
-3. **Remoção do `owner` de speeches/outfits ou manter**
-   - O que sabemos: OWNED set injeta owner automaticamente. Catálogo compartilhado (D-02) não precisa de owner.
-   - O que está incerto: manter `owner` nullable no schema (menor impacto) vs. remover (mais limpo, breaking).
-   - Recomendação: manter o campo `owner` existente (required: false), remover do OWNED set no storage.js. Novo pool gerado ficará sem owner.
+3. **Remoção do `owner` de speeches/outfits ou manter** — **RESOLVIDA:** manter o campo `owner` (required: false) no schema, remover `outfits`/`speeches` do set OWNED em storage.js (10-04 Task 2). Sem migração destrutiva; novo pool gerado fica sem owner.
+   - Recomendação aplicada: manter `owner` existente, remover do OWNED set.
 
-4. **PromptGenerator — captions sem AI**
-   - O que sabemos: PromptGenerator não tem caminho AI para captions — usa só `generateCaption` (template).
-   - O que está incerto: ao remover os templates, PromptGenerator fica sem legenda.
-   - Recomendação: manter um fallback mínimo em `buildPrompt` (hashtags fixos sem hook/CTA) ou adicionar o botão de caption AI ao PromptGenerator nesta fase.
+4. **PromptGenerator — captions sem AI** — **RESOLVIDA:** fallback mínimo estático em `buildPrompt` (placeholder de legenda) — 10-04 Task 2. Adicionar botão AI ao PromptGenerator fica FORA desta fase (Claude's Discretion no CONTEXT.md).
+   - Recomendação aplicada: fallback mínimo, sem botão AI no PromptGenerator agora.
 
 ---
 
