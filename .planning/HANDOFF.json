@@ -1,32 +1,42 @@
 {
   "version": "1.0",
-  "timestamp": "2026-05-29T03:55:40.982Z",
-  "phase": "04",
-  "phase_name": "one-shot-migration-script-alex-s-localstorage-pb",
-  "phase_dir": ".planning/phases/04-one-shot-migration-script-alex-s-localstorage-pb",
-  "plan": 4,
-  "task": 4,
-  "total_tasks": 4,
-  "status": "phase_complete",
+  "timestamp": "2026-05-31T03:50:45.584Z",
+  "phase": "10",
+  "phase_name": "des-weukeriza-o-engine-de-gera-o-competitor-informed",
+  "phase_dir": ".planning/phases/10-des-weukeriza-o-engine-de-gera-o-competitor-informed",
+  "plan": null,
+  "task": null,
+  "total_tasks": 15,
+  "status": "paused",
   "completed_tasks": [
-    {"id": 1, "name": "04-01 capture localStorage snapshot", "status": "done", "commit": "45dc645"},
-    {"id": 2, "name": "04-02 write migrate.js + package.json + README", "status": "done", "commit": "6bbdb34"},
-    {"id": 3, "name": "04-03 D-09 cleanup (sibling repo storage.js)", "status": "done", "commit": "a7edb61"},
-    {"id": 4, "name": "04-04 execute migration to prod + idempotency + canary cleanup", "status": "done", "commit": "ddb28e0"}
+    {"id": "research", "name": "10-RESEARCH.md (schema JSVM, enum 11 arquétipos, destilação 373 refs, ordem regen-antes-de-aposentar)", "status": "done", "commit": "e6efd0e"},
+    {"id": "patterns", "name": "10-PATTERNS.md (9/10 arquivos com analog mapeado nos dois repos)", "status": "done", "commit": "1320087"},
+    {"id": "plans", "name": "6 PLAN.md (10-01..10-06) em 4 waves", "status": "done", "commit": "4e088c3"},
+    {"id": "plan-check-fixes", "name": "Plan-checker fixes: 10-04 depends_on +10-01; Open Questions marcadas RESOLVED", "status": "done", "commit": "1320087"},
+    {"id": "roadmap", "name": "ROADMAP Phase 10 → PLANNED", "status": "done", "commit": "HEAD"}
   ],
-  "remaining_tasks": [],
+  "remaining_tasks": [
+    {"id": "10-01", "name": "Wave 1: Migration JSVM archetype (select) nas 4 collections + deploy prod PB", "status": "not_started"},
+    {"id": "10-02", "name": "Wave 1: Script destilação 373 refs → competitor-style-guide.json", "status": "not_started"},
+    {"id": "10-03", "name": "Wave 2: cleanup-legacy.js — desvincular+inactive assets das personas americanas (D-06)", "status": "not_started"},
+    {"id": "10-04", "name": "Wave 2: Engine backend — server.js (injeção + /api/generate-outfits) + storage.js (OWNED) + promptEngine.js (filtro archetype, remove captionTemplates)", "status": "not_started"},
+    {"id": "10-05", "name": "Wave 3: Frontend — Scenarios/Speeches/Outfits.jsx", "status": "not_started"},
+    {"id": "10-06", "name": "Wave 4: Backfill + regen pool até piso D-09 + aposentar legado Weuker", "status": "not_started"}
+  ],
   "blockers": [],
   "human_actions_pending": [
-    {"action": "Decide fate of 10 orphan generated_prompts (page_id=page-1, deleted parent)", "context": "Preserved in snapshot-alex.json; re-importable if a page-1 is recreated. status=posted history.", "blocking": false},
-    {"action": "Rotate prod PB passwords if desired", "context": "Claude set superuser + users-admin passwords for alexandre.lenin@gmail.com during Phase 4 (system was new). Stored in gitignored deploy/migration/.env and in local memory.", "blocking": false},
-    {"action": "Optionally configure a git remote for prompt-factory-db", "context": "This repo has NO remote; all Phase 4 work is committed locally only. Sibling prompt-factory IS pushed to origin (alexandrelenin).", "blocking": false}
+    {"action": "Deploy da migration no PB de prod (10-01 Task 2 é checkpoint)", "context": "pb.institutosintonia.com.br — migration JSVM via docker cp + restart; Claude tem acesso passwordless a druska", "blocking": false},
+    {"action": "Aprovar dry-runs antes da execução real (10-03 e 10-06 têm checkpoints de dry-run sobre dados de prod)", "context": "Limpeza/regen mexem em dados reais; rodar --dry-run e revisar antes de aplicar", "blocking": false}
   ],
   "decisions": [
-    {"decision": "Ran migration as users-collection admin alexandre.lenin@gmail.com, not superuser", "rationale": "owner set naturally; matches D-05 and CLAUDE.md", "phase": "04"},
-    {"decision": "Imported all 550 resolvable prompts; skipped 10 orphans per D-03", "rationale": "Alex approved keeping production history; orphans reference deleted page/persona", "phase": "04"},
-    {"decision": "Deleted 6 Phase-3 canary seeds + Phase-1 healthcheck persona/user", "rationale": "D-10 canary cleanup on real run; healthcheck cruft removed at Alex's request", "phase": "04"}
+    {"decision": "Pesquisar antes de planejar", "rationale": "Fase muda schema + adiciona engine de IA novo; áreas técnicas em aberto", "phase": "10"},
+    {"decision": "Pular UI-SPEC (--skip-ui)", "rationale": "Gate de UI disparou por falso-positivo ('form' em 'competitor-informed'); fase é engine/schema/dados, UI mínima segue padrões existentes", "phase": "10"},
+    {"decision": "Ordem regen-antes-de-aposentar (RESEARCH #5)", "rationale": "Marcar 590 speeches legado inactive antes de regenerar deixaria o app com 7 falas; 10-06 regenera até piso D-09 e só então inativa, arquétipo a arquétipo", "phase": "10"},
+    {"decision": "Criar /api/generate-outfits nesta fase", "rationale": "Único dos 4 assets sem endpoint de geração; necessário para atingir piso D-09; padrão trivial (cópia de generate-scenarios)", "phase": "10"},
+    {"decision": "Enum de 11 arquétipos granulares 1:1 com P01–P11", "rationale": "Lista vem do seed-personas.mjs (rancheiro, magnata, capitao, medico, vinhateiro, escritor, bombeiro, chef, musico, carpinteiro, arquiteto), não de suposição", "phase": "10"},
+    {"decision": "Aplicar 2 blockers do plan-checker direto (sem re-spawn do planner)", "rationale": "Ambos eram metadados/doc, não lógica: 10-04 depends_on e seção RESOLVED do RESEARCH", "phase": "10"}
   ],
-  "uncommitted_files": ["SPEC.md (untracked, pre-existing, not part of this work)"],
-  "next_action": "Plan Phase 5 (roles & API rules / owner hardening): /gsd-plan-phase 5",
-  "context_notes": "Phase 4 fully complete and verified 5/5. Alex's real data lives in prod PocketBase (pb.institutosintonia.com.br) with owner=alexandre.lenin@gmail.com and legacy_id on every record; scenarios shared (no owner). Migration is idempotent (verified). Prod now has exactly 2 users (alex + smoke) and 10 personas. Next milestone work is Phase 5."
+  "uncommitted_files": [],
+  "next_action": "Rodar /clear (contexto novo) e depois /gsd-execute-phase 10. Começa pela Wave 1 (10-01 schema + 10-02 destilação, paralelos).",
+  "context_notes": "Planejamento da Phase 10 100% concluído e verificado (gsd-plan-checker: PASS após 2 fixes triviais). Tree limpa, tudo commitado. NADA de execução começou ainda — estamos exatamente na fronteira plan→execute. Os 6 planos cobrem todas as 4 frentes e respeitam D-01..D-09. ATENÇÃO ao executar: (1) ordem dos waves importa — 10-06 (aposentar legado) só roda depois do pool novo cobrir o piso; (2) toda mutação em massa usa requestKey:null (bug 'Salvar Todos saves only 3'); (3) dois repos — schema/scripts em prompt-factory-db, código do app em /home/alex/projects/prompt-factory/; (4) D-08 originalidade inegociável: style-guide destila PADRÕES nunca textos, geração sempre em espanhol."
 }
