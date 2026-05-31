@@ -7,6 +7,11 @@ import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
 import { Plus, Edit2, Trash2, X, MapPin, Sparkles, Loader2 } from 'lucide-react'
 
+const ARCHETYPES = [
+  "rancheiro","magnata","capitao","medico","vinhateiro",
+  "escritor","bombeiro","chef","musico","carpinteiro","arquiteto"
+]
+
 const emptyForm = {
   persona_id: '', scenario_code: '', scenario_name: '', scenario_description: '',
   environment_type: 'outdoor', time_of_day: 'sunset', visual_mood: '', status: 'active'
@@ -23,7 +28,7 @@ export default function Scenarios() {
   const [currentPage, setCurrentPage] = useState(1)
   const [inlineError, setInlineError] = useState('')
   const [showAiModal, setShowAiModal] = useState(false)
-  const [aiPersonaId, setAiPersonaId] = useState('')
+  const [aiArchetype, setAiArchetype] = useState('')
   const [aiQty, setAiQty] = useState(8)
   const [aiGenerating, setAiGenerating] = useState(false)
   const [aiResult, setAiResult] = useState(null)
@@ -93,37 +98,36 @@ export default function Scenarios() {
 
   const activePersonas = (personas ?? []).filter(p => p.status === 'active')
 
-  // Gera cenários com IA coerentes com o arquétipo da persona escolhida e salva direto.
+  // Gera cenários com IA por arquétipo (catálogo compartilhado D-02) e salva sem persona_id.
   async function generateAiScenarios() {
-    const persona = activePersonas.find(p => p.id === aiPersonaId)
-    if (!persona) return
+    if (!aiArchetype) return
     setAiGenerating(true)
     setAiResult(null)
     try {
-      const sameP = scenarios.filter(s => s.persona_id === aiPersonaId)
-      const existingNames = sameP.map(s => s.scenario_name)
+      const sameArch = scenarios.filter(s => s.archetype === aiArchetype)
+      const existingNames = sameArch.map(s => s.scenario_name)
       const response = await fetch(`${API_URL}/api/generate-scenarios`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           quantity: aiQty,
-          persona: { persona_name: persona.persona_name, archetype: persona.appearance, nationality: persona.nationality },
+          archetype: aiArchetype,
           existingScenarios: existingNames,
         })
       })
       if (!response.ok) throw new Error('API error')
       const data = await response.json()
 
-      const codeBase = persona.persona_code || persona.persona_name.slice(0, 3).toUpperCase()
       const newScenarios = data.scenarios.map((s, i) => ({
-        persona_id: aiPersonaId,
-        scenario_code: `${codeBase}-S${sameP.length + i + 1}`,
+        scenario_code: `${aiArchetype.toUpperCase().slice(0,3)}-S${sameArch.length + i + 1}`,
         scenario_name: s.scenario_name,
         scenario_description: s.scenario_description,
         environment_type: s.environment_type || 'outdoor',
         time_of_day: s.time_of_day || 'sunset',
         visual_mood: s.visual_mood || '',
+        archetype: aiArchetype,
         status: 'active',
+        // SEM persona_id — catálogo compartilhado D-02
       }))
 
       try {
@@ -342,14 +346,14 @@ export default function Scenarios() {
             ) : (
               <div className="space-y-4">
                 <div>
-                  <label className="text-sm text-gray-400 block mb-1">Persona (arquétipo):</label>
-                  <select className="select-field w-full" value={aiPersonaId} onChange={e => setAiPersonaId(e.target.value)}>
-                    <option value="">Selecione uma persona…</option>
-                    {activePersonas.map(p => (
-                      <option key={p.id} value={p.id}>{p.persona_name}{p.persona_code ? ` (${p.persona_code})` : ''}</option>
+                  <label className="text-sm text-gray-400 block mb-1">Arquétipo:</label>
+                  <select className="select-field w-full" value={aiArchetype} onChange={e => setAiArchetype(e.target.value)}>
+                    <option value="">Selecione o arquétipo…</option>
+                    {ARCHETYPES.map(a => (
+                      <option key={a} value={a}>{a}</option>
                     ))}
                   </select>
-                  <p className="text-xs text-gray-500 mt-1">A IA gera cenários coerentes com o arquétipo desta persona e salva vinculados a ela.</p>
+                  <p className="text-xs text-gray-500 mt-1">A IA gera cenários coerentes com o arquétipo e salva no catálogo compartilhado (sem persona_id).</p>
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -359,7 +363,7 @@ export default function Scenarios() {
 
                 <div className="flex gap-3 pt-2">
                   <button onClick={() => setShowAiModal(false)} className="btn-secondary flex-1" disabled={aiGenerating}>Cancelar</button>
-                  <button onClick={generateAiScenarios} disabled={aiGenerating || !aiPersonaId} className="btn-primary flex-1 flex items-center justify-center gap-2">
+                  <button onClick={generateAiScenarios} disabled={aiGenerating || !aiArchetype} className="btn-primary flex-1 flex items-center justify-center gap-2">
                     {aiGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> Gerando…</> : <><Sparkles className="w-4 h-4" /> Gerar {aiQty}</>}
                   </button>
                 </div>
