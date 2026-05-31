@@ -238,7 +238,7 @@ Plans:
 | 7. Backup Automation + Restore Drill | 3/3 | Complete   | 2026-05-30 |
 | 8. Cloudflare Access Cleanup | 0/0 | Not started | - |
 | 9. Motor de geração de falas ancorada em concorrente | 3/3 | Complete   | 2026-05-29 |
-| 10. Des-Weukerização + Engine de Geração Competitor-Informed | 5/6 | In Progress|  |
+| 10. Des-Weukerização + Engine de Geração Competitor-Informed | 6/6 | Complete   | 2026-05-31 |
 
 ## Pre-Launch Gates (must pass before declaring v1 done)
 
@@ -289,13 +289,13 @@ Plans:
 3. Engine: destilar 373 refs → style-guide JSON + injetar nos 4 endpoints + remover captionTemplates + filtro por archetype no promptEngine.js + catálogo compartilhado (storage.js).
 4. Regeneração do pool competitor-informed até o piso D-09 por arquétipo + inativação do legado Weuker.
 
-**Plans:** 5/6 plans executed
+**Plans:** 6/6 plans complete
 - [x] 10-01-PLAN.md — Migration JSVM archetype (4 collections) + deploy no container prod
 - [x] 10-02-PLAN.md — Destilação dos 373 refs → competitor-style-guide.json (script + execução)
 - [x] 10-03-PLAN.md — Limpeza legado: cleanup-legacy.js (D-06 — assets das personas americanas)
 - [x] 10-04-PLAN.md — Engine backend: server.js (style-guide injection + /api/generate-outfits) + storage.js (OWNED) + promptEngine.js (archetype filter + remove captionTemplates)
 - [x] 10-05-PLAN.md — Frontend: Scenarios.jsx (archetype model) + Speeches.jsx (remove refs fetch) + Outfits.jsx (modal AI)
-- [ ] 10-06-PLAN.md — Backfill personas + regeneração pool por arquétipo + inativação legado Weuker
+- [x] 10-06-PLAN.md — Backfill personas + regeneração pool por arquétipo + inativação legado Weuker
 
 **Phase 10 status: PLANNED (6 plans, 4 waves — ready for /gsd-execute-phase 10).**
 
