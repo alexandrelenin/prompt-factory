@@ -238,7 +238,7 @@ Plans:
 | 7. Backup Automation + Restore Drill | 3/3 | Complete   | 2026-05-30 |
 | 8. Cloudflare Access Cleanup | 0/0 | Not started | - |
 | 9. Motor de geração de falas ancorada em concorrente | 3/3 | Complete   | 2026-05-29 |
-| 10. Des-Weukerização + Engine de Geração Competitor-Informed | 0/0 | Not started | - |
+| 10. Des-Weukerização + Engine de Geração Competitor-Informed | 0/6 | Not started | - |
 
 ## Pre-Launch Gates (must pass before declaring v1 done)
 
@@ -284,15 +284,21 @@ Plans:
 - **Concorrente: usar os 373 refs atuais + ESTRUTURAR** (1 fonte "Corazones que Conectan"; não coletar mais): extrair padrões (hooks, CTAs, gatilhos de comentário, arco emocional) e injetar sinal estruturado em scenarios + speeches + captions; matar o caminho de captions hardcoded em `promptEngine.js`.
 
 **Escopo (4 frentes):**
-1. Limpeza barata (pode sair em paralelo via gsd-quick): apagar 10 personas americanas inactive; decidir destino dos ~15 scenarios + ~17 outfits ligados a elas.
-2. Schema: dimensão de tag/compatibilidade por arquétipo em scenarios/outfits/speeches.
-3. Engine: estruturar os 373 refs uma vez + injetar em scenarios+speeches+captions + unificar captions no caminho AI (remover templates fixos do `promptEngine.js`).
-4. Regeneração do pool competitor-informed substituindo acervo Weuker.
+1. Limpeza barata: desvincular + inativar ~15 scenarios + ~17 outfits ligados às 10 personas americanas (D-06).
+2. Schema: campo archetype (select, 11 valores) em personas/scenarios/outfits/speeches.
+3. Engine: destilar 373 refs → style-guide JSON + injetar nos 4 endpoints + remover captionTemplates + filtro por archetype no promptEngine.js + catálogo compartilhado (storage.js).
+4. Regeneração do pool competitor-informed até o piso D-09 por arquétipo + inativação do legado Weuker.
 
-**Plans:** TBD
+**Plans:** 6 plans
+- [ ] 10-01-PLAN.md — Migration JSVM archetype (4 collections) + deploy no container prod
+- [ ] 10-02-PLAN.md — Destilação dos 373 refs → competitor-style-guide.json (script + execução)
+- [ ] 10-03-PLAN.md — Limpeza legado: cleanup-legacy.js (D-06 — assets das personas americanas)
+- [ ] 10-04-PLAN.md — Engine backend: server.js (style-guide injection + /api/generate-outfits) + storage.js (OWNED) + promptEngine.js (archetype filter + remove captionTemplates)
+- [ ] 10-05-PLAN.md — Frontend: Scenarios.jsx (archetype model) + Speeches.jsx (remove refs fetch) + Outfits.jsx (modal AI)
+- [ ] 10-06-PLAN.md — Backfill personas + regeneração pool por arquétipo + inativação legado Weuker
 
 **Phase 10 status: NOT STARTED.**
 
 ---
 *Roadmap defined: 2026-05-24*
-*Last updated: 2026-05-24 after initial creation*
+*Last updated: 2026-05-30 — Phase 10 plans drafted (6 plans, 4 waves)*
