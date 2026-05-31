@@ -3,7 +3,7 @@ import cors from 'cors'
 import helmet from 'helmet'
 import OpenAI from 'openai'
 import { config } from 'dotenv'
-import { readFileSync } from 'fs'
+import { readFileSync, existsSync } from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -34,9 +34,16 @@ if (process.env.NODE_ENV === 'production') {
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
-const styleGuide = JSON.parse(
-  readFileSync(path.join(__dirname, '../src/lib/competitor-style-guide.json'), 'utf-8')
-)
+// Style-guide path differs between local dev (api/ alongside src/lib/) and the
+// production image (server.js at /app/, JSON copied next to it by the Dockerfile).
+const styleGuidePath = [
+  path.join(__dirname, '../src/lib/competitor-style-guide.json'), // local dev
+  path.join(__dirname, 'competitor-style-guide.json'),           // container runtime
+].find((p) => existsSync(p))
+if (!styleGuidePath) {
+  throw new Error('competitor-style-guide.json not found in any known location')
+}
+const styleGuide = JSON.parse(readFileSync(styleGuidePath, 'utf-8'))
 const guideSection = `\n\nPADRÕES DO CONCORRENTE (estrutura de engajamento comprovado — usar como referência de estilo, NUNCA copiar):
 HOOKS: ${styleGuide.hook_patterns.join(' | ')}
 CTAs: ${styleGuide.cta_types.map(c => c.type).join(' | ')}

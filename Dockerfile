@@ -13,6 +13,7 @@ WORKDIR /app
 COPY api/package.json ./
 RUN npm install --omit=dev --no-audit --no-fund
 COPY api/server.js ./
+COPY src/lib/competitor-style-guide.json ./
 COPY --from=frontend /build/dist ./public
 ENV NODE_ENV=production
 ENV PORT=3050
