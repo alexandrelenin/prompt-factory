@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-05-31",
+  "source": "Corazones que Conectan (373 refs)",
+  "hook_patterns": [
+    "Pergunta que provoca curiosidade sobre a situação do espectador",
+    "Afirmação que expressa vulnerabilidade ou insegurança",
+    "Convite direto para interação com um tom carinhoso",
+    "Referência a uma situação compartilhada que evoca empatia",
+    "Desafio ou provocação leve para engajar o espectador",
+    "Uso de imagens visuais que criam uma conexão emocional",
+    "Apelo à nostalgia ou a memórias positivas",
+    "Frase que sugere um desejo de proximidade ou conexão"
+  ],
+  "cta_types": [
+    {
+      "type": "perguntar sobre a localização",
+      "example_structure": "¿De dónde eres, [placeholders]?"
+    },
+    {
+      "type": "pedir uma saudação",
+      "example_structure": "Déjame un 'hola', [placeholders]?"
+    },
+    {
+      "type": "solicitar um comentário positivo",
+      "example_structure": "Deja un comentario bonito, [placeholders]!"
+    },
+    {
+      "type": "pedir um desejo ou felicitação",
+      "example_structure": "¿Puedes desearle un feliz cumpleaños a [placeholders]?"
+    },
+    {
+      "type": "convidar para uma interação futura",
+      "example_structure": "¿Te gustaría recibir algo mío, [placeholders]?"
+    }
+  ],
+  "comment_triggers": [
+    "Pergunta que provoca reflexão sobre sentimentos ou experiências pessoais",
+    "Apelo emocional que sugere que a resposta do espectador pode mudar o dia do criador",
+    "Desafio que implica que a ausência de resposta pode ser interpretada de forma negativa",
+    "Sugestão de que o espectador tem um papel importante na felicidade do criador",
+    "Convite para compartilhar uma experiência ou opinião pessoal"
+  ],
+  "emotional_arc": [
+    "Início com insegurança ou dúvida, seguido por um desejo de conexão",
+    "Transição de um sentimento de solidão para um apelo à interação",
+    "Crescimento emocional que leva à esperança e ao desejo de resposta",
+    "Ciclo de expectativa e ansiedade em relação à resposta do espectador"
+  ],
+  "tone_rules": [
+    "Tom carinhoso e acolhedor, evitando críticas ou julgamentos",
+    "Uso de linguagem simples e direta, que promove a acessibilidade",
+    "Evitar formalidades excessivas, mantendo um tom íntimo e pessoal",
+    "Incluir emojis para expressar emoções e suavizar a comunicação",
+    "Utilizar um estilo conversacional que imita diálogos cotidianos"
+  ],
+  "language_note": "O uso do espanhol é caracterizado por uma abordagem calorosa e emocional, com expressões que evocam proximidade e intimidade, além de uma forte ênfase em interações diretas e pessoais.",
+  "_usage": {
+    "prompt_tokens": 6599,
+    "completion_tokens": 592,
+    "estimated_cost_usd": "0.001345"
+  }
+}
