@@ -39,18 +39,19 @@ if (!process.env.PB_EMAIL || !process.env.PB_PASSWORD) {
   process.exit(1)
 }
 
-if (!process.env.OPENAI_API_KEY) {
+if (!process.env.OPENAI_API_KEY && !DRY_RUN) {
   console.error('ERROR: OPENAI_API_KEY environment variable is required.')
   console.error('Set it in the .env file or export it before running this script.')
   process.exit(1)
 }
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+const openai = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null
 
 // ─── Output path ──────────────────────────────────────────────────────────────
 
 // The prompt-factory repo is a sibling of prompt-factory-db
-const APP_LIB_DIR = join(__dir, '../../prompt-factory/src/lib')
+// deploy/migration/ → deploy/ → prompt-factory-db/ → projects/ → prompt-factory/
+const APP_LIB_DIR = join(__dir, '../../../prompt-factory/src/lib')
 const OUTPUT_PATH = join(APP_LIB_DIR, 'competitor-style-guide.json')
 
 // ─── System prompt (D-08: extract structural patterns only) ──────────────────
