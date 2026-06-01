@@ -1,0 +1,14 @@
+{
+  "type": "module",
+  "name": "roles",
+  "version": "1.0.0",
+  "scripts": {
+    "dry-run": "node apply-rules.js --dry-run",
+    "apply": "node apply-rules.js",
+    "smoke": "node smoke-test.js --dry-run",
+    "smoke-real": "node smoke-test.js"
+  },
+  "dependencies": {
+    "pocketbase": "^0.27.0"
+  }
+}
