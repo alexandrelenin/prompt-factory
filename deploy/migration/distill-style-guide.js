@@ -220,18 +220,17 @@ ${cappedTranscriptions.join('\n---\n')}`
     ],
     temperature: 0.3,   // low: deterministic distillation, not creative generation
     max_tokens: 2000,
+    // WR-06: force a pure JSON object response so we can JSON.parse the whole
+    // content directly — no greedy { ... } regex that could capture surrounding
+    // prose. (The prompt already says "JSON object", satisfying json_object mode.)
+    response_format: { type: 'json_object' },
   })
 
   const rawContent = completion.choices[0].message.content
-  const jsonMatch = rawContent.match(/\{[\s\S]*\}/)
-  if (!jsonMatch) {
-    console.error('Raw response:', rawContent)
-    throw new Error('Failed to parse style guide JSON — model did not return a JSON object')
-  }
 
   let parsed
   try {
-    parsed = JSON.parse(jsonMatch[0])
+    parsed = JSON.parse(rawContent)
   } catch (err) {
     console.error('Raw response:', rawContent)
     throw new Error(`JSON.parse failed: ${err.message}`)
