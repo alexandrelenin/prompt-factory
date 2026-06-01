@@ -586,13 +586,28 @@ async function main() {
   // PHASE 3 — INACTIVATE Weuker legacy (ONLY after floors are met)
   // CRITICAL ORDER (RESEARCH Pitfall 4): Phase 3 must NOT run before floors are verified.
   // Per-collection: only retire if ALL archetypes met that collection's floor.
+  //
+  // WR-03 (decision): retirement updates scenarios → outfits → speeches in
+  // separate per-item loops with no cross-collection transaction (PocketBase has
+  // none over REST). Accepted intentionally: each retire query re-resolves the
+  // legacy set + re-checks the floor gate, so an interrupted run is recovered by
+  // re-running. Re-run is the documented recovery procedure. The floor gate is the
+  // most destructive precondition and is evaluated first.
   // ═══════════════════════════════════════════════════════════════════════════
 
   console.log('════════════════════════════════════════════════════════════')
   console.log('PHASE 3 — Inactivate Weuker legacy (per-collection floor gate)')
   console.log('════════════════════════════════════════════════════════════')
 
-  // Check floor status per collection across all archetypes
+  // Check floor status per collection across all archetypes.
+  // WR-07 (decision): the gate is intentionally GLOBAL per collection — legacy is
+  // retired only if EVERY archetype met that collection's floor. A finer
+  // per-archetype gate is possible but rejected here: against a destructive
+  // retirement, conservative-global is the safer default (one failed archetype
+  // blocks retirement for all, rather than partially retiring legacy while some
+  // archetypes are under-stocked). Paired with the honest dry-run floor reporting
+  // (CR-02 item 1), the preview no longer over-promises, so the global gate is
+  // accepted as-is.
   const allArchetypes = Object.values(PERSONA_ARCHETYPES)
   const collectionFloorOk = {
     scenarios: allArchetypes.every(a => floorsMet[a]?.scenarios),

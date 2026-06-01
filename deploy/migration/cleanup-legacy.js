@@ -164,6 +164,13 @@ async function main() {
     completed_at: null,
   }
 
+  // WR-03 (decision): PocketBase has no multi-record transaction over REST, so
+  // scenarios and outfits are updated in separate per-item loops with no rollback.
+  // This is accepted intentionally: the recovery model is idempotent re-run — the
+  // idFilter only matches records still linked to a Weuker persona_id, so a run
+  // interrupted mid-way is completed by simply re-running. Re-running is the
+  // documented recovery procedure. Scenarios are updated before outfits; both are
+  // equally destructive, so ordering does not change the blast radius here.
   // ── 5. Atualizar scenarios ──────────────────────────────────────────────────
   for (const scenario of scenarios) {
     if (DRY_RUN) {
