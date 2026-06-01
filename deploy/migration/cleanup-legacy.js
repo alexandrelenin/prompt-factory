@@ -27,7 +27,18 @@ const __dir = dirname(fileURLToPath(import.meta.url))
 config({ path: join(__dir, '.env') })
 
 const DRY_RUN = process.argv.includes('--dry-run')
+// CR-01: destructive writes require an explicit --confirm flag, separate from
+// dry-run. Without --confirm a non-dry run refuses to write (safe-by-default).
+const CONFIRM = process.argv.includes('--confirm')
 const PB_URL = process.env.PB_URL ?? 'https://pb.institutosintonia.com.br'
+
+// CR-01: count assertion. The operator must declare how many legacy personas
+// are expected (EXPECTED_LEGACY_COUNT). If the resolved set differs, the script
+// refuses to write — this prevents an over-broad selection (a persona that is
+// merely inactive for an unrelated reason) from being silently retired.
+const EXPECTED_LEGACY_COUNT = process.env.EXPECTED_LEGACY_COUNT
+  ? Number(process.env.EXPECTED_LEGACY_COUNT)
+  : null
 
 const pb = new PocketBase(PB_URL)
 pb.autoCancellation(false) // CRÍTICO: sem isso loops sequenciais cancelam chamadas anteriores
@@ -61,6 +72,17 @@ async function main() {
   }
 
   // ── 1. Buscar personas inativas (Weuker americanas — marcadas inactive em B-01) ──
+  // CR-01: selecting purely by status="inactive" is NOT proof of legacy identity.
+  // Any persona inactive for an unrelated reason (paused, draft, soft-delete)
+  // would have its assets irreversibly unlinked. Until a real identity predicate
+  // exists, this run is gated by: (a) --confirm, (b) EXPECTED_LEGACY_COUNT count
+  // assertion, (c) human review of the printed names below.
+  //
+  // TODO(alex): set the explicit legacy persona allowlist. Replace the
+  // status-only selection with an identity predicate, e.g.:
+  //   const LEGACY_PERSONA_CODES = ['...real codes...']
+  //   weukerPersonas = weukerPersonas.filter(p => LEGACY_PERSONA_CODES.includes(p.persona_code))
+  // and assert weukerPersonas.length === LEGACY_PERSONA_CODES.length.
   const weukerPersonas = await pb.collection('personas')
     .getFullList({ filter: 'status = "inactive"', requestKey: null })
 
@@ -73,6 +95,40 @@ async function main() {
   const weukerIds = weukerPersonas.map(p => p.id)
   console.log('IDs:', weukerIds.join(', '))
   console.log()
+
+  // CR-01: print resolved personas for human review (names/codes), so the
+  // operator can confirm the destructive target set before any write.
+  console.log('Personas resolvidas para retirada (revisar antes de --confirm):')
+  for (const p of weukerPersonas) {
+    console.log(`  - ${p.persona_code ?? '(sem code)'} | ${p.persona_name ?? '(sem nome)'} | id=${p.id}`)
+  }
+  console.log()
+
+  // CR-01: count assertion — refuse to write if the resolved set does not match
+  // the operator's declared expectation.
+  if (EXPECTED_LEGACY_COUNT !== null && weukerPersonas.length !== EXPECTED_LEGACY_COUNT) {
+    console.error(
+      `ERROR: Refusing to run — expected ${EXPECTED_LEGACY_COUNT} legacy personas ` +
+      `(EXPECTED_LEGACY_COUNT), resolved ${weukerPersonas.length}.`
+    )
+    console.error('Adjust EXPECTED_LEGACY_COUNT or fix the selection predicate, then re-run.')
+    process.exit(1)
+  }
+
+  // CR-01: safe-by-default — a non-dry run must be explicitly confirmed AND must
+  // declare an expected count. This prevents accidental destructive execution.
+  if (!DRY_RUN) {
+    if (EXPECTED_LEGACY_COUNT === null) {
+      console.error('ERROR: real run requires EXPECTED_LEGACY_COUNT to be set (count assertion guard).')
+      console.error('Run with --dry-run first, then set EXPECTED_LEGACY_COUNT=<n> and pass --confirm.')
+      process.exit(1)
+    }
+    if (!CONFIRM) {
+      console.error('ERROR: destructive run requires the --confirm flag (separate from --dry-run).')
+      console.error('Review the resolved personas above, then re-run with --confirm.')
+      process.exit(1)
+    }
+  }
 
   // ── 2. Construir filtro IN (PB 0.38 não tem operador IN nativo para listas) ──
   // Idempotência: filtra APENAS records com persona_id ainda igual a um dos IDs Weuker.
