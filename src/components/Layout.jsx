@@ -12,12 +12,12 @@ const navItems = [
   { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
   { path: '/generator', icon: Wand2, label: 'Prompt Generator' },
   { path: '/bulk', icon: Zap, label: 'Bulk Generator' },
-  { path: '/pages', icon: Globe, label: 'Pages' },
-  { path: '/personas', icon: User, label: 'Personas' },
-  { path: '/scenarios', icon: MapPin, label: 'Scenarios' },
-  { path: '/speeches', icon: MessageSquare, label: 'Speeches' },
-  { path: '/outfits', icon: Shirt, label: 'Outfits' },
-  { path: '/technical', icon: Settings, label: 'Technical Specs' },
+  { path: '/pages', icon: Globe, label: 'Pages', adminOnly: true },
+  { path: '/personas', icon: User, label: 'Personas', adminOnly: true },
+  { path: '/scenarios', icon: MapPin, label: 'Scenarios', adminOnly: true },
+  { path: '/speeches', icon: MessageSquare, label: 'Speeches', adminOnly: true },
+  { path: '/outfits', icon: Shirt, label: 'Outfits', adminOnly: true },
+  { path: '/technical', icon: Settings, label: 'Technical Specs', adminOnly: true },
   { path: '/history', icon: History, label: 'Prompts History' },
   { path: '/queue', icon: Play, label: 'Production Queue' },
   { path: '/calendar', icon: Calendar, label: 'Production Calendar' },
@@ -27,6 +27,8 @@ export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const navigate = useNavigate()
   const userEmail = pb.authStore.record?.email || ''
+  const userRole = pb.authStore.record?.role  // 'admin' | 'funcionario' | undefined
+  const visibleNavItems = navItems.filter(item => !item.adminOnly || userRole === 'admin')
 
   function handleLogout() {
     pb.authStore.clear()
@@ -54,7 +56,7 @@ export default function Layout() {
         </div>
 
         <nav className="p-3 space-y-1 overflow-y-auto flex-1">
-          {navItems.map(item => (
+          {visibleNavItems.map(item => (
             <NavLink
               key={item.path}
               to={item.path}
