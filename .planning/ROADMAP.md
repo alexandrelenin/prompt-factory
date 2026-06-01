@@ -157,8 +157,8 @@
 - **Root cause:** D-02 made `outfits`/`speeches` an ownerless shared catalog (`owner.required=false`); with no role scoping, a funcionario would see the whole catalog. **Trigger:** the moment the first funcionario login is created.
 - **Fix path:** role-based API rules on `outfits`/`speeches` (or an operation/visibility field) so the shared catalog is scoped per role. Source: `.planning/phases/10-des-weukeriza-o-engine-de-gera-o-competitor-informed/10-SECURITY.md`.
 
-**Plans:** 3 plans
-- [ ] 05-01-PLAN.md — Rules migration (1700000004_api_rules.js) + deploy/roles/ scaffold (rules.js, apply-rules.js, package.json, .env.example)
+**Plans:** 1/3 plans executed
+- [x] 05-01-PLAN.md — Rules migration (1700000004_api_rules.js) + deploy/roles/ scaffold (rules.js, apply-rules.js, package.json, .env.example)
 - [ ] 05-02-PLAN.md — smoke-test.js (per-role Roles-gate assertions) + RUNBOOK.md + Layout.jsx role-based sidebar filter
 - [ ] 05-03-PLAN.md — Apply rules to prod (dry-run checkpoint → apply → smoke-test → evidence capture)
 
@@ -244,7 +244,7 @@ Plans:
 | 2. Frontend Auth | 0/0 | Not started | - |
 | 3. Data Layer Refactor | 7/7 | Complete   | 2026-05-28 |
 | 4. One-Shot Migration | 4/4 | Complete   | 2026-05-29 |
-| 5. Roles + API Rule Hardening | 0/3 | Not started | - |
+| 5. Roles + API Rule Hardening | 1/3 | In Progress|  |
 | 6. Realtime on ProductionQueue | 0/0 | Not started | - |
 | 7. Backup Automation + Restore Drill | 3/3 | Complete   | 2026-05-30 |
 | 8. Cloudflare Access Cleanup | 0/0 | Not started | - |
