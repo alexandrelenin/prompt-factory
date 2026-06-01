@@ -149,6 +149,13 @@
   3. Automated smoke test: a funcionario token PATCHing one of its own records to set `owner` to another id returns 403; the same PATCH without changing owner succeeds.
   4. Setting a user's `active = false` via admin UI causes that user's subsequent API calls to fail (rules check `@request.auth.active = true`), without the user being deleted.
   5. Alex can create a new funcionario via PocketBase admin UI (`/_/`); the documented password-handoff flow works end-to-end; the new funcionario can log in and only sees the records they are entitled to (no admin's prompts leaking via list, view, or realtime).
+  6. The shared, ownerless catalog (`outfits`, `speeches`) is access-controlled by role: a funcionario token's list/view of `outfits`/`speeches` returns only what their role/operation is entitled to — closing the Phase 10 carried-in gaps below.
+
+**Carried-in security gaps (accepted in Phase 10, must close here):**
+- **T-10-18** (Tampering) — `outfits` generated without `owner` (shared catalog) could leak across operations once a second login exists. Accepted in Phase 10 because the app is single-user today.
+- **T-10-22** (Elevation of Privilege) — `speeches`/`outfits` generated without `owner` are visible to any authenticated user. Accepted in Phase 10 (roles not implemented; single-user today).
+- **Root cause:** D-02 made `outfits`/`speeches` an ownerless shared catalog (`owner.required=false`); with no role scoping, a funcionario would see the whole catalog. **Trigger:** the moment the first funcionario login is created.
+- **Fix path:** role-based API rules on `outfits`/`speeches` (or an operation/visibility field) so the shared catalog is scoped per role. Source: `.planning/phases/10-des-weukeriza-o-engine-de-gera-o-competitor-informed/10-SECURITY.md`.
 
 **Plans:** TBD
 **UI hint:** yes
