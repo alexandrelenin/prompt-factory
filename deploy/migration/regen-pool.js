@@ -32,8 +32,21 @@ const __dir = dirname(fileURLToPath(import.meta.url))
 config({ path: join(__dir, '.env') })
 
 const DRY_RUN = process.argv.includes('--dry-run')
+// CR-02: Phase 3 is destructive (retires legacy scenarios/outfits/speeches).
+// A real run requires --confirm, separate from --dry-run (safe-by-default).
+const CONFIRM = process.argv.includes('--confirm')
 const PB_URL = process.env.PB_URL ?? 'https://pb.institutosintonia.com.br'
 const APP_URL = process.env.APP_URL ?? 'https://prompt-factory.institutosintonia.com.br'
+
+// CR-02: count-assertion guards for Phase 3 legacy retirement. The operator
+// declares how many legacy records are expected per collection; if the resolved
+// set differs, the script refuses to retire (prevents over-broad deletion of
+// active records that merely lack an archetype). Unset = no real retirement.
+const EXPECTED_LEGACY = {
+  scenarios: process.env.EXPECTED_LEGACY_SCENARIOS ? Number(process.env.EXPECTED_LEGACY_SCENARIOS) : null,
+  outfits: process.env.EXPECTED_LEGACY_OUTFITS ? Number(process.env.EXPECTED_LEGACY_OUTFITS) : null,
+  speeches: process.env.EXPECTED_LEGACY_SPEECHES ? Number(process.env.EXPECTED_LEGACY_SPEECHES) : null,
+}
 
 const pb = new PocketBase(PB_URL)
 pb.autoCancellation(false) // CRITICAL: prevents autocancellation in sequential loops (Pitfall 2)
@@ -78,6 +91,50 @@ if (!process.env.PB_EMAIL || !process.env.PB_PASSWORD) {
   console.error('ERROR: PB_EMAIL and PB_PASSWORD environment variables are required.')
   console.error('Usage: PB_EMAIL=alex@... PB_PASSWORD=... node regen-pool.js [--dry-run]')
   process.exit(1)
+}
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+/**
+ * CR-02 item 2: count-assertion guard for destructive Phase 3 retirement.
+ * Returns true if it is safe to proceed with retiring `resolved` records for
+ * `collection`. Returns false (and records an error) when the operator declared
+ * an expected count that does not match, or did not declare one at all for a
+ * real run. Dry-run callers bypass this (they never pass through here).
+ */
+/**
+ * CR-02 item 3: stable, collision-free code generation. Generated fallback codes
+ * previously used `count + 1`, which collides across rounds/archetypes whose
+ * first-3-letter prefixes match. This finds the next free numeric suffix for a
+ * given prefix against a live Set of already-used codes (seeded from existing
+ * records and updated as we create). `usedCodes` is mutated to reserve the code.
+ */
+function nextFreeCode(prefix, usedCodes) {
+  let n = 1
+  let code = `${prefix}${n}`
+  while (usedCodes.has(code)) {
+    n++
+    code = `${prefix}${n}`
+  }
+  usedCodes.add(code)
+  return code
+}
+
+function assertExpectedLegacy(collection, resolved, stats) {
+  const expected = EXPECTED_LEGACY[collection]
+  if (expected === null) {
+    const msg = `Phase 3: refusing to retire ${collection} — EXPECTED_LEGACY_${collection.toUpperCase()} not set (count-assertion guard).`
+    console.error(`  [SKIP] ${msg}`)
+    stats.errors.push(msg)
+    return false
+  }
+  if (resolved !== expected) {
+    const msg = `Phase 3: refusing to retire ${collection} — expected ${expected}, resolved ${resolved} (count mismatch).`
+    console.error(`  [SKIP] ${msg}`)
+    stats.errors.push(msg)
+    return false
+  }
+  return true
 }
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
@@ -209,6 +266,11 @@ async function main() {
         requestKey: null,
       })
       const existingNames = existing.map(s => s.scenario_name).filter(Boolean)
+      // CR-02 item 3: seed used codes from ALL existing records (active+inactive)
+      // so generated fallback codes never collide with an existing unique code.
+      const allScenarios = await pb.collection(collection).getFullList({ requestKey: null })
+      const usedScenarioCodes = new Set(allScenarios.map(s => s.scenario_code).filter(Boolean))
+      const scenarioPrefix = `${archetype.slice(0, 3).toUpperCase()}-S`
       let count = existing.length
 
       if (count >= floor) {
@@ -217,9 +279,12 @@ async function main() {
       } else {
         const deficit = floor - count
         if (DRY_RUN) {
-          console.log(`  [DRY RUN] WOULD generate ${deficit} scenarios for '${archetype}' (have ${count}/${floor})`)
+          // CR-02 item 1: do NOT fake floorsMet=true. Dry-run cannot prove that
+          // real generation will reach the floor (the API may fail). Report the
+          // simulated target honestly; floorsMet stays false so the Phase 3
+          // preview shows "WOULD retire only if floors met", not a guarantee.
+          console.log(`  [DRY RUN] WOULD generate ${deficit} scenarios for '${archetype}' (have ${count}/${floor}; floor unproven until real run)`)
           stats.scenarios_generated += deficit
-          floorsMet[archetype].scenarios = true  // assume success in dry-run
         } else {
           let rounds = 0
           while (count < floor && rounds < MAX_ROUNDS) {
@@ -249,8 +314,19 @@ async function main() {
             }
 
             for (const s of generated) {
+              // CR-02 item 3: prefer the model code if it's free; otherwise (or
+              // on collision) allocate a guaranteed-unique fallback code.
+              let scenarioCode = s.scenario_code
+              if (!scenarioCode || usedScenarioCodes.has(scenarioCode)) {
+                if (scenarioCode && usedScenarioCodes.has(scenarioCode)) {
+                  console.log(`    [dedup] scenario_code '${scenarioCode}' already used — allocating new code`)
+                }
+                scenarioCode = nextFreeCode(scenarioPrefix, usedScenarioCodes)
+              } else {
+                usedScenarioCodes.add(scenarioCode)
+              }
               const payload = {
-                scenario_code: s.scenario_code || `${archetype.slice(0,3).toUpperCase()}-S${count + 1}`,
+                scenario_code: scenarioCode,
                 scenario_name: s.scenario_name,
                 scenario_description: s.scenario_description,
                 environment_type: s.environment_type || 'outdoor',
@@ -298,6 +374,10 @@ async function main() {
         requestKey: null,
       })
       const existingDescriptions = existing.map(o => o.outfit_description).filter(Boolean)
+      // CR-02 item 3: seed used outfit codes from ALL existing records.
+      const allOutfits = await pb.collection(collection).getFullList({ requestKey: null })
+      const usedOutfitCodes = new Set(allOutfits.map(o => o.outfit_code).filter(Boolean))
+      const outfitPrefix = `${archetype.slice(0, 3).toUpperCase()}-O`
       let count = existing.length
 
       if (count >= floor) {
@@ -306,9 +386,9 @@ async function main() {
       } else {
         const deficit = floor - count
         if (DRY_RUN) {
-          console.log(`  [DRY RUN] WOULD generate ${deficit} outfits for '${archetype}' (have ${count}/${floor})`)
+          // CR-02 item 1: do NOT fake floorsMet=true (floor unproven in dry-run).
+          console.log(`  [DRY RUN] WOULD generate ${deficit} outfits for '${archetype}' (have ${count}/${floor}; floor unproven until real run)`)
           stats.outfits_generated += deficit
-          floorsMet[archetype].outfits = true
         } else {
           let rounds = 0
           while (count < floor && rounds < MAX_ROUNDS) {
@@ -338,8 +418,18 @@ async function main() {
             }
 
             for (const o of generated) {
+              // CR-02 item 3: collision-free outfit_code.
+              let outfitCode = o.outfit_code
+              if (!outfitCode || usedOutfitCodes.has(outfitCode)) {
+                if (outfitCode && usedOutfitCodes.has(outfitCode)) {
+                  console.log(`    [dedup] outfit_code '${outfitCode}' already used — allocating new code`)
+                }
+                outfitCode = nextFreeCode(outfitPrefix, usedOutfitCodes)
+              } else {
+                usedOutfitCodes.add(outfitCode)
+              }
               const payload = {
-                outfit_code: o.outfit_code || `${archetype.slice(0,3).toUpperCase()}-O${count + 1}`,
+                outfit_code: outfitCode,
                 outfit_description: o.outfit_description,
                 color_palette: o.color_palette || '',
                 style: o.style || '',
@@ -353,7 +443,7 @@ async function main() {
                 stats.outfits_generated++
                 count++
                 existingDescriptions.push(o.outfit_description)
-                console.log(`    [created] outfit '${o.outfit_code || payload.outfit_code}'`)
+                console.log(`    [created] outfit '${payload.outfit_code}'`)
               } catch (err) {
                 const msg = `Phase 2: create outfit: ${err.message}`
                 console.error(`    [ERROR] ${msg}`)
@@ -385,6 +475,10 @@ async function main() {
         requestKey: null,
       })
       const existingTexts = existing.map(s => s.speech_text).filter(Boolean)
+      // CR-02 item 3: seed used speech codes from ALL existing records.
+      const allSpeeches = await pb.collection(collection).getFullList({ requestKey: null })
+      const usedSpeechCodes = new Set(allSpeeches.map(s => s.speech_code).filter(Boolean))
+      const speechPrefix = `${archetype.slice(0, 3).toUpperCase()}-SP`
       let count = existing.length
 
       if (count >= floor) {
@@ -393,9 +487,9 @@ async function main() {
       } else {
         const deficit = floor - count
         if (DRY_RUN) {
-          console.log(`  [DRY RUN] WOULD generate ${deficit} speeches for '${archetype}' (have ${count}/${floor})`)
+          // CR-02 item 1: do NOT fake floorsMet=true (floor unproven in dry-run).
+          console.log(`  [DRY RUN] WOULD generate ${deficit} speeches for '${archetype}' (have ${count}/${floor}; floor unproven until real run)`)
           stats.speeches_generated += deficit
-          floorsMet[archetype].speeches = true
         } else {
           let rounds = 0
           while (count < floor && rounds < MAX_ROUNDS) {
@@ -430,8 +524,20 @@ async function main() {
             }
 
             for (const s of generated) {
+              // CR-02 item 3: collision-free speech_code. Note: a generated
+              // fallback uses the archetype prefix (never starts with 'AI'), so
+              // it can't accidentally trip the Phase 3 AI-protection heuristic.
+              let speechCode = s.speech_code
+              if (!speechCode || usedSpeechCodes.has(speechCode)) {
+                if (speechCode && usedSpeechCodes.has(speechCode)) {
+                  console.log(`    [dedup] speech_code '${speechCode}' already used — allocating new code`)
+                }
+                speechCode = nextFreeCode(speechPrefix, usedSpeechCodes)
+              } else {
+                usedSpeechCodes.add(speechCode)
+              }
               const payload = {
-                speech_code: s.speech_code || `${archetype.slice(0,3).toUpperCase()}-SP${count + 1}`,
+                speech_code: speechCode,
                 speech_text: s.speech_text,
                 language: s.language || 'es',
                 emotion_category: s.emotion_category || '',
@@ -495,12 +601,32 @@ async function main() {
   }
 
   console.log(`Floor gate status:`)
-  console.log(`  scenarios: ${collectionFloorOk.scenarios ? 'ALL MET — can retire legacy' : 'FAILED — skipping retirement'}`)
-  console.log(`  outfits:   ${collectionFloorOk.outfits   ? 'ALL MET — can retire legacy' : 'FAILED — skipping retirement'}`)
-  console.log(`  speeches:  ${collectionFloorOk.speeches  ? 'ALL MET — can retire legacy' : 'FAILED — skipping retirement'}`)
+  console.log(`  scenarios: ${collectionFloorOk.scenarios ? 'ALL MET — can retire legacy' : 'NOT MET — skipping retirement'}`)
+  console.log(`  outfits:   ${collectionFloorOk.outfits   ? 'ALL MET — can retire legacy' : 'NOT MET — skipping retirement'}`)
+  console.log(`  speeches:  ${collectionFloorOk.speeches  ? 'ALL MET — can retire legacy' : 'NOT MET — skipping retirement'}`)
+  if (DRY_RUN) {
+    // CR-02 item 1: in dry-run, floorsMet is NOT faked. Any archetype needing
+    // generation reports floor-not-met, so the gate honestly says retirement
+    // WOULD happen only if a real run reaches every floor. The retire previews
+    // below still run (showing the candidate set) but with this caveat.
+    console.log('  (dry-run: floor status reflects CURRENT counts only — a real run may or may not reach floors)')
+  }
   console.log()
 
+  // CR-02 item 2: a real Phase 3 retirement is destructive and requires --confirm.
+  if (!DRY_RUN && !CONFIRM) {
+    console.error('ERROR: Phase 3 legacy retirement requires the --confirm flag (separate from --dry-run).')
+    console.error('Review the dry-run retirement preview first, then re-run with --confirm.')
+    process.exit(1)
+  }
+
   // ── 3a. SCENARIOS legacy: no archetype, no persona_id, status=active ───────
+  // CR-02 item 2: selection by empty-string filter is NOT proof of legacy
+  // identity — an active scenario that merely lacks an archetype (e.g. mid-edit)
+  // would be deactivated. Until a real identity predicate exists, retirement is
+  // gated by --confirm + the EXPECTED_LEGACY_SCENARIOS count assertion.
+  // TODO(alex): set the explicit legacy persona allowlist / origin predicate and
+  // filter legacyScenarios on it instead of relying on empty archetype+persona_id.
   if (collectionFloorOk.scenarios) {
     const legacyScenarios = await pb.collection('scenarios').getFullList({
       filter: 'archetype = "" && persona_id = "" && status = "active"',
@@ -508,7 +634,9 @@ async function main() {
     })
     console.log(`Legacy scenarios to retire: ${legacyScenarios.length}`)
 
-    if (DRY_RUN) {
+    if (!DRY_RUN && !assertExpectedLegacy('scenarios', legacyScenarios.length, stats)) {
+      // count mismatch — skip destructive write for this collection
+    } else if (DRY_RUN) {
       console.log(`  [DRY RUN] WOULD inactivate ${legacyScenarios.length} legacy scenarios (no archetype, no persona_id, active)`)
       stats.scenarios_retired = legacyScenarios.length
     } else {
@@ -530,6 +658,9 @@ async function main() {
   console.log()
 
   // ── 3b. OUTFITS legacy: no archetype, status=active ─────────────────────
+  // CR-02 item 2: empty-archetype is not proof of legacy identity — gated by
+  // --confirm + EXPECTED_LEGACY_OUTFITS count assertion.
+  // TODO(alex): replace empty-archetype selection with an explicit origin/allowlist predicate.
   if (collectionFloorOk.outfits) {
     const legacyOutfits = await pb.collection('outfits').getFullList({
       filter: 'archetype = "" && status = "active"',
@@ -537,7 +668,9 @@ async function main() {
     })
     console.log(`Legacy outfits to retire: ${legacyOutfits.length}`)
 
-    if (DRY_RUN) {
+    if (!DRY_RUN && !assertExpectedLegacy('outfits', legacyOutfits.length, stats)) {
+      // count mismatch — skip destructive write for this collection
+    } else if (DRY_RUN) {
       console.log(`  [DRY RUN] WOULD inactivate ${legacyOutfits.length} legacy outfits (no archetype, active)`)
       stats.outfits_retired = legacyOutfits.length
     } else {
@@ -578,7 +711,11 @@ async function main() {
     console.log(`  AI-protected (speech_code starts with 'AI'): ${aiProtected} — KEEPING active`)
     console.log(`  Legacy to retire: ${legacySpeeches.length}`)
 
-    if (DRY_RUN) {
+    // CR-02 item 2: gated by --confirm + EXPECTED_LEGACY_SPEECHES count assertion.
+    // TODO(alex): replace empty-archetype + AI-prefix heuristic with an explicit origin predicate.
+    if (!DRY_RUN && !assertExpectedLegacy('speeches', legacySpeeches.length, stats)) {
+      // count mismatch — skip destructive write for this collection
+    } else if (DRY_RUN) {
       console.log(`  [DRY RUN] WOULD inactivate ${legacySpeeches.length} legacy speeches (AI-protected: ${aiProtected} kept active)`)
       stats.speeches_retired = legacySpeeches.length
     } else {
