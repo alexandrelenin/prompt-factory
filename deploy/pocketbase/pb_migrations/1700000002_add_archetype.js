@@ -35,6 +35,12 @@ migrate((app) => {
 
   for (const name of ["personas", "scenarios", "outfits", "speeches"]) {
     const col = app.findCollectionByNameOrId(name);
+    // WR-04: idempotent up-path. If a prior run failed partway, some collections
+    // already have the field; skip them so re-application doesn't add a duplicate.
+    if (col.fields.getByName("archetype")) {
+      console.log(`[migration ${MID}] archetype already present on ${name} — skipping`);
+      continue;
+    }
     col.fields.add(new SelectField({
       name: "archetype",
       required: false, // CRITICAL: false — existing records have no value
