@@ -133,7 +133,11 @@ async function main() {
   // ── 2. Construir filtro IN (PB 0.38 não tem operador IN nativo para listas) ──
   // Idempotência: filtra APENAS records com persona_id ainda igual a um dos IDs Weuker.
   // Records já limpos (persona_id='') não aparecem neste filtro.
-  const idFilter = weukerIds.map(id => `persona_id = "${id}"`).join(' || ')
+  // WR-01: parameterized filter — pb.filter() escapes each value, avoiding
+  // filter-string injection if an id ever becomes data-derived.
+  const idFilter = weukerIds
+    .map(id => pb.filter('persona_id = {:id}', { id }))
+    .join(' || ')
 
   // ── 3. Buscar scenarios vinculados ──────────────────────────────────────────
   const scenarios = await pb.collection('scenarios')

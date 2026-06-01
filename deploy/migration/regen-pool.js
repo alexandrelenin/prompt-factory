@@ -134,7 +134,8 @@ async function main() {
     let persona
     try {
       persona = await pb.collection('personas').getFirstListItem(
-        `persona_code = "${personaCode}" && status = "active"`,
+        // WR-01: parameterized filter to avoid injection on interpolated values
+        pb.filter('persona_code = {:code} && status = "active"', { code: personaCode }),
         { requestKey: null }
       )
     } catch (err) {
@@ -203,7 +204,8 @@ async function main() {
       const batchSize = BATCH_SIZE[collection]
 
       const existing = await pb.collection(collection).getFullList({
-        filter: `archetype = "${archetype}" && status = "active"`,
+        // WR-01: parameterized filter to avoid injection on interpolated archetype
+        filter: pb.filter('archetype = {:a} && status = "active"', { a: archetype }),
         requestKey: null,
       })
       const existingNames = existing.map(s => s.scenario_name).filter(Boolean)
@@ -291,7 +293,8 @@ async function main() {
       const batchSize = BATCH_SIZE[collection]
 
       const existing = await pb.collection(collection).getFullList({
-        filter: `archetype = "${archetype}" && status = "active"`,
+        // WR-01: parameterized filter to avoid injection on interpolated archetype
+        filter: pb.filter('archetype = {:a} && status = "active"', { a: archetype }),
         requestKey: null,
       })
       const existingDescriptions = existing.map(o => o.outfit_description).filter(Boolean)
@@ -377,7 +380,8 @@ async function main() {
       const batchSize = BATCH_SIZE[collection]
 
       const existing = await pb.collection(collection).getFullList({
-        filter: `archetype = "${archetype}" && status = "active"`,
+        // WR-01: parameterized filter to avoid injection on interpolated archetype
+        filter: pb.filter('archetype = {:a} && status = "active"', { a: archetype }),
         requestKey: null,
       })
       const existingTexts = existing.map(s => s.speech_text).filter(Boolean)
