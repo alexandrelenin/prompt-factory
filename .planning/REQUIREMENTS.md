@@ -65,9 +65,9 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **ROLES-05**: `users.create` rule restrita a admin (signup público desabilitado)
 - [x] **ROLES-06**: Rules checam `active = true` (usuários desativados ficam sem acesso sem precisar deletar)
 - [x] **ROLES-07**: Decisão SPEC §6.4 (funcionario cria `generated_prompts` ou só opera) resolvida e refletida nas rules
-- [ ] **ROLES-08**: UI esconde botões/rotas que o role atual não pode usar (apenas UX — enforcement real é nas rules)
-- [ ] **ROLES-09**: Per-role smoke tests automatizados commitados (funcionario forjando owner retorna 403; admin acessa tudo; etc.)
-- [ ] **ROLES-10**: Alex consegue criar funcionário via PocketBase admin UI (`/_/`); fluxo de password handoff documentado
+- [x] **ROLES-08**: UI esconde botões/rotas que o role atual não pode usar (apenas UX — enforcement real é nas rules)
+- [x] **ROLES-09**: Per-role smoke tests automatizados commitados (funcionario forjando owner retorna 403; admin acessa tudo; etc.)
+- [x] **ROLES-10**: Alex consegue criar funcionário via PocketBase admin UI (`/_/`); fluxo de password handoff documentado
 
 ### Realtime Sync
 
@@ -173,9 +173,9 @@ Which phases cover which requirements. Validated by roadmapper 2026-05-24.
 | ROLES-05 | Phase 5 | Complete |
 | ROLES-06 | Phase 5 | Complete |
 | ROLES-07 | Phase 5 | Complete |
-| ROLES-08 | Phase 5 | Pending |
-| ROLES-09 | Phase 5 | Pending |
-| ROLES-10 | Phase 5 | Pending |
+| ROLES-08 | Phase 5 | Complete |
+| ROLES-09 | Phase 5 | Complete |
+| ROLES-10 | Phase 5 | Complete |
 | RT-01 | Phase 6 | Pending |
 | RT-02 | Phase 6 | Pending |
 | RT-03 | Phase 6 | Pending |
