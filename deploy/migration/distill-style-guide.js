@@ -28,6 +28,16 @@ const __dir = dirname(fileURLToPath(import.meta.url))
 const DRY_RUN = process.argv.includes('--dry-run')
 const PB_URL = process.env.PB_URL ?? 'https://pb.institutosintonia.com.br'
 
+// WR-02: hard caps on OpenAI input to prevent token/cost blowout as the
+// competitor_refs collection grows. Without these, 373+ refs would be sent in a
+// single call (~75k tokens). Per-ref truncation stays at 800 chars; these add a
+// ceiling on the number of refs per type and on total combined characters.
+const MAX_REFS_PER_TYPE = Number(process.env.MAX_REFS_PER_TYPE ?? 120)
+const MAX_CHARS_PER_REF = 800
+// ~4 chars/token → budget ~60k input chars (~15k tokens) leaves headroom under
+// gpt-4o-mini's context window alongside the system prompt and 2000 max_tokens.
+const MAX_TOTAL_INPUT_CHARS = Number(process.env.MAX_TOTAL_INPUT_CHARS ?? 60000)
+
 const pb = new PocketBase(PB_URL)
 pb.autoCancellation(false) // Critical: prevents autocancellation in loops
 
@@ -123,12 +133,52 @@ async function main() {
     )
   }
 
+  // WR-02: cap input before building the prompt. Truncate each ref to
+  // MAX_CHARS_PER_REF, limit the number of refs per type, and enforce a total
+  // combined-character budget. Dropped refs are logged so the operator knows the
+  // sample is partial.
+  function capRefs(texts, label) {
+    let dropped = 0
+    let capped = texts.map(t => t.substring(0, MAX_CHARS_PER_REF))
+    if (capped.length > MAX_REFS_PER_TYPE) {
+      dropped += capped.length - MAX_REFS_PER_TYPE
+      capped = capped.slice(0, MAX_REFS_PER_TYPE)
+    }
+    if (dropped > 0) {
+      console.log(`  [WR-02] ${label}: dropped ${dropped} refs over MAX_REFS_PER_TYPE=${MAX_REFS_PER_TYPE}`)
+    }
+    return capped
+  }
+
+  let cappedDescriptions = capRefs(descriptions, 'descriptions')
+  let cappedTranscriptions = capRefs(transcriptions, 'transcriptions')
+
+  // Enforce the total-character budget by trimming the larger list until under budget.
+  const totalChars = () =>
+    cappedDescriptions.reduce((n, t) => n + t.length, 0) +
+    cappedTranscriptions.reduce((n, t) => n + t.length, 0)
+  let budgetDropped = 0
+  while (totalChars() > MAX_TOTAL_INPUT_CHARS &&
+         (cappedDescriptions.length + cappedTranscriptions.length) > 0) {
+    if (cappedTranscriptions.length >= cappedDescriptions.length && cappedTranscriptions.length > 0) {
+      cappedTranscriptions.pop()
+    } else if (cappedDescriptions.length > 0) {
+      cappedDescriptions.pop()
+    } else {
+      break
+    }
+    budgetDropped++
+  }
+  if (budgetDropped > 0) {
+    console.log(`  [WR-02] dropped ${budgetDropped} additional refs to stay under MAX_TOTAL_INPUT_CHARS=${MAX_TOTAL_INPUT_CHARS}`)
+  }
+
   // Build user prompt with both sections
   const userPrompt = `Analise os textos do perfil "Corazones que Conectan" abaixo e extraia padrões estruturais de engajamento.
 
 IMPORTANTE: Extraia APENAS padrões estruturais — NUNCA copie frases ou fragmentos dos textos. Descreva o TIPO de estratégia, não as palavras usadas.
 
-Total: ${allRefs.length} textos (${descriptions.length} descrições em PT + ${transcriptions.length} transcrições em ES)
+Total enviado: ${cappedDescriptions.length} descrições em PT + ${cappedTranscriptions.length} transcrições em ES (amostra de ${allRefs.length} refs)
 
 Produza:
 - hook_patterns: 5-8 padrões estruturais de abertura (como a atenção é capturada)
@@ -140,15 +190,27 @@ Produza:
 
 ---
 
-DESCRIÇÕES (PT) — ${descriptions.length} textos:
-${descriptions.map(t => t.substring(0, 800)).join('\n---\n')}
+DESCRIÇÕES (PT) — ${cappedDescriptions.length} textos:
+${cappedDescriptions.join('\n---\n')}
 
-TRANSCRIÇÕES (ES) — ${transcriptions.length} textos:
-${transcriptions.map(t => t.substring(0, 800)).join('\n---\n')}`
+TRANSCRIÇÕES (ES) — ${cappedTranscriptions.length} textos:
+${cappedTranscriptions.join('\n---\n')}`
 
   console.log()
   console.log('Calling gpt-4o-mini for structural distillation...')
-  console.log(`Prompt size: ~${Math.round(userPrompt.length / 4)} tokens estimated`)
+  const estimatedTokens = Math.round(userPrompt.length / 4)
+  console.log(`Prompt size: ~${estimatedTokens} tokens estimated`)
+
+  // WR-02: enforce the estimate as a hard guard before spending money / hitting
+  // the model context window. gpt-4o-mini has a 128k context; keep input well
+  // under that. Override with MAX_PROMPT_TOKENS if intentionally larger.
+  const MAX_PROMPT_TOKENS = Number(process.env.MAX_PROMPT_TOKENS ?? 90000)
+  if (estimatedTokens > MAX_PROMPT_TOKENS) {
+    throw new Error(
+      `Estimated prompt size (~${estimatedTokens} tokens) exceeds MAX_PROMPT_TOKENS=${MAX_PROMPT_TOKENS}. ` +
+      `Lower MAX_REFS_PER_TYPE / MAX_TOTAL_INPUT_CHARS or raise MAX_PROMPT_TOKENS.`
+    )
+  }
 
   const completion = await openai.chat.completions.create({
     model: 'gpt-4o-mini',
