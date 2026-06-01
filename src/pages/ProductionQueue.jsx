@@ -29,7 +29,7 @@ import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
-import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
+import { copyToClipboard, exportAsMarkdown, exportAsJson } from '../lib/exportUtils'
 import {
   CheckCircle, Copy, Download, Eye, X,
   ArrowRight, Filter, Clipboard, Send, Video, FileText, ListChecks
@@ -225,11 +225,12 @@ export default function ProductionQueue() {
     })
   }
 
-  function exportDay(date, dayPrompts) {
+  // Monta o markdown de export (instrução Veo3 + seções por página) para qualquer lista.
+  function buildMarkdown(list) {
     // Sub-agrupa por página preservando a ordem de aparição na fila.
     const sectionsByPage = []
     const indexByPage = new Map()
-    for (const p of dayPrompts) {
+    for (const p of list) {
       const key = p.page_id || '__none__'
       if (!indexByPage.has(key)) {
         indexByPage.set(key, sectionsByPage.length)
@@ -248,8 +249,43 @@ export default function ProductionQueue() {
       return `${marker}\n${body}`
     })
 
-    const combined = `${EXPORT_INSTRUCTION}\n\n${sections.join('\n')}\n`
-    exportAsMarkdown(combined, `prompts-${date}.md`)
+    return `${EXPORT_INSTRUCTION}\n\n${sections.join('\n')}\n`
+  }
+
+  // Nome do arquivo conforme o filtro de data ativo.
+  function exportFilename(ext) {
+    return `prompts-${filterDate || 'todos'}.${ext}`
+  }
+
+  // "DD/MM/YYYY HH:MM" a partir de production_date + post_slot ("HH:MM#seq").
+  function formatDateTime(p) {
+    const [y, m, day] = pbDateOnly(p.production_date).split('-')
+    const date = `${day}/${m}/${y}`
+    const time = (p.post_slot || '').split('#')[0]
+    return time ? `${date} ${time}` : date
+  }
+
+  // Título curto: primeiras 4 palavras da legenda extraída.
+  function captionTitle(p) {
+    const caption = extractCaption(p.final_prompt) || ''
+    return caption.split(/\s+/).filter(Boolean).slice(0, 4).join(' ')
+  }
+
+  // Export MD/JSON do conjunto filtrado ativo (página/data/status).
+  function exportMd() {
+    if (filtered.length === 0) return
+    exportAsMarkdown(buildMarkdown(filtered), exportFilename('md'))
+  }
+
+  function exportJson() {
+    if (filtered.length === 0) return
+    const data = filtered.map(p => ({
+      page: getPageName(p.page_id),
+      title: captionTitle(p),
+      caption: extractCaption(p.final_prompt) || '',
+      datetime: formatDateTime(p),
+    }))
+    exportAsJson(JSON.stringify(data, null, 2), exportFilename('json'))
   }
 
   // D-09 #4 bulk variant — Promise.all of per-record updateItem; reconcile via refetch.
@@ -371,7 +407,25 @@ export default function ProductionQueue() {
             Limpar filtros
           </button>
         )}
-        <span className="text-xs text-gray-500 ml-auto">{filtered.length} prompts</span>
+        <div className="ml-auto flex items-center gap-3">
+          <span className="text-xs text-gray-500">{filtered.length} prompts</span>
+          <button
+            onClick={exportMd}
+            disabled={filtered.length === 0}
+            className="text-xs text-gray-400 hover:text-white flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+            title="Exportar o filtro atual em Markdown"
+          >
+            <Download className="w-3 h-3" /> Export MD
+          </button>
+          <button
+            onClick={exportJson}
+            disabled={filtered.length === 0}
+            className="text-xs text-gray-400 hover:text-white flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+            title="Exportar o filtro atual em JSON"
+          >
+            <FileText className="w-3 h-3" /> Export JSON
+          </button>
+        </div>
       </div>
 
       {/* Inline error (D-09 #4 rollback surface) */}
@@ -400,9 +454,6 @@ export default function ProductionQueue() {
                 {dayStats.video_ready > 0 && <span className="text-xs px-2 py-0.5 bg-brand-yellow/10 text-brand-yellow rounded">{dayStats.video_ready} prontos</span>}
                 {dayStats.posted > 0 && <span className="text-xs px-2 py-0.5 bg-brand-green/10 text-brand-green rounded">{dayStats.posted} postados</span>}
                 <div className="ml-auto flex gap-2">
-                  <button onClick={() => exportDay(date, dayPrompts)} className="text-xs text-gray-400 hover:text-white flex items-center gap-1">
-                    <Download className="w-3 h-3" /> Export dia
-                  </button>
                   {!allPosted && (
                     <button onClick={() => markDayPosted(date)} className="text-xs text-brand-green hover:underline flex items-center gap-1">
                       <CheckCircle className="w-3 h-3" /> Marcar tudo postado
