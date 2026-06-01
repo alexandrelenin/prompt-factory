@@ -453,7 +453,7 @@ The runbook (to be written as `deploy/roles/RUNBOOK.md`) must cover:
 
 1. **Create funcionário via `/_/`:**
    - Go to `https://pb.institutosintonia.com.br/_/`
-   - Log in as superuser (alexandre.lenin@gmail.com / `4a89791f00b60b64a53f0b44Aa9`)
+   - Log in as superuser (credentials: see memory `prod_pb_admin_credentials` — do NOT commit the password)
    - Collections → users → New record
    - Fill: `email`, `name`, `role = funcionario`, `active = true`, `password` (temporary)
    - Save
@@ -517,7 +517,7 @@ RequireAuth.jsx does not need changes for Phase 5 (no admin-only routes needing 
 | Superuser credentials | apply-rules.js | ✓ | In memory prod_pb_admin_credentials | — |
 | Users-admin credentials | smoke-test auth as admin | ✓ | In deploy/migration/.env | — |
 
-**Missing env var:** The apply-rules script needs `PB_SUPERUSER_EMAIL`/`PB_SUPERUSER_PASSWORD` — these are NOT currently in `deploy/migration/.env` (which stores the users-admin credential). The planner must add these to a new `deploy/roles/.env` (gitignored). Values from memory: `alexandre.lenin@gmail.com` / `4a89791f00b60b64a53f0b44Aa9`.
+**Missing env var:** The apply-rules script needs `PB_SUPERUSER_EMAIL`/`PB_SUPERUSER_PASSWORD` — these are NOT currently in `deploy/migration/.env` (which stores the users-admin credential). The planner must add these to a new `deploy/roles/.env` (gitignored). Credential source: memory `prod_pb_admin_credentials` (superuser email + password) — the value is NEVER written into any committed file.
 
 ---
 
@@ -532,22 +532,16 @@ RequireAuth.jsx does not need changes for Phase 5 (no admin-only routes needing 
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should `competitor_refs` be included in the Phase 5 rules migration?**
-   - What we know: `competitor_refs` already has correct role-scoped rules in its migration (`1700000001`), but lacks the `@request.auth.active = true` gate.
-   - What's unclear: Is adding the active check to `competitor_refs` in scope or deferred?
-   - Recommendation: Include it — same active gate should apply uniformly. Low-risk addition.
+   - **RESOLVED: Yes, included.** The Phase 5 migration applies the `@request.auth.active = true` gate + admin-only writes to `competitor_refs` for uniformity. Low-risk addition; planner placed it in the rules matrix (9 collections).
 
 2. **What HTTP status does PB return for a create-rule violation (owner forge)?**
-   - What we know: PB returns 403 for authorization (rules) failures. However, some field constraint violations return 400.
-   - What's unclear: Does the `@request.body.owner = @request.auth.id` check produce 403 (rule block) or 400 (validation)?
-   - Recommendation: Smoke-test script should accept either 400 or 403 for the forge assertion, and log the actual status received. The Phase 5 verification plan should confirm.
+   - **RESOLVED: Accept 400 OR 403.** Smoke-test asserts the forge call fails with status in {400, 403} and logs the actual status received. Either status proves the rule blocked the forge.
 
 3. **Does the updateRule need a non-admin path for outfits/speeches?**
-   - What we know: outfits/speeches are admin-only for writes. Some older outfits/speeches have `owner = alex_id` (pre-Phase-10 data).
-   - What's unclear: Does Alex (as `users` record with `role=admin`, not superuser) need to update these via the app? If yes, `@request.auth.role = "admin"` covers it. If editing must happen via `/_/` only, it doesn't matter.
-   - Recommendation: The admin rule already covers this — no issue.
+   - **RESOLVED: No.** The admin arm of the rule (`@request.auth.role = "admin"`) already covers Alex editing the shared catalog via the app; funcionário writes stay blocked by design. No additional path needed.
 
 ---
 
