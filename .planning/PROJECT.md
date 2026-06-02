@@ -12,15 +12,14 @@ Migração da camada de persistência do **prompt-factory** (app React+Vite + Ex
 
 ### Validated
 
-(None yet — ship to validate)
+- [x] Dois roles funcionais: `admin` (Alex, full CRUD) e `funcionario` (CRUD restrito) — Validated in Phase 5: Roles + API Rule Hardening
+- [x] API rules por collection que implementam as permissões dos roles — Validated in Phase 5: matriz de 5 regras × 9 coleções aplicada em prod, smoke-test 15/15 verde
 
 ### Active
 
 - [ ] Deploy PocketBase no Coolify (druska) com volume persistente
 - [ ] Schema completo das collections (users, pages, personas, scenarios, outfits, technical_specs, speeches, generated_prompts) espelhando localStorage atual + campo `owner`
 - [ ] Tela de login (email/senha) antes de qualquer rota da app
-- [ ] Dois roles funcionais: `admin` (Alex, full CRUD) e `funcionario` (CRUD restrito)
-- [ ] API rules por collection que implementam as permissões dos roles
 - [ ] Substituir `src/lib/storage.js` por wrapper sobre PocketBase SDK mantendo a mesma API pública (`getCollection`, `addItem`, `updateItem`, `deleteItem`)
 - [ ] Migrar todas as ~15 páginas/libs que chamam storage para async + estados de loading
 - [ ] Sync multi-device do mesmo usuário (realtime WebSocket no mínimo na Production Queue)
