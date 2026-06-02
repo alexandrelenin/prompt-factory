@@ -55,16 +55,20 @@ const PB_ADMIN_PASSWORD     = process.env.PB_ADMIN_PASSWORD
 // ─── Assertion helpers ─────────────────────────────────────────────────────────
 
 /**
- * Asserts that fn() is rejected with HTTP 403 or 400.
+ * Asserts that fn() is rejected with an expected "denied" HTTP status.
+ * Defaults to 403/400 (create-rule and auth denials). Update-rule denials
+ * that fail a record-level filter (e.g. `@request.body.owner:isset = false`)
+ * surface as 404 in PocketBase — it hides record existence rather than
+ * returning 403 — so reassign-style assertions pass `[403, 400, 404]`.
  * Prints PASS/FAIL and exits on failure.
  */
-async function expect403(fn, label) {
+async function expect403(fn, label, allowed = [403, 400]) {
   try {
     await fn()
-    console.error(`FAIL: ${label} — expected 403/400 but request succeeded`)
+    console.error(`FAIL: ${label} — expected ${allowed.join('/')} but request succeeded`)
     process.exit(1)
   } catch (err) {
-    if (err?.status === 403 || err?.status === 400) {
+    if (allowed.includes(err?.status)) {
       console.log(`PASS: ${label} → ${err.status}`)
     } else {
       console.error(`FAIL: ${label} — got status ${err?.status}: ${err?.message}`)
@@ -168,6 +172,7 @@ async function main() {
         owner: adminId,
       }, { requestKey: null }),
       'funcionário reassign owner via PATCH (criterion #3)',
+      [403, 400, 404], // PB returns 404 when the body:isset update-rule clause filters the record out
     )
 
     // Assertion 4 — Criterion #3b: funcionário updates own record without changing owner → must succeed
@@ -190,10 +195,29 @@ async function main() {
     pbFuncStale.autoCancellation(false)
     pbFuncStale.authStore.save(pbFunc.authStore.token, pbFunc.authStore.record)
 
+    // A deactivated user's list returns an empty 200 (the `@request.auth.active = true`
+    // list-rule filters out every row) — it never 403s. The definitive lockout proof is a
+    // write/read-by-id: create fails 400 and the user's own records become 404-invisible.
     await expect403(
-      () => pbFuncStale.collection('generated_prompts').getList(1, 1, { requestKey: null }),
-      'deactivated funcionário blocked on next request (criterion #4)',
+      () => pbFuncStale.collection('generated_prompts').create({
+        final_prompt: 'lockout probe',
+        status:       'generated',
+        owner:        funcId,
+      }, { requestKey: null }),
+      'deactivated funcionário blocked on write (criterion #4)',
+      [403, 400],
     )
+    await expect403(
+      () => pbFuncStale.collection('generated_prompts').getOne(funcRecordId, { requestKey: null }),
+      'deactivated funcionário cannot read own record (criterion #4)',
+      [404, 403],
+    )
+    await expectOk(async () => {
+      const list = await pbFuncStale.collection('generated_prompts').getList(1, 1, { requestKey: null })
+      if (list.items.length !== 0) {
+        throw new Error(`deactivated funcionário list returned ${list.items.length} items — expected 0 (lockout leak)`)
+      }
+    }, 'deactivated funcionário list returns empty (criterion #4)')
 
     // Re-activate so cleanup succeeds
     await pbSuper.collection('users').update(tempFuncId, {
