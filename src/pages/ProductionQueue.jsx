@@ -24,6 +24,8 @@
 import { useState, useMemo } from 'react'
 import { updateItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
+import { useRealtimeCollection } from '../lib/realtime'
+import pb from '../lib/pb'
 import { mapPbError } from '../lib/pbError'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
@@ -81,6 +83,17 @@ export default function ProductionQueue() {
   const { data: personas } = useCollection('personas')
   const { data: pages } = useCollection('pages')
   const { data: scenarios } = useCollection('scenarios')
+
+  // Phase 6 realtime subscription — owner-scoped, wired to refetchPrompts on event + reconnect.
+  // RequireAuth guarantees pb.authStore.record?.id is populated here (no null risk in practice).
+  // ownerFilter guard (Pitfall 3): if id is somehow undefined, pass null instead of `owner = "null"`.
+  const currentUserId = pb.authStore.record?.id
+  const ownerFilter = currentUserId ? `owner = "${currentUserId}"` : null
+  useRealtimeCollection('generated_prompts', {
+    filter: ownerFilter,
+    onEvent: refetchPrompts,   // every record change → full refetch (D-02)
+    onConnect: refetchPrompts, // (re)connect → refetch to close missed-events window (D-03)
+  })
 
   const [copiedIds, setCopiedIds] = useState(() => {
     try { return new Set(JSON.parse(localStorage.getItem('pq_copied_prompts') || '[]')) } catch { return new Set() }
