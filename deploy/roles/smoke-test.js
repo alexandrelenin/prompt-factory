@@ -183,6 +183,26 @@ async function main() {
       'funcionário updates own record (no owner change) — must succeed (criterion #3b)',
     )
 
+    // Assertion 4b — T-05-07: funcionário cannot self-elevate role/active on own users record.
+    // This is the most security-critical rule in the matrix (users.updateRule self-update clause:
+    // `id = @request.auth.id && @request.body.role:isset = false && @request.body.active:isset = false`).
+    // PB returns 404 when the body:isset clause filters the record out.
+    await expect403(
+      () => pbFunc.collection('users').update(funcId, { role: 'admin' }, { requestKey: null }),
+      'funcionário cannot self-elevate role→admin (T-05-07)',
+      [403, 400, 404],
+    )
+    await expect403(
+      () => pbFunc.collection('users').update(funcId, { active: true }, { requestKey: null }),
+      'funcionário cannot self-set active flag (T-05-07)',
+      [403, 400, 404],
+    )
+    // Benign self-update of a non-protected field must still succeed.
+    await expectOk(
+      () => pbFunc.collection('users').update(funcId, { name: 'Smoke Test Func (edited)' }, { requestKey: null }),
+      'funcionário can edit own non-protected field (name)',
+    )
+
     // Assertion 5 — Criterion #4: active=false lockout
     // Deactivate the throwaway funcionário via admin client
     await pbAdmin.collection('users').update(tempFuncId, {
