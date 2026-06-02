@@ -1,8 +1,9 @@
 ---
-status: pending_human_verify
+status: passed
 phase: 05-roles-api-rule-hardening
 gate: Roles gate (ROADMAP §Pre-Launch Gates #2)
 applied: 2026-06-01
+verified: 2026-06-01
 target: https://pb.institutosintonia.com.br
 ---
 
@@ -15,8 +16,13 @@ before the real apply.
 
 ## Status
 
-**Roles gate: PENDING human verify (criterion #5)** — automated assertions all green;
-browser-based funcionário login + sidebar check (Task 3) is the remaining item.
+**Roles gate: PASSED** — all 6 criteria verified (1–4 + 6 via smoke-test, 5 via browser).
+Criterion #5 confirmed 2026-06-01 against the deployed SPA (build `0fa3cf6`): funcionário
+`test-func@institutosintonia.com.br` logs in and sees only the 6 workflow nav items
+(Dashboard, Prompt Generator, Bulk Generator, Prompts History, Production Queue, Production
+Calendar); the 6 catalog items (Pages, Personas, Scenarios, Speeches, Outfits, Technical
+Specs) are hidden; Production Queue loads empty with no console errors. Screenshot:
+`05-funcionario-sidebar.png`.
 
 ## Deviations during apply (resolved)
 
@@ -106,7 +112,7 @@ PASS: funcionário list isolation — admin record not visible (criterion #5)
 | 2 | Funcionário forge owner on create → blocked | Assertion 1 → 400 | ✓ |
 | 3 | Funcionário reassign owner on update → blocked | Assertion 3 → 404 | ✓ |
 | 4 | active=false → subsequent API calls fail | Assertions 5–7 (write 400, read 404, list empty) | ✓ |
-| 5 | Funcionário sees only workflow screens (browser) | Task 3 human-verify | pending |
+| 5 | Funcionário sees only workflow screens (browser) | Task 3 human-verify — 6 workflow items, catalog hidden, queue empty, no console errors | ✓ |
 | 6 | Funcionário lists outfits/speeches catalog (T-10-16/T-10-22) | Assertions 8–9 non-empty; 10 write blocked | ✓ |
 
 ## Test funcionário account (for criterion #5 browser verify)

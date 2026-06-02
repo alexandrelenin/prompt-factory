@@ -17,7 +17,7 @@
 - [x] **Phase 2: Frontend Auth** — Login screen, RequireAuth route guard, logout, pb.js singleton, CSP header. (Commits in prompt-factory: a016b1e, 44a5467, be2f0b7. See 02-0{1,2,3}-SUMMARY.md. Visual e2e deferred to Alex.)
 - [x] **Phase 3: Data Layer Refactor** — `storage.js` rewritten as async PB SDK wrapper preserving public API; all ~15 pages migrated to async with loading + error states; ProductionQueue as canary. (completed 2026-05-28)
 - [x] **Phase 4: One-Shot Migration** — Server-side Node script imports Alex's localStorage snapshot to PB using stable `legacy_id` idempotency keys; dry-run mode; per-collection migration_log. (completed 2026-05-29)
-- [ ] **Phase 5: Roles + API Rule Hardening** — Full 5-rule matrix per collection; `funcionario` role wired; forge-owner and reassign-owner attacks blocked; per-role smoke tests committed.
+- [x] **Phase 5: Roles + API Rule Hardening** — Full 5-rule matrix per collection; `funcionario` role wired; forge-owner and reassign-owner attacks blocked; per-role smoke tests committed. (completed 2026-06-02)
 - [ ] **Phase 6: Realtime on ProductionQueue** — `useRealtimeCollection` hook with canonical cleanup; `ProductionQueue.jsx` subscribed with `owner` filter; exactly 1 `/api/realtime` per tab verified.
 - [x] **Phase 7: Backup Automation + Restore Drill** — Cron calling `POST /api/backups`; off-host transfer; restore drill executed; runbook written. Can run parallel from end of Phase 1. (completed 2026-05-30)
 - [ ] **Phase 8: Cloudflare Access Cleanup** — SPEC §6.6 decided and implemented; redirect chain verified with `curl -v -L` terminating in ≤3 redirects.
@@ -157,10 +157,10 @@
 - **Root cause:** D-02 made `outfits`/`speeches` an ownerless shared catalog (`owner.required=false`); with no role scoping, a funcionario would see the whole catalog. **Trigger:** the moment the first funcionario login is created.
 - **Fix path:** role-based API rules on `outfits`/`speeches` (or an operation/visibility field) so the shared catalog is scoped per role. Source: `.planning/phases/10-des-weukeriza-o-engine-de-gera-o-competitor-informed/10-SECURITY.md`.
 
-**Plans:** 2/3 plans executed
+**Plans:** 3/3 plans complete
 - [x] 05-01-PLAN.md — Rules migration (1700000004_api_rules.js) + deploy/roles/ scaffold (rules.js, apply-rules.js, package.json, .env.example)
 - [x] 05-02-PLAN.md — smoke-test.js (per-role Roles-gate assertions) + RUNBOOK.md + Layout.jsx role-based sidebar filter
-- [ ] 05-03-PLAN.md — Apply rules to prod (dry-run checkpoint → apply → smoke-test → evidence capture)
+- [x] 05-03-PLAN.md — Apply rules to prod (dry-run checkpoint → apply → smoke-test → evidence capture)
 
 **UI hint:** yes
 
@@ -244,7 +244,7 @@ Plans:
 | 2. Frontend Auth | 0/0 | Not started | - |
 | 3. Data Layer Refactor | 7/7 | Complete   | 2026-05-28 |
 | 4. One-Shot Migration | 4/4 | Complete   | 2026-05-29 |
-| 5. Roles + API Rule Hardening | 2/3 | In Progress|  |
+| 5. Roles + API Rule Hardening | 3/3 | Complete   | 2026-06-02 |
 | 6. Realtime on ProductionQueue | 0/0 | Not started | - |
 | 7. Backup Automation + Restore Drill | 3/3 | Complete   | 2026-05-30 |
 | 8. Cloudflare Access Cleanup | 0/0 | Not started | - |
