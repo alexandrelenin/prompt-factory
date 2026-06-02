@@ -95,4 +95,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-05-26 after SPEC §6.6 resolution (Phase 8 — CF Access removed from app subdomain)*
+*Last updated: 2026-06-01 after Phase 5 completion (Roles + API Rule Hardening — two-role model enforced server-side in prod)*
