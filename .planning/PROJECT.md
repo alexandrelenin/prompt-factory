@@ -27,6 +27,7 @@ Migração da camada de persistência do **prompt-factory** (app React+Vite + Ex
 - [ ] Admin UI do PocketBase acessível para o Alex criar funcionários e editar dados crus
 - [ ] Backup automatizado do `/pb_data` (snapshot SQLite + uploads) com frequência e destino definidos
 - [ ] Decisões pendentes do SPEC §6 resolvidas e documentadas em Key Decisions
+- [ ] **[Emergiu na UAT Phase 5]** Caminho para funcionário obter páginas de trabalho — `pages` é coleção *owned* + nav escondida do funcionário, então funcionário novo tem zero páginas e não consegue gerar prompt (dropdown Página vazio → Cenário/Roupa desabilitados). Decidir: (a) admin cria páginas com `owner`=funcionário, (b) tornar `pages` catálogo compartilhado, ou (c) fluxo admin "atribuir página a funcionário". Liga-se a SPEC §6.4.
 
 ### Out of Scope
 
@@ -73,7 +74,7 @@ Migração da camada de persistência do **prompt-factory** (app React+Vite + Ex
 | Subdomain do PocketBase | `pb-promptfactory.institutosintonia.com.br` vs `pb.institutosintonia.com.br` (genérico) | — Pending (SPEC §6.1) |
 | Sem Cloudflare Access no PB; CF apenas DNS grey-cloud | Auth nativa do PB cobre `/api/*` e `/_/`; grey-cloud evita SSE buffering; menos camadas para debugar. Superuser protegido por senha forte + MFA TOTP. | ✓ Decided 2026-05-24 (SPEC §6.2) |
 | Scenarios compartilhados (sem `owner`) | Catálogo único, admin cura, funcionário read-only. Mais simples para 2-5 usuários. Per-user fork pode virar v2 se necessário. | ✓ Decided 2026-05-24 (SPEC §6.3) |
-| Funcionário pode criar prompts | CRUD próprio vs só operar prompts do admin | — Pending (SPEC §6.4) |
+| Funcionário pode criar prompts | CRUD próprio vs só operar prompts do admin | — Pending (SPEC §6.4) — ⚠ UAT Phase 5: funcionário cria generated_prompts OK, mas não tem páginas próprias (owned+isolated+nav escondida) → fluxo de atribuição de páginas em aberto |
 | Estratégia de backup do `/pb_data` | Destino e frequência | — Pending (SPEC §6.5) |
 | Cloudflare Access no app pós-auth | Remover ou manter como camada extra | ✓ Decided 2026-05-26 — REMOVED (D-01, Phase 8). Snapshots: .planning/phases/08-cloudflare-access-cleanup/snapshots/. Evidence: 08-CFA-REMOVAL-LOG.md (BEFORE chain hits sintonia.cloudflareaccess.com; AFTER chain bypasses it entirely, ≤3 redirects). |
 
@@ -95,4 +96,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-01 after Phase 5 completion (Roles + API Rule Hardening — two-role model enforced server-side in prod)*
+*Last updated: 2026-06-02 after Phase 5 UAT (7/7 passed incl. cold-start restart; surfaced funcionário-no-pages workflow question)*

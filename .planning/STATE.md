@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v0.38
 milestone_name: milestone
 status: ready_to_plan
-last_updated: 2026-06-02T01:52:36.121Z
+last_updated: 2026-06-02T02:45:08.203Z
 progress:
   total_phases: 10
   completed_phases: 8
@@ -21,7 +21,7 @@ stopped_at: Phase 05 complete (3/3) — ready to discuss Phase 07
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 07 — backup automation restore drill
+**Current focus:** Phase 07 — backup automation restore drill _(Phase 05 UAT complete 2026-06-02, 7/7)_
 
 ## Current Position
 
@@ -71,7 +71,7 @@ Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async)
 
 | Decision | Blocks | Recommendation |
 |----------|--------|----------------|
-| §6.4 Funcionario create rights on `generated_prompts` | Phase 5 | Allow create with `owner = @request.auth.id` (funcionario operates own pipeline) |
+| §6.4 Funcionario create rights on `generated_prompts` | Phase 5 | Allow create with `owner = @request.auth.id` (funcionario operates own pipeline). ⚠ UAT Phase 5: regra implementada, mas funcionário não tem `pages` próprias (owned+isolated+nav escondida) → não consegue gerar. Falta decidir fluxo de atribuição de páginas. |
 | §6.5 Backup destination + frequency | Phase 7 | Daily off-host rsync to laptop + hourly on-host via PB `/api/backups` |
 
 ### Phase 1 Decisions Locked During Planning
@@ -115,6 +115,8 @@ None.
 | 260530-fcp | Fluxo de geração usa cenários da própria persona (genérico só fallback) — corrige rancheiro caindo em Ferrari; BulkGenerator + promptEngine — repo prompt-factory | 2026-05-30 | 924d007 | [20260530-fluxo-cenarios-por-persona](./quick/20260530-fluxo-cenarios-por-persona/) |
 
 ## Session Continuity
+
+**Next action (2026-06-02):** Phase 05 (Roles + API Rule Hardening) UAT COMPLETE — 7/7 passed (cold-start restart via Coolify API + smoke-test 14/14, funcionário sidebar filtrado, isolamento, forge/reassign/lockout bloqueados, admin full access). Security gate verde (threats_open: 0). Phase 05 marcada completa no ROADMAP/STATE. **Open item surfaced:** funcionário não consegue gerar prompts (zero `pages` próprias — owned+isolated+nav escondida); decidir fluxo de atribuição de páginas antes de onboarding real (ver PROJECT.md Active + §6.4). Próxima fase = **07 backup-automation-restore-drill** (`/gsd:discuss-phase 07`).
 
 **Next action (2026-05-29):** Phase 9 COMPLETE & verified in prod. Next suggested phase = **personas próprias distintas** (3–10, nomes/aparências diferentes do Weuker) — fixes "repete personagem", barato (só dados). Create via `/gsd-phase add` → `/gsd-mvp-phase`. Also deferred: modal "Importar Concorrente" + geração de Scenarios (+ criar endpoint `/api/generate-scenarios`).
 
