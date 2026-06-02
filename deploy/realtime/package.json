@@ -1,0 +1,12 @@
+{
+  "type": "module",
+  "name": "realtime",
+  "version": "1.0.0",
+  "scripts": {
+    "smoke": "node smoke-test.js --dry-run",
+    "smoke-real": "node smoke-test.js"
+  },
+  "dependencies": {
+    "pocketbase": "^0.27.0"
+  }
+}
