@@ -30,9 +30,11 @@ surgical event-payload patching of local state (optimization, not v1 — see Dis
 ## Implementation Decisions
 
 ### Connection-status indicator (RT-04)
-- **D-01:** **RT-04 is DEFERRED to v2.** The phase delivers the 3 critical criteria (hook, cross-device
+- **D-01 [deferred]:** **RT-04 is DEFERRED to v2.** The phase delivers the 3 critical criteria (hook, cross-device
   sync, no-leak) only. No visible WS connection indicator ships in Phase 6. Revisit if the absence of a
   status cue causes real troubleshooting pain in operation. (See Deferred Ideas for the captured intent.)
+  *(Tagged `[deferred]`: this is a do-not-build decision — no plan implements it by design; the plans
+  cite it as the reason no connection indicator ships. See Deferred Ideas.)*
 
 ### Reconnection / missed events
 - **D-02:** **Refetch on (re)connect.** When the hook (re)establishes its subscription — initial connect

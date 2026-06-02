@@ -499,7 +499,7 @@ The phase is code/config changes in the sibling frontend repo + a new verificati
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Does the ProductionQueue need to display the owner-filter scope visually?**
    - What we know: Alex is the only primary user; his view shows all his prompts.

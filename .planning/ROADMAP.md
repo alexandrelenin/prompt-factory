@@ -33,10 +33,12 @@
 **Requirements:** INFRA-01, INFRA-02, INFRA-03, INFRA-04, INFRA-05, INFRA-06, INFRA-07, SCHEMA-01, SCHEMA-02, SCHEMA-03, SCHEMA-04, SCHEMA-05, SCHEMA-06, SCHEMA-07, SCHEMA-08
 
 **Resolved decisions:**
+
 - SPEC §6.2 — **No Cloudflare Access** on PB subdomain. Cloudflare DNS only (**grey-cloud**), Traefik termina TLS. `/_/` protegido por senha forte do superuser + **MFA TOTP** (PB v0.38). Sem buffering de SSE como bônus.
 - SPEC §6.3 — **Scenarios shared** (sem `owner`). Catálogo único curado pelo admin; funcionario tem read-only nos scenarios.
 
 **Success Criteria** (what must be TRUE):
+
   1. `curl https://pb-…/api/health` returns 200 from outside; container restarts automatically when killed.
   2. Unauthenticated `curl https://pb-…/_/` retorna a tela de login do superuser (NUNCA a tela "create first superuser"). MFA habilitado para o superuser.
   3. `curl -N -H "Authorization: $TOKEN" https://pb-…/api/realtime` flushes `id:`/`event:`/`data:` chunks within 2 seconds (Deploy gate — grey-cloud bypassa buffering).
@@ -44,6 +46,7 @@
   5. Write-healthcheck: writing a record, restarting the container, and reading the record back succeeds (volume permissions correct, data persists).
 
 **Plans:** 4 plans
+
 - [x] 01-01-PLAN.md — Coolify deploy config (docker-compose.example.yml, README Initial Deploy, checks/01-health.sh) + [HANDOFF] container creation
 - [x] 01-02-PLAN.md — Superuser bootstrap docs + checks/04-superuser-login-page.sh + [HANDOFF] docker exec superuser create
 - [x] 01-03-PLAN.md — pb_migrations/1700000000_initial_schema.js (all 8 collections) + checks/05-schema-snapshot.sh + [HANDOFF] docker cp + restart — schema live, sqlite3-verified (see 01-03-SUMMARY)
@@ -64,6 +67,7 @@
 **Requirements:** AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07
 
 **Success Criteria** (what must be TRUE):
+
   1. Unauthenticated user visiting any app route is redirected to `/login?next=<route>`; submitting valid email/password navigates to the original route.
   2. After login, hard-refreshing the browser keeps the user logged in (LocalAuthStore persists token); opening a second tab inherits the session.
   3. Logout button (in Layout) clears `pb.authStore` and redirects to `/login`; subsequent navigation requires re-login.
@@ -71,6 +75,7 @@
   5. `src/lib/pb.js` is the single source of the PB client (grep confirms no `new PocketBase()` in components); Express response includes a `Content-Security-Policy` header that restricts script sources.
 
 **Plans:**
+
 - [x] 02-01-PLAN.md — pb.js singleton + helmet CSP foundation (a016b1e in prompt-factory)
 - [x] 02-02-PLAN.md — Login.jsx + RequireAuth.jsx + App.jsx routing (44a5467)
 - [x] 02-03-PLAN.md — Layout sidebar footer (Sair + email) + e2e verification (be2f0b7) — visual confirmation deferred to Alex
@@ -90,6 +95,7 @@
 **Requirements:** DATA-01, DATA-02, DATA-03, DATA-04, DATA-05, DATA-06
 
 **Success Criteria** (what must be TRUE):
+
   1. `src/lib/storage.js` exports the same names (`getCollection`, `addItem`, `updateItem`, `deleteItem`, `getById`) but all return Promises backed by the PB SDK; `setCollection` is no longer exported and all former callers have been refactored.
   2. All ~15 pages that consumed storage now show a loading indicator while fetching and a recoverable error state on failure (no "cannot read property of undefined" crashes under slow-3G throttling).
   3. `ProductionQueue.jsx` (the canary) renders correctly under React Strict Mode + slow-3G + navigation churn without stale-state warnings; the pattern used there is documented and applied mechanically across the other pages.
@@ -97,6 +103,7 @@
   5. An intentional throw inside any page is caught by a global `ErrorBoundary` and renders a fallback instead of a white screen; in-flight fetches abort cleanly on unmount via `AbortController`.
 
 **Plans:** 7/7 plans complete
+
 - [x] 03-01-PLAN.md — Foundation: pbError + useCollection + 4 state components + ErrorBoundary wrapped in Layout
 - [x] 03-02-PLAN.md — Atomic flip: storage.js async rewrite + promptEngine async + delete seedData/expandData + App.jsx cleanup + ProductionQueue canary (D-09 smoke checkpoint)
 - [x] 03-03-PLAN.md — List pages wave A: Personas, Pages, Outfits, TechnicalSpecs
@@ -104,6 +111,7 @@
 - [x] 03-05-PLAN.md — Computed pages: Dashboard, ProductionCalendar
 - [x] 03-06-PLAN.md — Form pages: PromptGenerator, BulkGenerator (Promise.all bulk write)
 - [x] 03-07-PLAN.md — Phase smoke gate: final grep gates + 13-page CRUD smoke checkpoint
+
 **UI hint:** yes
 
 ---
@@ -117,6 +125,7 @@
 **Requirements:** MIGR-01, MIGR-02, MIGR-03, MIGR-04, MIGR-05
 
 **Success Criteria** (what must be TRUE):
+
   1. Alex's localStorage snapshot is captured as a JSON file via DevTools BEFORE any cache-clear or device migration; the snapshot is stored in the repo or a known location.
   2. Running the migration script with `--dry-run` prints exactly the counts that would be created/skipped per collection and writes nothing to PB.
   3. Running the script for real imports the snapshot; admin sees ~10 prompts, 160 scenarios, all personas, all pages in PB with `owner = alex` and `legacy_id` populated.
@@ -124,10 +133,12 @@
   5. The `migration_log` collection (or equivalent) records each completed run with collection, source_count, imported_count, completed_at — auditable after the fact.
 
 **Plans:** 4/4 plans complete
+
 - [x] 04-01-PLAN.md — Snapshot capture (checkpoint:human-action — DevTools JSON dump committed to deploy/migration/snapshot-alex.json)
 - [x] 04-02-PLAN.md — Migration script: migrate.js + package.json + README.md (auto — all landmine guards, dry-run, orphan handling, audit log)
 - [x] 04-03-PLAN.md — D-09 cleanup: remove generateId/isSeeded/markSeeded from storage.js (auto — sibling repo, atomic commit)
 - [x] 04-04-PLAN.md — Execute: dry-run review + real run + idempotency verify (autonomous: false — gated on Alex approval)
+
 **UI hint:** no
 
 ---
@@ -139,11 +150,13 @@
 **Depends on:** Phase 4 (rules must be tested against real data — empty PB hides correctness; funcionario login against Alex's seeded prompts is the real test).
 
 **Blocking decision:**
+
 - SPEC §6.4 — Funcionario create rights on `generated_prompts` (recommended: allow create with `owner = @request.auth.id`)
 
 **Requirements:** ROLES-01, ROLES-02, ROLES-03, ROLES-04, ROLES-05, ROLES-06, ROLES-07, ROLES-08, ROLES-09, ROLES-10
 
 **Success Criteria** (what must be TRUE — Roles gate):
+
   1. Exported collections JSON shows all 5 rules (list/view/create/update/delete) explicitly set on every collection — no rule is silently empty/admin-only by accident.
   2. Automated smoke test: a funcionario token POSTing a record with `{owner: "<admin_id>", ...}` returns 403; same record with `{owner: "<funcionario_id>", ...}` (or no owner — auto-injected) succeeds.
   3. Automated smoke test: a funcionario token PATCHing one of its own records to set `owner` to another id returns 403; the same PATCH without changing owner succeeds.
@@ -152,12 +165,14 @@
   6. The shared, ownerless catalog (`outfits`, `speeches`) is access-controlled by role: a funcionario token's list/view of `outfits`/`speeches` returns only what their role/operation is entitled to — closing the Phase 10 carried-in gaps below.
 
 **Carried-in security gaps (accepted in Phase 10, must close here):**
+
 - **T-10-18** (Tampering) — `outfits` generated without `owner` (shared catalog) could leak across operations once a second login exists. Accepted in Phase 10 because the app is single-user today.
 - **T-10-22** (Elevation of Privilege) — `speeches`/`outfits` generated without `owner` are visible to any authenticated user. Accepted in Phase 10 (roles not implemented; single-user today).
 - **Root cause:** D-02 made `outfits`/`speeches` an ownerless shared catalog (`owner.required=false`); with no role scoping, a funcionario would see the whole catalog. **Trigger:** the moment the first funcionario login is created.
 - **Fix path:** role-based API rules on `outfits`/`speeches` (or an operation/visibility field) so the shared catalog is scoped per role. Source: `.planning/phases/10-des-weukeriza-o-engine-de-gera-o-competitor-informed/10-SECURITY.md`.
 
 **Plans:** 3/3 plans complete
+
 - [x] 05-01-PLAN.md — Rules migration (1700000004_api_rules.js) + deploy/roles/ scaffold (rules.js, apply-rules.js, package.json, .env.example)
 - [x] 05-02-PLAN.md — smoke-test.js (per-role Roles-gate assertions) + RUNBOOK.md + Layout.jsx role-based sidebar filter
 - [x] 05-03-PLAN.md — Apply rules to prod (dry-run checkpoint → apply → smoke-test → evidence capture)
@@ -175,6 +190,7 @@
 **Requirements:** RT-01, RT-02, RT-03, RT-04
 
 **Success Criteria** (what must be TRUE):
+
   1. `src/lib/realtime.js` exports `useRealtimeCollection(name, {filter})` using the canonical cleanup pattern (cancelled flag + unsub Promise) that survives React Strict Mode double-invocation and Vite HMR.
   2. `ProductionQueue.jsx` subscribes to `generated_prompts` with `filter` scoped to the current user's owner — changing a prompt's status on Device A (logged in as Alex) appears on Device B (same Alex session) within ~2 seconds.
   3. Opening DevTools → Network → EventStream after navigating ProductionQueue → Calendar → ProductionQueue five times shows exactly 1 `/api/realtime` connection per tab (no subscription leak).
@@ -182,9 +198,18 @@
 
 **Plans:** 3 plans
 Plans:
+**Wave 1**
+
 - [ ] 06-01-PLAN.md — useRealtimeCollection hook (src/lib/realtime.js) — RT-01
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 06-02-PLAN.md — ProductionQueue.jsx wiring + deploy/realtime/smoke-test.js — RT-02, RT-03
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
 - [ ] 06-03-PLAN.md — Prod verification: smoke-test run + DevTools RT-03 checkpoint — RT-01, RT-02, RT-03
+
 **UI hint:** yes
 
 ---
@@ -196,11 +221,13 @@ Plans:
 **Depends on:** Phase 1 (needs `/pb_data` volume + admin token). **Can run in parallel from end of Phase 1** — does not block any frontend phase.
 
 **Blocking decision:**
+
 - SPEC §6.5 — Backup destination + frequency (recommended: daily off-host rsync to Alex's laptop + hourly on-host snapshot via PB `/api/backups`)
 
 **Requirements:** OPS-01, OPS-02, OPS-04, OPS-05 (OPS-03 off-host transfer DEFERRED to next milestone — tech debt B-04)
 
 **Success Criteria** (what must be TRUE — Restore drill gate):
+
   1. Cron (Coolify or host-level) calls `POST /api/backups` on the documented schedule with a stored admin token; resulting zip lands in the `/pb_data/backups/` directory.
   2. ~~Off-host transfer~~ **DEFERRED to next milestone (§6.5 decision, 2026-05-29 — tech debt B-04).** This milestone delivers **on-host** backups only: the zip lands in `/app/pb_data/backups/` (verified via `GET /api/backups`); no backup mechanism uses raw `cp` of `data.db`. Off-host copy (rsync to the artur server) is documented as a known gap in RUNBOOK.md + BACKLOG.md B-04.
   3. Restore drill executed at least once: a backup file is restored to a scratch PocketBase container, `sqlite3 data.db "PRAGMA integrity_check"` returns `ok`, the app boots against that container, and lists return Alex's data.
@@ -208,9 +235,11 @@ Plans:
 
 **Plans:** 3/3 plans complete
 Plans:
+
 - [x] 07-01-PLAN.md — Configure PB native backup cron (PATCH /api/settings) + host cron script + check 06-backup-exists.sh
 - [x] 07-02-PLAN.md — Restore drill: scratch container + PRAGMA integrity_check + data verification
 - [x] 07-03-PLAN.md — Runbook (deploy/backup/RUNBOOK.md) + §6.5 decision documented + B-04 deferred gap
+
 **UI hint:** no
 
 ---
@@ -222,17 +251,20 @@ Plans:
 **Depends on:** Phases 1, 2, 5, 7 (PB auth must work end-to-end and backups must exist before relaxing the outer security layer — otherwise a misconfig = lockout or data loss).
 
 **Blocking decision:**
+
 - SPEC §6.6 — Keep Access in front of the app post-auth, or remove
 
 **Requirements:** CFA-01, CFA-02, CFA-03
 
 **Success Criteria** (what must be TRUE):
+
   1. SPEC §6.6 decision is documented in PROJECT.md Key Decisions with rationale; Cloudflare config screenshots are stored in the repo or planning folder.
   2. If Access is removed from the app: `curl -v -L https://prompt-factory.…/` from a non-authenticated client terminates within ≤3 redirects, lands on `/login`, and no `ERR_TOO_MANY_REDIRECTS` occurs.
   3. If Access is retained: the double-login flow (Access challenge → PB login) is documented for Alex and funcionarios, and Access on `/_/*` of the PB subdomain remains in place.
   4. Admin UI on PB subdomain remains gated by Cloudflare Access on `/_/*` only (unchanged from Phase 1); `/api/*` continues to respond to the SPA without Access intercepting it.
 
 **Plans:** 4 plans
+
 - [ ] 08-01-PLAN.md — Pre-change snapshot: snapshots/ directory + 3 CF Access screenshots/UUID (HANDOFF) + BEFORE curl baseline in 08-CFA-REMOVAL-LOG.md
 - [ ] 08-02-PLAN.md — [HANDOFF] Alex unbinds hostname + deletes CF Access application in Cloudflare Zero Trust; PB subdomain integrity guard
 - [ ] 08-03-PLAN.md — AFTER curl + PB /api/health + /_/ guard probes appended to 08-CFA-REMOVAL-LOG.md; [HANDOFF] Alex incognito browser login
@@ -278,6 +310,7 @@ Plans:
 **Plans:** 3/3 plans executed
 
 Plans:
+
 - [x] 09-01-PLAN.md — Migration schema competitor_refs + extração dataset JSON (373 refs)
 - [x] 09-02-PLAN.md — Script de import idempotente + execução em produção (373 refs)
 - [x] 09-03-PLAN.md — Extensão backend /api/generate-speeches + Speeches.jsx com contexto de concorrente
@@ -294,17 +327,20 @@ Plans:
 **Depends on:** Phase 9 (competitor_refs importados + geração AI de speeches já no ar) e B-01/B-02 (11 personas próprias P01–P11 ativas; geração own-first de cenários). Não depende das fases 5/6/8.
 
 **Decisões travadas (sessão 2026-05-30, não reabrir):**
+
 - **Estratégia HÍBRIDA:** apagar legado morto-óbvio já (10 personas americanas `inactive` + revisar destino dos scenarios/outfits ligados a elas), depois subir o engine e regenerar.
 - **Modelo CATÁLOGO COMPARTILHADO + FILTRO:** scenarios/outfits/speeches viram pool global tageado por compatibilidade de arquétipo/tom; a geração filtra o pool por persona. `persona_id` passa a opcional/legado.
 - **Concorrente: usar os 373 refs atuais + ESTRUTURAR** (1 fonte "Corazones que Conectan"; não coletar mais): extrair padrões (hooks, CTAs, gatilhos de comentário, arco emocional) e injetar sinal estruturado em scenarios + speeches + captions; matar o caminho de captions hardcoded em `promptEngine.js`.
 
 **Escopo (4 frentes):**
+
 1. Limpeza barata: desvincular + inativar ~15 scenarios + ~17 outfits ligados às 10 personas americanas (D-06).
 2. Schema: campo archetype (select, 11 valores) em personas/scenarios/outfits/speeches.
 3. Engine: destilar 373 refs → style-guide JSON + injetar nos 4 endpoints + remover captionTemplates + filtro por archetype no promptEngine.js + catálogo compartilhado (storage.js).
 4. Regeneração do pool competitor-informed até o piso D-09 por arquétipo + inativação do legado Weuker.
 
 **Plans:** 6/6 plans complete
+
 - [x] 10-01-PLAN.md — Migration JSVM archetype (4 collections) + deploy no container prod
 - [x] 10-02-PLAN.md — Destilação dos 373 refs → competitor-style-guide.json (script + execução)
 - [x] 10-03-PLAN.md — Limpeza legado: cleanup-legacy.js (D-06 — assets das personas americanas)
