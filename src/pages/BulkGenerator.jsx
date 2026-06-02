@@ -34,7 +34,7 @@ export default function BulkGenerator() {
   const [singleDate, setSingleDate] = useState(formatDate(new Date()))
   const [rangeStart, setRangeStart] = useState(formatDate(new Date()))
   const [rangeEnd, setRangeEnd] = useState(formatDate(addDays(new Date(), 6)))
-  const [useAi, setUseAi] = useState(false)
+  const [useAi, setUseAi] = useState(true)
   const [aiStatus, setAiStatus] = useState('')
 
   const API_URL = window.location.hostname === 'localhost'
