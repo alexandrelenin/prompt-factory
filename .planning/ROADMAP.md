@@ -196,7 +196,7 @@
   3. Opening DevTools → Network → EventStream after navigating ProductionQueue → Calendar → ProductionQueue five times shows exactly 1 `/api/realtime` connection per tab (no subscription leak).
   4. A funcionario subscribed to `generated_prompts` does NOT receive events for records they cannot list (server-side filter by API rule, not just client-side filter).
 
-**Plans:** 1/3 plans executed
+**Plans:** 2/3 plans executed
 Plans:
 **Wave 1**
 
@@ -204,7 +204,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 06-02-PLAN.md — ProductionQueue.jsx wiring + deploy/realtime/smoke-test.js — RT-02, RT-03
+- [x] 06-02-PLAN.md — ProductionQueue.jsx wiring + deploy/realtime/smoke-test.js — RT-02, RT-03
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -281,7 +281,7 @@ Plans:
 | 3. Data Layer Refactor | 7/7 | Complete   | 2026-05-28 |
 | 4. One-Shot Migration | 4/4 | Complete   | 2026-05-29 |
 | 5. Roles + API Rule Hardening | 3/3 | Complete   | 2026-06-02 |
-| 6. Realtime on ProductionQueue | 1/3 | In Progress|  |
+| 6. Realtime on ProductionQueue | 2/3 | In Progress|  |
 | 7. Backup Automation + Restore Drill | 3/3 | Complete   | 2026-05-30 |
 | 8. Cloudflare Access Cleanup | 0/0 | Not started | - |
 | 9. Motor de geração de falas ancorada em concorrente | 3/3 | Complete   | 2026-05-29 |

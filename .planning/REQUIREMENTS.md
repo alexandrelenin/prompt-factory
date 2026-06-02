@@ -72,8 +72,8 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Realtime Sync
 
 - [x] **RT-01**: Hook `useRealtimeCollection(name, {filter})` em `src/lib/realtime.js` com cleanup canônico (cancelled flag + unsub Promise) que sobrevive React Strict Mode + HMR
-- [ ] **RT-02**: `ProductionQueue.jsx` assina `generated_prompts` filtrado por `owner = currentUser` — mudou status num device, aparece no outro
-- [ ] **RT-03**: DevTools mostra exatamente 1 conexão `/api/realtime` ativa por aba (sem leak de subscriptions)
+- [x] **RT-02**: `ProductionQueue.jsx` assina `generated_prompts` filtrado por `owner = currentUser` — mudou status num device, aparece no outro
+- [x] **RT-03**: DevTools mostra exatamente 1 conexão `/api/realtime` ativa por aba (sem leak de subscriptions)
 - [ ] **RT-04**: Indicador visual de status da conexão WS (opcional v1, mas valioso para troubleshooting)
 
 ### Operations & Backup
@@ -177,8 +177,8 @@ Which phases cover which requirements. Validated by roadmapper 2026-05-24.
 | ROLES-09 | Phase 5 | Complete |
 | ROLES-10 | Phase 5 | Complete |
 | RT-01 | Phase 6 | Complete |
-| RT-02 | Phase 6 | Pending |
-| RT-03 | Phase 6 | Pending |
+| RT-02 | Phase 6 | Complete |
+| RT-03 | Phase 6 | Complete |
 | RT-04 | Phase 6 | Pending |
 | OPS-01 | Phase 7 | Complete |
 | OPS-02 | Phase 7 | Complete |
