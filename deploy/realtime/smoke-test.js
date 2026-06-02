@@ -12,6 +12,12 @@
  */
 
 import PocketBase from 'pocketbase'
+import { EventSource } from 'eventsource'
+
+// PocketBase realtime uses the browser EventSource (SSE) API, which Node does not
+// expose as a global. Polyfill it so pb.collection().subscribe() / pb.realtime work
+// under `node smoke-test.js` without requiring the --experimental-eventsource flag.
+globalThis.EventSource = globalThis.EventSource ?? EventSource
 
 // ─── Setup ─────────────────────────────────────────────────────────────────────
 
