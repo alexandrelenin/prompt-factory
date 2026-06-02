@@ -85,6 +85,10 @@ The `pb.` subdomain is orange-clouded (proxied). Cloudflare applies gzip to the 
 
 **This is an infrastructure config issue on the `pb.` subdomain, not a Phase-6 code defect.** RT-01/RT-03 and server-side RT-02 + isolation are all correct.
 
+### Upstream defect — RT-02 criterion rested on a false research premise
+
+`06-RESEARCH.md` (RT-02 row) asserted *"SSE EventSource under Cloudflare Tunnel (grey-cloud bypass confirmed)"*. That claim was **never verified and is false**: `pb.institutosintonia.com.br` is a Cloudflare **Tunnel** (CNAME → `cfargotunnel.com`), which cannot be grey-clouded — `proxied=false` makes it unresolvable and takes PB offline. The "~2s in the browser" success criterion was therefore built on an assumption (grey-cloud SSE bypass) that the actual architecture contradicts. The architecture was documented from the start (`.planning/research/ARCHITECTURE.md` + this phase's own research names the tunnel), so this was catchable at planning time. The research line has been corrected (2026-06-02). **Lesson recorded:** ground infra decisions in `ARCHITECTURE.md` before proposing options — see global memory `feedback-verify-before-offering-options`. (Note: `CLAUDE.md` `## Architecture` still says "not yet mapped" while the real map lives in `.planning/research/ARCHITECTURE.md` — a doc-hygiene gap that made the architecture easy to miss.)
+
 ### Remediation options (need Alex — Cloudflare/DNS change)
 
 1. **Grey-cloud `pb.institutosintonia.com.br`** (disable Cloudflare proxy on the DNS record). Lets the SSE stream reach the browser un-gzipped, no QUIC. Lowest-effort; loses Cloudflare in front of PB (PB has its own TLS via Coolify/Traefik + native auth + rate limiting).
