@@ -113,6 +113,7 @@ None.
 | 260530-b01 | B-01 Personas próprias: 11 personas originais (1/página, silver-fox variados), páginas reatribuídas, 10 do Weuker desativadas — prod PB via seed idempotente | 2026-05-30 | (este commit) | [20260530-personas-proprias-b01](./quick/20260530-personas-proprias-b01/) |
 | 260530-b02 | B-02 Scenarios com IA por arquétipo: endpoint /api/generate-scenarios + botão "Gerar com IA" na tela Scenarios (salva com persona_id) — repo prompt-factory | 2026-05-30 | 219757c | [20260530-scenarios-ia-b02](./quick/20260530-scenarios-ia-b02/) |
 | 260530-fcp | Fluxo de geração usa cenários da própria persona (genérico só fallback) — corrige rancheiro caindo em Ferrari; BulkGenerator + promptEngine — repo prompt-factory | 2026-05-30 | 924d007 | [20260530-fluxo-cenarios-por-persona](./quick/20260530-fluxo-cenarios-por-persona/) |
+| 260601-wrl | Fix caption regression: restaura generateCaption (piso de template) + IA default-on; placeholder nunca mais — repo prompt-factory (commit eb3387d). Dados de hoje já corrigidos à parte. NÃO deployado ainda. | 2026-06-02 | eb3387d | [260601-wrl-fix-caption-regression-restaurar-generat](./quick/260601-wrl-fix-caption-regression-restaurar-generat/) |
 
 ## Session Continuity
 
