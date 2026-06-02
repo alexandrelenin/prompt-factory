@@ -27,7 +27,7 @@ Migração da camada de persistência do **prompt-factory** (app React+Vite + Ex
 - [ ] Admin UI do PocketBase acessível para o Alex criar funcionários e editar dados crus
 - [ ] Backup automatizado do `/pb_data` (snapshot SQLite + uploads) com frequência e destino definidos
 - [ ] Decisões pendentes do SPEC §6 resolvidas e documentadas em Key Decisions
-- [ ] **[Emergiu na UAT Phase 5]** Caminho para funcionário obter páginas de trabalho — `pages` é coleção *owned* + nav escondida do funcionário, então funcionário novo tem zero páginas e não consegue gerar prompt (dropdown Página vazio → Cenário/Roupa desabilitados). Decidir: (a) admin cria páginas com `owner`=funcionário, (b) tornar `pages` catálogo compartilhado, ou (c) fluxo admin "atribuir página a funcionário". Liga-se a SPEC §6.4.
+- [ ] **[Emergiu na UAT Phase 5 — direção decidida 2026-06-02, detalhar depois]** Funcionário obtém páginas de trabalho via **admin atribuindo páginas a funcionário** (opção c/a: admin define/reatribui `owner` da página para o funcionário). Alex escolheu essa direção; **falta discutir em detalhe** o fluxo (UI de atribuição? bulk? reatribuição? funcionário vê só as suas). NÃO tornar `pages` catálogo compartilhado. Liga-se a SPEC §6.4.
 
 ### Out of Scope
 

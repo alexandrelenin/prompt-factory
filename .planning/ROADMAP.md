@@ -180,7 +180,11 @@
   3. Opening DevTools → Network → EventStream after navigating ProductionQueue → Calendar → ProductionQueue five times shows exactly 1 `/api/realtime` connection per tab (no subscription leak).
   4. A funcionario subscribed to `generated_prompts` does NOT receive events for records they cannot list (server-side filter by API rule, not just client-side filter).
 
-**Plans:** TBD
+**Plans:** 3 plans
+Plans:
+- [ ] 06-01-PLAN.md — useRealtimeCollection hook (src/lib/realtime.js) — RT-01
+- [ ] 06-02-PLAN.md — ProductionQueue.jsx wiring + deploy/realtime/smoke-test.js — RT-02, RT-03
+- [ ] 06-03-PLAN.md — Prod verification: smoke-test run + DevTools RT-03 checkpoint — RT-01, RT-02, RT-03
 **UI hint:** yes
 
 ---
