@@ -33,5 +33,15 @@ restore drill. A cópia off-host foi **adiada como débito técnico** (decisão 
 
 ---
 
+## Débito técnico — Phase 6 (realtime)
+
+### B-05 — RT-02 realtime no browser via Cloudflare (DEFERIDO p/ Phase 8) — INFRA, não código
+A Phase 6 entregou o hook + wiring + smoke-test; RT-01, RT-03 e RT-02 **server-side** + isolamento do funcionário passaram contra prod. O que **não** funciona é o RT-02 **visual no browser** (atualizar sozinho em ~2s): o `pb.` é Cloudflare **Tunnel** e o edge do Cloudflare quebra o stream SSE do browser — `content-encoding: gzip` no `text/event-stream` (bufferiza eventos) + `net::ERR_QUIC_PROTOCOL_ERROR` (HTTP/3). Cliente node (HTTP/1.1) recebe em <4s — é exclusivamente o caminho browser↔edge.
+- **Impacto:** baixo. App funciona; usuário dá refresh pra ver mudança de outro device (igual antes do realtime). Caveat: uma conexão SSE fica tentando/falhando em background na ProductionQueue (barulho, não quebra).
+- **Conserto (reversível, casar com Phase 8 / Cloudflare):** (1) Compression Rule desligando compressão pro host `pb.` (cirúrgico, por-host); (2) HTTP/3 off na zona (reversível, cai pra HTTP/2). Depois re-verificar RT-02 no browser. Alternativa maior: repointar `pb.` pra fora do tunnel (grey-cloud real, expõe origin).
+- **Evidência completa:** `06-VERIFICATION.md`. Defeito upstream: `06-RESEARCH.md` afirmava "grey-cloud bypass confirmed" (falso p/ tunnel) — já corrigido.
+
+---
+
 ## Nota estrutural (Alex, 2026-05-29)
 Considerar mover o `.planning/` deste repo para dentro do repo do app (`prompt-factory`) num local apropriado, consolidando planejamento + código. A fazer depois de fechar o trabalho atual.

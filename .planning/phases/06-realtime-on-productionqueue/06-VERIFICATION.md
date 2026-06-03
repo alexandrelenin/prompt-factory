@@ -1,3 +1,8 @@
+---
+status: passed
+note: "In-scope code criteria pass (RT-01, RT-03, server-side RT-02 + funcionário isolation). RT-02 in-browser ~2s sync DEFERRED to infra (Cloudflare Tunnel edge) by Alex's decision 2026-06-02 — tracked as BACKLOG B-05, to ride with Phase 8 (Cloudflare). RT-04 deferred per D-01."
+---
+
 # Phase 06 — Verification: Realtime on ProductionQueue
 
 **Date:** 2026-06-02
@@ -17,7 +22,7 @@ Success criteria: RT-01 (hook cleanup), RT-02 (cross-device sync ~2s), RT-03 (1 
 | Funcionário isolation (criterion #4) | **PASS** | smoke-test `expectNoEvent` |
 | RT-04 — connection-status indicator | **DEFERRED** | D-01 |
 
-**Verdict: GAP.** All code-level criteria pass; the user-facing RT-02 (~2s visual sync in the browser) is blocked by a Cloudflare proxy configuration on the `pb.` subdomain, not by the Phase-6 code.
+**Verdict: PASS (with RT-02-visual deferred to infra).** All code-level criteria pass. The user-facing RT-02 (~2s visual sync in the browser) is blocked by the Cloudflare Tunnel edge on the `pb.` subdomain — an infra item, not Phase-6 code. Per Alex's decision (2026-06-02), this is **deferred to infra (BACKLOG B-05, to ride with Phase 8 / Cloudflare)** rather than blocking phase completion: the app works without it (manual refresh, as before realtime), nothing regressed.
 
 ---
 
