@@ -253,7 +253,9 @@ export default function BulkGenerator() {
         const matchPageScenarios = scenarios.filter(s => s.archetype === persona.archetype && s.status === 'active')
         const fallbackPageScenarios = scenarios.filter(s => !s.archetype && s.status === 'active')
         const pageScenarios = matchPageScenarios.length > 0 ? matchPageScenarios : fallbackPageScenarios
-        const pageSpeeches = currentSpeeches.filter(s => s.language === page.language)
+        const matchPageSpeeches = currentSpeeches.filter(s => s.language === page.language && s.archetype === persona.archetype)
+        const fallbackPageSpeeches = currentSpeeches.filter(s => s.language === page.language && !s.archetype)
+        const pageSpeeches = matchPageSpeeches.length > 0 ? matchPageSpeeches : fallbackPageSpeeches
         const matchPageOutfits = outfits.filter(o => o.archetype === persona.archetype && o.status === 'active')
         const fallbackPageOutfits = outfits.filter(o => !o.archetype && o.status === 'active')
         const pageOutfits = matchPageOutfits.length > 0 ? matchPageOutfits : fallbackPageOutfits

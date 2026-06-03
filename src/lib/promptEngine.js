@@ -196,7 +196,9 @@ export async function generateRandomPrompt(pageId) {
   const matchScenarios = scenarios.filter(s => s.archetype === persona.archetype && s.status === 'active')
   const fallbackScenarios = scenarios.filter(s => !s.archetype && s.status === 'active')
   const pageScenarios = matchScenarios.length > 0 ? matchScenarios : fallbackScenarios
-  const pageSpeaches = speeches.filter(s => s.language === page.language && s.status === 'active')
+  const matchSpeeches = speeches.filter(s => s.language === page.language && s.archetype === persona.archetype && s.status === 'active')
+  const fallbackSpeeches = speeches.filter(s => s.language === page.language && !s.archetype && s.status === 'active')
+  const pageSpeaches = matchSpeeches.length > 0 ? matchSpeeches : fallbackSpeeches
   const matchOutfits = outfits.filter(o => o.archetype === persona.archetype && o.status === 'active')
   const fallbackOutfits = outfits.filter(o => !o.archetype && o.status === 'active')
   const pageOutfits = matchOutfits.length > 0 ? matchOutfits : fallbackOutfits
