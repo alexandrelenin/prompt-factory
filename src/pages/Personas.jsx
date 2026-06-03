@@ -12,7 +12,8 @@ import { Plus, Edit2, Trash2, X, User, Clapperboard, CheckCircle } from 'lucide-
 const emptyForm = {
   persona_name: '', persona_code: '', age: '', nationality: '', appearance: '',
   hair: '', beard: '', eyes: '', body: '', skin_texture: '',
-  emotional_energy: '', voice_style: '', personality_rules: '', negative_rules: '', status: 'active'
+  emotional_energy: '', voice_style: '', personality_rules: '', negative_rules: '',
+  flow_character_handle: '', status: 'active'
 }
 
 export default function Personas() {
@@ -207,6 +208,11 @@ export default function Personas() {
               <div>
                 <label className="label">Regras Negativas (Never...)</label>
                 <textarea className="input-field h-16" value={form.negative_rules} onChange={e => setForm({...form, negative_rules: e.target.value})} />
+              </div>
+              <div>
+                <label className="label">Flow Character (@handle) — opcional</label>
+                <input className="input-field" placeholder="Nome exato do Character no Flow (ex: Mateo)" value={form.flow_character_handle} onChange={e => setForm({...form, flow_character_handle: e.target.value})} />
+                <p className="text-xs text-gray-500 mt-1">Preenchido → o prompt usa <span className="text-brand-accent">@{form.flow_character_handle || 'nome'}</span> em vez da descrição. Vazio → prompt completo.</p>
               </div>
               <div>
                 <label className="label">Status</label>

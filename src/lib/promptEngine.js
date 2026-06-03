@@ -82,6 +82,9 @@ export function generateCaption(speech) {
 }
 
 export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec }) {
+  // Modo @character: se a persona tem um Character cadastrado no Flow, referencia
+  // por @nome (o Flow injeta o rosto consistente) em vez de redescrever a aparência.
+  // Sem handle → modo "prompt completo" com a descrição textual de sempre.
   const personaDescription = [
     persona.appearance,
     persona.hair,
@@ -91,6 +94,9 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec }
     persona.skin_texture
   ].filter(Boolean).join(' ')
 
+  const handle = (persona.flow_character_handle || '').trim()
+  const personaBlock = handle ? `@${handle}` : personaDescription
+
   const caption = generateCaption(speech)
 
   const prompt = `# Prompt Veo3 — ${persona.persona_name} | ${scenario.scenario_name}
@@ -98,7 +104,7 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec }
 **persona_id:** ${persona.persona_code}
 **tipo:** solo
 
-**persona:** ${personaDescription}
+**persona:** ${personaBlock}
 
 **cenario:** ${scenario.scenario_description}, wearing ${outfit.outfit_description}
 
