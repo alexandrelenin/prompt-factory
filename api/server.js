@@ -252,7 +252,7 @@ app.post('/api/generate-scenarios', async (req, res) => {
   }
 })
 
-const OUTFIT_SYSTEM_PROMPT = `Você é um estilista especialista em looks masculinos para Reels de Instagram voltados para mulheres 40+. Crie descrições de vestuário ORIGINAIS, coerentes com o arquétipo, que transmitam status, autenticidade e apelo. NUNCA copie nem adapte conteúdo de terceiros. NUNCA use textos de outros conteúdos. Output: array JSON com os campos outfit_code (string), outfit_description (string), color_palette (string), style (string).` + guideSection
+const OUTFIT_SYSTEM_PROMPT = `Você é um estilista especialista em looks masculinos para Reels de Instagram voltados para mulheres 40+. Crie descrições de vestuário ORIGINAIS, coerentes com o arquétipo, que transmitam status, autenticidade e apelo. NUNCA copie nem adapte conteúdo de terceiros. NUNCA use textos de outros conteúdos. IMPORTANTE: escreva o campo "outfit_description" SEMPRE em INGLÊS (descrição visual cinematográfica para o modelo de vídeo Veo3); os campos color_palette e style também em inglês. Output: array JSON com os campos outfit_code (string), outfit_description (string), color_palette (string), style (string).` + guideSection
 
 app.post('/api/generate-outfits', async (req, res) => {
   try {

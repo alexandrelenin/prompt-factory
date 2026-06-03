@@ -106,7 +106,9 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec }
 
 **persona:** ${personaBlock}
 
-**cenario:** ${scenario.scenario_description}, wearing ${outfit.outfit_description}
+**cenario:** ${scenario.scenario_description}
+
+**wardrobe:** ${outfit.outfit_description}
 
 **idioma:** ${speech.language}
 
