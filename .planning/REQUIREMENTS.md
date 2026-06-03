@@ -90,7 +90,57 @@ Requirements for initial release. Each maps to roadmap phases.
 - [x] **CFA-02**: Redirect chain verificada com `curl -v -L` em 08-CFA-REMOVAL-LOG.md (BEFORE chain hits sintonia.cloudflareaccess.com; AFTER chain ≤3 redirects, sem cloudflareaccess.com)
 - [x] **CFA-03**: N/A — Access foi REMOVIDO (D-01), não mantido. Funcionários usam apenas o /login do PB. Branch "Se mantido" não se aplica.
 
-## v2 Requirements
+## Milestone v2 Requirements — Motor de coerência + catálogo
+
+**Defined:** 2026-06-03
+**Goal:** Geração coerente (horário, roupa, emoção) e variada (catálogo amplo por arquétipo), com lógica morta removida e slots configuráveis. Numeração de fases continua do v1 (Phases 11–16).
+
+### Flow Characters (FLOW) — Phase 11
+
+> Código já implementado (commits `c0a3964`, `618363f`, `1216b77`, `04b77f5` em `prompt-factory`); deploy pendente — push na primeira fase de execução.
+
+- [x] **FLOW-01**: Botão "Personagem Flow" na página Personas copia um prompt de criação de Character limpo (só a pessoa, inglês, fundo neutro, sem cena/roupa) + hint de voz (`voice_style`)
+- [x] **FLOW-02**: Modo `@character` no prompt do dia via `persona.flow_character_handle` (preenchido → emite `@Nome` e dropa bloco de aparência; vazio → prompt completo)
+- [x] **FLOW-03**: `**wardrobe:**` como linha própria no prompt; outfits gerados em inglês (system prompt de `generate-outfits` em inglês)
+- [x] **FLOW-04**: Lean prompt mode + export "Flow Agent Instructions" (technical_specs + negative_rules movidos pras Agent Instructions do projeto Flow)
+- [ ] **FLOW-05**: Os 4 commits deployados em prod (push `origin/main` → Coolify) e verificados no app
+
+### Engine Cleanup (ENG) — Phase 12
+
+- [ ] **ENG-01**: Slot 20:00 ajustado de intensidade `[3,4]` para `[3]` (nível 4 não existe no pool ativo)
+- [ ] **ENG-02**: Lógica morta de `scenario_match` removida do motor de roupas (campo não existe mais no schema)
+- [ ] **ENG-03**: Duplicação da lógica de `generateRandomPrompt` unificada (PromptGenerator + BulkGenerator num caminho único)
+
+### Configurable Slots (SLOT) — Phase 13
+
+- [ ] **SLOT-01**: Collection `posting_slots` no PocketBase com campos: horário, intensidades, bucket de horário, emoções, ambiente, formalidade
+- [ ] **SLOT-02**: Seed idempotente de `posting_slots` com os slots atuais (preserva a config vigente)
+- [ ] **SLOT-03**: `getSlotConfig` lê a config dos slots do banco (async) em vez de hardcoded
+- [ ] **SLOT-04**: Página "Slots" com CRUD (criar/editar/remover/listar) — admin gerencia
+
+### Time-of-day Coherence (TIME) — Phase 14
+
+- [ ] **TIME-01**: Motor casa a cena ao bucket de horário do slot (manhã/tarde/fim-de-tarde/noite) usando `time_of_day` da cena
+- [ ] **TIME-02**: Fallback em camadas quando não há cena no bucket exato (bucket adjacente → qualquer cena do archetype)
+- [ ] **TIME-03**: Geração do dia respeita o horário do slot (acaba o "tudo de dia" no Veo3) — verificável no output gerado
+
+### Catalog Expansion (CAT) — Phase 15
+
+- [ ] **CAT-01**: Cada archetype tem ~30 cenas cobrindo a variedade alvo (carros, aeronaves, navios, hotéis/pousadas, lagos, esqui, viagens, parques, restaurantes, cavalos, fazendas, montanhas, jardins, estádios…)
+- [ ] **CAT-02**: Distribuição equilibrada das cenas pelos buckets de horário (todo archetype com cena de manhã/tarde/noite)
+- [ ] **CAT-03**: Cada archetype tem ~15 roupas
+- [ ] **CAT-04**: Campo `dress_code` adicionado às roupas + roupas existentes classificadas
+- [ ] **CAT-05**: Catálogo do Weuker consultado só como inspiração (sem importar/misturar dados); fluxo de sourcing aprovado pelo Alex antes de usar
+
+### Deep Coherence (COH) — Phase 16
+
+- [ ] **COH-01**: `emotion_category` normalizado de 22 variantes para 7 (taxonomia definida e aplicada aos dados existentes)
+- [ ] **COH-02**: Saída da IA travada nas 7 categorias de emoção (não inventa novas)
+- [ ] **COH-03**: Slot filtra fala por emoção + intensidade (regra efetiva, não só preferência fraca)
+- [ ] **COH-04**: Slot filtra roupa por formalidade (`dress_code` ↔ formalidade do slot)
+- [ ] **COH-05**: Anti-repetição — geração evita repetir cena+roupa parecidas em sequência
+
+## Future Requirements (deferred)
 
 Deferred to future release. Tracked but not in current roadmap.
 
@@ -189,9 +239,46 @@ Which phases cover which requirements. Validated by roadmapper 2026-05-24.
 | CFA-02 | Phase 8 | Resolved (Phase 8, 2026-05-26) |
 | CFA-03 | Phase 8 | Resolved (Phase 8, 2026-05-26) |
 
-**Coverage:**
+**Coverage (v1):**
 - v1 requirements: 56 total
 - Mapped to phases: 56
+- Unmapped: 0 ✓
+
+### Milestone v2 Traceability
+
+Filled by roadmapper 2026-06-03.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| FLOW-01 | Phase 11 | Done (code) — pending deploy |
+| FLOW-02 | Phase 11 | Done (code) — pending deploy |
+| FLOW-03 | Phase 11 | Done (code) — pending deploy |
+| FLOW-04 | Phase 11 | Done (code) — pending deploy |
+| FLOW-05 | Phase 11 | Pending (deploy) |
+| ENG-01 | Phase 12 | Pending |
+| ENG-02 | Phase 12 | Pending |
+| ENG-03 | Phase 12 | Pending |
+| SLOT-01 | Phase 13 | Pending |
+| SLOT-02 | Phase 13 | Pending |
+| SLOT-03 | Phase 13 | Pending |
+| SLOT-04 | Phase 13 | Pending |
+| TIME-01 | Phase 14 | Pending |
+| TIME-02 | Phase 14 | Pending |
+| TIME-03 | Phase 14 | Pending |
+| CAT-01 | Phase 15 | Pending |
+| CAT-02 | Phase 15 | Pending |
+| CAT-03 | Phase 15 | Pending |
+| CAT-04 | Phase 15 | Pending |
+| CAT-05 | Phase 15 | Pending |
+| COH-01 | Phase 16 | Pending |
+| COH-02 | Phase 16 | Pending |
+| COH-03 | Phase 16 | Pending |
+| COH-04 | Phase 16 | Pending |
+| COH-05 | Phase 16 | Pending |
+
+**Coverage (v2):**
+- v2 requirements: 25 total
+- Mapped to phases: 25
 - Unmapped: 0 ✓
 
 ---
