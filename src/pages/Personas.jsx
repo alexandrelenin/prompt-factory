@@ -5,7 +5,9 @@ import { mapPbError } from '../lib/pbError'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
-import { Plus, Edit2, Trash2, X, User } from 'lucide-react'
+import { buildCharacterPrompt } from '../lib/promptEngine'
+import { copyToClipboard } from '../lib/exportUtils'
+import { Plus, Edit2, Trash2, X, User, Clapperboard, CheckCircle } from 'lucide-react'
 
 const emptyForm = {
   persona_name: '', persona_code: '', age: '', nationality: '', appearance: '',
@@ -20,6 +22,13 @@ export default function Personas() {
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [inlineError, setInlineError] = useState('')
+  const [copiedId, setCopiedId] = useState(null)
+
+  function handleCopyCharacter(persona) {
+    copyToClipboard(buildCharacterPrompt(persona))
+    setCopiedId(persona.id)
+    setTimeout(() => setCopiedId(prev => (prev === persona.id ? null : prev)), 4000)
+  }
 
   if (loading) return <LoadingState label="Carregando personas…" />
   if (error)   return <ErrorState message={error.message} onRetry={refetch} />
@@ -102,10 +111,26 @@ export default function Personas() {
               <p><span className="text-gray-500">Olhos:</span> {persona.eyes}</p>
               <p><span className="text-gray-500">Energia:</span> {persona.emotional_energy}</p>
             </div>
-            <div className="flex gap-2 mt-4 pt-3 border-t border-dark-600">
-              <button onClick={() => handleEdit(persona)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white"><Edit2 className="w-4 h-4" /></button>
-              <button onClick={() => handleDelete(persona.id)} className="p-2 hover:bg-brand-red/10 rounded-lg text-gray-400 hover:text-brand-red"><Trash2 className="w-4 h-4" /></button>
+            <div className="flex items-center gap-2 mt-4 pt-3 border-t border-dark-600">
+              <button
+                onClick={() => handleCopyCharacter(persona)}
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition ${copiedId === persona.id ? 'bg-brand-green/10 text-brand-green' : 'bg-dark-700 text-gray-300 hover:text-white'}`}
+                title="Copiar prompt para criar o Character no Google Flow"
+              >
+                {copiedId === persona.id ? <CheckCircle className="w-4 h-4" /> : <Clapperboard className="w-4 h-4" />}
+                {copiedId === persona.id ? 'Copiado!' : 'Personagem Flow'}
+              </button>
+              <div className="ml-auto flex gap-2">
+                <button onClick={() => handleEdit(persona)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white"><Edit2 className="w-4 h-4" /></button>
+                <button onClick={() => handleDelete(persona.id)} className="p-2 hover:bg-brand-red/10 rounded-lg text-gray-400 hover:text-brand-red"><Trash2 className="w-4 h-4" /></button>
+              </div>
             </div>
+            {copiedId === persona.id && (
+              <p className="mt-2 text-xs text-gray-400">
+                Cole no <span className="text-gray-300">"Describe your character"</span> do Flow (fundo neutro, sem cena/roupa).
+                {persona.voice_style && <> · Voz sugerida: <span className="text-brand-accent">{persona.voice_style}</span></>}
+              </p>
+            )}
           </div>
         ))}
       </div>

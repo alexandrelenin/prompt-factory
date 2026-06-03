@@ -124,6 +124,28 @@ ${caption}`
   return prompt
 }
 
+// ═══════════════════════════════════════════════════════════════
+// PROMPT DE CRIAÇÃO DE PERSONAGEM (Google Flow → Character)
+// Texto LIMPO da pessoa (rosto/corpo/pele), em inglês, fundo neutro,
+// SEM cena/roupa/fala — pra colar no "Describe your character" do Flow.
+// Evita contaminar a imagem de referência com um cenário/look específico.
+// (A roupa e a cena variam depois, no prompt do dia.)
+// ═══════════════════════════════════════════════════════════════
+export function buildCharacterPrompt(persona) {
+  const description = [
+    persona.appearance,
+    persona.hair,
+    persona.beard,
+    persona.eyes,
+    persona.body,
+    persona.skin_texture,
+  ].filter(Boolean).join(' ')
+
+  const framing = 'Photorealistic character reference portrait, waist-up, front-facing, looking straight at the camera, plain neutral studio background, simple plain everyday clothing, soft natural daylight, shot on a modern smartphone — a clean, reusable character reference with no scene, no props and no specific outfit.'
+
+  return `${description}\n\n${framing}`
+}
+
 export function getSlotConfig() {
   return [
     { slot: '08:00', label: '08:00 — leve/conexão', intensities: [1, 2], categories: ['conexão emocional', 'vulnerabilidade'] },
