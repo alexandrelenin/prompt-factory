@@ -1,42 +1,44 @@
 {
   "version": "1.0",
-  "timestamp": "2026-05-31T03:50:45.584Z",
-  "phase": "10",
-  "phase_name": "des-weukeriza-o-engine-de-gera-o-competitor-informed",
-  "phase_dir": ".planning/phases/10-des-weukeriza-o-engine-de-gera-o-competitor-informed",
+  "timestamp": "2026-06-03T14:02:08.720Z",
+  "phase": null,
+  "phase_name": "milestone v1 complete — paused to plan next",
+  "phase_dir": null,
   "plan": null,
   "task": null,
-  "total_tasks": 15,
+  "total_tasks": null,
   "status": "paused",
+  "milestone_status": "complete (10/10 phases, 100%)",
   "completed_tasks": [
-    {"id": "research", "name": "10-RESEARCH.md (schema JSVM, enum 11 arquétipos, destilação 373 refs, ordem regen-antes-de-aposentar)", "status": "done", "commit": "e6efd0e"},
-    {"id": "patterns", "name": "10-PATTERNS.md (9/10 arquivos com analog mapeado nos dois repos)", "status": "done", "commit": "1320087"},
-    {"id": "plans", "name": "6 PLAN.md (10-01..10-06) em 4 waves", "status": "done", "commit": "4e088c3"},
-    {"id": "plan-check-fixes", "name": "Plan-checker fixes: 10-04 depends_on +10-01; Open Questions marcadas RESOLVED", "status": "done", "commit": "1320087"},
-    {"id": "roadmap", "name": "ROADMAP Phase 10 → PLANNED", "status": "done", "commit": "HEAD"}
+    {"name": "Phase 6 realtime closed code-complete (RT-02 browser deferred to infra B-05)", "status": "done"},
+    {"name": "Phase 8 Cloudflare Access closed (verified live)", "status": "done"},
+    {"name": "GSD tracking reconciled — STATE complete 10/10 100%", "status": "done", "commit": "33828ca"},
+    {"name": "B-01 own personas: 9 Weuker removed + Ethan removed after prompt wipe + UI filter status=active", "status": "done", "commit": "307377b/ad693d0"},
+    {"name": "Clean slate: 884 old generated_prompts wiped (backup)", "status": "done", "commit": "9222756"},
+    {"name": "Per-actor speeches: fixed es->Spanish language bug + archetype filter in engine", "status": "done", "commit": "ee02bf5"},
+    {"name": "Handsome: 11 persona appearances rewritten with attractive silver-fox anchor (realism kept)", "status": "done", "commit": "61f8f1f"}
   ],
   "remaining_tasks": [
-    {"id": "10-01", "name": "Wave 1: Migration JSVM archetype (select) nas 4 collections + deploy prod PB", "status": "not_started"},
-    {"id": "10-02", "name": "Wave 1: Script destilação 373 refs → competitor-style-guide.json", "status": "not_started"},
-    {"id": "10-03", "name": "Wave 2: cleanup-legacy.js — desvincular+inactive assets das personas americanas (D-06)", "status": "not_started"},
-    {"id": "10-04", "name": "Wave 2: Engine backend — server.js (injeção + /api/generate-outfits) + storage.js (OWNED) + promptEngine.js (filtro archetype, remove captionTemplates)", "status": "not_started"},
-    {"id": "10-05", "name": "Wave 3: Frontend — Scenarios/Speeches/Outfits.jsx", "status": "not_started"},
-    {"id": "10-06", "name": "Wave 4: Backfill + regen pool até piso D-09 + aposentar legado Weuker", "status": "not_started"}
+    {"name": "Alex tests a generated prompt in Veo3, gives handsome feedback (adjust tone if needed)", "status": "not_started"},
+    {"name": "Normalize speech emotion_category 22 -> 7 canonical (advisor rec, non-blocking)", "status": "not_started"},
+    {"name": "Lock AI speech generation to archetype + 1 of 7 categories (anti re-pollution; only matters if using 'Gerar falas com IA')", "status": "not_started"},
+    {"name": "Situational-opening layer per scene (advisor rec — where competitor distinction lives)", "status": "not_started"},
+    {"name": "Dead code: scenario_match empty in 100% of outfits (advisor finding)", "status": "not_started"},
+    {"name": "B-05 realtime in browser via Cloudflare (infra debt)", "status": "not_started"},
+    {"name": "B-04 backup off-host rsync to artur (infra debt)", "status": "not_started"},
+    {"name": "Minor: outfit_description is in Portuguese while rest of prompt is EN/ES — standardize", "status": "not_started"}
   ],
   "blockers": [],
   "human_actions_pending": [
-    {"action": "Deploy da migration no PB de prod (10-01 Task 2 é checkpoint)", "context": "pb.institutosintonia.com.br — migration JSVM via docker cp + restart; Claude tem acesso passwordless a druska", "blocking": false},
-    {"action": "Aprovar dry-runs antes da execução real (10-03 e 10-06 têm checkpoints de dry-run sobre dados de prod)", "context": "Limpeza/regen mexem em dados reais; rodar --dry-run e revisar antes de aplicar", "blocking": false}
+    {"action": "Test a generated Veo3 prompt to judge the 'handsome' result", "context": "Visual quality is Alex's taste call; descriptions updated but Veo3 render happens outside the app", "blocking": false}
   ],
   "decisions": [
-    {"decision": "Pesquisar antes de planejar", "rationale": "Fase muda schema + adiciona engine de IA novo; áreas técnicas em aberto", "phase": "10"},
-    {"decision": "Pular UI-SPEC (--skip-ui)", "rationale": "Gate de UI disparou por falso-positivo ('form' em 'competitor-informed'); fase é engine/schema/dados, UI mínima segue padrões existentes", "phase": "10"},
-    {"decision": "Ordem regen-antes-de-aposentar (RESEARCH #5)", "rationale": "Marcar 590 speeches legado inactive antes de regenerar deixaria o app com 7 falas; 10-06 regenera até piso D-09 e só então inativa, arquétipo a arquétipo", "phase": "10"},
-    {"decision": "Criar /api/generate-outfits nesta fase", "rationale": "Único dos 4 assets sem endpoint de geração; necessário para atingir piso D-09; padrão trivial (cópia de generate-scenarios)", "phase": "10"},
-    {"decision": "Enum de 11 arquétipos granulares 1:1 com P01–P11", "rationale": "Lista vem do seed-personas.mjs (rancheiro, magnata, capitao, medico, vinhateiro, escritor, bombeiro, chef, musico, carpinteiro, arquiteto), não de suposição", "phase": "10"},
-    {"decision": "Aplicar 2 blockers do plan-checker direto (sem re-spawn do planner)", "rationale": "Ambos eram metadados/doc, não lógica: 10-04 depends_on e seção RESOLVED do RESEARCH", "phase": "10"}
+    {"decision": "Do NOT recreate the content base — evolve it", "rationale": "Multi-advisor analysis: '1 actor per page' already exists; scenarios/outfits already de-facto per-actor (1 persona per archetype). Only real gap was speeches (fixed) + bugs."},
+    {"decision": "Per-actor speeches via archetype match+fallback", "rationale": "Mirrors existing scenario/outfit pattern; each actor now draws from its own 25-speech pool"},
+    {"decision": "Balanced 'attractive silver fox' anchor (not idealized)", "rationale": "Alex chose 'bonito e crivel' — attractiveness + realism kept"},
+    {"decision": "RT-02 in-browser deferred to infra", "rationale": "pb. is a Cloudflare Tunnel; SSE broken at edge (gzip + QUIC); code is correct"}
   ],
   "uncommitted_files": [],
-  "next_action": "Rodar /clear (contexto novo) e depois /gsd-execute-phase 10. Começa pela Wave 1 (10-01 schema + 10-02 destilação, paralelos).",
-  "context_notes": "Planejamento da Phase 10 100% concluído e verificado (gsd-plan-checker: PASS após 2 fixes triviais). Tree limpa, tudo commitado. NADA de execução começou ainda — estamos exatamente na fronteira plan→execute. Os 6 planos cobrem todas as 4 frentes e respeitam D-01..D-09. ATENÇÃO ao executar: (1) ordem dos waves importa — 10-06 (aposentar legado) só roda depois do pool novo cobrir o piso; (2) toda mutação em massa usa requestKey:null (bug 'Salvar Todos saves only 3'); (3) dois repos — schema/scripts em prompt-factory-db, código do app em /home/alex/projects/prompt-factory/; (4) D-08 originalidade inegociável: style-guide destila PADRÕES nunca textos, geração sempre em espanhol."
+  "next_action": "Alex will /clear and create a NEW plan to proceed. App is usable in prod (build ee02bf5). Start from a clean base; remaining items are backlog/advisor-recs, not active work.",
+  "context_notes": "Milestone v1 (PocketBase migration) is 100% complete. This session's work was direct tasks OUTSIDE GSD phases. Everything committed + deployed; reversible backups in deploy/cleanup/. Architecture doc is .planning/research/ARCHITECTURE.md (CLAUDE.md wrongly says 'not yet mapped'). pb. is a Cloudflare Tunnel (not grey-cloudable). Feedback: give Alex clean direct answers, stop surfacing every caveat. See .claude-session.md (root) for the lighter human-readable handoff."
 }
