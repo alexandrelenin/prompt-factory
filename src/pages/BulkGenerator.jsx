@@ -5,9 +5,9 @@ import { mapPbError } from '../lib/pbError'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, getSlotConfig } from '../lib/promptEngine'
+import { buildPrompt, getSlotConfig, buildAgentInstructions } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
-import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2 } from 'lucide-react'
+import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2, Scissors, ClipboardList } from 'lucide-react'
 
 function formatDate(d) { return d.toISOString().split('T')[0] }
 function addDays(d, n) { const r = new Date(d); r.setDate(r.getDate() + n); return r }
@@ -36,6 +36,8 @@ export default function BulkGenerator() {
   const [rangeEnd, setRangeEnd] = useState(formatDate(addDays(new Date(), 6)))
   const [useAi, setUseAi] = useState(true)
   const [aiStatus, setAiStatus] = useState('')
+  const [leanMode, setLeanMode] = useState(false)
+  const [copiedInstr, setCopiedInstr] = useState(false)
 
   const API_URL = window.location.hostname === 'localhost'
     ? 'http://localhost:3050'
@@ -65,6 +67,20 @@ export default function BulkGenerator() {
   function handleRefetchAll() {
     refetchPages(); refetchPersonas(); refetchScenarios()
     refetchSpeeches(); refetchOutfits(); refetchTechSpecs()
+  }
+
+  function copyAgentInstructions() {
+    // technical_spec é global; negative_rules são idênticas entre personas, mas
+    // preferimos a da persona/página em foco se houver (em vez de personas[0] arbitrário).
+    const focusPersona = filterPersona
+      ? personas.find(p => p.id === filterPersona)
+      : personas.find(p => p.id === (pages.find(pg => selectedPages.includes(pg.id)) || pages[0])?.persona_id)
+      || personas[0]
+    const text = buildAgentInstructions(technicalSpecs[0], focusPersona?.negative_rules)
+    if (!text) return
+    copyToClipboard(text)
+    setCopiedInstr(true)
+    setTimeout(() => setCopiedInstr(false), 3000)
   }
 
   if (allLoading) return <LoadingState label="Carregando gerador…" />
@@ -205,7 +221,7 @@ export default function BulkGenerator() {
           usedSpeechIds.add(speech.id)
           usedScenarioCount[scenario.id] = (usedScenarioCount[scenario.id] || 0) + 1
 
-          const finalPrompt = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec })
+          const finalPrompt = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec, leanMode })
 
           results.push({
             pageId: null,
@@ -310,7 +326,7 @@ export default function BulkGenerator() {
           usedSpeechIds.add(speech.id)
           usedScenarioCount[scenario.id] = (usedScenarioCount[scenario.id] || 0) + 1
 
-          const finalPrompt = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec })
+          const finalPrompt = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec, leanMode })
 
           results.push({
             pageId: page.id,
@@ -598,6 +614,30 @@ export default function BulkGenerator() {
 
               <div className="ml-auto flex items-center gap-2">
                 <button
+                  onClick={copyAgentInstructions}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
+                    copiedInstr
+                      ? 'bg-brand-green/10 border-brand-green/50 text-brand-green'
+                      : 'bg-dark-700 border-dark-500 text-gray-400 hover:text-white'
+                  }`}
+                  title="Copiar technical + negative rules para colar uma vez nas Agent Instructions do projeto Flow"
+                >
+                  {copiedInstr ? <CheckCircle className="w-3.5 h-3.5" /> : <ClipboardList className="w-3.5 h-3.5" />}
+                  {copiedInstr ? 'Copiado!' : 'Agent Instructions'}
+                </button>
+                <button
+                  onClick={() => setLeanMode(!leanMode)}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
+                    leanMode
+                      ? 'bg-brand-primary/10 border-brand-primary/50 text-brand-primary'
+                      : 'bg-dark-700 border-dark-500 text-gray-400 hover:text-white'
+                  }`}
+                  title="Prompt enxuto: remove technical + negative rules de cada prompt (use junto com as Agent Instructions no Flow)"
+                >
+                  <Scissors className="w-3.5 h-3.5" />
+                  {leanMode ? 'Enxuto ON' : 'Enxuto'}
+                </button>
+                <button
                   onClick={() => setUseAi(!useAi)}
                   className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
                     useAi
@@ -614,6 +654,12 @@ export default function BulkGenerator() {
             {useAi && (
               <div className="mb-4 p-3 bg-brand-yellow/5 border border-brand-yellow/20 rounded-lg text-xs text-gray-400">
                 <span className="text-brand-yellow font-medium">IA ativa:</span> Antes de gerar, o sistema vai criar falas novas com GPT-4o-mini e salvar no banco. Custo: ~$0.002 por 50 falas.
+              </div>
+            )}
+
+            {leanMode && (
+              <div className="mb-4 p-3 bg-brand-primary/5 border border-brand-primary/20 rounded-lg text-xs text-gray-400">
+                <span className="text-brand-primary font-medium">Enxuto:</span> os prompts saem sem <span className="text-gray-300">technical_specifications</span> e <span className="text-gray-300">negative_rules</span>. Cole o conteúdo do botão <span className="text-gray-300">"Agent Instructions"</span> uma vez nas Agent Instructions do projeto no Flow.
               </div>
             )}
 

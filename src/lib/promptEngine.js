@@ -81,7 +81,7 @@ export function generateCaption(speech) {
   return `${template.hook}\n\n${template.cta}\n\n.\n.\n.\n${hashtags}`
 }
 
-export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec }) {
+export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, leanMode = false }) {
   // Modo @character: se a persona tem um Character cadastrado no Flow, referencia
   // por @nome (o Flow injeta o rosto consistente) em vez de redescrever a aparência.
   // Sem handle → modo "prompt completo" com a descrição textual de sempre.
@@ -99,37 +99,38 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec }
 
   const caption = generateCaption(speech)
 
-  const prompt = `# Prompt Veo3 — ${persona.persona_name} | ${scenario.scenario_name}
+  // leanMode: omite technical_specifications + negative_rules (que viram
+  // "Agent Instructions" fixas do projeto Flow — ver buildAgentInstructions).
+  const sections = [
+    `# Prompt Veo3 — ${persona.persona_name} | ${scenario.scenario_name}`,
+    `**persona_id:** ${persona.persona_code}\n**tipo:** solo`,
+    `**persona:** ${personaBlock}`,
+    `**cenario:** ${scenario.scenario_description}`,
+    `**wardrobe:** ${outfit.outfit_description}`,
+    `**idioma:** ${speech.language}`,
+    `**fala:**\n"${speech.speech_text}"`,
+  ]
 
-**persona_id:** ${persona.persona_code}
-**tipo:** solo
+  if (!leanMode) {
+    sections.push(
+      `---\n\n**technical_specifications:**\n${technicalSpec.technical_text}`,
+      `---\n\n**negative_rules:** ${persona.negative_rules}`,
+    )
+  }
 
-**persona:** ${personaBlock}
+  sections.push(`---\n\n**📱 LEGENDA PARA O REELS:**\n${caption}`)
 
-**cenario:** ${scenario.scenario_description}
+  return sections.join('\n\n')
+}
 
-**wardrobe:** ${outfit.outfit_description}
-
-**idioma:** ${speech.language}
-
-**fala:**
-"${speech.speech_text}"
-
----
-
-**technical_specifications:**
-${technicalSpec.technical_text}
-
----
-
-**negative_rules:** ${persona.negative_rules}
-
----
-
-**📱 LEGENDA PARA O REELS:**
-${caption}`
-
-  return prompt
+// Texto das "Agent Instructions" do projeto Flow — cole UMA vez no projeto e
+// ative o modo enxuto pra tirar technical_specifications + negative_rules de
+// cada prompt do dia (eles passam a valer pra todas as gerações do projeto).
+export function buildAgentInstructions(technicalSpec, negativeRules) {
+  const parts = []
+  if (technicalSpec?.technical_text) parts.push(technicalSpec.technical_text)
+  if (negativeRules) parts.push(`Negative rules (always apply to every generation): ${negativeRules}`)
+  return parts.join('\n\n')
 }
 
 // ═══════════════════════════════════════════════════════════════
