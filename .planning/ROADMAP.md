@@ -276,14 +276,14 @@ Plans:
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. PocketBase Deploy + Schema + First Superuser | 0/4 | In progress — plan 01-01 waiting on handoff | - |
-| 2. Frontend Auth | 0/0 | Not started | - |
+| 1. PocketBase Deploy + Schema + First Superuser | 4/4 | Complete   | 2026-05-26 |
+| 2. Frontend Auth | 3/3 | Complete   | 2026-05-26 |
 | 3. Data Layer Refactor | 7/7 | Complete   | 2026-05-28 |
 | 4. One-Shot Migration | 4/4 | Complete   | 2026-05-29 |
 | 5. Roles + API Rule Hardening | 3/3 | Complete   | 2026-06-02 |
 | 6. Realtime on ProductionQueue | 2/3 | In Progress|  |
 | 7. Backup Automation + Restore Drill | 3/3 | Complete   | 2026-05-30 |
-| 8. Cloudflare Access Cleanup | 0/0 | Not started | - |
+| 8. Cloudflare Access Cleanup | 4/4 | Complete   | 2026-06-03 |
 | 9. Motor de geração de falas ancorada em concorrente | 3/3 | Complete   | 2026-05-29 |
 | 10. Des-Weukerização + Engine de Geração Competitor-Informed | 6/6 | Complete   | 2026-05-31 |
 
@@ -351,5 +351,180 @@ Plans:
 **Phase 10 status: COMPLETE (6/6 plans executed 2026-05-31 — engine competitor-informed em prod, pool por arquétipo no piso D-09, legado Weuker inativado).**
 
 ---
+
+## Milestone v2 Phases — Motor de coerência + catálogo
+
+**Defined:** 2026-06-03
+**Granularity:** coarse (6 phases, pre-decomposed by Alex — do not split further)
+**Coverage:** 25/25 v2 requirements mapped (FLOW, ENG, SLOT, TIME, CAT, COH)
+**Goal:** Geração coerente (horário, roupa, emoção) e variada (catálogo amplo por arquétipo), com lógica morta removida e slots configuráveis.
+**Origin:** auditoria do motor (`.planning/AUDIT-GERACAO.md`) + estratégia Flow (`.planning/FLOW-DOCS.md`).
+
+**Numbering:** continues v1 — phases start at 11 (v1 ended at Phase 10). Phase 1–10 entries above are unchanged.
+
+**Brownfield note:** o app React+Vite vive no repo IRMÃO `/home/alex/projects/prompt-factory/` (`storage.js`, `promptEngine.js`, `BulkGenerator.jsx`, `PromptGenerator.jsx`, `pages/`). Backend PocketBase é `pb.institutosintonia.com.br`. Mudanças de schema (collection `posting_slots`, campo `dress_code`, taxonomia de `emotion_category`) seguem a convenção pb_migrations-as-code.
+
+### v2 Phases Summary
+
+- [ ] **Phase 11: Flow Characters (A–D)** — Botão "Personagem Flow", modo `@character`, `**wardrobe:**` em inglês, lean prompt + export "Flow Agent Instructions". Código feito (FLOW-01..04); só falta o deploy (FLOW-05).
+- [ ] **Phase 12: Engine Cleanup** — Slot 20:00 `[3,4]→[3]`, remover `scenario_match` morto, unificar duplicação de `generateRandomPrompt`.
+- [ ] **Phase 13: Configurable Slots (CRUD)** — Collection `posting_slots` + página "Slots"; `getSlotConfig` lê do banco; seed dos slots atuais.
+- [ ] **Phase 14: Time-of-day Coherence (scene ↔ slot)** — Motor casa a cena ao bucket de horário do slot com fallback em camadas; acaba o "tudo de dia" no Veo3.
+- [ ] **Phase 15: Catalog Expansion** — ~30 cenas / ~15 roupas por arquétipo, distribuídas por bucket; campo `dress_code` nas roupas.
+- [ ] **Phase 16: Deep Coherence (outfit + emotion)** — `emotion_category` 22→7 + trava da IA; slot filtra fala por emoção+intensidade e roupa por formalidade; anti-repetição.
+
+## v2 Phase Details
+
+### Phase 11: Flow Characters (A–D)
+
+**Goal:** A geração suporta o modo Google Flow Character — o app produz um prompt limpo de criação de Character, emite `@Nome` quando a persona tem handle, separa a roupa em linha própria em inglês, e exporta as instruções fixas pro projeto Flow — tudo já em produção.
+
+**Depends on:** Nothing (independente; código já implementado, só o deploy resta).
+
+**Requirements:** FLOW-01, FLOW-02, FLOW-03, FLOW-04, FLOW-05
+
+**Status das requirements:**
+
+- FLOW-01..04 — **DONE (code)**, commits `c0a3964`, `618363f`, `1216b77`, `04b77f5` no repo `prompt-factory`. NÃO deployados.
+- FLOW-05 — **PENDING (deploy)**. O push `origin/main` → Coolify deploy será executado no INÍCIO da primeira fase de execução (decisão do Alex).
+
+**Success Criteria** (what must be TRUE):
+
+  1. Na página Personas, o botão "Personagem Flow" copia um prompt de criação de Character limpo — só a pessoa, em inglês, fundo neutro, **sem** cena/roupa — junto do hint de voz (`voice_style`).
+  2. Quando `persona.flow_character_handle` está preenchido, o prompt do dia emite `@Nome` e **dropa** o bloco de aparência; quando vazio, emite o prompt completo com aparência.
+  3. O prompt do dia tem `**wardrobe:**` como linha própria e o texto da roupa sai em inglês (system prompt de `generate-outfits` em inglês).
+  4. Existe um lean prompt mode + export "Flow Agent Instructions" que move `technical_specs` + `negative_rules` pras Agent Instructions do projeto Flow (encolhe o prompt do dia).
+  5. Os 4 commits estão em **produção** (`prompt-factory.institutosintonia.com.br`) e os comportamentos 1–4 são verificáveis no app deployado (FLOW-05).
+
+**Plans:** TBD
+
+**UI hint:** yes
+
+---
+
+### Phase 12: Engine Cleanup
+
+**Goal:** O motor de geração fica sem lógica morta e sem duplicação — slot 20:00 pede só intensidade que existe, o caminho morto de `scenario_match` some, e há um único caminho de `generateRandomPrompt` compartilhado por PromptGenerator e BulkGenerator.
+
+**Depends on:** Nothing (limpeza de código autônoma; ~1h, baixo risco). Precede a fase 13.
+
+**Requirements:** ENG-01, ENG-02, ENG-03
+
+**Success Criteria** (what must be TRUE):
+
+  1. O slot das 20:00 filtra fala por intensidade `[3]` (não mais `[3,4]`) — não cai mais no fallback "qualquer fala" por pedir um nível inexistente no pool ativo.
+  2. Não há mais referência a `scenario_match` no motor de roupas — o campo morto foi removido do código (grep limpo).
+  3. PromptGenerator e BulkGenerator chamam o mesmo `generateRandomPrompt` (caminho único, sem cópia divergente) — mudar a regra de geração num lugar reflete nos dois.
+
+**Plans:** TBD
+
+**UI hint:** no
+
+---
+
+### Phase 13: Configurable Slots (CRUD)
+
+**Goal:** Os slots de postagem deixam de ser hardcoded — viram uma collection no PocketBase com uma página "Slots" de CRUD, e o motor lê a config dos slots do banco preservando a configuração vigente.
+
+**Depends on:** Phase 12 (motor limpo antes de mover a config de slots pro banco — evita carregar a duplicação/lógica morta pra dentro do novo caminho de leitura).
+
+**Requirements:** SLOT-01, SLOT-02, SLOT-03, SLOT-04
+
+**Success Criteria** (what must be TRUE):
+
+  1. Existe a collection `posting_slots` no PocketBase com os campos: horário, intensidades, bucket de horário, emoções, ambiente, formalidade (schema via pb_migrations-as-code).
+  2. Um seed idempotente popula `posting_slots` com os slots atuais — rodar de novo não duplica e preserva a config vigente.
+  3. `getSlotConfig` lê a config dos slots do banco (async) — a geração reflete o que está em `posting_slots`, não um valor hardcoded.
+  4. A página "Slots" permite criar, editar, remover e listar slots (admin gerencia) — uma edição na UI muda o comportamento da geração.
+
+**Plans:** TBD
+
+**UI hint:** yes
+
+---
+
+### Phase 14: Time-of-day Coherence (scene ↔ slot)
+
+**Goal:** A geração do dia respeita o horário do slot — o motor casa a cena ao bucket de horário (manhã/tarde/fim-de-tarde/noite) usando o `time_of_day` da cena, com fallback em camadas, acabando com o "tudo de dia" no Veo3.
+
+**Depends on:** Phase 13 (o bucket de horário vem do slot configurável; sem `posting_slots` no banco não há de onde casar).
+
+**Requirements:** TIME-01, TIME-02, TIME-03
+
+**Success Criteria** (what must be TRUE):
+
+  1. O motor casa a cena ao bucket de horário do slot usando `time_of_day` da cena — gerar pro slot da noite seleciona cenas de noite.
+  2. Quando não há cena no bucket exato, o fallback em camadas escolhe primeiro o bucket adjacente e só depois qualquer cena do archetype — nunca quebra a geração por falta de cena no bucket.
+  3. O output gerado reflete o horário do slot (manhã/noite etc.) — verificável no prompt do dia: cenas de noite no slot da noite, não "tudo de dia".
+
+**Plans:** TBD
+
+**UI hint:** no
+
+---
+
+### Phase 15: Catalog Expansion
+
+**Goal:** O catálogo por arquétipo fica amplo e equilibrado — ~30 cenas e ~15 roupas por arquétipo distribuídas pelos buckets de horário, com `dress_code` nas roupas, dando matéria-prima para coerência e variedade.
+
+**Depends on:** Nothing diretamente — é o investimento em dados. Habilita a fase 16 (coerência profunda precisa de pool com `dress_code` e variedade por bucket) e potencializa a fase 14.
+
+**Requirements:** CAT-01, CAT-02, CAT-03, CAT-04, CAT-05
+
+**Constraint:** O catálogo do Weuker serve **só como inspiração** — sem importar/misturar dados. O fluxo de sourcing precisa de aprovação explícita do Alex antes de usar.
+
+**Success Criteria** (what must be TRUE):
+
+  1. Cada archetype tem ~30 cenas cobrindo a variedade alvo (carros, aeronaves, navios, hotéis/pousadas, lagos, esqui, viagens, parques, restaurantes, cavalos, fazendas, montanhas, jardins, estádios…).
+  2. As cenas de cada archetype estão distribuídas pelos buckets de horário — todo archetype tem cena de manhã, de tarde e de noite (não concentra tudo num bucket).
+  3. Cada archetype tem ~15 roupas.
+  4. As roupas têm o campo `dress_code` e as roupas existentes estão classificadas (schema via pb_migrations-as-code).
+  5. O catálogo do Weuker foi consultado só como inspiração (sem importar/misturar dados) e o fluxo de sourcing teve aprovação do Alex antes de uso.
+
+**Plans:** TBD
+
+**UI hint:** yes
+
+---
+
+### Phase 16: Deep Coherence (outfit + emotion)
+
+**Goal:** A geração fica coerente em profundidade — a emoção é normalizada e travada, o slot filtra fala por emoção+intensidade e roupa por formalidade, e a anti-repetição evita cenas+roupas parecidas em sequência que cansam a audiência.
+
+**Depends on:** Phase 13 (o slot precisa carregar emoção/intensidade/formalidade pra filtrar) **e** Phase 15 (precisa do pool ampliado com `dress_code` pra filtrar roupa por formalidade e ter variedade pra anti-repetição).
+
+**Requirements:** COH-01, COH-02, COH-03, COH-04, COH-05
+
+**Success Criteria** (what must be TRUE):
+
+  1. `emotion_category` está normalizado de 22 variantes para 7 — taxonomia definida e aplicada aos dados existentes (migração de dados).
+  2. A saída da IA fica travada nas 7 categorias de emoção — não inventa categorias novas (verificável: gerações novas só usam as 7).
+  3. O slot filtra fala por emoção + intensidade como regra efetiva (não preferência fraca) — a fala selecionada bate com a emoção+intensidade do slot.
+  4. O slot filtra roupa por formalidade — o `dress_code` da roupa casa com a formalidade do slot.
+  5. A geração em sequência evita repetir cena+roupa parecidas — anti-repetição observável numa rodada BULK (não repete o mesmo par em prompts consecutivos).
+
+**Plans:** TBD
+
+**UI hint:** no
+
+## v2 Phase Ordering Rationale
+
+- **Phase 11 (Flow) é independente** — código já implementado; só o deploy (FLOW-05) resta, executado no início da primeira fase de execução.
+- **12 → 13 → 14 é a corrente que entrega o fix de horário.** Limpar o motor (12) antes de mover a config de slots pro banco (13); a coerência de horário (14) depende do bucket vir do slot configurável.
+- **Phase 15 é o investimento em dados** — independente das outras, mas habilita a 16 (precisa de `dress_code` + variedade por bucket) e potencializa a 14.
+- **Phase 16 depende de 13 + 15** — o slot precisa carregar emoção/formalidade (13) e o pool precisa estar ampliado com `dress_code` (15) pra filtrar e anti-repetir de verdade.
+
+## v2 Progress Table
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 11. Flow Characters (A–D) | 0/0 | Not started (code done, deploy pending) | - |
+| 12. Engine Cleanup | 0/0 | Not started | - |
+| 13. Configurable Slots (CRUD) | 0/0 | Not started | - |
+| 14. Time-of-day Coherence | 0/0 | Not started | - |
+| 15. Catalog Expansion | 0/0 | Not started | - |
+| 16. Deep Coherence (outfit + emotion) | 0/0 | Not started | - |
+
+---
 *Roadmap defined: 2026-05-24*
-*Last updated: 2026-06-01 — Phase 5 plans drafted (3 plans, 2 waves)*
+*Last updated: 2026-06-03 — appended Milestone v2 phases (11–16); v1 phases 1–10 unchanged*
