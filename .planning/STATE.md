@@ -1,16 +1,16 @@
 ---
 gsd_state_version: 1.0
-milestone: v0.38
-milestone_name: milestone
-status: complete
-last_updated: 2026-06-03T00:21:49.408Z
+milestone: v2
+milestone_name: Motor de coerência + catálogo
+status: planning
+last_updated: "2026-06-03T19:58:47.618Z"
+last_activity: 2026-06-03
 progress:
-  total_phases: 10
-  completed_phases: 10
-  total_plans: 43
-  completed_plans: 43
-  percent: 100
-stopped_at: All 10 phases complete — remaining work is backlog (B-01/B-02 product; B-04/B-05 infra debt)
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # State: prompt-factory-db
@@ -25,16 +25,10 @@ stopped_at: All 10 phases complete — remaining work is backlog (B-01/B-02 prod
 
 ## Current Position
 
-Phase: ALL COMPLETE (1–10) — milestone v1 (PocketBase migration) done
+Phase: Not started (defining requirements)
 Plan: —
-Next: backlog items (ver BACKLOG.md) — B-01/B-02 produto, B-04/B-05 infra
-
-- **Milestone:** v1 (PocketBase migration) — COMPLETE
-- **Phase:** — (10/10 concluídas)
-- **Status:** Milestone complete
-- **Deferred (não bloqueiam):** B-05 realtime browser (Phase 6 → Cloudflare Tunnel SSE); B-04 backup off-host (Phase 7 → rsync artur).
-- **Resolved 2026-05-26 (Phase 8):** the Cloudflare Access layer on `prompt-factory.institutosintonia.com.br` is removed — single PB native auth gate going forward. See 08-CFA-REMOVAL-LOG.md for the curl diff and snapshots/ for the rollback artifact (API JSON capture per deviation D-A).
-- **Progress:** [██████████] 100%
+Status: Defining requirements
+Last activity: 2026-06-03 — Milestone v2 started
 
 ## Performance Metrics
 

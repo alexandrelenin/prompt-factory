@@ -8,6 +8,20 @@ Migração da camada de persistência do **prompt-factory** (app React+Vite + Ex
 
 **Dados do Alex precisam viver fora do browser** — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
+## Current Milestone: v2 — Motor de coerência + catálogo
+
+**Goal:** Tornar a geração de prompts coerente (horário, roupa, emoção) e variada (catálogo amplo por arquétipo), eliminando lógica morta e tornando os slots de postagem configuráveis.
+
+**Target features:**
+- **Flow Characters (A–D)** — botão "Personagem Flow" na Personas, modo `@character` (`flow_character_handle`), `**wardrobe:**` próprio + outfits em inglês, lean prompt + export "Flow Agent Instructions". **Código feito (commits c0a3964, 618363f, 1216b77, 04b77f5); deploy pendente** — push de `prompt-factory` na primeira fase de execução.
+- **Limpeza do motor** — slot 20:00 `[3,4]→[3]`, remover `scenario_match` morto, unificar a duplicação do `generateRandomPrompt`.
+- **Slots configuráveis (CRUD)** — collection `posting_slots` + página "Slots"; `getSlotConfig` lê do banco; seed com os slots atuais.
+- **Coerência de horário (cena ↔ slot)** — motor casa a cena pelo bucket de horário (manhã/tarde/fim-de-tarde/noite) com fallback em camadas; resolve o "tudo de dia" no Veo3.
+- **Expansão de catálogo** — alvo ~30 cenas / ~15 roupas por arquétipo, distribuídas pelos buckets; campo `dress_code` nas roupas. Sourcing do catálogo Weuker apenas como inspiração (sem importar/misturar dados).
+- **Coerência profunda (roupa + emoção)** — normalizar `emotion_category` 22→7 + travar a saída da IA; slot filtra fala por emoção+intensidade e roupa por formalidade; anti-repetição (cena+roupa parecidas que cansam a audiência).
+
+**Origem:** auditoria do motor de geração em `.planning/AUDIT-GERACAO.md` (2026-06-03) + estratégia Flow em `.planning/FLOW-DOCS.md`.
+
 ## Requirements
 
 ### Validated
@@ -96,4 +110,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-02 after Phase 5 UAT (7/7 passed incl. cold-start restart; surfaced funcionário-no-pages workflow question)*
+*Last updated: 2026-06-03 — started Milestone v2 (Motor de coerência + catálogo); v1 PocketBase migration complete (10 phases)*
