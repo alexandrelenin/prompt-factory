@@ -34,7 +34,7 @@ export default function PromptGenerator() {
   const anyError = ePages || ePersonas || eScenarios || eSpeeches || eOutfits || eTechSpecs
 
   const pages = (pagesRaw ?? []).filter(p => p.status === 'active')
-  const personas = personasRaw ?? []
+  const personas = (personasRaw ?? []).filter(p => p.status === 'active')
   const scenarios = (scenariosRaw ?? []).filter(s => s.status === 'active')
   const speeches = (speechesRaw ?? []).filter(s => s.status === 'active')
   const outfits = (outfitsRaw ?? []).filter(o => o.status === 'active')
