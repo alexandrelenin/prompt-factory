@@ -13,14 +13,14 @@
 
 ## Phases
 
-- [ ] **Phase 1: PocketBase Deploy + Schema + First Superuser** — Reachable PB on Coolify with all 8 collections, pinned image, named volume, superuser created pre-DNS, schema-as-code in `pb_migrations/`.
+- [x] **Phase 1: PocketBase Deploy + Schema + First Superuser** — Reachable PB on Coolify with all 8 collections, pinned image, named volume, superuser created pre-DNS, schema-as-code in `pb_migrations/`. (completed 2026-05-26)
 - [x] **Phase 2: Frontend Auth** — Login screen, RequireAuth route guard, logout, pb.js singleton, CSP header. (Commits in prompt-factory: a016b1e, 44a5467, be2f0b7. See 02-0{1,2,3}-SUMMARY.md. Visual e2e deferred to Alex.)
 - [x] **Phase 3: Data Layer Refactor** — `storage.js` rewritten as async PB SDK wrapper preserving public API; all ~15 pages migrated to async with loading + error states; ProductionQueue as canary. (completed 2026-05-28)
 - [x] **Phase 4: One-Shot Migration** — Server-side Node script imports Alex's localStorage snapshot to PB using stable `legacy_id` idempotency keys; dry-run mode; per-collection migration_log. (completed 2026-05-29)
 - [x] **Phase 5: Roles + API Rule Hardening** — Full 5-rule matrix per collection; `funcionario` role wired; forge-owner and reassign-owner attacks blocked; per-role smoke tests committed. (completed 2026-06-02)
-- [ ] **Phase 6: Realtime on ProductionQueue** — `useRealtimeCollection` hook with canonical cleanup; `ProductionQueue.jsx` subscribed with `owner` filter; exactly 1 `/api/realtime` per tab verified.
+- [x] **Phase 6: Realtime on ProductionQueue** — `useRealtimeCollection` hook with canonical cleanup; `ProductionQueue.jsx` subscribed with `owner` filter; exactly 1 `/api/realtime` per tab verified. (completed 2026-06-03 — RT-02 in-browser sync deferred to infra: BACKLOG B-05, Cloudflare Tunnel SSE)
 - [x] **Phase 7: Backup Automation + Restore Drill** — Cron calling `POST /api/backups`; off-host transfer; restore drill executed; runbook written. Can run parallel from end of Phase 1. (completed 2026-05-30)
-- [ ] **Phase 8: Cloudflare Access Cleanup** — SPEC §6.6 decided and implemented; redirect chain verified with `curl -v -L` terminating in ≤3 redirects.
+- [x] **Phase 8: Cloudflare Access Cleanup** — SPEC §6.6 decided and implemented; redirect chain verified with `curl -v -L` terminating in ≤3 redirects. (completed 2026-06-03; removal executed 2026-05-26, see 08-VERIFICATION.md)
 
 ## Phase Details
 
@@ -265,10 +265,10 @@ Plans:
 
 **Plans:** 4 plans
 
-- [ ] 08-01-PLAN.md — Pre-change snapshot: snapshots/ directory + 3 CF Access screenshots/UUID (HANDOFF) + BEFORE curl baseline in 08-CFA-REMOVAL-LOG.md
-- [ ] 08-02-PLAN.md — [HANDOFF] Alex unbinds hostname + deletes CF Access application in Cloudflare Zero Trust; PB subdomain integrity guard
-- [ ] 08-03-PLAN.md — AFTER curl + PB /api/health + /_/ guard probes appended to 08-CFA-REMOVAL-LOG.md; [HANDOFF] Alex incognito browser login
-- [ ] 08-04-PLAN.md — Documentation closeout: PROJECT.md §Key Decisions §6.6 + STATE.md Pending Decisions + REQUIREMENTS.md traceability for CFA-01/02/03
+- [x] 08-01-PLAN.md — Pre-change snapshot: snapshots/ directory + 3 CF Access screenshots/UUID (HANDOFF) + BEFORE curl baseline in 08-CFA-REMOVAL-LOG.md
+- [x] 08-02-PLAN.md — [HANDOFF] Alex unbinds hostname + deletes CF Access application in Cloudflare Zero Trust; PB subdomain integrity guard
+- [x] 08-03-PLAN.md — AFTER curl + PB /api/health + /_/ guard probes appended to 08-CFA-REMOVAL-LOG.md; [HANDOFF] Alex incognito browser login
+- [x] 08-04-PLAN.md — Documentation closeout: PROJECT.md §Key Decisions §6.6 + STATE.md Pending Decisions + REQUIREMENTS.md traceability for CFA-01/02/03
 
 **UI hint:** no
 

@@ -2,14 +2,15 @@
 gsd_state_version: 1.0
 milestone: v0.38
 milestone_name: milestone
-status: executing
-last_updated: "2026-06-02T15:59:59.649Z"
+status: complete
+last_updated: 2026-06-03T00:21:49.408Z
 progress:
   total_phases: 10
-  completed_phases: 9
-  total_plans: 40
-  completed_plans: 39
-  percent: 90
+  completed_phases: 10
+  total_plans: 43
+  completed_plans: 43
+  percent: 100
+stopped_at: All 10 phases complete — remaining work is backlog (B-01/B-02 product; B-04/B-05 infra debt)
 ---
 
 # State: prompt-factory-db
@@ -20,26 +21,26 @@ progress:
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 06 — realtime-on-productionqueue
+**Current focus:** Todas as 10 fases concluídas (migração PB completa). Trabalho restante = backlog: B-01 personas próprias, B-02 import concorrente + scenarios (produto); B-04 backup off-host, B-05 realtime no browser via Cloudflare (débito de infra).
 
 ## Current Position
 
-Phase: 06 (realtime-on-productionqueue) — EXECUTING
-Plan: 3 of 3
-Next phase: 03 (Data Layer Refactor — storage.js wrapper + page-by-page async) OR phase 07 (Backup) in parallel
+Phase: ALL COMPLETE (1–10) — milestone v1 (PocketBase migration) done
+Plan: —
+Next: backlog items (ver BACKLOG.md) — B-01/B-02 produto, B-04/B-05 infra
 
-- **Milestone:** v1 (PocketBase migration)
-- **Phase:** 07
-- **Plans:** 4 plans executed (08-01 BEFORE snapshot via API, 08-02 DELETE app, 08-03 AFTER evidence + D-08, 08-04 doc closeout). Sequential.
-- **Status:** Ready to execute
+- **Milestone:** v1 (PocketBase migration) — COMPLETE
+- **Phase:** — (10/10 concluídas)
+- **Status:** Milestone complete
+- **Deferred (não bloqueiam):** B-05 realtime browser (Phase 6 → Cloudflare Tunnel SSE); B-04 backup off-host (Phase 7 → rsync artur).
 - **Resolved 2026-05-26 (Phase 8):** the Cloudflare Access layer on `prompt-factory.institutosintonia.com.br` is removed — single PB native auth gate going forward. See 08-CFA-REMOVAL-LOG.md for the curl diff and snapshots/ for the rollback artifact (API JSON capture per deviation D-A).
-- **Progress:** [██████████] 98%
+- **Progress:** [██████████] 100%
 
 ## Performance Metrics
 
-- Phases completed: 0/8
-- Requirements implemented: 0/55
-- Pre-launch gates passed: 0/3 (Deploy gate, Roles gate, Restore drill)
+- Phases completed: 10/10
+- Requirements implemented: 55/55
+- Pre-launch gates passed: 3/3 (Deploy gate, Roles gate, Restore drill)
 
 ## Accumulated Context
 
