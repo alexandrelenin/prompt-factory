@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2
 milestone_name: Motor de coerência + catálogo
 status: planning
-last_updated: "2026-06-03T20:30:00.000Z"
-last_activity: 2026-06-03
+last_updated: "2026-06-03T23:45:33.571Z"
+last_activity: 2026-06-03 — Milestone v2 roadmap written (Phases 11–16)
 progress:
   total_phases: 6
   completed_phases: 0
