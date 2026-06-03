@@ -367,7 +367,7 @@ Plans:
 ### v2 Phases Summary
 
 - [ ] **Phase 11: Flow Characters (A–D)** — Botão "Personagem Flow", modo `@character`, `**wardrobe:**` em inglês, lean prompt + export "Flow Agent Instructions". Código feito (FLOW-01..04); só falta o deploy (FLOW-05).
-- [ ] **Phase 12: Engine Cleanup** — Slot 20:00 `[3,4]→[3]`, remover `scenario_match` morto, unificar duplicação de `generateRandomPrompt`.
+- [ ] **Phase 12: Engine Cleanup** — Remover `scenario_match` morto, unificar duplicação de `generateRandomPrompt`, verificar slot 20:00 ao vivo (mantém `[3,4]` por D-02).
 - [ ] **Phase 13: Configurable Slots (CRUD)** — Collection `posting_slots` + página "Slots"; `getSlotConfig` lê do banco; seed dos slots atuais.
 - [ ] **Phase 14: Time-of-day Coherence (scene ↔ slot)** — Motor casa a cena ao bucket de horário do slot com fallback em camadas; acaba o "tudo de dia" no Veo3.
 - [ ] **Phase 15: Catalog Expansion** — ~30 cenas / ~15 roupas por arquétipo, distribuídas por bucket; campo `dress_code` nas roupas.
@@ -412,11 +412,16 @@ Plans:
 
 **Success Criteria** (what must be TRUE):
 
-  1. O slot das 20:00 filtra fala por intensidade `[3]` (não mais `[3,4]`) — não cai mais no fallback "qualquer fala" por pedir um nível inexistente no pool ativo.
+  1. O slot das 20:00 mantém `[3,4]` — nível 4 é válido por schema (intensity_level: min:1, max:5) e representa o tier mais forte/sedutor para conteúdo futuro (Phase 15). Com 130 falas nível 3 e 0 nível 4 no pool ativo, `[3,4]` e `[3]` produzem output idêntico sem cair em fallback. Manter `[3,4]` faz o slot auto-incorporar falas nível 4 assim que existirem. Verificado ao vivo em prod. **Sem mudança de código em getSlotConfig.** *(D-02, Phase 12 discuss — diverge da letra original de ENG-01)*
   2. Não há mais referência a `scenario_match` no motor de roupas — o campo morto foi removido do código (grep limpo).
-  3. PromptGenerator e BulkGenerator chamam o mesmo `generateRandomPrompt` (caminho único, sem cópia divergente) — mudar a regra de geração num lugar reflete nos dois.
+  3. PromptGenerator e BulkGenerator chamam o mesmo caminho de seleção via helper `generateSlotPrompt` exportado de promptEngine.js — mudar a regra de geração num lugar reflete nos dois.
 
-**Plans:** TBD
+**Plans:** 3 plans
+
+Plans:
+- [ ] 12-01-PLAN.md — ENG-02: remover scenario_match morto de promptEngine.js e BulkGenerator.jsx
+- [ ] 12-02-PLAN.md — ENG-03: extrair generateSlotPrompt, unificar caminhos de seleção no Bulk, normalizar status=active
+- [ ] 12-03-PLAN.md — ENG-01: verificar pool ao vivo, smoke de geração em druska, notas D-02 em ROADMAP/REQUIREMENTS
 
 **UI hint:** no
 
