@@ -543,7 +543,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 11. Flow Characters (A–D) | 0/0 | Not started (code done, deploy pending) | - |
 | 12. Engine Cleanup | 3/3 | Complete   | 2026-06-04 |
-| 13. Configurable Slots (CRUD) | 3/3 | Complete   | 2026-06-04 |
+| 13. Configurable Slots (CRUD) | 3/3 | Complete    | 2026-06-04 |
 | 14. Time-of-day Coherence | 0/0 | Not started | - |
 | 15. Catalog Expansion | 0/0 | Not started | - |
 | 16. Deep Coherence (outfit + emotion) | 0/0 | Not started | - |
