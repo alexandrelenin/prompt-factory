@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2
 milestone_name: Motor de coerência + catálogo
 status: executing
-last_updated: "2026-06-04T17:05:46.428Z"
+last_updated: "2026-06-04T17:34:30.222Z"
 last_activity: 2026-06-04
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 6
-  completed_plans: 4
+  completed_plans: 5
   percent: 17
 ---
 
@@ -26,7 +26,7 @@ progress:
 ## Current Position
 
 Phase: 13 (configurable-slots-crud) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-06-04
 
@@ -76,6 +76,9 @@ Last activity: 2026-06-04
 - [Phase 5]: API rule @request.auth.role (not .record.role) for PB 0.38.x non-superuser auth context
 
 | Phase 12-engine-cleanup P2 | 15 | 3 tasks | 2 files |
+| Phase 13-configurable-slots-crud P02 | 8min | 1 tasks | 1 files |
+
+- [Phase ?]: JSVM new Record(col)+app.save() confirmado em prod (coollabsio/pocketbase:0.38.2); apply via docker cp sem push ao origin
 
 ### Engine Audit Findings (carry into v2 — source: AUDIT-GERACAO.md 2026-06-03)
 
