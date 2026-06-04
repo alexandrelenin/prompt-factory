@@ -450,8 +450,16 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
+**Wave 1**
+
 - [ ] 13-01-PLAN.md — SLOT-01: schema da collection posting_slots (8 campos + unique index) + API rules admin-only + espelho deploy/roles/rules.js
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 13-02-PLAN.md — SLOT-02: seed idempotente insert-only dos 5 slots (20:00=[3,4]) + apply/verificacao real no PB druska
+
+**Wave 3** *(blocked on Wave 2 completion)*
+
 - [ ] 13-03-PLAN.md — SLOT-03/04: getSlotConfig async+fallback, migrar consumidores, pagina Slots CRUD admin (soft-delete, validacoes) + nav/rota + smoke 2-users
 
 **UI hint:** yes
