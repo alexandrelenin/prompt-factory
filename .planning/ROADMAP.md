@@ -396,7 +396,10 @@ Plans:
   4. Existe um lean prompt mode + export "Flow Agent Instructions" que move `technical_specs` + `negative_rules` pras Agent Instructions do projeto Flow (encolhe o prompt do dia).
   5. Os 4 commits estão em **produção** (`prompt-factory.institutosintonia.com.br`) e os comportamentos 1–4 são verificáveis no app deployado (FLOW-05).
 
-**Plans:** TBD
+**Plans:** 2 plans
+
+- [ ] 14-01-PLAN.md — promptEngine.js: TIME_OF_DAY_TO_BUCKET map + deriveSlotBucket + 3-layer bucket sub-filter in generateSlotPrompt
+- [ ] 14-02-PLAN.md — BulkGenerator.jsx: thread slotBucket through slots mapping + both generateSlotPrompt call sites + smoke verification
 
 **UI hint:** yes
 
@@ -480,7 +483,10 @@ Plans:
   2. Quando não há cena no bucket exato, o fallback em camadas escolhe primeiro o bucket adjacente e só depois qualquer cena do archetype — nunca quebra a geração por falta de cena no bucket.
   3. O output gerado reflete o horário do slot (manhã/noite etc.) — verificável no prompt do dia: cenas de noite no slot da noite, não "tudo de dia".
 
-**Plans:** TBD
+**Plans:** 2 plans
+
+- [ ] 14-01-PLAN.md — promptEngine.js: TIME_OF_DAY_TO_BUCKET map + deriveSlotBucket + 3-layer bucket sub-filter in generateSlotPrompt
+- [ ] 14-02-PLAN.md — BulkGenerator.jsx: thread slotBucket through slots mapping + both generateSlotPrompt call sites + smoke verification
 
 **UI hint:** no
 
@@ -504,7 +510,10 @@ Plans:
   4. As roupas têm o campo `dress_code` e as roupas existentes estão classificadas (schema via pb_migrations-as-code).
   5. O catálogo do Weuker foi consultado só como inspiração (sem importar/misturar dados) e o fluxo de sourcing teve aprovação do Alex antes de uso.
 
-**Plans:** TBD
+**Plans:** 2 plans
+
+- [ ] 14-01-PLAN.md — promptEngine.js: TIME_OF_DAY_TO_BUCKET map + deriveSlotBucket + 3-layer bucket sub-filter in generateSlotPrompt
+- [ ] 14-02-PLAN.md — BulkGenerator.jsx: thread slotBucket through slots mapping + both generateSlotPrompt call sites + smoke verification
 
 **UI hint:** yes
 
@@ -526,7 +535,10 @@ Plans:
   4. O slot filtra roupa por formalidade — o `dress_code` da roupa casa com a formalidade do slot.
   5. A geração em sequência evita repetir cena+roupa parecidas — anti-repetição observável numa rodada BULK (não repete o mesmo par em prompts consecutivos).
 
-**Plans:** TBD
+**Plans:** 2 plans
+
+- [ ] 14-01-PLAN.md — promptEngine.js: TIME_OF_DAY_TO_BUCKET map + deriveSlotBucket + 3-layer bucket sub-filter in generateSlotPrompt
+- [ ] 14-02-PLAN.md — BulkGenerator.jsx: thread slotBucket through slots mapping + both generateSlotPrompt call sites + smoke verification
 
 **UI hint:** no
 
@@ -544,7 +556,7 @@ Plans:
 | 11. Flow Characters (A–D) | 0/0 | Not started (code done, deploy pending) | - |
 | 12. Engine Cleanup | 3/3 | Complete   | 2026-06-04 |
 | 13. Configurable Slots (CRUD) | 3/3 | Complete    | 2026-06-04 |
-| 14. Time-of-day Coherence | 0/0 | Not started | - |
+| 14. Time-of-day Coherence | 0/2 | Not started | - |
 | 15. Catalog Expansion | 0/0 | Not started | - |
 | 16. Deep Coherence (outfit + emotion) | 0/0 | Not started | - |
 
