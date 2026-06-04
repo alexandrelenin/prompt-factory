@@ -447,7 +447,12 @@ Plans:
   3. `getSlotConfig` lê a config dos slots do banco (async) — a geração reflete o que está em `posting_slots`, não um valor hardcoded.
   4. A página "Slots" permite criar, editar, remover e listar slots (admin gerencia) — uma edição na UI muda o comportamento da geração.
 
-**Plans:** TBD
+**Plans:** 3 plans
+
+Plans:
+- [ ] 13-01-PLAN.md — SLOT-01: schema da collection posting_slots (8 campos + unique index) + API rules admin-only + espelho deploy/roles/rules.js
+- [ ] 13-02-PLAN.md — SLOT-02: seed idempotente insert-only dos 5 slots (20:00=[3,4]) + apply/verificacao real no PB druska
+- [ ] 13-03-PLAN.md — SLOT-03/04: getSlotConfig async+fallback, migrar consumidores, pagina Slots CRUD admin (soft-delete, validacoes) + nav/rota + smoke 2-users
 
 **UI hint:** yes
 
