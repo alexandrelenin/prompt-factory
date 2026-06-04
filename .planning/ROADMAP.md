@@ -367,7 +367,7 @@ Plans:
 ### v2 Phases Summary
 
 - [ ] **Phase 11: Flow Characters (A–D)** — Botão "Personagem Flow", modo `@character`, `**wardrobe:**` em inglês, lean prompt + export "Flow Agent Instructions". Código feito (FLOW-01..04); só falta o deploy (FLOW-05).
-- [ ] **Phase 12: Engine Cleanup** — Remover `scenario_match` morto, unificar duplicação de `generateRandomPrompt`, verificar slot 20:00 ao vivo (mantém `[3,4]` por D-02).
+- [x] **Phase 12: Engine Cleanup** — Remover `scenario_match` morto, unificar duplicação de `generateRandomPrompt`, verificar slot 20:00 ao vivo (mantém `[3,4]` por D-02).
 - [ ] **Phase 13: Configurable Slots (CRUD)** — Collection `posting_slots` + página "Slots"; `getSlotConfig` lê do banco; seed dos slots atuais.
 - [ ] **Phase 14: Time-of-day Coherence (scene ↔ slot)** — Motor casa a cena ao bucket de horário do slot com fallback em camadas; acaba o "tudo de dia" no Veo3.
 - [ ] **Phase 15: Catalog Expansion** — ~30 cenas / ~15 roupas por arquétipo, distribuídas por bucket; campo `dress_code` nas roupas.
@@ -416,7 +416,7 @@ Plans:
   2. Não há mais referência a `scenario_match` no motor de roupas — o campo morto foi removido do código (grep limpo).
   3. PromptGenerator e BulkGenerator chamam o mesmo caminho de seleção via helper `generateSlotPrompt` exportado de promptEngine.js — mudar a regra de geração num lugar reflete nos dois.
 
-**Plans:** 2/3 plans executed
+**Plans:** 3/3 plans complete
 
 Plans:
 **Wave 1**
@@ -426,7 +426,7 @@ Plans:
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
-- [ ] 12-03-PLAN.md — ENG-01: verificar pool ao vivo, smoke de geração em druska, notas D-02 em ROADMAP/REQUIREMENTS
+- [x] 12-03-PLAN.md — ENG-01: verificar pool ao vivo, smoke de geração em druska, notas D-02 em ROADMAP/REQUIREMENTS
 
 **UI hint:** no
 
@@ -529,7 +529,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 11. Flow Characters (A–D) | 0/0 | Not started (code done, deploy pending) | - |
-| 12. Engine Cleanup | 2/3 | In Progress|  |
+| 12. Engine Cleanup | 3/3 | Complete   | 2026-06-03 |
 | 13. Configurable Slots (CRUD) | 0/0 | Not started | - |
 | 14. Time-of-day Coherence | 0/0 | Not started | - |
 | 15. Catalog Expansion | 0/0 | Not started | - |

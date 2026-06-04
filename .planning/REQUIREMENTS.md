@@ -107,7 +107,11 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Engine Cleanup (ENG) — Phase 12
 
-- [ ] **ENG-01**: Slot 20:00 ajustado de intensidade `[3,4]` para `[3]` (nível 4 não existe no pool ativo)
+- [x] **ENG-01**: Slot 20:00 ajustado de intensidade `[3,4]` para `[3]` (nível 4 não existe no pool ativo)
+  > **D-02 (Phase 12 discuss):** ENG-01 reinterpretado — manter `[3,4]`. Nível 4 é válido por schema e
+  > representa tier 'mais forte/sedutor' para conteúdo futuro (Phase 15). Com pool ativo 3→130/4→0, os dois
+  > conjuntos produzem output idêntico hoje. Verificado ao vivo em prod (2026-06-03: 1→229, 2→364, 3→130, 4→0, 5→0).
+  > Sem mudança de código. ENG-01 fecha com verificação ao vivo.
 - [x] **ENG-02**: Lógica morta de `scenario_match` removida do motor de roupas (campo não existe mais no schema)
 - [x] **ENG-03**: Duplicação da lógica de `generateRandomPrompt` unificada (PromptGenerator + BulkGenerator num caminho único)
 
@@ -255,7 +259,7 @@ Filled by roadmapper 2026-06-03.
 | FLOW-03 | Phase 11 | Done (code) — pending deploy |
 | FLOW-04 | Phase 11 | Done (code) — pending deploy |
 | FLOW-05 | Phase 11 | Pending (deploy) |
-| ENG-01 | Phase 12 | Pending |
+| ENG-01 | Phase 12 | Complete (D-02 — manter [3,4], verificado ao vivo 2026-06-03) |
 | ENG-02 | Phase 12 | Complete |
 | ENG-03 | Phase 12 | Complete |
 | SLOT-01 | Phase 13 | Pending |
