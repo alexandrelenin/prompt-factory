@@ -1,44 +1,32 @@
 {
   "version": "1.0",
-  "timestamp": "2026-06-03T14:02:08.720Z",
-  "phase": null,
-  "phase_name": "milestone v1 complete — paused to plan next",
-  "phase_dir": null,
+  "timestamp": "2026-06-04T02:41:01.159Z",
+  "phase": "13",
+  "phase_name": "Configurable Slots (CRUD)",
+  "phase_dir": ".planning/phases/13-configurable-slots-crud",
   "plan": null,
   "task": null,
   "total_tasks": null,
   "status": "paused",
-  "milestone_status": "complete (10/10 phases, 100%)",
+  "workflow": "discuss-phase",
+  "workflow_step": "present_gray_areas",
   "completed_tasks": [
-    {"name": "Phase 6 realtime closed code-complete (RT-02 browser deferred to infra B-05)", "status": "done"},
-    {"name": "Phase 8 Cloudflare Access closed (verified live)", "status": "done"},
-    {"name": "GSD tracking reconciled — STATE complete 10/10 100%", "status": "done", "commit": "33828ca"},
-    {"name": "B-01 own personas: 9 Weuker removed + Ethan removed after prompt wipe + UI filter status=active", "status": "done", "commit": "307377b/ad693d0"},
-    {"name": "Clean slate: 884 old generated_prompts wiped (backup)", "status": "done", "commit": "9222756"},
-    {"name": "Per-actor speeches: fixed es->Spanish language bug + archetype filter in engine", "status": "done", "commit": "ee02bf5"},
-    {"name": "Handsome: 11 persona appearances rewritten with attractive silver-fox anchor (realism kept)", "status": "done", "commit": "61f8f1f"}
+    {"id": 1, "name": "Phase 12 executed + verified (3/3 ENG reqs), committed", "status": "done", "commit": "1a25344"},
+    {"id": 2, "name": "discuss-phase 13: init, prior-context load, codebase scout, gray-area analysis", "status": "done"}
   ],
   "remaining_tasks": [
-    {"name": "Alex tests a generated prompt in Veo3, gives handsome feedback (adjust tone if needed)", "status": "not_started"},
-    {"name": "Normalize speech emotion_category 22 -> 7 canonical (advisor rec, non-blocking)", "status": "not_started"},
-    {"name": "Lock AI speech generation to archetype + 1 of 7 categories (anti re-pollution; only matters if using 'Gerar falas com IA')", "status": "not_started"},
-    {"name": "Situational-opening layer per scene (advisor rec — where competitor distinction lives)", "status": "not_started"},
-    {"name": "Dead code: scenario_match empty in 100% of outfits (advisor finding)", "status": "not_started"},
-    {"name": "B-05 realtime in browser via Cloudflare (infra debt)", "status": "not_started"},
-    {"name": "B-04 backup off-host rsync to artur (infra debt)", "status": "not_started"},
-    {"name": "Minor: outfit_description is in Portuguese while rest of prompt is EN/ES — standardize", "status": "not_started"}
+    {"id": 3, "name": "User selects which gray areas to discuss (AskUserQuestion was rejected/paused)", "status": "not_started"},
+    {"id": 4, "name": "Deep-dive selected gray areas (default mode: ~4 single-question turns per area)", "status": "not_started"},
+    {"id": 5, "name": "Write 13-CONTEXT.md + 13-DISCUSSION-LOG.md", "status": "not_started"},
+    {"id": 6, "name": "Commit context, update STATE.md", "status": "not_started"},
+    {"id": 7, "name": "Then: /gsd-plan-phase 13", "status": "not_started"}
   ],
   "blockers": [],
   "human_actions_pending": [
-    {"action": "Test a generated Veo3 prompt to judge the 'handsome' result", "context": "Visual quality is Alex's taste call; descriptions updated but Veo3 render happens outside the app", "blocking": false}
+    {"action": "Decide which of the 4 gray areas to discuss (or all)", "context": "discuss-phase paused right at the gray-area multiselect; user interrupted before answering", "blocking": true}
   ],
-  "decisions": [
-    {"decision": "Do NOT recreate the content base — evolve it", "rationale": "Multi-advisor analysis: '1 actor per page' already exists; scenarios/outfits already de-facto per-actor (1 persona per archetype). Only real gap was speeches (fixed) + bugs."},
-    {"decision": "Per-actor speeches via archetype match+fallback", "rationale": "Mirrors existing scenario/outfit pattern; each actor now draws from its own 25-speech pool"},
-    {"decision": "Balanced 'attractive silver fox' anchor (not idealized)", "rationale": "Alex chose 'bonito e crivel' — attractiveness + realism kept"},
-    {"decision": "RT-02 in-browser deferred to infra", "rationale": "pb. is a Cloudflare Tunnel; SSE broken at edge (gzip + QUIC); code is correct"}
-  ],
+  "decisions": [],
   "uncommitted_files": [],
-  "next_action": "Alex will /clear and create a NEW plan to proceed. App is usable in prod (build ee02bf5). Start from a clean base; remaining items are backlog/advisor-recs, not active work.",
-  "context_notes": "Milestone v1 (PocketBase migration) is 100% complete. This session's work was direct tasks OUTSIDE GSD phases. Everything committed + deployed; reversible backups in deploy/cleanup/. Architecture doc is .planning/research/ARCHITECTURE.md (CLAUDE.md wrongly says 'not yet mapped'). pb. is a Cloudflare Tunnel (not grey-cloudable). Feedback: give Alex clean direct answers, stop surfacing every caveat. See .claude-session.md (root) for the lighter human-readable handoff."
+  "next_action": "Re-run /gsd-discuss-phase 13. The scouting in this handoff is already done — skip re-scouting; jump straight to presenting the 4 gray areas (schema scope, async getSlotConfig+fallback, seed+idempotency, Slots page UX/access) and let Alex pick.",
+  "context_notes": "Phase 13 turns the 5 hardcoded posting slots into a PocketBase collection (posting_slots) with a CRUD admin page; engine reads slot config from DB async; idempotent seed preserves current config. Reqs SLOT-01..04 locked by ROADMAP. No SPEC.md, no prior CONTEXT for 13. Code was scouted thoroughly (see .continue-here.md) and 4 gray areas identified. No decisions captured yet — paused at the selection step. Carry-forward from Phase 12: slot 20:00 stays [3,4] (D-02); project uses status:'active' soft-delete convention; app deploys via push->Coolify."
 }
