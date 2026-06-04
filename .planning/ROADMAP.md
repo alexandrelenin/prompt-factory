@@ -398,7 +398,7 @@ Plans:
 
 **Plans:** 2 plans
 
-- [ ] 14-01-PLAN.md — promptEngine.js: TIME_OF_DAY_TO_BUCKET map + deriveSlotBucket + 3-layer bucket sub-filter in generateSlotPrompt
+- [x] 14-01-PLAN.md — promptEngine.js: TIME_OF_DAY_TO_BUCKET map + deriveSlotBucket + 3-layer bucket sub-filter in generateSlotPrompt
 - [ ] 14-02-PLAN.md — BulkGenerator.jsx: thread slotBucket through slots mapping + both generateSlotPrompt call sites + smoke verification
 
 **UI hint:** yes
@@ -483,7 +483,7 @@ Plans:
   2. Quando não há cena no bucket exato, o fallback em camadas escolhe primeiro o bucket adjacente e só depois qualquer cena do archetype — nunca quebra a geração por falta de cena no bucket.
   3. O output gerado reflete o horário do slot (manhã/noite etc.) — verificável no prompt do dia: cenas de noite no slot da noite, não "tudo de dia".
 
-**Plans:** 2 plans
+**Plans:** 1/2 plans executed
 
 - [ ] 14-01-PLAN.md — promptEngine.js: TIME_OF_DAY_TO_BUCKET map + deriveSlotBucket + 3-layer bucket sub-filter in generateSlotPrompt
 - [ ] 14-02-PLAN.md — BulkGenerator.jsx: thread slotBucket through slots mapping + both generateSlotPrompt call sites + smoke verification
@@ -556,7 +556,7 @@ Plans:
 | 11. Flow Characters (A–D) | 0/0 | Not started (code done, deploy pending) | - |
 | 12. Engine Cleanup | 3/3 | Complete   | 2026-06-04 |
 | 13. Configurable Slots (CRUD) | 3/3 | Complete    | 2026-06-04 |
-| 14. Time-of-day Coherence | 0/2 | Not started | - |
+| 14. Time-of-day Coherence | 1/2 | In Progress|  |
 | 15. Catalog Expansion | 0/0 | Not started | - |
 | 16. Deep Coherence (outfit + emotion) | 0/0 | Not started | - |
 

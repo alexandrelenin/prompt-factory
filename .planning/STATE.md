@@ -2,20 +2,20 @@
 gsd_state_version: 1.0
 milestone: v2
 milestone_name: Motor de coerência + catálogo
-status: planning
-last_updated: "2026-06-04T22:00:27.068Z"
+status: executing
+last_updated: "2026-06-04T22:57:57.972Z"
 last_activity: 2026-06-04
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 8
-  completed_plans: 6
+  completed_plans: 7
   percent: 33
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-04 — Plan 13-03 complete (SLOT-03+SLOT-04: getSlotConfig async+fallback, Slots.jsx CRUD admin, smoke 2-users aprovado em prod; commits 5f62372 + a080edc no repo prompt-factory).
+**Last updated:** 2026-06-04 — Plan 14-01 complete (TIME-01+TIME-02: TIME_OF_DAY_TO_BUCKET, BUCKET_ORDER, getAdjacentBuckets, deriveSlotBucket, sceneBucket + generateSlotPrompt extended with 3-layer bucket sub-filter; commits 7d58465 + 0c28568 no repo prompt-factory).
 
 ## Project Reference
 
@@ -25,9 +25,9 @@ progress:
 
 ## Current Position
 
-Phase: 14
-Plan: Not started
-Status: Ready to plan
+Phase: 14 (time-of-day-coherence-scene-slot) — EXECUTING
+Plan: 2 of 2
+Status: Executing Phase 14 (Plan 01 complete, Plan 02 next)
 Last activity: 2026-06-04
 
 **Next actionable:** Phase 14 (Time-of-day Coherence) ou Phase 11 (Flow Characters deploy).
@@ -77,6 +77,10 @@ Last activity: 2026-06-04
 
 | Phase 12-engine-cleanup P2 | 15 | 3 tasks | 2 files |
 | Phase 13-configurable-slots-crud P02 | 8min | 1 tasks | 1 files |
+| Phase 14-time-of-day-coherence-scene-slot P01 | 15min | 2 tasks | 1 files |
+
+- [Phase 14]: deriveSlotBucket: trim+lowercase override validation + HH-range derivation (5-11=manhã, 12-15=tarde, 16-18=fim-de-tarde, else=noite); empty string/unmapped returns null (D-14-04)
+- [Phase 14]: generateSlotPrompt extended non-breaking (slotBucket=null disables sub-filter; null-bucket scenes survive in layer 3)
 
 - [Phase ?]: JSVM new Record(col)+app.save() confirmado em prod (coollabsio/pocketbase:0.38.2); apply via docker cp sem push ao origin
 - [Phase 13]: Estratégia A para consumidores de posting_slots: useCollection inline em vez de getSlotConfig nas páginas (consistente com as 6 outras collections)
