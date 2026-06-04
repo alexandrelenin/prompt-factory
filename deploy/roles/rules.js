@@ -4,7 +4,7 @@
 
 export const OWNED_COLLECTIONS = ['pages', 'personas', 'technical_specs', 'generated_prompts']
 
-export const CATALOG_COLLECTIONS = ['scenarios', 'outfits', 'speeches', 'competitor_refs']
+export const CATALOG_COLLECTIONS = ['scenarios', 'outfits', 'speeches', 'competitor_refs', 'posting_slots']
 
 export const RULES = {
   // Owned collections: D-01, D-02, D-03, D-04
@@ -60,6 +60,13 @@ export const RULES = {
     deleteRule: '@request.auth.active = true && @request.auth.role = "admin"',
   },
   competitor_refs: {
+    listRule:   '@request.auth.active = true',
+    viewRule:   '@request.auth.active = true',
+    createRule: '@request.auth.active = true && @request.auth.role = "admin"',
+    updateRule: '@request.auth.active = true && @request.auth.role = "admin"',
+    deleteRule: '@request.auth.active = true && @request.auth.role = "admin"',
+  },
+  posting_slots: {
     listRule:   '@request.auth.active = true',
     viewRule:   '@request.auth.active = true',
     createRule: '@request.auth.active = true && @request.auth.role = "admin"',
