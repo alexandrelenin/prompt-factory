@@ -5,7 +5,7 @@ import { mapPbError } from '../lib/pbError'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS } from '../lib/promptEngine'
+import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2, Scissors, ClipboardList } from 'lucide-react'
 
@@ -63,7 +63,7 @@ export default function BulkGenerator() {
   const speeches = (speechesRaw ?? []).filter(s => s.status === 'active')
   const outfits = (outfitsRaw ?? []).filter(o => o.status === 'active')
   const technicalSpecs = (technicalSpecsRaw ?? []).filter(t => t.status === 'active')
-  const slots = (slotsRaw ?? []).filter(s => s.status === 'active').map(s => ({ slot: s.horario, label: s.label, intensities: s.intensities ?? [], categories: s.emotion_categories ?? [] }))
+  const slots = (slotsRaw ?? []).filter(s => s.status === 'active').map(s => ({ slot: s.horario, label: s.label, intensities: s.intensities ?? [], categories: s.emotion_categories ?? [], slotBucket: deriveSlotBucket(s.horario, s.time_bucket) }))
   const effectiveSlots = slots.length > 0 ? slots : SLOT_DEFAULTS
 
   function handleRefetchAll() {
@@ -198,6 +198,7 @@ export default function BulkGenerator() {
             usedSpeechIds,
             usedScenarioCount,
             leanMode,
+            slotBucket: slot.slotBucket,
           })
           if (!result) continue
 
@@ -277,6 +278,7 @@ export default function BulkGenerator() {
             usedSpeechIds,
             usedScenarioCount,
             leanMode,
+            slotBucket: slot.slotBucket,
           })
           if (!result) continue
 
