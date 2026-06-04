@@ -373,7 +373,11 @@ Not applicable. Engine-only pure function change. No auth, no API rules, no new 
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+> Both resolved during planning (Phase 14 plans 14-01/14-02):
+> - **Q1 (adjacency strategy):** RESOLVED → Option B (pool both neighbors into one set, 3 layers). Implemented in 14-01 Task 2.
+> - **Q2 (SLOT_DEFAULTS edge case):** RESOLVED → `deriveSlotBucket(undefined, undefined)` returns `null` (no-bucket → eligible everywhere per D-14-04). Verified in 14-01 Task 1 behavior; no `horario` alias added to SLOT_DEFAULTS.
 
 1. **Which adjacency pool strategy to use (Claude's Discretion)**
    - Option A: Try bucket-1 first, then bucket+1, as separate cascade steps (4 total layers)
