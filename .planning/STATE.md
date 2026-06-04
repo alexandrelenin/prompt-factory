@@ -3,19 +3,19 @@ gsd_state_version: 1.0
 milestone: v2
 milestone_name: Motor de coerência + catálogo
 status: executing
-last_updated: "2026-06-04T00:03:12.488Z"
-last_activity: 2026-06-04 -- Phase 12 planning complete
+last_updated: "2026-06-04T02:02:30.701Z"
+last_activity: 2026-06-04
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 3
-  completed_plans: 0
+  completed_plans: 1
   percent: 0
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-03 — Milestone v2 roadmap created (Phases 11–16 appended; numbering continues from v1's Phase 10). FLOW-01..04 already in code (4 commits, undeployed); FLOW-05 deploy is the first execution action.
+**Last updated:** 2026-06-03 — Plan 12-01 complete (ENG-02: scenario_match dead code removed from promptEngine.js + BulkGenerator.jsx; commit 29b912f in prompt-factory repo).
 
 ## Project Reference
 
@@ -25,12 +25,12 @@ progress:
 
 ## Current Position
 
-Phase: 11 — Flow Characters (A–D)
-Plan: — (not yet planned)
+Phase: 12 (engine-cleanup) — EXECUTING
+Plan: 2 of 3
 Status: Ready to execute
-Last activity: 2026-06-04 -- Phase 12 planning complete
+Last activity: 2026-06-04
 
-**Next actionable:** Phase 11. FLOW-01..04 já estão em código (commits `c0a3964`, `618363f`, `1216b77`, `04b77f5` no repo irmão `prompt-factory`), mas NÃO deployados. FLOW-05 (push `origin/main` → Coolify deploy + verificar em prod) é a primeira ação de execução — decisão do Alex de fazer o deploy no início da primeira fase de execução. Próximo comando: `/gsd:plan-phase 11`.
+**Next actionable:** Plan 12-02 (ENG-03 — unificação do path persona-only e página no BulkGenerator).
 
 ## v2 Phase Map
 
