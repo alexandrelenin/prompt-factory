@@ -210,12 +210,7 @@ export default function BulkGenerator() {
           const speech = availableSpeeches[Math.floor(Math.random() * availableSpeeches.length)]
           const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
 
-          const scenarioCategory = scenario.scenario_code?.replace(/\d+/g, '') || ''
-          let matchedOutfits = personaOutfits.filter(o =>
-            o.scenario_match && o.scenario_match.split(',').includes(scenarioCategory)
-          )
-          if (matchedOutfits.length === 0) matchedOutfits = personaOutfits.filter(o => !o.scenario_match)
-          if (matchedOutfits.length === 0) matchedOutfits = personaOutfits
+          const matchedOutfits = personaOutfits
           const outfit = matchedOutfits[Math.floor(Math.random() * matchedOutfits.length)]
 
           usedSpeechIds.add(speech.id)
@@ -315,12 +310,7 @@ export default function BulkGenerator() {
           const speech = availableSpeeches[Math.floor(Math.random() * availableSpeeches.length)]
           const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
 
-          const scenarioCategory = scenario.scenario_code?.replace(/\d+/g, '') || ''
-          let matchedOutfits = pageOutfits.filter(o =>
-            o.scenario_match && o.scenario_match.split(',').includes(scenarioCategory)
-          )
-          if (matchedOutfits.length === 0) matchedOutfits = pageOutfits.filter(o => !o.scenario_match)
-          if (matchedOutfits.length === 0) matchedOutfits = pageOutfits
+          const matchedOutfits = pageOutfits
           const outfit = matchedOutfits[Math.floor(Math.random() * matchedOutfits.length)]
 
           usedSpeechIds.add(speech.id)

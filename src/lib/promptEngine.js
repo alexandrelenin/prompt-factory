@@ -270,13 +270,7 @@ export async function generateRandomPrompt(pageId) {
   const speech = filteredSpeeches[Math.floor(Math.random() * filteredSpeeches.length)]
   const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
 
-  // Match outfit to scenario category
-  const scenarioCategory = scenario.scenario_code?.replace(/\d+/g, '') || ''
-  let matchedOutfits = pageOutfits.filter(o =>
-    o.scenario_match && o.scenario_match.split(',').includes(scenarioCategory)
-  )
-  if (matchedOutfits.length === 0) matchedOutfits = pageOutfits.filter(o => !o.scenario_match)
-  if (matchedOutfits.length === 0) matchedOutfits = pageOutfits
+  const matchedOutfits = pageOutfits
   const outfit = matchedOutfits[Math.floor(Math.random() * matchedOutfits.length)]
 
   return {
