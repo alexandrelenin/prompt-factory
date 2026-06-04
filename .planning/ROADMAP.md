@@ -368,7 +368,7 @@ Plans:
 
 - [ ] **Phase 11: Flow Characters (A–D)** — Botão "Personagem Flow", modo `@character`, `**wardrobe:**` em inglês, lean prompt + export "Flow Agent Instructions". Código feito (FLOW-01..04); só falta o deploy (FLOW-05).
 - [x] **Phase 12: Engine Cleanup** — Remover `scenario_match` morto, unificar duplicação de `generateRandomPrompt`, verificar slot 20:00 ao vivo (mantém `[3,4]` por D-02).
-- [ ] **Phase 13: Configurable Slots (CRUD)** — Collection `posting_slots` + página "Slots"; `getSlotConfig` lê do banco; seed dos slots atuais.
+- [x] **Phase 13: Configurable Slots (CRUD)** — Collection `posting_slots` + página "Slots"; `getSlotConfig` lê do banco; seed dos slots atuais. (completed 2026-06-04)
 - [ ] **Phase 14: Time-of-day Coherence (scene ↔ slot)** — Motor casa a cena ao bucket de horário do slot com fallback em camadas; acaba o "tudo de dia" no Veo3.
 - [ ] **Phase 15: Catalog Expansion** — ~30 cenas / ~15 roupas por arquétipo, distribuídas por bucket; campo `dress_code` nas roupas.
 - [ ] **Phase 16: Deep Coherence (outfit + emotion)** — `emotion_category` 22→7 + trava da IA; slot filtra fala por emoção+intensidade e roupa por formalidade; anti-repetição.
@@ -447,7 +447,7 @@ Plans:
   3. `getSlotConfig` lê a config dos slots do banco (async) — a geração reflete o que está em `posting_slots`, não um valor hardcoded.
   4. A página "Slots" permite criar, editar, remover e listar slots (admin gerencia) — uma edição na UI muda o comportamento da geração.
 
-**Plans:** 2/3 plans executed
+**Plans:** 3/3 plans complete
 
 Plans:
 **Wave 1**
@@ -460,7 +460,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 13-03-PLAN.md — SLOT-03/04: getSlotConfig async+fallback, migrar consumidores, pagina Slots CRUD admin (soft-delete, validacoes) + nav/rota + smoke 2-users
+- [x] 13-03-PLAN.md — SLOT-03/04: getSlotConfig async+fallback, migrar consumidores, pagina Slots CRUD admin (soft-delete, validacoes) + nav/rota + smoke 2-users
 
 **UI hint:** yes
 
@@ -543,7 +543,7 @@ Plans:
 |-------|----------------|--------|-----------|
 | 11. Flow Characters (A–D) | 0/0 | Not started (code done, deploy pending) | - |
 | 12. Engine Cleanup | 3/3 | Complete   | 2026-06-04 |
-| 13. Configurable Slots (CRUD) | 2/3 | In Progress|  |
+| 13. Configurable Slots (CRUD) | 3/3 | Complete   | 2026-06-04 |
 | 14. Time-of-day Coherence | 0/0 | Not started | - |
 | 15. Catalog Expansion | 0/0 | Not started | - |
 | 16. Deep Coherence (outfit + emotion) | 0/0 | Not started | - |

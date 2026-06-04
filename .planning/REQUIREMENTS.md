@@ -119,8 +119,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [x] **SLOT-01**: Collection `posting_slots` no PocketBase com campos: horário, intensidades, bucket de horário, emoções, ambiente, formalidade
 - [x] **SLOT-02**: Seed idempotente de `posting_slots` com os slots atuais (preserva a config vigente)
-- [ ] **SLOT-03**: `getSlotConfig` lê a config dos slots do banco (async) em vez de hardcoded
-- [ ] **SLOT-04**: Página "Slots" com CRUD (criar/editar/remover/listar) — admin gerencia
+- [x] **SLOT-03**: `getSlotConfig` lê a config dos slots do banco (async) em vez de hardcoded
+- [x] **SLOT-04**: Página "Slots" com CRUD (criar/editar/remover/listar) — admin gerencia
 
 ### Time-of-day Coherence (TIME) — Phase 14
 
@@ -264,8 +264,8 @@ Filled by roadmapper 2026-06-03.
 | ENG-03 | Phase 12 | Complete |
 | SLOT-01 | Phase 13 | Complete |
 | SLOT-02 | Phase 13 | Complete |
-| SLOT-03 | Phase 13 | Pending |
-| SLOT-04 | Phase 13 | Pending |
+| SLOT-03 | Phase 13 | Complete |
+| SLOT-04 | Phase 13 | Complete |
 | TIME-01 | Phase 14 | Pending |
 | TIME-02 | Phase 14 | Pending |
 | TIME-03 | Phase 14 | Pending |
