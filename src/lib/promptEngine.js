@@ -208,6 +208,88 @@ export async function checkAlerts({ pageId, speechId, scenarioId, slotIntensity,
   return alerts
 }
 
+/**
+ * generateSlotPrompt — caminho único de seleção (pool→filter→draw→buildPrompt).
+ *
+ * Recebe collections já carregadas e parâmetros de dedup por parâmetro (não faz
+ * fetch interno). Garante status==='active' em todos os filtros de falas.
+ *
+ * @param {object} opts
+ * @param {object} opts.persona
+ * @param {object|null} opts.page  — null no path persona-only (sem language filter)
+ * @param {Array} opts.scenarios
+ * @param {Array} opts.speeches
+ * @param {Array} opts.outfits
+ * @param {Array} opts.technicalSpecs
+ * @param {number[]} opts.intensities
+ * @param {Set} opts.usedSpeechIds
+ * @param {object} opts.usedScenarioCount  — { [scenarioId]: count }
+ * @param {boolean} [opts.leanMode]
+ * @returns {{ speech, scenario, outfit, techSpec, prompt } | null}
+ */
+export function generateSlotPrompt({
+  persona,
+  page,
+  scenarios,
+  speeches,
+  outfits,
+  technicalSpecs,
+  intensities,
+  usedSpeechIds,
+  usedScenarioCount,
+  leanMode = false,
+}) {
+  // 1. Filtro archetype+fallback (Phase 10 / D-02) — preservado em todos os pools.
+  const matchScenarios = scenarios.filter(s => s.archetype === persona.archetype && s.status === 'active')
+  const fallbackScenarios = scenarios.filter(s => !s.archetype && s.status === 'active')
+  const poolScenarios = matchScenarios.length > 0 ? matchScenarios : fallbackScenarios
+
+  // Falas: SEMPRE com status==='active' (corrige bug do path página do Bulk).
+  // Filtro de language só quando há página (path persona-only não tem language).
+  let matchSpeeches, fallbackSpeeches
+  if (page) {
+    matchSpeeches = speeches.filter(s => s.language === page.language && s.archetype === persona.archetype && s.status === 'active')
+    fallbackSpeeches = speeches.filter(s => s.language === page.language && !s.archetype && s.status === 'active')
+  } else {
+    matchSpeeches = speeches.filter(s => s.archetype === persona.archetype && s.status === 'active')
+    fallbackSpeeches = speeches.filter(s => !s.archetype && s.status === 'active')
+  }
+  const poolSpeeches = matchSpeeches.length > 0 ? matchSpeeches : fallbackSpeeches
+
+  const matchOutfits = outfits.filter(o => o.archetype === persona.archetype && o.status === 'active')
+  const fallbackOutfits = outfits.filter(o => !o.archetype && o.status === 'active')
+  const poolOutfits = matchOutfits.length > 0 ? matchOutfits : fallbackOutfits
+
+  const techSpec = technicalSpecs.find(t => t.status === 'active')
+
+  // 2. Null-check: pool insuficiente → retornar null.
+  if (!poolScenarios.length || !poolSpeeches.length || !poolOutfits.length || !techSpec) return null
+
+  // 3. Pool de cenários disponíveis: limitar repetição a 2 por dia.
+  let availableScenarios = poolScenarios.filter(s => (usedScenarioCount[s.id] || 0) < 2)
+  if (availableScenarios.length === 0) availableScenarios = poolScenarios
+
+  // 4. Pool de falas disponíveis com fallbacks em camadas:
+  //    1ª tentativa: sem dedup + com intensidade
+  //    2ª: só intensidade (ignora dedup)
+  //    3ª: só dedup (ignora intensidade)
+  //    4ª: pool todo
+  let availableSpeeches = poolSpeeches.filter(s => !usedSpeechIds.has(s.id) && intensities.includes(s.intensity_level))
+  if (availableSpeeches.length === 0) availableSpeeches = poolSpeeches.filter(s => intensities.includes(s.intensity_level))
+  if (availableSpeeches.length === 0) availableSpeeches = poolSpeeches.filter(s => !usedSpeechIds.has(s.id))
+  if (availableSpeeches.length === 0) availableSpeeches = poolSpeeches
+
+  // 5. Sortear aleatoriamente dos pools disponíveis.
+  const speech = availableSpeeches[Math.floor(Math.random() * availableSpeeches.length)]
+  const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
+  const outfit = poolOutfits[Math.floor(Math.random() * poolOutfits.length)]
+
+  // 6. Construir prompt.
+  const prompt = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec, leanMode })
+
+  return { speech, scenario, outfit, techSpec, prompt }
+}
+
 export async function generateRandomPrompt(pageId) {
   const pages = await getCollection('pages')
   const page = pages.find(p => p.id === pageId)
