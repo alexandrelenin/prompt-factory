@@ -4,7 +4,7 @@ import { useCollection } from '../lib/useCollection'
 import { mapPbError } from '../lib/pbError'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, validatePromptSelection, checkAlerts, generateRandomPrompt } from '../lib/promptEngine'
+import { buildPrompt, validatePromptSelection, checkAlerts, generateRandomPrompt, SLOT_DEFAULTS } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Wand2, Copy, Download, Save, Shuffle, CheckCircle, AlertTriangle, Info, Loader2 } from 'lucide-react'
 
@@ -41,6 +41,7 @@ export default function PromptGenerator() {
   const outfits = (outfitsRaw ?? []).filter(o => o.status === 'active')
   const technicalSpecs = (technicalSpecsRaw ?? []).filter(t => t.status === 'active')
   const slots = (slotsRaw ?? []).filter(s => s.status === 'active').map(s => ({ slot: s.horario, label: s.label, intensities: s.intensities ?? [], categories: s.emotion_categories ?? [] }))
+  const effectiveSlots = slots.length > 0 ? slots : SLOT_DEFAULTS
 
   // Auto-select tech spec when only one exists
   useEffect(() => {
@@ -57,7 +58,7 @@ export default function PromptGenerator() {
       return
     }
     let cancelled = false
-    const slot = slots.find(s => s.slot === selectedSlot)
+    const slot = effectiveSlots.find(s => s.slot === selectedSlot)
     const speech = speeches.find(s => s.id === selectedSpeechId)
     checkAlerts({
       pageId: selectedPageId,
@@ -308,7 +309,7 @@ export default function PromptGenerator() {
             <label className="label">6. Slot do Dia (opcional)</label>
             <select className="select-field" value={selectedSlot} onChange={e => setSelectedSlot(e.target.value)}>
               <option value="">Sem slot definido</option>
-              {slots.map(s => <option key={s.slot} value={s.slot}>{s.label}</option>)}
+              {effectiveSlots.map(s => <option key={s.slot} value={s.slot}>{s.label}</option>)}
             </select>
           </div>
 

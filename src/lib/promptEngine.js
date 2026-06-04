@@ -155,7 +155,7 @@ export function buildCharacterPrompt(persona) {
   return `${description}\n\n${framing}`
 }
 
-const SLOT_DEFAULTS = [
+export const SLOT_DEFAULTS = [
   { slot: '08:00', label: '08:00 — leve/conexão', intensities: [1, 2], categories: ['conexão emocional', 'vulnerabilidade'] },
   { slot: '11:30', label: '11:30 — curiosidade/comentário', intensities: [2], categories: ['curiosidade', 'pergunta direta'] },
   { slot: '14:00', label: '14:00 — emocional', intensities: [2, 3], categories: ['conexão emocional', 'romance', 'nostalgia'] },

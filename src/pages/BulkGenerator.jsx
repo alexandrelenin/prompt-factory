@@ -5,7 +5,7 @@ import { mapPbError } from '../lib/pbError'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, buildAgentInstructions, generateSlotPrompt } from '../lib/promptEngine'
+import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2, Scissors, ClipboardList } from 'lucide-react'
 
@@ -64,6 +64,7 @@ export default function BulkGenerator() {
   const outfits = (outfitsRaw ?? []).filter(o => o.status === 'active')
   const technicalSpecs = (technicalSpecsRaw ?? []).filter(t => t.status === 'active')
   const slots = (slotsRaw ?? []).filter(s => s.status === 'active').map(s => ({ slot: s.horario, label: s.label, intensities: s.intensities ?? [], categories: s.emotion_categories ?? [] }))
+  const effectiveSlots = slots.length > 0 ? slots : SLOT_DEFAULTS
 
   function handleRefetchAll() {
     refetchPages(); refetchPersonas(); refetchScenarios()
@@ -181,7 +182,7 @@ export default function BulkGenerator() {
         const usedScenarioCount = {}
         const qty = promptsPerPage > 0 ? promptsPerPage : 5
         const slotsToGenerate = Array.from({ length: qty }, (_, i) => {
-          const base = slots[i % slots.length]
+          const base = effectiveSlots[i % effectiveSlots.length]
           return { ...base, slot: `${base.slot}#${i + 1}`, label: `Prompt ${i + 1}` }
         })
 
@@ -259,7 +260,7 @@ export default function BulkGenerator() {
 
         const qty = promptsPerPage > 0 ? promptsPerPage : (page.daily_video_goal || 5)
         const slotsToGenerate = Array.from({ length: qty }, (_, i) => {
-          const base = slots[i % slots.length]
+          const base = effectiveSlots[i % effectiveSlots.length]
           return { ...base, slot: `${base.slot}#${i + 1}`, label: `Prompt ${i + 1}` }
         })
 
