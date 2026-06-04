@@ -416,13 +416,13 @@ Plans:
   2. Não há mais referência a `scenario_match` no motor de roupas — o campo morto foi removido do código (grep limpo).
   3. PromptGenerator e BulkGenerator chamam o mesmo caminho de seleção via helper `generateSlotPrompt` exportado de promptEngine.js — mudar a regra de geração num lugar reflete nos dois.
 
-**Plans:** 1/3 plans executed
+**Plans:** 2/3 plans executed
 
 Plans:
 **Wave 1**
 
 - [x] 12-01-PLAN.md — ENG-02: remover scenario_match morto de promptEngine.js e BulkGenerator.jsx
-- [ ] 12-02-PLAN.md — ENG-03: extrair generateSlotPrompt, unificar caminhos de seleção no Bulk, normalizar status=active
+- [x] 12-02-PLAN.md — ENG-03: extrair generateSlotPrompt, unificar caminhos de seleção no Bulk, normalizar status=active
 
 **Wave 2** *(blocked on Wave 1 completion)*
 
@@ -529,7 +529,7 @@ Plans:
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 11. Flow Characters (A–D) | 0/0 | Not started (code done, deploy pending) | - |
-| 12. Engine Cleanup | 1/3 | In Progress|  |
+| 12. Engine Cleanup | 2/3 | In Progress|  |
 | 13. Configurable Slots (CRUD) | 0/0 | Not started | - |
 | 14. Time-of-day Coherence | 0/0 | Not started | - |
 | 15. Catalog Expansion | 0/0 | Not started | - |

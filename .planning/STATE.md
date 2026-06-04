@@ -3,19 +3,19 @@ gsd_state_version: 1.0
 milestone: v2
 milestone_name: Motor de coerência + catálogo
 status: executing
-last_updated: "2026-06-04T02:02:30.701Z"
+last_updated: "2026-06-04T02:06:15.871Z"
 last_activity: 2026-06-04
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 3
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-03 — Plan 12-01 complete (ENG-02: scenario_match dead code removed from promptEngine.js + BulkGenerator.jsx; commit 29b912f in prompt-factory repo).
+**Last updated:** 2026-06-03 — Plan 12-02 complete (ENG-03: generateSlotPrompt unified selection helper; BulkGenerator inline selection removed; active-filter bug fixed; commits 7c133f2 + 76bf2cb in prompt-factory repo; pushed to origin/main).
 
 ## Project Reference
 
@@ -26,11 +26,11 @@ progress:
 ## Current Position
 
 Phase: 12 (engine-cleanup) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-06-04
 
-**Next actionable:** Plan 12-02 (ENG-03 — unificação do path persona-only e página no BulkGenerator).
+**Next actionable:** Plan 12-03 (último da Phase 12 — ver ROADMAP.md).
 
 ## v2 Phase Map
 
@@ -74,6 +74,8 @@ Last activity: 2026-06-04
 - [Phase 3]: Single seam mapPbError(err) owns the six locked Portuguese error strings; pages MUST NOT compose error copy
 - [Phase 4]: D-09 complete: generateId/isSeeded/markSeeded removed from storage.js after grep-confirmed zero callers
 - [Phase 5]: API rule @request.auth.role (not .record.role) for PB 0.38.x non-superuser auth context
+
+| Phase 12-engine-cleanup P2 | 15 | 3 tasks | 2 files |
 
 ### Engine Audit Findings (carry into v2 — source: AUDIT-GERACAO.md 2026-06-03)
 

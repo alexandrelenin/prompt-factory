@@ -109,7 +109,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [ ] **ENG-01**: Slot 20:00 ajustado de intensidade `[3,4]` para `[3]` (nível 4 não existe no pool ativo)
 - [x] **ENG-02**: Lógica morta de `scenario_match` removida do motor de roupas (campo não existe mais no schema)
-- [ ] **ENG-03**: Duplicação da lógica de `generateRandomPrompt` unificada (PromptGenerator + BulkGenerator num caminho único)
+- [x] **ENG-03**: Duplicação da lógica de `generateRandomPrompt` unificada (PromptGenerator + BulkGenerator num caminho único)
 
 ### Configurable Slots (SLOT) — Phase 13
 
@@ -257,7 +257,7 @@ Filled by roadmapper 2026-06-03.
 | FLOW-05 | Phase 11 | Pending (deploy) |
 | ENG-01 | Phase 12 | Pending |
 | ENG-02 | Phase 12 | Complete |
-| ENG-03 | Phase 12 | Pending |
+| ENG-03 | Phase 12 | Complete |
 | SLOT-01 | Phase 13 | Pending |
 | SLOT-02 | Phase 13 | Pending |
 | SLOT-03 | Phase 13 | Pending |
