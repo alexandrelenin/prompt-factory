@@ -163,26 +163,6 @@ export const SLOT_DEFAULTS = [
   { slot: '20:00', label: '20:00 — mais forte/sedutor', intensities: [3, 4], categories: ['sedução leve', 'romance'] },
 ]
 
-export async function getSlotConfig() {
-  try {
-    const rows = await getCollection('posting_slots')
-    const active = rows.filter(r => r.status === 'active')
-    if (active.length === 0) {
-      console.warn('[getSlotConfig] posting_slots vazia — usando defaults hardcoded')
-      return SLOT_DEFAULTS
-    }
-    return active.map(r => ({
-      slot: r.horario,
-      label: r.label,
-      intensities: r.intensities ?? [],
-      categories: r.emotion_categories ?? [],
-    }))
-  } catch (err) {
-    console.warn('[getSlotConfig] fetch falhou — usando defaults hardcoded', err)
-    return SLOT_DEFAULTS
-  }
-}
-
 export function validatePromptSelection({ persona, scenario, speech, outfit, technicalSpec }) {
   const errors = []
   if (!persona) errors.push('Persona é obrigatória')

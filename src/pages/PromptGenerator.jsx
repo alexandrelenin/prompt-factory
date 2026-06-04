@@ -31,7 +31,7 @@ export default function PromptGenerator() {
   const { data: technicalSpecsRaw, loading: lTechSpecs, error: eTechSpecs, refetch: refetchTechSpecs } = useCollection('technical_specs')
   const { data: slotsRaw } = useCollection('posting_slots')
 
-  const allLoading = lPages && lPersonas && lScenarios && lSpeeches && lOutfits && lTechSpecs
+  const allLoading = lPages || lPersonas || lScenarios || lSpeeches || lOutfits || lTechSpecs
   const anyError = ePages || ePersonas || eScenarios || eSpeeches || eOutfits || eTechSpecs
 
   const pages = (pagesRaw ?? []).filter(p => p.status === 'active')

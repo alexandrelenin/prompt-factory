@@ -36,8 +36,8 @@ export default function Slots() {
 
     // intensidades 1..5
     const ints = form.intensities.split(',').map(s => Number(s.trim())).filter(n => !isNaN(n) && n !== 0)
-    if (ints.length === 0 || ints.some(n => n < 1 || n > 5)) {
-      return setInlineError('Intensidades devem estar entre 1 e 5')
+    if (ints.length === 0 || ints.some(n => !Number.isInteger(n) || n < 1 || n > 5)) {
+      return setInlineError('Intensidades devem ser inteiros entre 1 e 5')
     }
 
     // horário duplicado (UX; unique index é a defesa servidor)

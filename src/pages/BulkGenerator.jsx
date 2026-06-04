@@ -54,7 +54,7 @@ export default function BulkGenerator() {
   const { data: existingPromptsData } = useCollection('generated_prompts')
   const { data: slotsRaw } = useCollection('posting_slots')
 
-  const allLoading = lPages && lPersonas && lScenarios && lSpeeches && lOutfits && lTechSpecs
+  const allLoading = lPages || lPersonas || lScenarios || lSpeeches || lOutfits || lTechSpecs
   const anyError = ePages || ePersonas || eScenarios || eSpeeches || eOutfits || eTechSpecs
 
   const pages = (pagesRaw ?? []).filter(p => p.status === 'active')
@@ -219,6 +219,7 @@ export default function BulkGenerator() {
             scenarioCode: scenario.scenario_code,
             outfitCode: outfit.outfit_code,
             intensity: speech.intensity_level,
+            emotionCategory: speech.emotion_category,
             prompt: finalPrompt,
             promptData: {
               page_id: null,
@@ -297,6 +298,7 @@ export default function BulkGenerator() {
             scenarioCode: scenario.scenario_code,
             outfitCode: outfit.outfit_code,
             intensity: speech.intensity_level,
+            emotionCategory: speech.emotion_category,
             prompt: finalPrompt,
             promptData: {
               page_id: page.id,
