@@ -289,6 +289,7 @@ export function generateSlotPrompt({
   usedSpeechIds,
   usedScenarioCount,
   leanMode = false,
+  slotBucket = null,
 }) {
   // 1. Filtro archetype+fallback (Phase 10 / D-02) — preservado em todos os pools.
   const matchScenarios = scenarios.filter(s => s.archetype === persona.archetype && s.status === 'active')
@@ -319,6 +320,22 @@ export function generateSlotPrompt({
   // 3. Pool de cenários disponíveis: limitar repetição a 2 por dia.
   let availableScenarios = poolScenarios.filter(s => (usedScenarioCount[s.id] || 0) < 2)
   if (availableScenarios.length === 0) availableScenarios = poolScenarios
+
+  // 3b. Sub-filtro de bucket (Phase 14 / TIME-02):
+  //     1ª: cenas do bucket exato do slot
+  //     2ª: cenas dos buckets adjacentes (±1, sem wrap)
+  //     3ª: qualquer cena disponível (comportamento anterior — inclui cenas sem bucket)
+  if (slotBucket) {
+    const exactBucket = availableScenarios.filter(s => sceneBucket(s) === slotBucket)
+    if (exactBucket.length > 0) {
+      availableScenarios = exactBucket
+    } else {
+      const adj = getAdjacentBuckets(slotBucket)
+      const adjacentBucket = availableScenarios.filter(s => adj.includes(sceneBucket(s)))
+      if (adjacentBucket.length > 0) availableScenarios = adjacentBucket
+      // else: camada 3 = availableScenarios inalterado (pool completo, inclui null-bucket)
+    }
+  }
 
   // 4. Pool de falas disponíveis com fallbacks em camadas:
   //    1ª tentativa: sem dedup + com intensidade
