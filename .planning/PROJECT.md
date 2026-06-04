@@ -110,4 +110,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-03 — started Milestone v2 (Motor de coerência + catálogo); v1 PocketBase migration complete (10 phases)*
+*Last updated: 2026-06-04 — Milestone v2 in progress: Phase 13 (Configurable Slots CRUD) complete — `posting_slots` collection + seed + página Slots; engine lê slots do banco com fallback. v1 PocketBase migration complete (10 phases).*
