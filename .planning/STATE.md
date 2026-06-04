@@ -3,7 +3,7 @@ gsd_state_version: 1.0
 milestone: v2
 milestone_name: Motor de coerência + catálogo
 status: verifying
-last_updated: "2026-06-04T02:14:16.468Z"
+last_updated: "2026-06-04T14:37:02.654Z"
 last_activity: 2026-06-04
 progress:
   total_phases: 6
