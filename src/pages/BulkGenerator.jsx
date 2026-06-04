@@ -5,7 +5,7 @@ import { mapPbError } from '../lib/pbError'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, getSlotConfig, buildAgentInstructions } from '../lib/promptEngine'
+import { buildPrompt, getSlotConfig, buildAgentInstructions, generateSlotPrompt } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2, Scissors, ClipboardList } from 'lucide-react'
 
@@ -176,18 +176,6 @@ export default function BulkGenerator() {
         const persona = personas.find(p => p.id === filterPersona)
         if (!persona) continue
 
-        // Catálogo compartilhado: filtra por archetype (D-02, Phase 10). Fallback para itens sem archetype (transição).
-        const matchScenarios = scenarios.filter(s => s.archetype === persona.archetype && s.status === 'active')
-        const fallbackScenarios = scenarios.filter(s => !s.archetype && s.status === 'active')
-        const personaScenarios = matchScenarios.length > 0 ? matchScenarios : fallbackScenarios
-        const personaSpeeches = currentSpeeches.filter(s => s.status === 'active')
-        const matchOutfits = outfits.filter(o => o.archetype === persona.archetype && o.status === 'active')
-        const fallbackOutfits = outfits.filter(o => !o.archetype && o.status === 'active')
-        const personaOutfits = matchOutfits.length > 0 ? matchOutfits : fallbackOutfits
-        const techSpec = technicalSpecs[0]
-
-        if (!personaScenarios.length || !personaSpeeches.length || !personaOutfits.length || !techSpec) continue
-
         const usedSpeechIds = new Set()
         const usedScenarioCount = {}
         const qty = promptsPerPage > 0 ? promptsPerPage : 5
@@ -197,26 +185,24 @@ export default function BulkGenerator() {
         })
 
         for (const slot of slotsToGenerate) {
-          let availableSpeeches = personaSpeeches.filter(s =>
-            !usedSpeechIds.has(s.id) && slot.intensities.includes(s.intensity_level)
-          )
-          if (availableSpeeches.length === 0) availableSpeeches = personaSpeeches.filter(s => slot.intensities.includes(s.intensity_level))
-          if (availableSpeeches.length === 0) availableSpeeches = personaSpeeches.filter(s => !usedSpeechIds.has(s.id))
-          if (availableSpeeches.length === 0) availableSpeeches = personaSpeeches
+          const result = generateSlotPrompt({
+            persona,
+            page: null,
+            scenarios,
+            speeches: currentSpeeches,
+            outfits,
+            technicalSpecs,
+            intensities: slot.intensities,
+            usedSpeechIds,
+            usedScenarioCount,
+            leanMode,
+          })
+          if (!result) continue
 
-          let availableScenarios = personaScenarios.filter(s => (usedScenarioCount[s.id] || 0) < 2)
-          if (availableScenarios.length === 0) availableScenarios = personaScenarios
-
-          const speech = availableSpeeches[Math.floor(Math.random() * availableSpeeches.length)]
-          const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
-
-          const matchedOutfits = personaOutfits
-          const outfit = matchedOutfits[Math.floor(Math.random() * matchedOutfits.length)]
+          const { speech, scenario, outfit, techSpec, prompt: finalPrompt } = result
 
           usedSpeechIds.add(speech.id)
           usedScenarioCount[scenario.id] = (usedScenarioCount[scenario.id] || 0) + 1
-
-          const finalPrompt = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec, leanMode })
 
           results.push({
             pageId: null,
@@ -260,20 +246,6 @@ export default function BulkGenerator() {
         const persona = personas.find(p => p.id === page.persona_id)
         if (!persona) continue
 
-        // Catálogo compartilhado: filtra por archetype (D-02, Phase 10). Fallback para itens sem archetype (transição).
-        const matchPageScenarios = scenarios.filter(s => s.archetype === persona.archetype && s.status === 'active')
-        const fallbackPageScenarios = scenarios.filter(s => !s.archetype && s.status === 'active')
-        const pageScenarios = matchPageScenarios.length > 0 ? matchPageScenarios : fallbackPageScenarios
-        const matchPageSpeeches = currentSpeeches.filter(s => s.language === page.language && s.archetype === persona.archetype)
-        const fallbackPageSpeeches = currentSpeeches.filter(s => s.language === page.language && !s.archetype)
-        const pageSpeeches = matchPageSpeeches.length > 0 ? matchPageSpeeches : fallbackPageSpeeches
-        const matchPageOutfits = outfits.filter(o => o.archetype === persona.archetype && o.status === 'active')
-        const fallbackPageOutfits = outfits.filter(o => !o.archetype && o.status === 'active')
-        const pageOutfits = matchPageOutfits.length > 0 ? matchPageOutfits : fallbackPageOutfits
-        const techSpec = technicalSpecs[0]
-
-        if (!pageScenarios.length || !pageSpeeches.length || !pageOutfits.length || !techSpec) continue
-
         const usedSpeechIds = new Set(
           existingPrompts
             .filter(p => p.page_id === page.id && new Date(p.production_date) >= sevenDaysAgo)
@@ -291,32 +263,24 @@ export default function BulkGenerator() {
         })
 
         for (const slot of slotsToGenerate) {
-          let availableSpeeches = pageSpeeches.filter(s =>
-            !usedSpeechIds.has(s.id) && slot.intensities.includes(s.intensity_level)
-          )
-          if (availableSpeeches.length === 0) {
-            availableSpeeches = pageSpeeches.filter(s => slot.intensities.includes(s.intensity_level))
-          }
-          if (availableSpeeches.length === 0) {
-            availableSpeeches = pageSpeeches.filter(s => !usedSpeechIds.has(s.id))
-          }
-          if (availableSpeeches.length === 0) {
-            availableSpeeches = pageSpeeches
-          }
+          const result = generateSlotPrompt({
+            persona,
+            page,
+            scenarios,
+            speeches: currentSpeeches,
+            outfits,
+            technicalSpecs,
+            intensities: slot.intensities,
+            usedSpeechIds,
+            usedScenarioCount,
+            leanMode,
+          })
+          if (!result) continue
 
-          let availableScenarios = pageScenarios.filter(s => (usedScenarioCount[s.id] || 0) < 2)
-          if (availableScenarios.length === 0) availableScenarios = pageScenarios
-
-          const speech = availableSpeeches[Math.floor(Math.random() * availableSpeeches.length)]
-          const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
-
-          const matchedOutfits = pageOutfits
-          const outfit = matchedOutfits[Math.floor(Math.random() * matchedOutfits.length)]
+          const { speech, scenario, outfit, techSpec, prompt: finalPrompt } = result
 
           usedSpeechIds.add(speech.id)
           usedScenarioCount[scenario.id] = (usedScenarioCount[scenario.id] || 0) + 1
-
-          const finalPrompt = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec, leanMode })
 
           results.push({
             pageId: page.id,
