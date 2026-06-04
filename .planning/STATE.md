@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v2
 milestone_name: Motor de coerência + catálogo
 status: executing
-last_updated: "2026-06-04T15:26:24.345Z"
-last_activity: 2026-06-04 -- Phase 13 planning complete
+last_updated: "2026-06-04T17:05:46.428Z"
+last_activity: 2026-06-04
 progress:
   total_phases: 6
   completed_phases: 1
   total_plans: 6
-  completed_plans: 3
+  completed_plans: 4
   percent: 17
 ---
 
@@ -25,10 +25,10 @@ progress:
 
 ## Current Position
 
-Phase: 12 (engine-cleanup) — EXECUTING
-Plan: 3 of 3
+Phase: 13 (configurable-slots-crud) — EXECUTING
+Plan: 2 of 3
 Status: Ready to execute
-Last activity: 2026-06-04 -- Phase 13 planning complete
+Last activity: 2026-06-04
 
 **Next actionable:** Plan 12-03 (último da Phase 12 — ver ROADMAP.md).
 
