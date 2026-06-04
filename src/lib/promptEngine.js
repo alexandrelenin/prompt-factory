@@ -206,6 +206,59 @@ export async function checkAlerts({ pageId, speechId, scenarioId, slotIntensity,
   return alerts
 }
 
+// ═══════════════════════════════════════════════════════════════
+// COERÊNCIA DE HORÁRIO (Phase 14 / TIME-01, TIME-02)
+// Mapa dos 10 valores de time_of_day → 4 buckets PT-BR.
+// Função pura, case-insensitive/trim via sceneBucket().
+// ═══════════════════════════════════════════════════════════════
+
+export const TIME_OF_DAY_TO_BUCKET = {
+  'sunrise': 'manhã',
+  'morning': 'manhã',
+  'midday': 'tarde',
+  'afternoon': 'tarde',
+  'sunset': 'fim-de-tarde',
+  'dusk': 'fim-de-tarde',
+  'golden hour': 'fim-de-tarde',
+  'twilight': 'noite',
+  'early evening': 'noite',
+  'evening': 'noite',
+  'night': 'noite',
+}
+
+export const BUCKET_ORDER = ['manhã', 'tarde', 'fim-de-tarde', 'noite']
+
+export function getAdjacentBuckets(bucket) {
+  const idx = BUCKET_ORDER.indexOf(bucket)
+  if (idx === -1) return []
+  const result = []
+  if (idx > 0) result.push(BUCKET_ORDER[idx - 1])
+  if (idx < BUCKET_ORDER.length - 1) result.push(BUCKET_ORDER[idx + 1])
+  return result
+}
+
+export function deriveSlotBucket(horario, timeBucketOverride) {
+  // (a) Override válido (trim+lowercase, membro do BUCKET_ORDER)
+  if (timeBucketOverride != null) {
+    const normalized = String(timeBucketOverride).trim().toLowerCase()
+    if (normalized && BUCKET_ORDER.includes(normalized)) return normalized
+  }
+  // (b) Sem horário → null (graceful degradation D-14-04)
+  if (horario == null || horario === '') return null
+  // (c) Derivar da faixa horária
+  const hour = parseInt(String(horario).split(':')[0], 10)
+  if (isNaN(hour)) return null
+  if (hour >= 5 && hour <= 11) return 'manhã'
+  if (hour >= 12 && hour <= 15) return 'tarde'
+  if (hour >= 16 && hour <= 18) return 'fim-de-tarde'
+  return 'noite'
+}
+
+export function sceneBucket(scenario) {
+  const tod = scenario?.time_of_day?.trim()?.toLowerCase()
+  return TIME_OF_DAY_TO_BUCKET[tod] ?? null
+}
+
 /**
  * generateSlotPrompt — caminho único de seleção (pool→filter→draw→buildPrompt).
  *
