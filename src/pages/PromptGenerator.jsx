@@ -4,7 +4,7 @@ import { useCollection } from '../lib/useCollection'
 import { mapPbError } from '../lib/pbError'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, getSlotConfig, validatePromptSelection, checkAlerts, generateRandomPrompt } from '../lib/promptEngine'
+import { buildPrompt, validatePromptSelection, checkAlerts, generateRandomPrompt } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Wand2, Copy, Download, Save, Shuffle, CheckCircle, AlertTriangle, Info, Loader2 } from 'lucide-react'
 
@@ -29,6 +29,7 @@ export default function PromptGenerator() {
   const { data: speechesRaw, loading: lSpeeches, error: eSpeeches, refetch: refetchSpeeches } = useCollection('speeches')
   const { data: outfitsRaw, loading: lOutfits, error: eOutfits, refetch: refetchOutfits } = useCollection('outfits')
   const { data: technicalSpecsRaw, loading: lTechSpecs, error: eTechSpecs, refetch: refetchTechSpecs } = useCollection('technical_specs')
+  const { data: slotsRaw } = useCollection('posting_slots')
 
   const allLoading = lPages && lPersonas && lScenarios && lSpeeches && lOutfits && lTechSpecs
   const anyError = ePages || ePersonas || eScenarios || eSpeeches || eOutfits || eTechSpecs
@@ -39,7 +40,7 @@ export default function PromptGenerator() {
   const speeches = (speechesRaw ?? []).filter(s => s.status === 'active')
   const outfits = (outfitsRaw ?? []).filter(o => o.status === 'active')
   const technicalSpecs = (technicalSpecsRaw ?? []).filter(t => t.status === 'active')
-  const slots = getSlotConfig()
+  const slots = (slotsRaw ?? []).filter(s => s.status === 'active').map(s => ({ slot: s.horario, label: s.label, intensities: s.intensities ?? [], categories: s.emotion_categories ?? [] }))
 
   // Auto-select tech spec when only one exists
   useEffect(() => {

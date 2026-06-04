@@ -5,7 +5,7 @@ import { mapPbError } from '../lib/pbError'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, getSlotConfig, buildAgentInstructions, generateSlotPrompt } from '../lib/promptEngine'
+import { buildPrompt, buildAgentInstructions, generateSlotPrompt } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2, Scissors, ClipboardList } from 'lucide-react'
 
@@ -52,6 +52,7 @@ export default function BulkGenerator() {
   const { data: technicalSpecsRaw, loading: lTechSpecs, error: eTechSpecs, refetch: refetchTechSpecs } = useCollection('technical_specs')
   // 7th hook for deduplication in generateBulk — non-blocking (no loading guard)
   const { data: existingPromptsData } = useCollection('generated_prompts')
+  const { data: slotsRaw } = useCollection('posting_slots')
 
   const allLoading = lPages && lPersonas && lScenarios && lSpeeches && lOutfits && lTechSpecs
   const anyError = ePages || ePersonas || eScenarios || eSpeeches || eOutfits || eTechSpecs
@@ -62,7 +63,7 @@ export default function BulkGenerator() {
   const speeches = (speechesRaw ?? []).filter(s => s.status === 'active')
   const outfits = (outfitsRaw ?? []).filter(o => o.status === 'active')
   const technicalSpecs = (technicalSpecsRaw ?? []).filter(t => t.status === 'active')
-  const slots = getSlotConfig()
+  const slots = (slotsRaw ?? []).filter(s => s.status === 'active').map(s => ({ slot: s.horario, label: s.label, intensities: s.intensities ?? [], categories: s.emotion_categories ?? [] }))
 
   function handleRefetchAll() {
     refetchPages(); refetchPersonas(); refetchScenarios()

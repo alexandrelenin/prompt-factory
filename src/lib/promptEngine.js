@@ -155,14 +155,32 @@ export function buildCharacterPrompt(persona) {
   return `${description}\n\n${framing}`
 }
 
-export function getSlotConfig() {
-  return [
-    { slot: '08:00', label: '08:00 — leve/conexão', intensities: [1, 2], categories: ['conexão emocional', 'vulnerabilidade'] },
-    { slot: '11:30', label: '11:30 — curiosidade/comentário', intensities: [2], categories: ['curiosidade', 'pergunta direta'] },
-    { slot: '14:00', label: '14:00 — emocional', intensities: [2, 3], categories: ['conexão emocional', 'romance', 'nostalgia'] },
-    { slot: '16:30', label: '16:30 — romântico', intensities: [2, 3], categories: ['romance', 'sedução leve'] },
-    { slot: '20:00', label: '20:00 — mais forte/sedutor', intensities: [3, 4], categories: ['sedução leve', 'romance'] }
-  ]
+const SLOT_DEFAULTS = [
+  { slot: '08:00', label: '08:00 — leve/conexão', intensities: [1, 2], categories: ['conexão emocional', 'vulnerabilidade'] },
+  { slot: '11:30', label: '11:30 — curiosidade/comentário', intensities: [2], categories: ['curiosidade', 'pergunta direta'] },
+  { slot: '14:00', label: '14:00 — emocional', intensities: [2, 3], categories: ['conexão emocional', 'romance', 'nostalgia'] },
+  { slot: '16:30', label: '16:30 — romântico', intensities: [2, 3], categories: ['romance', 'sedução leve'] },
+  { slot: '20:00', label: '20:00 — mais forte/sedutor', intensities: [3, 4], categories: ['sedução leve', 'romance'] },
+]
+
+export async function getSlotConfig() {
+  try {
+    const rows = await getCollection('posting_slots')
+    const active = rows.filter(r => r.status === 'active')
+    if (active.length === 0) {
+      console.warn('[getSlotConfig] posting_slots vazia — usando defaults hardcoded')
+      return SLOT_DEFAULTS
+    }
+    return active.map(r => ({
+      slot: r.horario,
+      label: r.label,
+      intensities: r.intensities ?? [],
+      categories: r.emotion_categories ?? [],
+    }))
+  } catch (err) {
+    console.warn('[getSlotConfig] fetch falhou — usando defaults hardcoded', err)
+    return SLOT_DEFAULTS
+  }
 }
 
 export function validatePromptSelection({ persona, scenario, speech, outfit, technicalSpec }) {
