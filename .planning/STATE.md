@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v2
 milestone_name: Motor de coerência + catálogo
-status: planning
-last_updated: "2026-06-03T23:45:33.571Z"
-last_activity: 2026-06-03 — Milestone v2 roadmap written (Phases 11–16)
+status: executing
+last_updated: "2026-06-04T00:03:12.488Z"
+last_activity: 2026-06-04 -- Phase 12 planning complete
 progress:
   total_phases: 6
   completed_phases: 0
-  total_plans: 0
+  total_plans: 3
   completed_plans: 0
   percent: 0
 ---
@@ -27,8 +27,8 @@ progress:
 
 Phase: 11 — Flow Characters (A–D)
 Plan: — (not yet planned)
-Status: Roadmap created; ready to plan Phase 11
-Last activity: 2026-06-03 — Milestone v2 roadmap written (Phases 11–16)
+Status: Ready to execute
+Last activity: 2026-06-04 -- Phase 12 planning complete
 
 **Next actionable:** Phase 11. FLOW-01..04 já estão em código (commits `c0a3964`, `618363f`, `1216b77`, `04b77f5` no repo irmão `prompt-factory`), mas NÃO deployados. FLOW-05 (push `origin/main` → Coolify deploy + verificar em prod) é a primeira ação de execução — decisão do Alex de fazer o deploy no início da primeira fase de execução. Próximo comando: `/gsd:plan-phase 11`.
 

@@ -419,8 +419,13 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
+**Wave 1**
+
 - [ ] 12-01-PLAN.md — ENG-02: remover scenario_match morto de promptEngine.js e BulkGenerator.jsx
 - [ ] 12-02-PLAN.md — ENG-03: extrair generateSlotPrompt, unificar caminhos de seleção no Bulk, normalizar status=active
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 12-03-PLAN.md — ENG-01: verificar pool ao vivo, smoke de geração em druska, notas D-02 em ROADMAP/REQUIREMENTS
 
 **UI hint:** no
