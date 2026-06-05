@@ -140,9 +140,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [x] **COH-01**: `emotion_category` normalizado de 22 variantes para 7 (taxonomia definida e aplicada aos dados existentes)
 - [x] **COH-02**: Saída da IA travada nas 7 categorias de emoção (não inventa novas)
-- [ ] **COH-03**: Slot filtra fala por emoção + intensidade (regra efetiva, não só preferência fraca)
-- [ ] **COH-04**: Slot filtra roupa por formalidade (`dress_code` ↔ formalidade do slot)
-- [ ] **COH-05**: Anti-repetição — geração evita repetir cena+roupa parecidas em sequência
+- [x] **COH-03**: Slot filtra fala por emoção + intensidade (regra efetiva, não só preferência fraca)
+- [x] **COH-04**: Slot filtra roupa por formalidade (`dress_code` ↔ formalidade do slot)
+- [x] **COH-05**: Anti-repetição — geração evita repetir cena+roupa parecidas em sequência
 
 ## Future Requirements (deferred)
 
@@ -276,9 +276,9 @@ Filled by roadmapper 2026-06-03.
 | CAT-05 | Phase 15 | Pending |
 | COH-01 | Phase 16 | Complete |
 | COH-02 | Phase 16 | Complete |
-| COH-03 | Phase 16 | Pending |
-| COH-04 | Phase 16 | Pending |
-| COH-05 | Phase 16 | Pending |
+| COH-03 | Phase 16 | Complete |
+| COH-04 | Phase 16 | Complete |
+| COH-05 | Phase 16 | Complete |
 
 **Coverage (v2):**
 - v2 requirements: 25 total

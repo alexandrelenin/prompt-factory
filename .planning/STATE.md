@@ -3,19 +3,19 @@ gsd_state_version: 1.0
 milestone: v2
 milestone_name: Motor de coerência + catálogo
 status: executing
-last_updated: "2026-06-05T14:04:29.149Z"
+last_updated: "2026-06-05T14:30:00.000Z"
 last_activity: 2026-06-05
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 17
-  completed_plans: 10
-  percent: 50
+  completed_plans: 12
+  percent: 53
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-05 — **Phase 16 Plan 02 COMPLETE**. COH-02 satisfeito: generateBatch convertido para OpenAI Structured Outputs (json_schema strict:true) com enum dos 7 canônicos + [1,2,3,4]; parse frágil removido; smoke em prod confirmou 10/10 falas dentro dos 7 canônicos. Commit 0567f41 no repo prompt-factory. Próximo: Phase 16 Plan 03 (COH-03 — filtro de fala por emoção+intensidade em generateSlotPrompt).
+**Last updated:** 2026-06-05 — **Phase 16 Plan 03 COMPLETE**. COH-03/04/05 satisfeitos: generateSlotPrompt estendido com filtro de emoção em 5 camadas (emotionCategories), proximidade ordinal de formalidade (FORMALITY_ORDER/getAdjacentFormality), teto diário de roupa (OUTFIT_DAILY_CAP=2) e anti-repetição de par consecutivo (prevPair). Commit 70a626b no repo prompt-factory. Próximo: Phase 16 Plan 04 (threading no BulkGenerator + smoke E2E).
 
 ## Project Reference
 
@@ -26,7 +26,7 @@ progress:
 ## Current Position
 
 Phase: 16 (deep-coherence-outfit-emotion) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 Status: Ready to execute
 Last activity: 2026-06-05
 
@@ -88,6 +88,9 @@ Last activity: 2026-06-05
 - [Phase 16-01]: D-16-03 confirmado em prod — idempotência por guarda !== antes do set/save; re-run pós-normalização = 0 alterações
 - [Phase 16-01]: backup pb_backup_acme_20260605132959.zip (3,26 MB) = ponto de restauração para reverter a migração de dados
 - [Phase 16-02]: D-16-05: json_schema strict:true + CANONICAL_EMOTIONS enum = constrained decoding; root object { speeches: [...] } exigido pelo strict; refusal/finish_reason!=stop lança Error para re-tentativa; normalizeEmotion NFD cobre drift de acento residual
+- [Phase 16-03]: D-16-06: emotionCategories=[] degrada para ladder de intensidade pura original — backward compat total; ladder emoção relaxa intensidade antes de emoção
+- [Phase 16-03]: D-16-07/08: formality falsy pula bloco de formalidade; hasAnyDressCode guard = sem restrição quando catálogo sem dress_code (Phase 15 não executada = graceful degrade)
+- [Phase 16-03]: D-16-09/10/11: OUTFIT_DAILY_CAP=2 const módulo; par consecutivo (dress_code,bucket) auto-desativável; toda camada de outfit tem guarda if.length>0
 - [Phase ?]: JSVM new Record(col)+app.save() confirmado em prod (coollabsio/pocketbase:0.38.2); apply via docker cp sem push ao origin
 - [Phase 13]: Estratégia A para consumidores de posting_slots: useCollection inline em vez de getSlotConfig nas páginas (consistente com as 6 outras collections)
 - [Phase 13]: Soft-delete via updateItem({status:'inactive'}) para catálogos admin-only — padrão para posting_slots e candidato para catálogos futuros

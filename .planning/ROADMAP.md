@@ -538,7 +538,7 @@ Plans:
   4. O slot filtra roupa por formalidade — o `dress_code` da roupa casa com a formalidade do slot.
   5. A geração em sequência evita repetir cena+roupa parecidas — anti-repetição observável numa rodada BULK (não repete o mesmo par em prompts consecutivos).
 
-**Plans:** 2/4 plans executed
+**Plans:** 3/4 plans executed
 
 **Wave 1**
 
@@ -547,7 +547,7 @@ Plans:
 
 **Wave 2** *(blocked on 16-01)*
 
-- [ ] 16-03-PLAN.md — COH-03/04/05 (repo prompt-factory): generateSlotPrompt — filtro emoção∩intensidade, proximidade de formalidade, anti-repetição (usedOutfitCount + par consecutivo), tudo auto-desativável
+- [x] 16-03-PLAN.md — COH-03/04/05 (repo prompt-factory): generateSlotPrompt — filtro emoção∩intensidade, proximidade de formalidade, anti-repetição (usedOutfitCount + par consecutivo), tudo auto-desativável
 
 **Wave 3** *(blocked on 16-03)*
 
@@ -571,7 +571,7 @@ Plans:
 | 13. Configurable Slots (CRUD) | 3/3 | Complete    | 2026-06-04 |
 | 14. Time-of-day Coherence | 2/2 | Complete    | 2026-06-05 |
 | 15. Catalog Expansion | 0/0 | Not started | - |
-| 16. Deep Coherence (outfit + emotion) | 2/4 | In Progress|  |
+| 16. Deep Coherence (outfit + emotion) | 3/4 | In Progress|  |
 
 ---
 *Roadmap defined: 2026-05-24*
