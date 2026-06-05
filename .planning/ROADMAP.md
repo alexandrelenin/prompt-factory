@@ -370,7 +370,7 @@ Plans:
 - [x] **Phase 12: Engine Cleanup** — Remover `scenario_match` morto, unificar duplicação de `generateRandomPrompt`, verificar slot 20:00 ao vivo (mantém `[3,4]` por D-02).
 - [x] **Phase 13: Configurable Slots (CRUD)** — Collection `posting_slots` + página "Slots"; `getSlotConfig` lê do banco; seed dos slots atuais. (completed 2026-06-04)
 - [x] **Phase 14: Time-of-day Coherence (scene ↔ slot)** — Motor casa a cena ao bucket de horário do slot com fallback em camadas; acaba o "tudo de dia" no Veo3. (completed 2026-06-05)
-- [ ] **Phase 15: Catalog Expansion** — ~30 cenas / ~15 roupas por arquétipo, distribuídas por bucket; campo `dress_code` nas roupas.
+- [x] **Phase 15: Catalog Expansion** — ~30 cenas / ~15 roupas por arquétipo, distribuídas por bucket; campo `dress_code` nas roupas. (completed 2026-06-05)
 - [x] **Phase 16: Deep Coherence (outfit + emotion)** — `emotion_category` 22→7 + trava da IA; slot filtra fala por emoção+intensidade e roupa por formalidade; anti-repetição. (completed 2026-06-05)
 
 ## v2 Phase Details
@@ -510,13 +510,13 @@ Plans:
   4. As roupas têm o campo `dress_code` e as roupas existentes estão classificadas (schema via pb_migrations-as-code).
   5. O catálogo do Weuker foi consultado só como inspiração (sem importar/misturar dados) e o fluxo de sourcing teve aprovação do Alex antes de uso.
 
-**Plans:** 1/5 plans executed
+**Plans:** 5/5 plans complete
 
 - [x] 15-01-PLAN.md — Wave 0: migration 1700000008 (dress_code + categoria_variedade) + UI forms Outfits.jsx/Scenarios.jsx
-- [ ] 15-02-PLAN.md — Wave 1: triagem IA das 160 cenas/45 roupas inativas + gate humano + apply
-- [ ] 15-03-PLAN.md — Wave 2: gate Weuker (extração temas + aprovação Alex — CAT-05)
-- [ ] 15-04-PLAN.md — Wave 3: geração IA em lote cenas + roupas até ~30/~15 por archetype
-- [ ] 15-05-PLAN.md — Wave 4: classificação dress_code das roupas existentes + revisão Alex
+- [x] 15-02-PLAN.md — Wave 1: triagem IA das 160 cenas/45 roupas inativas + gate humano + apply
+- [x] 15-03-PLAN.md — Wave 2: gate Weuker (extração temas + aprovação Alex — CAT-05)
+- [x] 15-04-PLAN.md — Wave 3: geração IA em lote cenas + roupas até ~30/~15 por archetype
+- [x] 15-05-PLAN.md — Wave 4: classificação dress_code das roupas existentes + revisão Alex
 
 **UI hint:** yes
 
@@ -570,7 +570,7 @@ Plans:
 | 12. Engine Cleanup | 3/3 | Complete   | 2026-06-04 |
 | 13. Configurable Slots (CRUD) | 3/3 | Complete    | 2026-06-04 |
 | 14. Time-of-day Coherence | 2/2 | Complete    | 2026-06-05 |
-| 15. Catalog Expansion | 1/5 | In Progress|  |
+| 15. Catalog Expansion | 5/5 | Complete   | 2026-06-05 |
 | 16. Deep Coherence (outfit + emotion) | 4/4 | Complete    | 2026-06-05 |
 
 ---

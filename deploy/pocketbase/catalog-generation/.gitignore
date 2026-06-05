@@ -1,3 +1,5 @@
 .env
 existing-names.json
 existing-outfit-codes.json
+outfits-to-classify.json
+dress-code-classification.json
