@@ -110,4 +110,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-04 — Milestone v2 in progress: Phase 13 (Configurable Slots CRUD) complete — `posting_slots` collection + seed + página Slots; engine lê slots do banco com fallback. v1 PocketBase migration complete (10 phases).*
+*Last updated: 2026-06-05 — Milestone v2: Phase 16 (Deep Coherence) complete — `emotion_category` normalizado 22→7 em prod, saída da IA travada nos 7 canônicos (Structured Outputs), slot filtra fala por emoção+intensidade e roupa por formalidade (degrada graciosamente sem Phase 15), anti-repetição de roupa por dia. COH-01..05 validados (COH-04 code-complete; observabilidade plena de `dress_code` aguarda Phase 15). v1 PocketBase migration complete (10 phases).*
