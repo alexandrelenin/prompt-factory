@@ -366,7 +366,7 @@ Plans:
 
 ### v2 Phases Summary
 
-- [ ] **Phase 11: Flow Characters (A–D)** — Botão "Personagem Flow", modo `@character`, `**wardrobe:**` em inglês, lean prompt + export "Flow Agent Instructions". Código feito (FLOW-01..04); só falta o deploy (FLOW-05).
+- [x] **Phase 11: Flow Characters (A–D)** — Botão "Personagem Flow", modo `@character`, `**wardrobe:**` em inglês, lean prompt + export "Flow Agent Instructions". (completed 2026-06-05 — deploy FLOW-05 confirmado em prod)
 - [x] **Phase 12: Engine Cleanup** — Remover `scenario_match` morto, unificar duplicação de `generateRandomPrompt`, verificar slot 20:00 ao vivo (mantém `[3,4]` por D-02).
 - [x] **Phase 13: Configurable Slots (CRUD)** — Collection `posting_slots` + página "Slots"; `getSlotConfig` lê do banco; seed dos slots atuais. (completed 2026-06-04)
 - [x] **Phase 14: Time-of-day Coherence (scene ↔ slot)** — Motor casa a cena ao bucket de horário do slot com fallback em camadas; acaba o "tudo de dia" no Veo3. (completed 2026-06-05)
@@ -396,10 +396,11 @@ Plans:
   4. Existe um lean prompt mode + export "Flow Agent Instructions" que move `technical_specs` + `negative_rules` pras Agent Instructions do projeto Flow (encolhe o prompt do dia).
   5. Os 4 commits estão em **produção** (`prompt-factory.institutosintonia.com.br`) e os comportamentos 1–4 são verificáveis no app deployado (FLOW-05).
 
-**Plans:** 2 plans
+**Plans:** deploy-only (sem planos GSD tradicionais)
 
-- [x] 14-01-PLAN.md — promptEngine.js: TIME_OF_DAY_TO_BUCKET map + deriveSlotBucket + 3-layer bucket sub-filter in generateSlotPrompt
-- [x] 14-02-PLAN.md — BulkGenerator.jsx: thread slotBucket through slots mapping + both generateSlotPrompt call sites + smoke verification
+FLOW-01..04 já implementados/commitados no `prompt-factory` (`c0a3964`, `618363f`, `1216b77`, `04b77f5`).
+FLOW-05 (deploy) confirmado: container prod = `c7505ad` (HEAD com os 4 commits). Comportamentos
+verificados ao vivo + via bundle servido — ver `11-VERIFICATION.md` (status: passed).
 
 **UI hint:** yes
 
