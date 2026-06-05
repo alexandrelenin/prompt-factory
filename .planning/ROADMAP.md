@@ -510,9 +510,9 @@ Plans:
   4. As roupas têm o campo `dress_code` e as roupas existentes estão classificadas (schema via pb_migrations-as-code).
   5. O catálogo do Weuker foi consultado só como inspiração (sem importar/misturar dados) e o fluxo de sourcing teve aprovação do Alex antes de uso.
 
-**Plans:** 5 plans
+**Plans:** 1/5 plans executed
 
-- [ ] 15-01-PLAN.md — Wave 0: migration 1700000008 (dress_code + categoria_variedade) + UI forms Outfits.jsx/Scenarios.jsx
+- [x] 15-01-PLAN.md — Wave 0: migration 1700000008 (dress_code + categoria_variedade) + UI forms Outfits.jsx/Scenarios.jsx
 - [ ] 15-02-PLAN.md — Wave 1: triagem IA das 160 cenas/45 roupas inativas + gate humano + apply
 - [ ] 15-03-PLAN.md — Wave 2: gate Weuker (extração temas + aprovação Alex — CAT-05)
 - [ ] 15-04-PLAN.md — Wave 3: geração IA em lote cenas + roupas até ~30/~15 por archetype
@@ -570,7 +570,7 @@ Plans:
 | 12. Engine Cleanup | 3/3 | Complete   | 2026-06-04 |
 | 13. Configurable Slots (CRUD) | 3/3 | Complete    | 2026-06-04 |
 | 14. Time-of-day Coherence | 2/2 | Complete    | 2026-06-05 |
-| 15. Catalog Expansion | 0/0 | Not started | - |
+| 15. Catalog Expansion | 1/5 | In Progress|  |
 | 16. Deep Coherence (outfit + emotion) | 4/4 | Complete    | 2026-06-05 |
 
 ---

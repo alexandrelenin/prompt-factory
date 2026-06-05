@@ -133,7 +133,7 @@ Requirements for initial release. Each maps to roadmap phases.
 - [ ] **CAT-01**: Cada archetype tem ~30 cenas cobrindo a variedade alvo (carros, aeronaves, navios, hotéis/pousadas, lagos, esqui, viagens, parques, restaurantes, cavalos, fazendas, montanhas, jardins, estádios…)
 - [ ] **CAT-02**: Distribuição equilibrada das cenas pelos buckets de horário (todo archetype com cena de manhã/tarde/noite)
 - [ ] **CAT-03**: Cada archetype tem ~15 roupas
-- [ ] **CAT-04**: Campo `dress_code` adicionado às roupas + roupas existentes classificadas
+- [x] **CAT-04**: Campo `dress_code` adicionado às roupas + roupas existentes classificadas
 - [ ] **CAT-05**: Catálogo do Weuker consultado só como inspiração (sem importar/misturar dados); fluxo de sourcing aprovado pelo Alex antes de usar
 
 ### Deep Coherence (COH) — Phase 16
@@ -272,7 +272,7 @@ Filled by roadmapper 2026-06-03.
 | CAT-01 | Phase 15 | Pending |
 | CAT-02 | Phase 15 | Pending |
 | CAT-03 | Phase 15 | Pending |
-| CAT-04 | Phase 15 | Pending |
+| CAT-04 | Phase 15 | Complete |
 | CAT-05 | Phase 15 | Pending |
 | COH-01 | Phase 16 | Complete |
 | COH-02 | Phase 16 | Complete |
