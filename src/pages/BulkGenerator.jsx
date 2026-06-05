@@ -5,7 +5,7 @@ import { mapPbError } from '../lib/pbError'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket } from '../lib/promptEngine'
+import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2, Scissors, ClipboardList } from 'lucide-react'
 
@@ -63,7 +63,7 @@ export default function BulkGenerator() {
   const speeches = (speechesRaw ?? []).filter(s => s.status === 'active')
   const outfits = (outfitsRaw ?? []).filter(o => o.status === 'active')
   const technicalSpecs = (technicalSpecsRaw ?? []).filter(t => t.status === 'active')
-  const slots = (slotsRaw ?? []).filter(s => s.status === 'active').map(s => ({ slot: s.horario, label: s.label, intensities: s.intensities ?? [], categories: s.emotion_categories ?? [], slotBucket: deriveSlotBucket(s.horario, s.time_bucket) }))
+  const slots = (slotsRaw ?? []).filter(s => s.status === 'active').map(s => ({ slot: s.horario, label: s.label, intensities: s.intensities ?? [], categories: s.emotion_categories ?? [], formality: s.formality ?? null, slotBucket: deriveSlotBucket(s.horario, s.time_bucket) }))
   const effectiveSlots = slots.length > 0 ? slots : SLOT_DEFAULTS
 
   function handleRefetchAll() {
@@ -180,6 +180,8 @@ export default function BulkGenerator() {
 
         const usedSpeechIds = new Set()
         const usedScenarioCount = {}
+        const usedOutfitCount = {}
+        let prevPair = null
         const qty = promptsPerPage > 0 ? promptsPerPage : 5
         const slotsToGenerate = Array.from({ length: qty }, (_, i) => {
           const base = effectiveSlots[i % effectiveSlots.length]
@@ -199,6 +201,10 @@ export default function BulkGenerator() {
             usedScenarioCount,
             leanMode,
             slotBucket: slot.slotBucket,
+            emotionCategories: slot.categories,
+            formality: slot.formality,
+            usedOutfitCount,
+            prevPair,
           })
           if (!result) continue
 
@@ -206,6 +212,8 @@ export default function BulkGenerator() {
 
           usedSpeechIds.add(speech.id)
           usedScenarioCount[scenario.id] = (usedScenarioCount[scenario.id] || 0) + 1
+          usedOutfitCount[outfit.id] = (usedOutfitCount[outfit.id] || 0) + 1
+          prevPair = { dressCode: outfit.dress_code, bucket: sceneBucket(scenario) }
 
           results.push({
             pageId: null,
@@ -259,6 +267,8 @@ export default function BulkGenerator() {
         existingPrompts
           .filter(p => p.page_id === page.id && pbDateOnly(p.production_date) === targetDate)
           .forEach(p => { usedScenarioCount[p.scenario_id] = (usedScenarioCount[p.scenario_id] || 0) + 1 })
+        const usedOutfitCount = {}
+        let prevPair = null
 
         const qty = promptsPerPage > 0 ? promptsPerPage : (page.daily_video_goal || 5)
         const slotsToGenerate = Array.from({ length: qty }, (_, i) => {
@@ -279,6 +289,10 @@ export default function BulkGenerator() {
             usedScenarioCount,
             leanMode,
             slotBucket: slot.slotBucket,
+            emotionCategories: slot.categories,
+            formality: slot.formality,
+            usedOutfitCount,
+            prevPair,
           })
           if (!result) continue
 
@@ -286,6 +300,8 @@ export default function BulkGenerator() {
 
           usedSpeechIds.add(speech.id)
           usedScenarioCount[scenario.id] = (usedScenarioCount[scenario.id] || 0) + 1
+          usedOutfitCount[outfit.id] = (usedOutfitCount[outfit.id] || 0) + 1
+          prevPair = { dressCode: outfit.dress_code, bucket: sceneBucket(scenario) }
 
           results.push({
             pageId: page.id,

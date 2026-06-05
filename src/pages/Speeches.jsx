@@ -8,7 +8,7 @@ import EmptyState from '../components/EmptyState'
 import { Plus, Edit2, Trash2, X, MessageSquare, Sparkles, Loader2, Users } from 'lucide-react'
 import ImportCompetitorModal from '../components/ImportCompetitorModal'
 
-const CATEGORIES = ['conexão emocional', 'curiosidade', 'comentário', 'romance', 'sedução leve', 'vulnerabilidade', 'nostalgia', 'pergunta direta']
+const CATEGORIES = ['conexão emocional', 'curiosidade', 'romance', 'sedução leve', 'vulnerabilidade', 'nostalgia', 'pergunta direta']
 const GOALS = ['comentário', 'like', 'share', 'save', 'dm']
 
 const emptyForm = {
