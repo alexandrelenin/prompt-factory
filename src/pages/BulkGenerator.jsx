@@ -63,7 +63,7 @@ export default function BulkGenerator() {
   const speeches = (speechesRaw ?? []).filter(s => s.status === 'active')
   const outfits = (outfitsRaw ?? []).filter(o => o.status === 'active')
   const technicalSpecs = (technicalSpecsRaw ?? []).filter(t => t.status === 'active')
-  const slots = (slotsRaw ?? []).filter(s => s.status === 'active').map(s => ({ slot: s.horario, label: s.label, intensities: s.intensities ?? [], categories: s.emotion_categories ?? [], formality: s.formality ?? null, slotBucket: deriveSlotBucket(s.horario, s.time_bucket) }))
+  const slots = (slotsRaw ?? []).filter(s => s.status === 'active').map(s => ({ slot: s.horario, label: s.label, intensities: s.intensities ?? [], categories: s.emotion_categories ?? [], formality: s.formality || null, slotBucket: deriveSlotBucket(s.horario, s.time_bucket) }))
   const effectiveSlots = slots.length > 0 ? slots : SLOT_DEFAULTS
 
   function handleRefetchAll() {

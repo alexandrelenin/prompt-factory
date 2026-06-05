@@ -7,7 +7,7 @@ import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
 import { Plus, Edit2, Trash2, X, Clock } from 'lucide-react'
 
-const emptyForm = { horario: '', label: '', intensities: '', emotion_categories: '', status: 'active' }
+const emptyForm = { horario: '', label: '', intensities: '', emotion_categories: '', formality: '', status: 'active' }
 
 export default function Slots() {
   const { data: slots, loading, error, refetch } = useCollection('posting_slots')
@@ -49,6 +49,7 @@ export default function Slots() {
       label: form.label,
       intensities: ints,
       emotion_categories: form.emotion_categories.split(',').map(s => s.trim()).filter(Boolean),
+      formality: form.formality,
       status: form.status,
     }
     try {
@@ -69,6 +70,7 @@ export default function Slots() {
       label: slot.label ?? '',
       intensities: Array.isArray(slot.intensities) ? slot.intensities.join(', ') : (slot.intensities ?? ''),
       emotion_categories: Array.isArray(slot.emotion_categories) ? slot.emotion_categories.join(', ') : (slot.emotion_categories ?? ''),
+      formality: slot.formality ?? '',
       status: slot.status ?? 'active',
     })
     setEditing(slot)
@@ -131,6 +133,11 @@ export default function Slots() {
                 <span key={c} className="text-xs px-2 py-0.5 bg-brand-primary/10 text-brand-primary rounded">{c}</span>
               ))}
             </div>
+            {slot.formality && (
+              <p className="text-xs text-gray-400 mb-1">
+                Formalidade: <span className="text-brand-accent font-mono">{slot.formality}</span>
+              </p>
+            )}
             <div className="flex gap-2 pt-3 border-t border-dark-600">
               <button onClick={() => handleEdit(slot)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white" title="Editar">
                 <Edit2 className="w-4 h-4" />
@@ -198,6 +205,20 @@ export default function Slots() {
                   value={form.emotion_categories}
                   onChange={e => setForm({ ...form, emotion_categories: e.target.value })}
                 />
+              </div>
+              <div>
+                <label className="label">Formalidade (filtro de roupa)</label>
+                <select
+                  className="select-field"
+                  value={form.formality}
+                  onChange={e => setForm({ ...form, formality: e.target.value })}
+                >
+                  <option value="">— (sem filtro)</option>
+                  <option value="casual">casual</option>
+                  <option value="smart-casual">smart-casual</option>
+                  <option value="formal">formal</option>
+                  <option value="black-tie">black-tie</option>
+                </select>
               </div>
             </div>
             {inlineError && (
