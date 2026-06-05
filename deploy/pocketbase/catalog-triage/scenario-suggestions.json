@@ -8,7 +8,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Luxury ranch fence at sunset — core rancheiro setting, countryside atmosphere",
-    "approved": null
+    "approved": true
   },
   {
     "id": "g47zje8fllcziat",
@@ -19,7 +19,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Luxury horse stable with wooden beams — quintessential rancheiro environment",
-    "approved": null
+    "approved": true
   },
   {
     "id": "dp0peoi47a0becv",
@@ -30,7 +30,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Ranch bonfire at night — authentic ranch lifestyle, fits rancheiro perfectly",
-    "approved": null
+    "approved": true
   },
   {
     "id": "gidwcl4ed2ken4d",
@@ -41,7 +41,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Classic pickup truck on open countryside — rancheiro vehicle and setting",
-    "approved": null
+    "approved": true
   },
   {
     "id": "89fjpr6m2jkdw3l",
@@ -52,7 +52,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "medium",
     "reason": "Open field walk — fits rancheiro well; could also serve escritor or carpinteiro",
-    "approved": null
+    "approved": true
   },
   {
     "id": "fhqfnxnr0x77wcu",
@@ -63,7 +63,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Wooden ranch porch with rocking chair — prototypical rancheiro domestic scene",
-    "approved": null
+    "approved": true
   },
   {
     "id": "lcv05vdk2lc5wtx",
@@ -74,7 +74,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Standing in barn door with natural light — strong rancheiro visual identity",
-    "approved": null
+    "approved": true
   },
   {
     "id": "kehrv5cl62up9jb",
@@ -85,7 +85,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Horseback riding at ranch during golden hour — premier rancheiro scenario",
-    "approved": null
+    "approved": true
   },
   {
     "id": "tymxasn5gly1dce",
@@ -96,7 +96,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "medium",
     "reason": "Lake reflection at sunrise — fits rancheiro countryside; could suit vinhateiro too",
-    "approved": null
+    "approved": false
   },
   {
     "id": "yj6gecm3zr0xvbq",
@@ -107,7 +107,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Cowboy hat + ranch fence — definitive rancheiro visual",
-    "approved": null
+    "approved": true
   },
   {
     "id": "738z4ar6s9yitjw",
@@ -118,7 +118,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Ranch windmill at sunrise — iconic rancheiro landscape element",
-    "approved": null
+    "approved": true
   },
   {
     "id": "tcxctjewajdspky",
@@ -129,7 +129,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Rustic ranch kitchen with cast iron pan — authentic rancheiro domestic setting",
-    "approved": null
+    "approved": true
   },
   {
     "id": "b2bdqds3uh5kter",
@@ -140,7 +140,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Hay bale in golden field — very strong rancheiro contextual match",
-    "approved": null
+    "approved": true
   },
   {
     "id": "8i5uae3jtqgopnb",
@@ -151,7 +151,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Creek crossing on ranch property — outdoor ranch nature, rancheiro territory",
-    "approved": null
+    "approved": true
   },
   {
     "id": "tb8y0360lvvrj5a",
@@ -162,7 +162,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Leaning on vintage tractor — rancheiro working-land machinery",
-    "approved": null
+    "approved": true
   },
   {
     "id": "chkaqyx3xn5yj6h",
@@ -173,7 +173,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "medium",
     "reason": "Stone fireplace in luxury ranch house — fits rancheiro; also magnata/escritor",
-    "approved": null
+    "approved": true
   },
   {
     "id": "lklybdoka6537r3",
@@ -184,7 +184,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Long dirt road through ranch with fence posts — classic rancheiro visual",
-    "approved": null
+    "approved": false
   },
   {
     "id": "ufqj7snj194m7xt",
@@ -195,7 +195,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Ranch porch with loyal dog — quintessential rancheiro lifestyle companion",
-    "approved": null
+    "approved": true
   },
   {
     "id": "tdam8u5eqlvnj0o",
@@ -206,7 +206,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Cattle pen gate at morning mist — rancheiro working ranch environment",
-    "approved": null
+    "approved": true
   },
   {
     "id": "wywox1i3tv3ewhh",
@@ -217,7 +217,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Stargazing on ranch field at night — rancheiro outdoor night, peaceful countryside",
-    "approved": null
+    "approved": true
   },
   {
     "id": "cl500hg806rszxt",
@@ -228,7 +228,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Ferrari 488 in luxury driveway — pure magnata wealth display",
-    "approved": null
+    "approved": true
   },
   {
     "id": "m1vd992zinhhjf3",
@@ -239,7 +239,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Porsche 911 on coastal cliff road — magnata lifestyle, premium vehicle",
-    "approved": null
+    "approved": true
   },
   {
     "id": "2wdwjgrnb573493",
@@ -250,7 +250,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Inside Mercedes-Benz at night with ambient lighting — magnata exclusivity",
-    "approved": null
+    "approved": true
   },
   {
     "id": "luxtqgc7t74gpcn",
@@ -261,7 +261,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Private multi-car garage with luxury vehicles — magnata trophy collection",
-    "approved": null
+    "approved": true
   },
   {
     "id": "lphrlizk82m3eiv",
@@ -272,7 +272,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Luxury convertible on desert highway — magnata open-road freedom",
-    "approved": null
+    "approved": true
   },
   {
     "id": "lvew8bkl2szkvmp",
@@ -283,7 +283,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Range Rover at mountain overlook — magnata adventure-luxury blend",
-    "approved": null
+    "approved": true
   },
   {
     "id": "bufubfry99vdv7p",
@@ -294,7 +294,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Lamborghini on city street at night — magnata urban night presence",
-    "approved": null
+    "approved": true
   },
   {
     "id": "ujw42jetzkc1cux",
@@ -305,7 +305,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Bentley Continental at country estate — classic magnata old-money aesthetic",
-    "approved": null
+    "approved": true
   },
   {
     "id": "m2y7c8fzujfztms",
@@ -316,7 +316,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Aston Martin at luxury hotel valet — magnata arrival ritual",
-    "approved": null
+    "approved": true
   },
   {
     "id": "inhosc91f2xoayt",
@@ -327,7 +327,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Ferrari on Napa Valley winery road — magnata + vineyard crossover, magnata primary",
-    "approved": null
+    "approved": true
   },
   {
     "id": "chhqhaypq733nwe",
@@ -338,7 +338,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Maserati parked downtown with morning coffee — magnata urban morning ritual",
-    "approved": null
+    "approved": true
   },
   {
     "id": "faumk4g9ujmwvd5",
@@ -349,7 +349,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Classic vintage Corvette at beach overlook — magnata collector's aesthetic",
-    "approved": null
+    "approved": true
   },
   {
     "id": "gh2d977vqxmuzc9",
@@ -360,7 +360,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Inside Porsche on rainy night with bokeh — magnata intimate luxury",
-    "approved": null
+    "approved": true
   },
   {
     "id": "m22w6o0pq5dgvwh",
@@ -371,7 +371,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "McLaren at private race track — magnata performance lifestyle",
-    "approved": null
+    "approved": true
   },
   {
     "id": "ub8yyzgy8zec0fx",
@@ -382,7 +382,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Mercedes G-Wagon on forest trail — magnata off-road luxury",
-    "approved": null
+    "approved": true
   },
   {
     "id": "f10mxn16tfpkrf1",
@@ -393,7 +393,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Rolls Royce Phantom outside luxury restaurant — peak magnata status symbol",
-    "approved": null
+    "approved": true
   },
   {
     "id": "bx36r6tj5uuuqtl",
@@ -404,7 +404,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Tesla at hilltop viewpoint — magnata modern wealth; slightly less aspirational than classic luxury cars",
-    "approved": null
+    "approved": false
   },
   {
     "id": "v2p614lom2g4vfs",
@@ -415,7 +415,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Multi-car private garage walk-through — quintessential magnata collection tour",
-    "approved": null
+    "approved": true
   },
   {
     "id": "e6xgihxp5eo262i",
@@ -426,7 +426,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Yellow Ferrari on empty highway at sunrise — magnata epic dawn drive",
-    "approved": null
+    "approved": false
   },
   {
     "id": "kb5ju45mv4u8il6",
@@ -437,7 +437,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Private garage with freshly detailed car — magnata meticulous lifestyle",
-    "approved": null
+    "approved": true
   },
   {
     "id": "yzjql7snu8wdsv1",
@@ -448,7 +448,7 @@
     "suggested_archetype": "capitao",
     "confidence": "high",
     "reason": "Private beach at golden sunset — capitao maritime/coastal prestige",
-    "approved": null
+    "approved": true
   },
   {
     "id": "ryeqi411zkx09d2",
@@ -459,7 +459,7 @@
     "suggested_archetype": "capitao",
     "confidence": "high",
     "reason": "Luxury beachfront house deck with ocean view — capitao coastal lifestyle",
-    "approved": null
+    "approved": true
   },
   {
     "id": "2ckjy0ii59ad972",
@@ -470,7 +470,7 @@
     "suggested_archetype": "capitao",
     "confidence": "high",
     "reason": "On deck of luxury yacht — capitao's most defining environment",
-    "approved": null
+    "approved": true
   },
   {
     "id": "na1hq342va6iocu",
@@ -481,7 +481,7 @@
     "suggested_archetype": "capitao",
     "confidence": "high",
     "reason": "Walking along exclusive shoreline at sunrise — capitao coastal morning ritual",
-    "approved": null
+    "approved": true
   },
   {
     "id": "qeuihvbwg8bqjpk",
@@ -492,7 +492,7 @@
     "suggested_archetype": "capitao",
     "confidence": "medium",
     "reason": "Beach bonfire at night — fits capitao coastal; also rancheiro outdoor fire",
-    "approved": null
+    "approved": true
   },
   {
     "id": "cyktle6nkxgu3bm",
@@ -503,7 +503,7 @@
     "suggested_archetype": "capitao",
     "confidence": "high",
     "reason": "Infinity pool overlooking ocean — capitao coastal luxury",
-    "approved": null
+    "approved": true
   },
   {
     "id": "1931cq7wquncj4j",
@@ -514,7 +514,7 @@
     "suggested_archetype": "capitao",
     "confidence": "high",
     "reason": "Hammock between palm trees on private beach — capitao tropical leisure",
-    "approved": null
+    "approved": true
   },
   {
     "id": "7um8f0v59rz4f4l",
@@ -525,7 +525,7 @@
     "suggested_archetype": "capitao",
     "confidence": "high",
     "reason": "Luxury catamaran sailing on turquoise waters — prototypical capitao scene",
-    "approved": null
+    "approved": true
   },
   {
     "id": "gvhw4g919gfrr24",
@@ -536,7 +536,7 @@
     "suggested_archetype": "capitao",
     "confidence": "high",
     "reason": "Dramatic coastal cliff overlooking ocean — capitao commanding maritime presence",
-    "approved": null
+    "approved": true
   },
   {
     "id": "twoizqni7wsfo72",
@@ -547,7 +547,7 @@
     "suggested_archetype": "capitao",
     "confidence": "high",
     "reason": "Luxury private beach cabana — capitao exclusive beach lifestyle",
-    "approved": null
+    "approved": true
   },
   {
     "id": "09zhljeen59d4c0",
@@ -558,7 +558,7 @@
     "suggested_archetype": "capitao",
     "confidence": "high",
     "reason": "At ocean surface in crystal clear water — capitao aquatic identity",
-    "approved": null
+    "approved": true
   },
   {
     "id": "n6mef320l324f58",
@@ -569,7 +569,7 @@
     "suggested_archetype": "capitao",
     "confidence": "high",
     "reason": "Luxury yacht cabin interior — capitao's floating home environment",
-    "approved": null
+    "approved": true
   },
   {
     "id": "9cky0ykyeijak8r",
@@ -580,7 +580,7 @@
     "suggested_archetype": "capitao",
     "confidence": "medium",
     "reason": "Sitting on ocean rocks at tidal pool — fits capitao coastal; slightly raw/rugged",
-    "approved": null
+    "approved": true
   },
   {
     "id": "bhwnajkgciroqkp",
@@ -591,7 +591,7 @@
     "suggested_archetype": "capitao",
     "confidence": "high",
     "reason": "Walking on beach at sunset — capitao casual coastal moment",
-    "approved": null
+    "approved": true
   },
   {
     "id": "nfggt6t2q97vv0v",
@@ -602,7 +602,7 @@
     "suggested_archetype": "capitao",
     "confidence": "high",
     "reason": "Private dock with morning mist — capitao maritime ownership",
-    "approved": null
+    "approved": true
   },
   {
     "id": "firs6xg2xo8jc1e",
@@ -613,7 +613,7 @@
     "suggested_archetype": "capitao",
     "confidence": "medium",
     "reason": "Surfboard on beach — capitao coastal; surfing is slightly sport-focused",
-    "approved": null
+    "approved": true
   },
   {
     "id": "jcpuz2hq16z91bg",
@@ -624,7 +624,7 @@
     "suggested_archetype": "capitao",
     "confidence": "high",
     "reason": "Overwater bungalow deck — capitao aquatic luxury destination",
-    "approved": null
+    "approved": true
   },
   {
     "id": "wqs3pi83ezbn7fd",
@@ -635,7 +635,7 @@
     "suggested_archetype": "capitao",
     "confidence": "medium",
     "reason": "Outdoor beach shower — capitao authentic coastal; slightly casual",
-    "approved": null
+    "approved": true
   },
   {
     "id": "e7akyhyq4k0g75c",
@@ -646,7 +646,7 @@
     "suggested_archetype": "capitao",
     "confidence": "high",
     "reason": "Standing near lighthouse on rocky coast — capitao maritime heritage imagery",
-    "approved": null
+    "approved": true
   },
   {
     "id": "graxy7ep85mn81k",
@@ -657,7 +657,7 @@
     "suggested_archetype": "capitao",
     "confidence": "medium",
     "reason": "Beachfront restaurant — fits capitao; also vinhateiro/magnata dining crossover",
-    "approved": null
+    "approved": false
   },
   {
     "id": "6xgfrgdr9f2dwua",
@@ -668,7 +668,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Luxury mansion living room with city skyline — magnata urban estate",
-    "approved": null
+    "approved": false
   },
   {
     "id": "bri6op4pqsh1xct",
@@ -679,7 +679,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Luxury penthouse with panoramic city view — quintessential magnata morning setting",
-    "approved": null
+    "approved": false
   },
   {
     "id": "inb61wc4lg3dn67",
@@ -690,7 +690,7 @@
     "suggested_archetype": "vinhateiro",
     "confidence": "high",
     "reason": "Private wine cellar with barrel racks — vinhateiro's most iconic environment",
-    "approved": null
+    "approved": true
   },
   {
     "id": "l2chg99lub287ny",
@@ -701,7 +701,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Grand marble staircase in mansion with chandelier — magnata estate grandeur",
-    "approved": null
+    "approved": false
   },
   {
     "id": "f3zigw9lfs5v32b",
@@ -712,7 +712,7 @@
     "suggested_archetype": "escritor",
     "confidence": "medium",
     "reason": "Luxury home office with dark wood bookshelves and leather chair — escritor home workspace; also magnata",
-    "approved": null
+    "approved": true
   },
   {
     "id": "x2ylhh4mctrtn3g",
@@ -723,7 +723,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Luxury mansion balcony at night with city lights — magnata night view",
-    "approved": null
+    "approved": false
   },
   {
     "id": "4gh4s06mg2envp2",
@@ -734,7 +734,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Luxury marble bathroom — magnata grooming ritual; slightly intimate/universal",
-    "approved": null
+    "approved": false
   },
   {
     "id": "l2tq48lg5rdl6r1",
@@ -745,7 +745,7 @@
     "suggested_archetype": "escritor",
     "confidence": "high",
     "reason": "Leather armchair beside fireplace in mansion library — definitive escritor intellectual setting",
-    "approved": null
+    "approved": true
   },
   {
     "id": "tba3zhnp8z8iqzn",
@@ -756,7 +756,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Luxury indoor pool with blue reflections — magnata exclusive amenity",
-    "approved": null
+    "approved": false
   },
   {
     "id": "3cirrkuq8osnekq",
@@ -767,7 +767,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Premium walk-in closet with luxury wardrobe — magnata lifestyle; also arquiteto design-conscious",
-    "approved": null
+    "approved": false
   },
   {
     "id": "ff0ob58zeb4bvqy",
@@ -778,7 +778,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Rooftop jacuzzi with city skyline at night — magnata urban rooftop lifestyle",
-    "approved": null
+    "approved": false
   },
   {
     "id": "n98hjdadyb9pa5s",
@@ -789,7 +789,7 @@
     "suggested_archetype": "musico",
     "confidence": "high",
     "reason": "Standing beside grand piano in elegant room — musico's signature instrument scene",
-    "approved": null
+    "approved": true
   },
   {
     "id": "r15uwzf3stgqmqt",
@@ -800,7 +800,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Penthouse floor-to-ceiling window with morning city view — magnata morning aspiration",
-    "approved": null
+    "approved": false
   },
   {
     "id": "thzeod2dy4k1625",
@@ -811,7 +811,7 @@
     "suggested_archetype": "medico",
     "confidence": "medium",
     "reason": "Luxury home gym post-workout — medico health-conscious; also magnata, escritor",
-    "approved": null
+    "approved": true
   },
   {
     "id": "k1lgi1n7vhfn3zo",
@@ -822,7 +822,7 @@
     "suggested_archetype": "arquiteto",
     "confidence": "medium",
     "reason": "Standing before large abstract painting in mansion gallery — arquiteto art appreciation; also magnata/escritor",
-    "approved": null
+    "approved": true
   },
   {
     "id": "g3num3cmw1hqdgv",
@@ -833,7 +833,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Luxury bedroom with warm sunset light — magnata domestic; universal aspirational setting",
-    "approved": null
+    "approved": false
   },
   {
     "id": "0q54gbwao0o1oe3",
@@ -844,7 +844,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Hallway connecting mansion to private garage — magnata property scale",
-    "approved": null
+    "approved": false
   },
   {
     "id": "n0gw12d6zggfg2f",
@@ -855,7 +855,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Luxury private sauna with cedar walls — magnata wellness amenity; also medico",
-    "approved": null
+    "approved": false
   },
   {
     "id": "vyirin2sgkaiech",
@@ -866,7 +866,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Mansion courtyard with hedges and fountain — magnata estate grounds; also arquiteto garden design",
-    "approved": null
+    "approved": false
   },
   {
     "id": "sl97ko4xahhlyno",
@@ -877,7 +877,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Luxury private elevator with mirrored walls — magnata urban building ownership",
-    "approved": null
+    "approved": false
   },
   {
     "id": "rssumbdff7i4ts4",
@@ -888,7 +888,7 @@
     "suggested_archetype": "chef",
     "confidence": "high",
     "reason": "Premium outdoor gourmet BBQ area — chef outdoor culinary mastery",
-    "approved": null
+    "approved": true
   },
   {
     "id": "u93wfu0r2cjrzdn",
@@ -899,7 +899,7 @@
     "suggested_archetype": "chef",
     "confidence": "high",
     "reason": "Luxury mansion kitchen with marble island — chef's dream kitchen environment",
-    "approved": null
+    "approved": true
   },
   {
     "id": "10s9ze99flk4z5i",
@@ -910,7 +910,7 @@
     "suggested_archetype": "vinhateiro",
     "confidence": "high",
     "reason": "Beautifully set outdoor dining table at sunset with candles — vinhateiro romantic dining scene",
-    "approved": null
+    "approved": true
   },
   {
     "id": "ti3te9quprtum72",
@@ -921,7 +921,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Luxury outdoor fire pit lounge at night — magnata entertaining; also chef",
-    "approved": null
+    "approved": false
   },
   {
     "id": "8wn5aummxuudncr",
@@ -932,7 +932,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Premium whiskey lounge with dark leather chairs — magnata exclusive spirits setting",
-    "approved": null
+    "approved": false
   },
   {
     "id": "f0b0cfs2t1prrag",
@@ -943,7 +943,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Luxury rooftop terrace with outdoor kitchen at dusk — magnata entertaining lifestyle",
-    "approved": null
+    "approved": true
   },
   {
     "id": "f6cab9iif5ipul7",
@@ -954,7 +954,7 @@
     "suggested_archetype": "vinhateiro",
     "confidence": "high",
     "reason": "Private vineyard tasting room with wooden barrels — vinhateiro's tasting room environment",
-    "approved": null
+    "approved": true
   },
   {
     "id": "oumpx34bm9kg1ue",
@@ -965,7 +965,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Private booth at exclusive steakhouse — magnata dining out; also chef appreciation",
-    "approved": null
+    "approved": false
   },
   {
     "id": "1gvn2075btqptcx",
@@ -976,7 +976,7 @@
     "suggested_archetype": "chef",
     "confidence": "high",
     "reason": "Stone pizza oven in luxury garden — chef artisanal cooking outdoors",
-    "approved": null
+    "approved": true
   },
   {
     "id": "24kmcrf38i0zrf9",
@@ -987,7 +987,7 @@
     "suggested_archetype": "chef",
     "confidence": "medium",
     "reason": "Sunlit breakfast nook with morning light — chef morning kitchen energy; also escritor/rancheiro",
-    "approved": null
+    "approved": true
   },
   {
     "id": "4ok5by9qz3tr47j",
@@ -998,7 +998,7 @@
     "suggested_archetype": "chef",
     "confidence": "high",
     "reason": "Luxury outdoor kitchen at night with built-in lighting — chef evening outdoor culinary setup",
-    "approved": null
+    "approved": true
   },
   {
     "id": "djx1fw2bi5eticx",
@@ -1009,7 +1009,7 @@
     "suggested_archetype": "vinhateiro",
     "confidence": "high",
     "reason": "Elegant dinner table with wine glasses and candlelight — vinhateiro fine dining environment",
-    "approved": null
+    "approved": true
   },
   {
     "id": "74ef6m1q4obl4b8",
@@ -1020,7 +1020,7 @@
     "suggested_archetype": "chef",
     "confidence": "high",
     "reason": "Professional smoker in luxury backyard — chef BBQ mastery, wood smoke",
-    "approved": null
+    "approved": true
   },
   {
     "id": "0sw13dzkrtjlq0t",
@@ -1031,7 +1031,7 @@
     "suggested_archetype": "chef",
     "confidence": "high",
     "reason": "Luxury home cocktail bar with bottles displayed — chef/mixologist home bar setup",
-    "approved": null
+    "approved": true
   },
   {
     "id": "vljgc6g48ik4hng",
@@ -1042,7 +1042,7 @@
     "suggested_archetype": "chef",
     "confidence": "medium",
     "reason": "Under wooden pergola with outdoor dining — chef outdoor entertaining; also vinhateiro",
-    "approved": null
+    "approved": true
   },
   {
     "id": "x6amutftzted309",
@@ -1053,7 +1053,7 @@
     "suggested_archetype": "chef",
     "confidence": "medium",
     "reason": "Rustic-luxury farmhouse table with morning light — chef farmhouse cooking; also rancheiro",
-    "approved": null
+    "approved": true
   },
   {
     "id": "l011s8xisk9upzt",
@@ -1064,7 +1064,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Luxury backyard pool bar at night — magnata nighttime pool entertaining; also chef",
-    "approved": null
+    "approved": false
   },
   {
     "id": "9bopouazmzrdscv",
@@ -1075,7 +1075,7 @@
     "suggested_archetype": "chef",
     "confidence": "high",
     "reason": "Private omakase sushi counter — chef fine dining appreciation, Japanese culinary scene",
-    "approved": null
+    "approved": true
   },
   {
     "id": "d8yv3f29ilvisyk",
@@ -1086,7 +1086,7 @@
     "suggested_archetype": "chef",
     "confidence": "high",
     "reason": "Luxury estate vegetable garden at morning — chef garden-to-table culinary identity",
-    "approved": null
+    "approved": true
   },
   {
     "id": "q6u8p22ib308cve",
@@ -1097,7 +1097,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "medium",
     "reason": "Campfire cooking with luxury camping setup — rancheiro outdoor cooking; also chef",
-    "approved": null
+    "approved": true
   },
   {
     "id": "4bhu7zezvfa6o8w",
@@ -1108,7 +1108,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Manicured golf course at golden hour — magnata elite sport lifestyle",
-    "approved": null
+    "approved": true
   },
   {
     "id": "db61lhed15t1hj1",
@@ -1119,7 +1119,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Exclusive country club terrace overlooking gardens — magnata membership lifestyle",
-    "approved": null
+    "approved": false
   },
   {
     "id": "jrqtx064r2xmm8g",
@@ -1130,7 +1130,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Premium club locker room with dark wood — magnata elite club membership",
-    "approved": null
+    "approved": false
   },
   {
     "id": "hlxmh4f8vfed3w5",
@@ -1141,7 +1141,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Exclusive members-only club bar — magnata social elite nightlife",
-    "approved": null
+    "approved": false
   },
   {
     "id": "kl9o5oqhnk1nnop",
@@ -1152,7 +1152,7 @@
     "suggested_archetype": "medico",
     "confidence": "medium",
     "reason": "Exclusive club tennis court at morning — medico/arquiteto athletic morning; also magnata",
-    "approved": null
+    "approved": true
   },
   {
     "id": "sumb9hw8zx6hn9k",
@@ -1163,7 +1163,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Elite private cigar lounge with leather wingback chairs — magnata exclusive club culture",
-    "approved": null
+    "approved": false
   },
   {
     "id": "nxv3wjxkr6jbzhf",
@@ -1174,7 +1174,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Polo field with horses — magnata traditional elite sport",
-    "approved": null
+    "approved": false
   },
   {
     "id": "1oelsazgagvoa9y",
@@ -1185,7 +1185,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Exclusive club pool area with white loungers — magnata elite club amenity",
-    "approved": null
+    "approved": false
   },
   {
     "id": "gzqsufxvf0gtfvv",
@@ -1196,7 +1196,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Luxury billiards room with warm pendant lighting — magnata gentleman's club setting",
-    "approved": null
+    "approved": false
   },
   {
     "id": "37t4gocmfya2ail",
@@ -1207,7 +1207,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Golf cart on beautiful course path at morning — magnata casual golf lifestyle",
-    "approved": null
+    "approved": false
   },
   {
     "id": "vr7l09e9oeofuro",
@@ -1218,7 +1218,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Exclusive club formal dining room with crystal glasses — magnata elite dining culture",
-    "approved": null
+    "approved": false
   },
   {
     "id": "qj2ldc8fat3wes9",
@@ -1229,7 +1229,7 @@
     "suggested_archetype": "medico",
     "confidence": "medium",
     "reason": "Private squash court — medico or arquiteto athletic leisure; also magnata",
-    "approved": null
+    "approved": true
   },
   {
     "id": "g6xi07reo5xhwlk",
@@ -1240,7 +1240,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Manicured club gardens walk — magnata grounds; also arquiteto/escritor garden appreciation",
-    "approved": null
+    "approved": false
   },
   {
     "id": "sd3w8l2dj8kms7v",
@@ -1251,7 +1251,7 @@
     "suggested_archetype": "medico",
     "confidence": "high",
     "reason": "Luxury spa treatment room — medico self-care wellness; natural stone, health-focused",
-    "approved": null
+    "approved": true
   },
   {
     "id": "p1n8c9spjq4bpci",
@@ -1262,7 +1262,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Club hallway with trophy cases — magnata heritage/achievement; also medico/arquiteto",
-    "approved": null
+    "approved": false
   },
   {
     "id": "ncn8xrytlw9q3gy",
@@ -1273,7 +1273,7 @@
     "suggested_archetype": "bombeiro",
     "confidence": "high",
     "reason": "Inside exclusive boxing gym — bombeiro physical strength training, ring ropes",
-    "approved": null
+    "approved": true
   },
   {
     "id": "ycuk8ukw8wfr1kb",
@@ -1284,7 +1284,7 @@
     "suggested_archetype": "capitao",
     "confidence": "high",
     "reason": "Yacht club dock with sailboats at morning mist — capitao maritime prestige",
-    "approved": null
+    "approved": true
   },
   {
     "id": "tb2w0wfvrfizn5p",
@@ -1295,7 +1295,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Luxury private home cinema with leather recliners — magnata estate entertainment room",
-    "approved": null
+    "approved": false
   },
   {
     "id": "vqss11mbbibmuyn",
@@ -1306,7 +1306,7 @@
     "suggested_archetype": "rancheiro",
     "confidence": "high",
     "reason": "Premium horse stable with wooden stalls — rancheiro equestrian, ranch horse care",
-    "approved": null
+    "approved": true
   },
   {
     "id": "awoojb2s3jb99b0",
@@ -1317,7 +1317,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Exclusive club veranda at sunset with golf panorama — magnata club lifestyle",
-    "approved": null
+    "approved": false
   },
   {
     "id": "uobobc6lhs8dlbk",
@@ -1328,7 +1328,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Inside private jet cabin with beige leather seats — peak magnata air travel",
-    "approved": null
+    "approved": false
   },
   {
     "id": "0vzbrvcq1lh8g8r",
@@ -1339,7 +1339,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Standing on boarding stairs of private jet — magnata departure ritual",
-    "approved": null
+    "approved": false
   },
   {
     "id": "w0iystyp66f7g5z",
@@ -1350,7 +1350,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Seated by jet window at sunset — magnata serene luxury travel",
-    "approved": null
+    "approved": false
   },
   {
     "id": "pi96ow5hcrl1zxb",
@@ -1361,7 +1361,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "On tarmac beside private jet at night — magnata night departure atmosphere",
-    "approved": null
+    "approved": false
   },
   {
     "id": "1nu2c0vq30pfy1m",
@@ -1372,7 +1372,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Inside private jet cabin in morning light — magnata fresh journey energy",
-    "approved": null
+    "approved": false
   },
   {
     "id": "nf5fr4qdc2eofui",
@@ -1383,7 +1383,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Looking through jet window at tropical island — magnata exclusive destination travel",
-    "approved": null
+    "approved": false
   },
   {
     "id": "4arfhwipkjnqnlh",
@@ -1394,7 +1394,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Private aviation terminal VIP lounge — magnata private terminal access",
-    "approved": null
+    "approved": false
   },
   {
     "id": "kdepj0lxgutnfys",
@@ -1405,7 +1405,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Jet cockpit doorway view — magnata aspiration; slightly technical/pilot-focused",
-    "approved": null
+    "approved": false
   },
   {
     "id": "gapaw7omg1ji9ti",
@@ -1416,7 +1416,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Lounging on private jet sofa at night — magnata ultimate mobile luxury",
-    "approved": null
+    "approved": false
   },
   {
     "id": "iye7kis7t3fn1r5",
@@ -1427,7 +1427,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Private helipad on building rooftop — magnata urban sky access",
-    "approved": null
+    "approved": false
   },
   {
     "id": "hnk3m3r4xpbz3sy",
@@ -1438,7 +1438,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Inside private jet hangar — magnata aircraft ownership",
-    "approved": null
+    "approved": false
   },
   {
     "id": "ouzj9tg1oyturl3",
@@ -1449,7 +1449,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Private jet window sunrise above clouds — magnata ethereal luxury travel",
-    "approved": null
+    "approved": false
   },
   {
     "id": "lwpqrkwestp8tv0",
@@ -1460,7 +1460,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Stepping off jet stairs onto tropical tarmac — magnata arrival in paradise",
-    "approved": null
+    "approved": false
   },
   {
     "id": "5ovqn4ddzbiejp0",
@@ -1471,7 +1471,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Bedroom section of large private jet — magnata ultra-luxury mobile suite",
-    "approved": null
+    "approved": false
   },
   {
     "id": "x0n44df8bkqg7o8",
@@ -1482,7 +1482,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Standing on private runway at sunrise — magnata exclusive access/ownership",
-    "approved": null
+    "approved": false
   },
   {
     "id": "1ftg01cwrnsqjml",
@@ -1493,7 +1493,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Jet conference table — magnata business lifestyle; slightly corporate vs aspirational",
-    "approved": null
+    "approved": false
   },
   {
     "id": "ffn7axdgumhtqjg",
@@ -1504,7 +1504,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Inside helicopter over turquoise ocean — magnata aerial coastal luxury",
-    "approved": null
+    "approved": false
   },
   {
     "id": "xjlvd2f90r5qw53",
@@ -1515,7 +1515,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Inside private jet at night with city lights below — magnata cinematic night flight",
-    "approved": null
+    "approved": false
   },
   {
     "id": "5tu93hgrxuvw294",
@@ -1526,7 +1526,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Between private jet and luxury convertible on tarmac — magnata dual-trophy lifestyle",
-    "approved": null
+    "approved": false
   },
   {
     "id": "61shme5byav7dbl",
@@ -1537,7 +1537,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Inside jet cabin with champagne glasses — magnata celebration in the sky",
-    "approved": null
+    "approved": false
   },
   {
     "id": "irn2zrxgp966any",
@@ -1548,7 +1548,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Infinity pool edge overlooking valley/ocean — magnata ultimate pool view",
-    "approved": null
+    "approved": false
   },
   {
     "id": "qp32nvblb2etuoj",
@@ -1559,7 +1559,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Premium pool lounger beside mansion pool at morning — magnata pool lifestyle",
-    "approved": null
+    "approved": false
   },
   {
     "id": "09iya2ybbof62fq",
@@ -1570,7 +1570,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Mansion pool at night with LED lighting — magnata dramatic pool night scene",
-    "approved": null
+    "approved": false
   },
   {
     "id": "lq71qqh82c1kdsq",
@@ -1581,7 +1581,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Standing in pool chest-deep — magnata pool recreation; also capitao aquatic",
-    "approved": null
+    "approved": false
   },
   {
     "id": "iq8g6ibw8eljqbt",
@@ -1592,7 +1592,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Walking up pool steps exit — magnata athletic pool lifestyle; also capitao",
-    "approved": null
+    "approved": false
   },
   {
     "id": "kluxw3ljohu45cl",
@@ -1603,7 +1603,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Luxury poolside bar — magnata premium pool entertaining",
-    "approved": null
+    "approved": false
   },
   {
     "id": "hq6bhvrxxgv791t",
@@ -1614,7 +1614,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Rooftop infinity pool with city skyline at sunset — magnata urban pool apex",
-    "approved": null
+    "approved": false
   },
   {
     "id": "t5p7b3o35u1ldug",
@@ -1625,7 +1625,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Luxury pool waterfall feature with tropical setting — magnata resort-style pool",
-    "approved": null
+    "approved": false
   },
   {
     "id": "zfgo8jpnsnjijkg",
@@ -1636,7 +1636,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Pool float in mansion pool — magnata relaxation; also capitao leisure",
-    "approved": null
+    "approved": false
   },
   {
     "id": "u60q9fp8ysfg9c1",
@@ -1647,7 +1647,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Luxury poolside cabana — magnata exclusive pool privacy",
-    "approved": null
+    "approved": false
   },
   {
     "id": "jbbcyb31m1tg1tm",
@@ -1658,7 +1658,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Mansion balcony aerial view of pool — magnata estate scale",
-    "approved": null
+    "approved": false
   },
   {
     "id": "4rv51xpjq6nekse",
@@ -1669,7 +1669,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Luxury hot tub with stars at night — magnata nighttime outdoor wellness",
-    "approved": null
+    "approved": false
   },
   {
     "id": "5acwpkl5o5uhv7s",
@@ -1680,7 +1680,7 @@
     "suggested_archetype": "medico",
     "confidence": "medium",
     "reason": "Pool edge after morning laps — medico athletic discipline; also magnata",
-    "approved": null
+    "approved": true
   },
   {
     "id": "chaykyqp6q719ng",
@@ -1691,7 +1691,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Pool edge with sunset sky reflection — magnata dramatic visual pool scene",
-    "approved": null
+    "approved": false
   },
   {
     "id": "pmgkvr9zfkpmnks",
@@ -1702,7 +1702,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Luxury indoor pool with steam and dramatic ceiling — magnata exclusive indoor aquatics",
-    "approved": null
+    "approved": false
   },
   {
     "id": "2pvbkqao42vfk53",
@@ -1713,7 +1713,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Sitting on pool deck with towel after swimming — magnata casual pool moment",
-    "approved": null
+    "approved": false
   },
   {
     "id": "rz53ecjqoxxggq8",
@@ -1724,7 +1724,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Luxury pool grotto with stone walls — magnata unique premium pool feature",
-    "approved": null
+    "approved": false
   },
   {
     "id": "9hsroqpbgkg8wsc",
@@ -1735,7 +1735,7 @@
     "suggested_archetype": "magnata",
     "confidence": "high",
     "reason": "Empty luxury pool party setup with string lights — magnata entertaining lifestyle",
-    "approved": null
+    "approved": false
   },
   {
     "id": "6w5nqvv6k5435ca",
@@ -1746,7 +1746,7 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "End of modern rectangular lap pool — magnata minimalist pool; also medico athlete",
-    "approved": null
+    "approved": false
   },
   {
     "id": "snh64fammqb6rtd",
@@ -1757,6 +1757,6 @@
     "suggested_archetype": "magnata",
     "confidence": "medium",
     "reason": "Pool edge at twilight with underwater light — magnata dramatic pool atmosphere",
-    "approved": null
+    "approved": false
   }
 ]
