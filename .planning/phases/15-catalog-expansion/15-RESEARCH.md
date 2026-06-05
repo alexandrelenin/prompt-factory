@@ -495,21 +495,24 @@ O modal atual envia para `/api/generate-scenarios` com `{ quantity, archetype, e
 
 ---
 
-## Perguntas em Aberto
+## Perguntas em Aberto (RESOLVED)
 
 1. **Quantas das 160 inativas o Alex quer reativar?**
    - O que sabemos: todas são legado sem archetype; qualidade OK por amostragem; volume grande (~160).
    - Gap: não sabemos qual % Alex considera "boa o suficiente" para reativar.
    - Recomendação: script de triagem IA gera score + lista; Alex decide o threshold na revisão.
+   - **RESOLVED:** Alex decide o threshold no gate humano de triagem (15-02); o script gera score + lista, Alex aprova.
 
 2. **Deve haver um `categoria_variedade` fixo (select) ou livre (text)?**
    - O que sabemos: D-15-04 diz "text vs select fica a critério do planner". Phase 13 usou text para campos "forward-looking".
    - Gap: se a Phase 16 precisar filtrar por `categoria_variedade`, select seria melhor.
    - Recomendação: text flexível agora — consistente com o padrão da Phase 13; pode ser migrado para select quando o vocabulário estabilizar.
+   - **RESOLVED:** text flexível (consistente com o padrão Phase 13 para campos forward-looking); implementado como TextField em 15-01.
 
 3. **O script de geração batch deve rodar localmente ou contra prod diretamente?**
    - O que sabemos: o endpoint `/api/generate-scenarios` existe em prod; o script pode chamar diretamente via HTTPS.
    - Recomendação: chamar prod diretamente e salvar no PB prod. Evita setup de ambiente local que pode divergir.
+   - **RESOLVED:** chama os endpoints de prod diretamente via HTTPS e grava no PB prod (15-04); evita divergência de ambiente local.
 
 ---
 
