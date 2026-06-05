@@ -538,10 +538,20 @@ Plans:
   4. O slot filtra roupa por formalidade — o `dress_code` da roupa casa com a formalidade do slot.
   5. A geração em sequência evita repetir cena+roupa parecidas — anti-repetição observável numa rodada BULK (não repete o mesmo par em prompts consecutivos).
 
-**Plans:** 2 plans
+**Plans:** 4 plans
 
-- [ ] 14-01-PLAN.md — promptEngine.js: TIME_OF_DAY_TO_BUCKET map + deriveSlotBucket + 3-layer bucket sub-filter in generateSlotPrompt
-- [ ] 14-02-PLAN.md — BulkGenerator.jsx: thread slotBucket through slots mapping + both generateSlotPrompt call sites + smoke verification
+**Wave 1**
+
+- [ ] 16-01-PLAN.md — COH-01 (repo prompt-factory-db): migração JSVM idempotente 1700000008 normalizando emotion_category 22→7 nos dados de prod
+- [ ] 16-02-PLAN.md — COH-02 (repo prompt-factory): generateBatch com OpenAI Structured Outputs (json_schema strict, enum dos 7 + [1,2,3,4]), remove parse frágil
+
+**Wave 2** *(blocked on 16-01)*
+
+- [ ] 16-03-PLAN.md — COH-03/04/05 (repo prompt-factory): generateSlotPrompt — filtro emoção∩intensidade, proximidade de formalidade, anti-repetição (usedOutfitCount + par consecutivo), tudo auto-desativável
+
+**Wave 3** *(blocked on 16-03)*
+
+- [ ] 16-04-PLAN.md — COH-03/04/05 wiring (repo prompt-factory): BulkGenerator passa/acumula coerência nos 2 loops + Speeches.jsx CATEGORIES alinhado aos 7 + smoke BULK
 
 **UI hint:** no
 
