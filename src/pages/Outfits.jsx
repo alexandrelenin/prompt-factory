@@ -14,7 +14,7 @@ const ARCHETYPES = [
 
 const emptyForm = {
   persona_id: '', outfit_code: '', outfit_description: '',
-  color_palette: '', style: '', status: 'active'
+  color_palette: '', style: '', dress_code: '', status: 'active'
 }
 
 export default function Outfits() {
@@ -158,6 +158,7 @@ export default function Outfits() {
               <div className="flex gap-2 text-xs text-gray-500">
                 {outfit.color_palette && <span className="px-2 py-0.5 bg-dark-700 rounded">{outfit.color_palette}</span>}
                 {outfit.style && <span className="px-2 py-0.5 bg-dark-700 rounded">{outfit.style}</span>}
+                {outfit.dress_code && <span className="px-2 py-0.5 bg-dark-700 rounded text-brand-yellow">{outfit.dress_code}</span>}
               </div>
               {persona && <p className="text-xs text-gray-500 mt-2">Persona: {persona.persona_name}</p>}
               <div className="flex gap-2 mt-3 pt-3 border-t border-dark-600">
@@ -255,6 +256,16 @@ export default function Outfits() {
               <div>
                 <label className="label">Paleta de Cores</label>
                 <input className="input-field" value={form.color_palette} onChange={e => setForm({...form, color_palette: e.target.value})} />
+              </div>
+              <div>
+                <label className="label">Dress Code</label>
+                <select className="select-field" value={form.dress_code} onChange={e => setForm({...form, dress_code: e.target.value})}>
+                  <option value="">— não definido —</option>
+                  <option value="casual">casual</option>
+                  <option value="smart-casual">smart-casual</option>
+                  <option value="formal">formal</option>
+                  <option value="black-tie">black-tie</option>
+                </select>
               </div>
               <div>
                 <label className="label">Status</label>

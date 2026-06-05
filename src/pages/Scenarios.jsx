@@ -14,7 +14,7 @@ const ARCHETYPES = [
 
 const emptyForm = {
   persona_id: '', scenario_code: '', scenario_name: '', scenario_description: '',
-  environment_type: 'outdoor', time_of_day: 'sunset', visual_mood: '', status: 'active'
+  environment_type: 'outdoor', time_of_day: 'sunset', visual_mood: '', categoria_variedade: '', status: 'active'
 }
 
 export default function Scenarios() {
@@ -188,10 +188,11 @@ export default function Scenarios() {
             </div>
             <h3 className="font-semibold mb-2">{scenario.scenario_name}</h3>
             <p className="text-sm text-gray-400 line-clamp-3 mb-2">{scenario.scenario_description}</p>
-            <div className="flex gap-2 text-xs text-gray-500">
+            <div className="flex gap-2 text-xs text-gray-500 flex-wrap">
               <span className="px-2 py-0.5 bg-dark-700 rounded">{scenario.environment_type}</span>
               <span className="px-2 py-0.5 bg-dark-700 rounded">{scenario.time_of_day}</span>
               <span className="px-2 py-0.5 bg-dark-700 rounded">{scenario.visual_mood}</span>
+              {scenario.categoria_variedade && <span className="px-2 py-0.5 bg-dark-700 rounded text-brand-accent">{scenario.categoria_variedade}</span>}
             </div>
             <div className="flex gap-2 mt-3 pt-3 border-t border-dark-600">
               <button onClick={() => handleEdit(scenario)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white"><Edit2 className="w-4 h-4" /></button>
@@ -310,6 +311,10 @@ export default function Scenarios() {
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
                 </select>
+              </div>
+              <div>
+                <label className="label">Categoria de Variedade</label>
+                <input className="input-field" placeholder="ex: carro, lago, fazenda" value={form.categoria_variedade} onChange={e => setForm({...form, categoria_variedade: e.target.value})} />
               </div>
             </div>
             <div className="flex gap-3 mt-5">
