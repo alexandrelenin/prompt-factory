@@ -34,6 +34,28 @@ if (process.env.NODE_ENV === 'production') {
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
+// Fonte de verdade dos 7 emotion_category canônicos (D-16-01, D-16-04)
+const CANONICAL_EMOTIONS = [
+  'conexão emocional',
+  'curiosidade',
+  'romance',
+  'sedução leve',
+  'vulnerabilidade',
+  'nostalgia',
+  'pergunta direta',
+]
+
+// Rede de segurança leve: normaliza acento/trim antes de comparar (não cobre invenção — o strict cobre)
+function normalizeEmotion(value) {
+  if (typeof value !== 'string') return null
+  const v = value.trim().normalize('NFC')
+  if (CANONICAL_EMOTIONS.includes(v)) return v
+  // comparação tolerante: normaliza NFD e remove diacríticos para matching residual
+  const stripped = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  const match = CANONICAL_EMOTIONS.find(c => stripped(c) === stripped(v))
+  return match ?? null
+}
+
 // Style-guide path differs between local dev (api/ alongside src/lib/) and the
 // production image (server.js at /app/, JSON copied next to it by the Dockerfile).
 const styleGuidePath = [
@@ -95,8 +117,8 @@ async function generateBatch(qty, category, intensity, existingSpeeches) {
 
   const userPrompt = `Genera exactamente ${qty} frases nuevas y únicas.${categoryInstruction}${intensityInstruction}${existingList}
 
-Responde SOLO con un JSON array. Formato:
-[{"speech_text":"frase","emotion_category":"categoría","intensity_level":1,"engagement_goal":"comentário"}]`
+Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
+{"speech_text":"frase","emotion_category":"categoría","intensity_level":1,"engagement_goal":"comentário"}`
 
   const completion = await openai.chat.completions.create({
     model: 'gpt-4o-mini',
@@ -106,14 +128,55 @@ Responde SOLO con un JSON array. Formato:
     ],
     temperature: 0.95,
     max_tokens: 4000,
+    response_format: {
+      type: 'json_schema',
+      json_schema: {
+        name: 'speeches_batch',
+        strict: true,
+        schema: {
+          type: 'object',
+          properties: {
+            speeches: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  speech_text: { type: 'string' },
+                  emotion_category: { type: 'string', enum: CANONICAL_EMOTIONS },
+                  intensity_level: { type: 'integer', enum: [1, 2, 3, 4] },
+                  engagement_goal: { type: 'string' },
+                },
+                required: ['speech_text', 'emotion_category', 'intensity_level', 'engagement_goal'],
+                additionalProperties: false,
+              },
+            },
+          },
+          required: ['speeches'],
+          additionalProperties: false,
+        },
+      },
+    },
   })
 
-  const content = completion.choices[0].message.content
-  const jsonMatch = content.match(/\[[\s\S]*\]/)
-  if (!jsonMatch) throw new Error('Failed to parse batch')
+  const choice = completion.choices[0]
+  // Tratar refusal ou truncamento como erro de batch (re-tentativa pelo caller)
+  if (choice.message.refusal || choice.finish_reason !== 'stop') {
+    throw new Error(`batch refused/truncated: refusal=${choice.message.refusal}, finish_reason=${choice.finish_reason}`)
+  }
+
+  const result = JSON.parse(choice.message.content)
+  const rawSpeeches = result.speeches ?? []
+
+  // Rede de segurança leve: descarta itens com emotion_category fora dos 7 após normalização de acento
+  const speeches = rawSpeeches.filter((item) => {
+    const normalized = normalizeEmotion(item.emotion_category)
+    if (normalized === null) return false
+    item.emotion_category = normalized
+    return true
+  })
 
   return {
-    speeches: JSON.parse(jsonMatch[0]),
+    speeches,
     usage: completion.usage
   }
 }
