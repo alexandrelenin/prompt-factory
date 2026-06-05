@@ -28,7 +28,7 @@ progress:
 Phase: 11 — COMPLETE
 Plan: 2 of 5
 Status: Phase 11 complete
-Last activity: 2026-06-05 -- Phase 11 marked complete
+Last activity: 2026-06-05 -- Completed quick task 260605-iuu: closed v2.0 audit gap COH-04 (slot formality live in prod)
 
 **Next actionable:** Phase 15 (Catalog Expansion — CAT-01..05). ⚠️ Gate conhecido: obter aprovação do Alex no fluxo de sourcing do catálogo antes de usar inspiração do Weuker. Pendente também: Phase 11 (Flow Characters deploy).
 
@@ -128,6 +128,7 @@ None.
 | 260530-b02 | B-02 Scenarios com IA por arquétipo — repo prompt-factory | 2026-05-30 | 219757c | [20260530-scenarios-ia-b02](./quick/20260530-scenarios-ia-b02/) |
 | 260530-fcp | Fluxo de geração usa cenários da própria persona — repo prompt-factory | 2026-05-30 | 924d007 | [20260530-fluxo-cenarios-por-persona](./quick/20260530-fluxo-cenarios-por-persona/) |
 | 260601-wrl | Fix caption regression: restaura generateCaption + IA default-on — repo prompt-factory | 2026-06-02 | eb3387d | [260601-wrl-fix-caption-regression-restaurar-generat](./quick/260601-wrl-fix-caption-regression-restaurar-generat/) |
+| 260605-iuu | Close v2.0 audit gap COH-04 — slot formality field + UI + activation (migration 1700000010 backfill + Slots.jsx select + BulkGenerator coerce; prod-verified) | 2026-06-05 | 60ae79d | [260605-iuu-close-v2-0-audit-gap-coh-04-slot-formali](./quick/260605-iuu-close-v2-0-audit-gap-coh-04-slot-formali/) |
 
 ## Session Continuity
 
