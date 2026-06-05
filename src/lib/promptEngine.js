@@ -237,6 +237,24 @@ export function getAdjacentBuckets(bucket) {
   return result
 }
 
+// ═══════════════════════════════════════════════════════════════
+// COERÊNCIA DE FORMALIDADE (Phase 16 / COH-04)
+// Escala ordinal de formalidade para proximidade de roupa.
+// Mesma abordagem de BUCKET_ORDER + getAdjacentBuckets (Phase 14).
+// ═══════════════════════════════════════════════════════════════
+
+export const FORMALITY_ORDER = ['casual', 'smart-casual', 'formal', 'black-tie']
+
+export function getAdjacentFormality(level) {
+  const normalized = typeof level === 'string' ? level.trim().toLowerCase() : ''
+  const idx = FORMALITY_ORDER.indexOf(normalized)
+  if (idx === -1) return []
+  const result = []
+  if (idx > 0) result.push(FORMALITY_ORDER[idx - 1])
+  if (idx < FORMALITY_ORDER.length - 1) result.push(FORMALITY_ORDER[idx + 1])
+  return result
+}
+
 export function deriveSlotBucket(horario, timeBucketOverride) {
   // (a) Override válido (trim+lowercase, membro do BUCKET_ORDER)
   if (timeBucketOverride != null) {
@@ -278,6 +296,9 @@ export function sceneBucket(scenario) {
  * @param {boolean} [opts.leanMode]
  * @returns {{ speech, scenario, outfit, techSpec, prompt } | null}
  */
+// Teto de repetição de roupa por dia (COH-05 / D-16-09).
+const OUTFIT_DAILY_CAP = 2
+
 export function generateSlotPrompt({
   persona,
   page,
@@ -290,6 +311,14 @@ export function generateSlotPrompt({
   usedScenarioCount,
   leanMode = false,
   slotBucket = null,
+  // COH-03: array de emotion_categories do slot; [] = sem restrição de emoção (degradação graciosa).
+  emotionCategories = [],
+  // COH-04: nível de formalidade-alvo do slot (single value); null/'' = sem restrição.
+  formality = null,
+  // COH-05: mapa { [outfitId]: count } de roupas usadas hoje pelo caller (BulkGenerator).
+  usedOutfitCount = {},
+  // COH-05: par (dressCode, bucket) do prompt anterior para evitar repetição consecutiva por categoria.
+  prevPair = null,
 }) {
   // 1. Filtro archetype+fallback (Phase 10 / D-02) — preservado em todos os pools.
   const matchScenarios = scenarios.filter(s => s.archetype === persona.archetype && s.status === 'active')
@@ -337,20 +366,112 @@ export function generateSlotPrompt({
     }
   }
 
-  // 4. Pool de falas disponíveis com fallbacks em camadas:
-  //    1ª tentativa: sem dedup + com intensidade
-  //    2ª: só intensidade (ignora dedup)
-  //    3ª: só dedup (ignora intensidade)
-  //    4ª: pool todo
-  let availableSpeeches = poolSpeeches.filter(s => !usedSpeechIds.has(s.id) && intensities.includes(s.intensity_level))
-  if (availableSpeeches.length === 0) availableSpeeches = poolSpeeches.filter(s => intensities.includes(s.intensity_level))
-  if (availableSpeeches.length === 0) availableSpeeches = poolSpeeches.filter(s => !usedSpeechIds.has(s.id))
-  if (availableSpeeches.length === 0) availableSpeeches = poolSpeeches
+  // 4. Pool de falas disponíveis com fallbacks em camadas (COH-03 + ladder de intensidade existente).
+  //
+  // Quando emotionCategories tem itens, a ladder relaxa INTENSIDADE antes de EMOÇÃO (D-16-06):
+  //   1. emoção ∩ intensidade ∩ !usedSpeechIds
+  //   2. emoção ∩ intensidade (ignora dedup)
+  //   3. emoção ∩ intensidade±1 ∩ !usedSpeechIds (afrouxa intensidade, mantém emoção+dedup)
+  //   4. emoção ∩ qualquer intensidade
+  //   5. pool todo (auto-desativação D-16-11 — garante retorno quando poolSpeeches.length>0)
+  //
+  // Quando emotionCategories está vazio/ausente, a ladder de intensidade pura é preservada:
+  //   1. intensidade ∩ !usedSpeechIds
+  //   2. só intensidade (ignora dedup)
+  //   3. só dedup (ignora intensidade)
+  //   4. pool todo
+  const slotEmotions = Array.isArray(emotionCategories) ? emotionCategories : []
+
+  let availableSpeeches
+  if (slotEmotions.length > 0) {
+    // COH-03: ladder com eixo emoção
+    const intensitiesExpanded = [...new Set(intensities.flatMap(i => [i - 1, i, i + 1]))]
+
+    availableSpeeches = poolSpeeches.filter(s =>
+      slotEmotions.includes(s.emotion_category) && intensities.includes(s.intensity_level) && !usedSpeechIds.has(s.id)
+    )
+    if (availableSpeeches.length === 0) {
+      availableSpeeches = poolSpeeches.filter(s =>
+        slotEmotions.includes(s.emotion_category) && intensities.includes(s.intensity_level)
+      )
+    }
+    if (availableSpeeches.length === 0) {
+      availableSpeeches = poolSpeeches.filter(s =>
+        slotEmotions.includes(s.emotion_category) && intensitiesExpanded.includes(s.intensity_level) && !usedSpeechIds.has(s.id)
+      )
+    }
+    if (availableSpeeches.length === 0) {
+      availableSpeeches = poolSpeeches.filter(s =>
+        slotEmotions.includes(s.emotion_category)
+      )
+    }
+    if (availableSpeeches.length === 0) {
+      // Camada 5: auto-desativação — pool todo (D-16-11)
+      availableSpeeches = poolSpeeches
+    }
+  } else {
+    // Ladder de intensidade pura (comportamento original, preservado quando emotionCategories=[])
+    availableSpeeches = poolSpeeches.filter(s => !usedSpeechIds.has(s.id) && intensities.includes(s.intensity_level))
+    if (availableSpeeches.length === 0) availableSpeeches = poolSpeeches.filter(s => intensities.includes(s.intensity_level))
+    if (availableSpeeches.length === 0) availableSpeeches = poolSpeeches.filter(s => !usedSpeechIds.has(s.id))
+    if (availableSpeeches.length === 0) availableSpeeches = poolSpeeches
+  }
 
   // 5. Sortear aleatoriamente dos pools disponíveis.
   const speech = availableSpeeches[Math.floor(Math.random() * availableSpeeches.length)]
   const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
-  const outfit = poolOutfits[Math.floor(Math.random() * poolOutfits.length)]
+
+  // 5b. Pipeline de seleção de outfit com fallback auto-desativável (COH-04 + COH-05 / D-16-11).
+  //
+  // Caller (BulkGenerator — plan 16-04) deve:
+  //   - Passar usedOutfitCount = { [outfit.id]: count } e incrementar após cada prompt.
+  //   - Passar prevPair = { dressCode: prev.outfit.dress_code, bucket: sceneBucket(prev.scenario) }.
+  //   - Passar formality = slot.formality (nível-alvo do slot, string ou null).
+  //
+  // Quando formality falsy ou dress_code ausentes → pula restrição de formalidade (D-16-08).
+  // Quando usedOutfitCount {} e prevPair null → equivalente ao sorteio aleatório do poolOutfits.
+
+  // (a) Base: pool de roupas com archetype/fallback já resolvido
+  let availableOutfits = poolOutfits
+
+  // (b) Teto de repetição diária (D-16-09): OUTFIT_DAILY_CAP usos por dia por roupa.
+  const belowCap = availableOutfits.filter(o => (usedOutfitCount[o.id] || 0) < OUTFIT_DAILY_CAP)
+  if (belowCap.length > 0) availableOutfits = belowCap
+  // else: auto-desativação — mantém availableOutfits inalterado (todas abaixo + acima do teto)
+
+  // (c) Proximidade de formalidade (D-16-07/08): só quando formality é truthy.
+  if (formality) {
+    const hasAnyDressCode = availableOutfits.some(o => o.dress_code && o.dress_code.trim())
+    if (hasAnyDressCode) {
+      // dist 0: dress_code exato
+      const exactFormality = availableOutfits.filter(o => o.dress_code === formality)
+      if (exactFormality.length > 0) {
+        availableOutfits = exactFormality
+      } else {
+        // dist ±1: vizinhos ordinais
+        const adjFormality = getAdjacentFormality(formality)
+        const adjacentFormality = availableOutfits.filter(o => adjFormality.includes(o.dress_code))
+        if (adjacentFormality.length > 0) {
+          availableOutfits = adjacentFormality
+        }
+        // else: camada 3 — availableOutfits inalterado (pool atual, inclui dress_code ausente)
+      }
+    }
+    // se nenhum outfit tem dress_code → pula restrição (D-16-08 graceful)
+  }
+
+  // (d) Anti-repetição de par consecutivo (dress_code, bucket) por categoria (D-16-10).
+  if (prevPair) {
+    const sceneBkt = sceneBucket(scenario)
+    const filtered = availableOutfits.filter(o =>
+      !(o.dress_code === prevPair.dressCode && sceneBkt === prevPair.bucket)
+    )
+    if (filtered.length > 0) availableOutfits = filtered
+    // else: auto-desativação — mantém availableOutfits (fallback, D-16-11)
+  }
+
+  // (e) Sorteio do outfit do pool resultante (nunca undefined quando poolOutfits.length>0).
+  const outfit = availableOutfits[Math.floor(Math.random() * availableOutfits.length)]
 
   // 6. Construir prompt.
   const prompt = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec, leanMode })
