@@ -16,7 +16,7 @@ stopped_at: Phase 14 complete (2/2) — ready to discuss Phase 15
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-04 — Plan 14-02 complete (TIME-01+TIME-02+TIME-03: slotBucket threaded from BulkGenerator .map() through both generateSlotPrompt call sites; 35/35 draws bucket-coerentes em prod; commit d89de1e no repo prompt-factory).
+**Last updated:** 2026-06-05 — **Phase 14 COMPLETE + deployed**. TIME-01/02/03 satisfeitos; verificação de fase passed (9/9); code review approve. Smoke ao vivo no druska prod (commit d89de1e, repo prompt-factory): 35/35 sorteios bucket-coerentes (20:00→noite, 16:30→fim-de-tarde, 14:00→tarde, 08:00/11:30→tarde via fallback adjacente). Deploy auto via push origin/main (inclui o fix da fase 13). Próximo: Phase 15 (Catalog Expansion).
 
 ## Project Reference
 
@@ -31,7 +31,7 @@ Plan: Not started
 Status: Ready to plan
 Last activity: 2026-06-05
 
-**Next actionable:** Phase 14 (Time-of-day Coherence) ou Phase 11 (Flow Characters deploy).
+**Next actionable:** Phase 15 (Catalog Expansion — CAT-01..05). ⚠️ Gate conhecido: obter aprovação do Alex no fluxo de sourcing do catálogo antes de usar inspiração do Weuker. Pendente também: Phase 11 (Flow Characters deploy).
 
 ## v2 Phase Map
 
@@ -125,7 +125,9 @@ None.
 
 ## Session Continuity
 
-**Next action (2026-06-03):** Milestone v2 roadmap criado (Phases 11–16 anexadas ao ROADMAP.md; numeração continua do v1). Começar pela **Phase 11 — Flow Characters**: `/gsd:plan-phase 11`. O código FLOW-01..04 já existe (4 commits no repo irmão `prompt-factory`, não deployados); a Phase 11 é essencialmente o deploy (FLOW-05) + verificação em prod. Deploy via push `origin/main` → Coolify (app uuid nlcuerhphhsx5colix4qteam); hard-refresh (Ctrl+Shift+R) após deploy por causa do cache do index.html.
+**Next action (2026-06-05):** Phase 14 concluída e deployada (motor de coerência time-of-day em prod). Avançar para **Phase 15 — Catalog Expansion** (CAT-01..05): `/gsd:discuss-phase 15` (recomendado — há um gate de aprovação no fluxo de sourcing do catálogo antes de usar inspiração do Weuker) ou `/gsd:plan-phase 15`. Phase 11 (deploy FLOW-05) e Phase 16 (Deep Coherence) seguem pendentes.
+
+**Prev action (2026-06-03):** Milestone v2 roadmap criado (Phases 11–16). Phase 11 — Flow Characters: código FLOW-01..04 já existe (4 commits no repo irmão `prompt-factory`, não deployados); a Phase 11 é o deploy (FLOW-05) + verificação. Deploy via push `origin/main` → Coolify; hard-refresh (Ctrl+Shift+R) após deploy.
 
 **Resume context (v1 closeout):** Todas as 10 fases v1 concluídas (migração PB completa). Engine competitor-informed em prod (Phase 10). 11 personas próprias (P01–P11), pool por arquétipo no piso D-09, legado Weuker inativado. App em `prompt-factory.institutosintonia.com.br`; PB em `pb.institutosintonia.com.br`. **prompt-factory-db tem git remote (alexandrelenin) — nunca push p/ weuker.** Repo irmão do app: `/home/alex/projects/prompt-factory/`.
 
