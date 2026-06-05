@@ -510,10 +510,13 @@ Plans:
   4. As roupas têm o campo `dress_code` e as roupas existentes estão classificadas (schema via pb_migrations-as-code).
   5. O catálogo do Weuker foi consultado só como inspiração (sem importar/misturar dados) e o fluxo de sourcing teve aprovação do Alex antes de uso.
 
-**Plans:** 2 plans
+**Plans:** 5 plans
 
-- [x] 14-01-PLAN.md — promptEngine.js: TIME_OF_DAY_TO_BUCKET map + deriveSlotBucket + 3-layer bucket sub-filter in generateSlotPrompt
-- [ ] 14-02-PLAN.md — BulkGenerator.jsx: thread slotBucket through slots mapping + both generateSlotPrompt call sites + smoke verification
+- [ ] 15-01-PLAN.md — Wave 0: migration 1700000008 (dress_code + categoria_variedade) + UI forms Outfits.jsx/Scenarios.jsx
+- [ ] 15-02-PLAN.md — Wave 1: triagem IA das 160 cenas/45 roupas inativas + gate humano + apply
+- [ ] 15-03-PLAN.md — Wave 2: gate Weuker (extração temas + aprovação Alex — CAT-05)
+- [ ] 15-04-PLAN.md — Wave 3: geração IA em lote cenas + roupas até ~30/~15 por archetype
+- [ ] 15-05-PLAN.md — Wave 4: classificação dress_code das roupas existentes + revisão Alex
 
 **UI hint:** yes
 
