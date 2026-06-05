@@ -1,0 +1,546 @@
+[
+  {
+    "outfit_code": "G15-RAN-01",
+    "outfit_description": "Worn dark-wash jeans tucked into aged brown leather cowboy boots, paired with a faded burgundy flannel shirt rolled to the elbows. A well-used tan leather belt with a simple silver buckle. Rugged yet dignified — a man who works land he owns.",
+    "color_palette": "burgundy, dark denim, tan, aged brown",
+    "style": "ranch workwear",
+    "dress_code": "casual",
+    "archetype": "rancheiro"
+  },
+  {
+    "outfit_code": "G15-RAN-02",
+    "outfit_description": "Classic Wrangler-cut denim jeans, a heather grey henley layered under an open canvas barn coat in olive green. Weathered roper boots in dark tobacco leather. The kind of look that means business before sunrise.",
+    "color_palette": "olive, heather grey, dark tobacco, denim",
+    "style": "utilitarian cowboy",
+    "dress_code": "casual",
+    "archetype": "rancheiro"
+  },
+  {
+    "outfit_code": "G15-RAN-03",
+    "outfit_description": "Dark rinse straight-leg jeans with a pressed white western shirt featuring subtle snap buttons — tucked in and cinched with a hand-tooled leather belt. Clean suede chukka boots in cognac. Smart without trying hard.",
+    "color_palette": "white, dark indigo, cognac, silver",
+    "style": "polished western",
+    "dress_code": "smart-casual",
+    "archetype": "rancheiro"
+  },
+  {
+    "outfit_code": "G15-ESC-01",
+    "outfit_description": "Slim charcoal trousers with a fine-knit ivory turtleneck, half-tucked. A single-breasted navy houndstooth blazer with patch pockets. Suede Chelsea boots in dark chocolate. The wardrobe of a man whose sentences arrive fully formed.",
+    "color_palette": "charcoal, ivory, navy, dark chocolate",
+    "style": "literary intellectual",
+    "dress_code": "smart-casual",
+    "archetype": "escritor"
+  },
+  {
+    "outfit_code": "G15-ESC-02",
+    "outfit_description": "Relaxed linen trousers in stone, worn with a burgundy crewneck sweater over a collared white shirt whose collar peeks out. Brown leather loafers with no socks. A weekend writer's look with the ease of someone unimpressed by deadlines.",
+    "color_palette": "stone, burgundy, white, warm brown",
+    "style": "casual academic",
+    "dress_code": "casual",
+    "archetype": "escritor"
+  },
+  {
+    "outfit_code": "G15-ESC-03",
+    "outfit_description": "Dark olive corduroy trousers paired with a ribbed caramel cardigan over a white Oxford shirt, top button open. Cognac leather monk-strap shoes. Effortless gravitas — a man with a manuscript in the satchel on his shoulder.",
+    "color_palette": "olive, caramel, white, cognac",
+    "style": "corduroy scholar",
+    "dress_code": "smart-casual",
+    "archetype": "escritor"
+  },
+  {
+    "outfit_code": "G15-ESC-04",
+    "outfit_description": "Straight-cut mid-grey jeans, a loose oatmeal linen shirt worn open over a thin white tee. Slip-on canvas shoes in dark navy. Unpretentious and comfortable — a man who writes by the window in the early hours.",
+    "color_palette": "mid-grey, oatmeal, white, navy",
+    "style": "relaxed creative",
+    "dress_code": "casual",
+    "archetype": "escritor"
+  },
+  {
+    "outfit_code": "G15-ESC-05",
+    "outfit_description": "Slim black trousers with a hunter green mock-neck sweater in merino wool, layered under an unstructured black blazer with a slightly oversized shoulder. Sleek black leather derby shoes. Cool, cerebral, and quietly imposing.",
+    "color_palette": "black, hunter green, dark charcoal",
+    "style": "minimalist noir",
+    "dress_code": "smart-casual",
+    "archetype": "escritor"
+  },
+  {
+    "outfit_code": "G15-ESC-06",
+    "outfit_description": "Tailored tobacco linen blazer over a dark navy crewneck tee, paired with slim cream cotton trousers. Tan leather belt and matching penny loafers. A man who gives lectures in the afternoon and writes through the night.",
+    "color_palette": "tobacco, navy, cream, tan",
+    "style": "refined casual",
+    "dress_code": "smart-casual",
+    "archetype": "escritor"
+  },
+  {
+    "outfit_code": "G15-MUS-01",
+    "outfit_description": "Black slim-fit jeans with a faded band tee under a perfectly broken-in black leather motorcycle jacket. White leather low-top sneakers. Stage-ready but effortless — the look of someone who has played arenas and prefers silence.",
+    "color_palette": "black, white, faded grey",
+    "style": "rock minimalism",
+    "dress_code": "casual",
+    "archetype": "musico"
+  },
+  {
+    "outfit_code": "G15-MUS-02",
+    "outfit_description": "Slim dark jeans and a deep plum henley with a single button open, layered under a washed-navy unstructured blazer. Suede ankle boots in dark grey. A musician who plays jazz clubs and speaks in half sentences that mean everything.",
+    "color_palette": "dark navy, deep plum, dark grey",
+    "style": "jazz-club smart",
+    "dress_code": "smart-casual",
+    "archetype": "musico"
+  },
+  {
+    "outfit_code": "G15-MUS-03",
+    "outfit_description": "Straight indigo jeans, a white linen shirt worn open over a thin black tee, sleeves rolled. Tan leather western-toe ankle boots. A guitarist who records in analog and values tone over flash.",
+    "color_palette": "indigo, white, black, tan",
+    "style": "americana roots",
+    "dress_code": "casual",
+    "archetype": "musico"
+  },
+  {
+    "outfit_code": "G15-MUS-04",
+    "outfit_description": "All-black ensemble: tapered trousers, a silk-blend rollneck, and a single-button tuxedo-cut blazer with satin lapels. Black Chelsea boots. A conductor-level presence — minimal color, maximal authority.",
+    "color_palette": "all black, satin black",
+    "style": "monochrome formal",
+    "dress_code": "formal",
+    "archetype": "musico"
+  },
+  {
+    "outfit_code": "G15-MUS-05",
+    "outfit_description": "Washed black cargo pants with a terracotta short-sleeve camp-collar shirt, top two buttons open. White leather sneakers. A producer-type who doesn't need stages to fill a room — charisma without effort.",
+    "color_palette": "washed black, terracotta, white",
+    "style": "creative streetwear",
+    "dress_code": "casual",
+    "archetype": "musico"
+  },
+  {
+    "outfit_code": "G15-MUS-06",
+    "outfit_description": "Slate grey slim trousers and a deep burgundy ribbed turtleneck, layered under a camel herringbone blazer. Brown leather Chelsea boots. A session musician who reads rooms the way others read sheet music.",
+    "color_palette": "slate grey, burgundy, camel, brown",
+    "style": "textured smart-casual",
+    "dress_code": "smart-casual",
+    "archetype": "musico"
+  },
+  {
+    "outfit_code": "G15-BOM-01",
+    "outfit_description": "Dark navy tactical cargo pants with a fitted slate grey moisture-wicking polo. Clean white athletic shoes. Off-duty but alert — the posture and shoulders do the talking before the clothes do.",
+    "color_palette": "dark navy, slate grey, white",
+    "style": "tactical casual",
+    "dress_code": "casual",
+    "archetype": "bombeiro"
+  },
+  {
+    "outfit_code": "G15-BOM-02",
+    "outfit_description": "Olive green cargo shorts with a heather charcoal crew-neck technical tee, short sleeves revealing forearms. Trail runners in black and grey. Physical and grounded — built for function, comfortable in his own skin.",
+    "color_palette": "olive, charcoal, black, grey",
+    "style": "athletic outdoor",
+    "dress_code": "casual",
+    "archetype": "bombeiro"
+  },
+  {
+    "outfit_code": "G15-BOM-03",
+    "outfit_description": "Well-fitted dark jeans with a snug black Henley, sleeves pushed up. Clean leather lace-up boots in dark brown. A firefighter off the clock — composed, direct, and wearing clothes that don't get in the way.",
+    "color_palette": "black, dark denim, dark brown",
+    "style": "rugged utility",
+    "dress_code": "casual",
+    "archetype": "bombeiro"
+  },
+  {
+    "outfit_code": "G15-BOM-04",
+    "outfit_description": "Fitted navy chino trousers with a light grey quarter-zip fleece over a white shirt collar. Clean white sneakers. The firehouse captain doing a community event — approachable authority, zero pretension.",
+    "color_palette": "navy, light grey, white",
+    "style": "smart athletic",
+    "dress_code": "smart-casual",
+    "archetype": "bombeiro"
+  },
+  {
+    "outfit_code": "G15-BOM-05",
+    "outfit_description": "Black stretch-canvas work pants and a fitted steel-blue long-sleeve base layer, forearms exposed. Heavy-duty black lace-up boots. Someone who has hauled heavy things in dark spaces and makes peace with that fact every morning.",
+    "color_palette": "black, steel blue",
+    "style": "workwear minimal",
+    "dress_code": "casual",
+    "archetype": "bombeiro"
+  },
+  {
+    "outfit_code": "G15-BOM-06",
+    "outfit_description": "Trim charcoal chinos with a fitted burgundy polo shirt, collar slightly popped. Tan leather low boots. Attending a department ceremony — neat, disciplined, and clearly someone the room defers to.",
+    "color_palette": "charcoal, burgundy, tan",
+    "style": "polished casual uniform",
+    "dress_code": "smart-casual",
+    "archetype": "bombeiro"
+  },
+  {
+    "outfit_code": "G15-BOM-07",
+    "outfit_description": "Dark olive technical joggers with a tight-fit cobalt blue athletic shirt, chest subtly defined. Running shoes in black and orange. A man who trains before the world wakes up — capable, measured, and present.",
+    "color_palette": "olive, cobalt, black, orange",
+    "style": "performance athletic",
+    "dress_code": "casual",
+    "archetype": "bombeiro"
+  },
+  {
+    "outfit_code": "G15-ARQ-01",
+    "outfit_description": "Slim-cut grey wool trousers with a white poplin shirt, top button open, no tie. A slim-lapel black blazer. Clean leather Oxford shoes in dark oxblood. A man who designs buildings with the same economy of line he wears.",
+    "color_palette": "grey, white, black, oxblood",
+    "style": "architect minimalism",
+    "dress_code": "smart-casual",
+    "archetype": "arquiteto"
+  },
+  {
+    "outfit_code": "G15-ARQ-02",
+    "outfit_description": "Tailored charcoal trousers with a stone-grey rollneck and a deep navy unstructured double-breasted blazer. Sleek black leather loafers. Blueprint precision translated into fabric — every piece deliberate.",
+    "color_palette": "charcoal, stone, navy, black",
+    "style": "structured minimal",
+    "dress_code": "smart-casual",
+    "archetype": "arquiteto"
+  },
+  {
+    "outfit_code": "G15-ARQ-03",
+    "outfit_description": "Crisp white Oxford shirt tucked into slim camel-colored tailored trousers with a tan leather belt. Tan suede Chelsea boots. Standing at a drafting table — geometric, precise, and warmly confident.",
+    "color_palette": "white, camel, tan",
+    "style": "warm minimalist",
+    "dress_code": "smart-casual",
+    "archetype": "arquiteto"
+  },
+  {
+    "outfit_code": "G15-ARQ-04",
+    "outfit_description": "Straight black trousers and a black turtleneck, layered under an oversized chalk-white linen blazer with an architectural silhouette. Black leather sneakers. Monastic focus and institutional confidence in equal measure.",
+    "color_palette": "black, chalk white",
+    "style": "deconstructed formal",
+    "dress_code": "formal",
+    "archetype": "arquiteto"
+  },
+  {
+    "outfit_code": "G15-ARQ-05",
+    "outfit_description": "Dark indigo raw-selvedge jeans, a pale grey crew-neck fine-knit sweater, and a sharp slate-blue topcoat with clean lapels. White leather sneakers. Visiting a construction site with the presence of the man who designed it.",
+    "color_palette": "indigo, pale grey, slate blue, white",
+    "style": "refined workday",
+    "dress_code": "smart-casual",
+    "archetype": "arquiteto"
+  },
+  {
+    "outfit_code": "G15-ARQ-06",
+    "outfit_description": "Charcoal wool suit with a fine chalk stripe, worn with a white shirt and a muted sage tie. Dark leather Oxford shoes. A client presentation: authoritative, curated, and quietly elegant.",
+    "color_palette": "charcoal, white, sage, dark brown",
+    "style": "tailored formal",
+    "dress_code": "formal",
+    "archetype": "arquiteto"
+  },
+  {
+    "outfit_code": "G15-ARQ-07",
+    "outfit_description": "Slim olive chino trousers with a structured sand-colored linen shirt worn half-tucked. Clean tan leather loafers. The architect on a Sunday site walk — deliberate casualness that still reads as authority.",
+    "color_palette": "olive, sand, tan",
+    "style": "casual precision",
+    "dress_code": "smart-casual",
+    "archetype": "arquiteto"
+  },
+  {
+    "outfit_code": "G15-ARQ-08",
+    "outfit_description": "Slim black jeans, a crisp white poplin button-down layered under a slim-fit black quilted vest. Dark brown leather Chelsea boots. Studio-day dressing — functional but with a strong aesthetic point of view.",
+    "color_palette": "black, white, dark brown",
+    "style": "studio minimal",
+    "dress_code": "smart-casual",
+    "archetype": "arquiteto"
+  },
+  {
+    "outfit_code": "G15-MED-01",
+    "outfit_description": "Slim navy trousers with a white spread-collar dress shirt, cuffs rolled, paired with a slim single-button navy blazer. Dark brown leather derbies. The doctor who explains complicated things simply and makes patients feel seen.",
+    "color_palette": "navy, white, dark brown",
+    "style": "classic medical professional",
+    "dress_code": "smart-casual",
+    "archetype": "medico"
+  },
+  {
+    "outfit_code": "G15-MED-02",
+    "outfit_description": "Tailored mid-grey trousers with a pale blue poplin shirt, collar open, under a fine-knit charcoal V-neck sweater. Black leather loafers. A consultant who commands the ward and the boardroom with equal ease.",
+    "color_palette": "mid-grey, pale blue, charcoal, black",
+    "style": "refined professional",
+    "dress_code": "smart-casual",
+    "archetype": "medico"
+  },
+  {
+    "outfit_code": "G15-MED-03",
+    "outfit_description": "Pressed charcoal trousers and a white French-cuff dress shirt with silver oval cufflinks, no jacket. Dark oxblood leather shoes. A senior physician whose attire signals expertise without armor — confident enough to need no tie.",
+    "color_palette": "charcoal, white, silver, oxblood",
+    "style": "authoritative clinical",
+    "dress_code": "formal",
+    "archetype": "medico"
+  },
+  {
+    "outfit_code": "G15-MED-04",
+    "outfit_description": "Dark navy chinos and a fitted slate-blue performance polo with clean minimalist branding. White leather sneakers. A sports medicine doctor between sessions — health embodied, approachable mastery.",
+    "color_palette": "navy, slate blue, white",
+    "style": "active professional",
+    "dress_code": "smart-casual",
+    "archetype": "medico"
+  },
+  {
+    "outfit_code": "G15-MED-05",
+    "outfit_description": "Well-fitted dark grey jeans with a pressed white Oxford shirt, collar open, under a camel topcoat with a notch lapel. Chocolate leather Chelsea boots. A doctor on his way to a hospital ethics meeting — unhurried authority.",
+    "color_palette": "dark grey, white, camel, chocolate",
+    "style": "uptown casual",
+    "dress_code": "smart-casual",
+    "archetype": "medico"
+  },
+  {
+    "outfit_code": "G15-MED-06",
+    "outfit_description": "Full charcoal two-piece suit with a slim lapel, worn with a crisp white shirt and a deep burgundy silk tie. Black Oxford shoes with a high shine. A department head addressing grand rounds — measured gravitas, impeccable presence.",
+    "color_palette": "charcoal, white, burgundy, black",
+    "style": "formal medical authority",
+    "dress_code": "formal",
+    "archetype": "medico"
+  },
+  {
+    "outfit_code": "G15-MED-07",
+    "outfit_description": "Slim sand-colored chinos with a navy piqué polo and a caramel leather watchband visible at the wrist. Tan leather boat shoes. The physician at a conference cocktail hour — relaxed mastery, quietly credentialed.",
+    "color_palette": "sand, navy, caramel, tan",
+    "style": "collegiate relaxed",
+    "dress_code": "smart-casual",
+    "archetype": "medico"
+  },
+  {
+    "outfit_code": "G15-MED-08",
+    "outfit_description": "Tapered dark charcoal trousers and a richly-colored forest-green merino crewneck over a white shirt. Suede Chelsea boots in cognac. A cardiologist who gardens on weekends and makes residents feel like they can ask anything.",
+    "color_palette": "charcoal, forest green, white, cognac",
+    "style": "warm authority",
+    "dress_code": "smart-casual",
+    "archetype": "medico"
+  },
+  {
+    "outfit_code": "G15-VIN-01",
+    "outfit_description": "Slim-fit linen trousers in a dusty sand with a loose linen shirt in soft sage, sleeves rolled to the forearm. Tan leather loafers, no socks. A man tasting the morning light the same way he tastes his cabernet — attentively.",
+    "color_palette": "sand, sage, tan",
+    "style": "vineyard linen",
+    "dress_code": "smart-casual",
+    "archetype": "vinhateiro"
+  },
+  {
+    "outfit_code": "G15-VIN-02",
+    "outfit_description": "Dark chino trousers with a lightweight merino crewneck in deep plum, collar of a white shirt visible at the neck. Aged leather belt and brown leather loafers. Walking his vineyard in late afternoon — the land as context for the man.",
+    "color_palette": "dark olive, deep plum, white, brown",
+    "style": "terroir refined",
+    "dress_code": "smart-casual",
+    "archetype": "vinhateiro"
+  },
+  {
+    "outfit_code": "G15-VIN-03",
+    "outfit_description": "Worn jeans in medium indigo with a faded olive field shirt, tail out, sleeves rolled. Sturdy brown leather work boots. A winemaker who knows the difference between the east and west slope of a single row of vines.",
+    "color_palette": "indigo, olive, brown",
+    "style": "hands-on winemaker",
+    "dress_code": "casual",
+    "archetype": "vinhateiro"
+  },
+  {
+    "outfit_code": "G15-VIN-04",
+    "outfit_description": "Linen wide-leg trousers in natural ecru, a slim white camp-collar shirt tucked in, and a light cognac leather belt. No shoes yet — the cinematic moment is barefoot on a terrace before guests arrive.",
+    "color_palette": "ecru, white, cognac",
+    "style": "harvest-table elegant",
+    "dress_code": "smart-casual",
+    "archetype": "vinhateiro"
+  },
+  {
+    "outfit_code": "G15-VIN-05",
+    "outfit_description": "Dark rust-colored corduroy trousers with a cream cotton turtleneck and an unlined tobacco leather jacket. Suede desert boots in tan. Autumn in the vineyard — a man as textured as the season he works in.",
+    "color_palette": "rust, cream, tobacco, tan",
+    "style": "autumnal artisan",
+    "dress_code": "smart-casual",
+    "archetype": "vinhateiro"
+  },
+  {
+    "outfit_code": "G15-VIN-06",
+    "outfit_description": "Straight-cut canvas pants in washed stone, a faded chambray shirt with the sleeves rolled, and a thin leather cord around the wrist. Work boots in worn dark brown. The man who planted the first vine himself.",
+    "color_palette": "stone, chambray blue, dark brown",
+    "style": "working vineyard casual",
+    "dress_code": "casual",
+    "archetype": "vinhateiro"
+  },
+  {
+    "outfit_code": "G15-VIN-07",
+    "outfit_description": "Tapered grey-green moleskin trousers with a caramel ribbed turtleneck and a herringbone tweed blazer in charcoal and brown. Oxblood Derby boots. Presenting a library vintage at a private table — gravitas with soil still in the soul.",
+    "color_palette": "grey-green, caramel, charcoal, oxblood",
+    "style": "estate host formal",
+    "dress_code": "smart-casual",
+    "archetype": "vinhateiro"
+  },
+  {
+    "outfit_code": "G15-VIN-08",
+    "outfit_description": "Slim khaki chinos and a vintage-wash navy French sailor shirt with horizontal cream stripes. Espadrilles in natural jute. Lunch on the terrace with winemaker friends — unpretentious pleasure dressed properly.",
+    "color_palette": "khaki, navy, cream",
+    "style": "Mediterranean vineyard",
+    "dress_code": "casual",
+    "archetype": "vinhateiro"
+  },
+  {
+    "outfit_code": "G15-VIN-09",
+    "outfit_description": "Loose-fit dark olive linen trousers and a rust-toned linen shirt worn fully open over a white tee. Leather sandals with a single strap. The man who brings wine to every dinner and never names the bottle until after the first sip.",
+    "color_palette": "olive, rust, white",
+    "style": "linen resort",
+    "dress_code": "casual",
+    "archetype": "vinhateiro"
+  },
+  {
+    "outfit_code": "G15-VIN-10",
+    "outfit_description": "Slim dark navy trousers with a stone-white button-down and a single-breasted camel blazer with natural horn buttons. Brown cap-toe shoes. A winemaker giving a masterclass — refined authority with terroir roots.",
+    "color_palette": "navy, white, camel, brown",
+    "style": "winery formal event",
+    "dress_code": "smart-casual",
+    "archetype": "vinhateiro"
+  },
+  {
+    "outfit_code": "G15-CHE-01",
+    "outfit_description": "Crisp white double-breasted chef coat, collar straight, over slim black check trousers. Black leather clogs with professional grip soles. A chef plating a tasting menu — the whites are earned, not ceremonial.",
+    "color_palette": "white, black check, black",
+    "style": "classic chef whites",
+    "dress_code": "casual",
+    "archetype": "chef"
+  },
+  {
+    "outfit_code": "G15-CHE-02",
+    "outfit_description": "Dark indigo jeans with a crisp off-white linen shirt, sleeves rolled, a long dark canvas apron tied at the waist. Leather-strap boots in worn dark brown. A chef between service — relaxed mastery, flour dust optional.",
+    "color_palette": "indigo, off-white, dark canvas, dark brown",
+    "style": "farmhouse cook",
+    "dress_code": "casual",
+    "archetype": "chef"
+  },
+  {
+    "outfit_code": "G15-CHE-03",
+    "outfit_description": "Smoke-grey chef trousers with a slate blue fitted chef coat, modern mandarin collar, single-breasted. Black leather side-zip kitchen shoes. A Michelin-era sensibility — pragmatic, composed, operating at altitude.",
+    "color_palette": "smoke grey, slate blue, black",
+    "style": "modern culinary professional",
+    "dress_code": "smart-casual",
+    "archetype": "chef"
+  },
+  {
+    "outfit_code": "G15-CHE-04",
+    "outfit_description": "Loose-fit olive linen trousers and a collarless white linen shirt tucked in, topped with a handwoven striped kitchen apron in natural tones. Leather sandals. Market morning — a man who knows every vendor by name.",
+    "color_palette": "olive, white, natural, tan",
+    "style": "artisan market look",
+    "dress_code": "casual",
+    "archetype": "chef"
+  },
+  {
+    "outfit_code": "G15-CHE-05",
+    "outfit_description": "Classic black chef trousers with a textured black chef coat, single-breasted, narrow lapel. Clean white side-zip shoes. Opening night at a new restaurant — authority is in the details, always.",
+    "color_palette": "all black with textured variation",
+    "style": "culinary black formal",
+    "dress_code": "smart-casual",
+    "archetype": "chef"
+  },
+  {
+    "outfit_code": "G15-CHE-06",
+    "outfit_description": "Dark wash jeans and a heather grey round-neck sweatshirt worn with a waxed canvas work apron in deep charcoal. Sturdy low Chelsea boots in black. Prep kitchen before the brigade arrives — quiet command in casual form.",
+    "color_palette": "dark denim, heather grey, charcoal, black",
+    "style": "prep-day casual",
+    "dress_code": "casual",
+    "archetype": "chef"
+  },
+  {
+    "outfit_code": "G15-CHE-07",
+    "outfit_description": "Slim navy trousers with a white tuxedo-cut chef coat, mandarin collar and black piping on the cuffs. Black leather dress clogs. The restaurant's face at the pass — precise, proud, and demanding of himself first.",
+    "color_palette": "navy, white, black",
+    "style": "elevated chef formal",
+    "dress_code": "formal",
+    "archetype": "chef"
+  },
+  {
+    "outfit_code": "G15-CHE-08",
+    "outfit_description": "Loose stone-white chef trousers with a sage green chef coat, collarless, made from breathable Japanese cotton. Clogs in oiled dark leather. A chef who grew up by the sea and still sources from the same boats.",
+    "color_palette": "stone white, sage, dark leather",
+    "style": "coastal kitchen",
+    "dress_code": "casual",
+    "archetype": "chef"
+  },
+  {
+    "outfit_code": "G15-CHE-09",
+    "outfit_description": "Charcoal slim trousers with a crisp midnight-blue chef coat featuring clean lines, pressed collar, and white buttons. Polished black shoes. A head chef receiving a culinary award — professional dignity at its purest.",
+    "color_palette": "charcoal, midnight blue, white, black",
+    "style": "chef dress formal",
+    "dress_code": "smart-casual",
+    "archetype": "chef"
+  },
+  {
+    "outfit_code": "G15-CHE-10",
+    "outfit_description": "Relaxed dark canvas chef trousers and a brick-red Henley, tall leather apron folded down at the waist. Heavy work boots in tobacco leather. Wood-fire kitchen energy — the man who tends live coals the way others tend gardens.",
+    "color_palette": "dark canvas, brick red, tobacco",
+    "style": "open-fire rustic",
+    "dress_code": "casual",
+    "archetype": "chef"
+  },
+  {
+    "outfit_code": "G15-CAR-01",
+    "outfit_description": "Heavy dark denim jeans, well-worn at the knees, with a thick forest-green plaid flannel shirt tucked in. Wide leather carpenter's belt with visible loops. Laced-up leather work boots in dark brown. A craftsman whose tools are an extension of his hands.",
+    "color_palette": "dark denim, forest green, dark brown",
+    "style": "classic carpenter",
+    "dress_code": "casual",
+    "archetype": "carpinteiro"
+  },
+  {
+    "outfit_code": "G15-CAR-02",
+    "outfit_description": "Washed canvas work pants in khaki with a faded navy long-sleeve tee, sleeves pushed up. A heavy canvas apron in waxed tobacco, pockets full and worn. Steel-toed boots in dark leather. The weight of good work worn visibly.",
+    "color_palette": "khaki, navy, tobacco, dark leather",
+    "style": "workwear utilitarian",
+    "dress_code": "casual",
+    "archetype": "carpinteiro"
+  },
+  {
+    "outfit_code": "G15-CAR-03",
+    "outfit_description": "Dark chore pants in charcoal cotton with a cream collarless work shirt tucked in. A wide raw-leather suspender harness. Heavy lace-up logger boots. Sawdust in the air — this man's shop smells like pine and intention.",
+    "color_palette": "charcoal, cream, raw leather",
+    "style": "heritage craftsman",
+    "dress_code": "casual",
+    "archetype": "carpinteiro"
+  },
+  {
+    "outfit_code": "G15-CAR-04",
+    "outfit_description": "Straight rust-brown canvas work pants with a heavyweight oatmeal waffle-knit henley, layered under an open dark olive work shirt. Work boots in olive-stained leather. A man who can look at raw wood and see what it wants to become.",
+    "color_palette": "rust brown, oatmeal, olive",
+    "style": "layered workwear",
+    "dress_code": "casual",
+    "archetype": "carpinteiro"
+  },
+  {
+    "outfit_code": "G15-CAR-05",
+    "outfit_description": "Slim dark jeans with a black Henley and a worn black leather apron, straps tied behind the back. Black leather work boots with raw stitching. A furniture maker off the grid — dark palette, singular focus.",
+    "color_palette": "black, dark denim, raw leather",
+    "style": "dark minimal craftsman",
+    "dress_code": "casual",
+    "archetype": "carpinteiro"
+  },
+  {
+    "outfit_code": "G15-CAR-06",
+    "outfit_description": "Worn indigo jeans with a tan selvedge cuff, paired with a brick-red chambray shirt, pearl-snap buttons open at the collar. Leather tool belt on the hip. Tan leather work boots. A man whose reputation precedes him by decades.",
+    "color_palette": "indigo, brick red, tan",
+    "style": "americana artisan",
+    "dress_code": "casual",
+    "archetype": "carpinteiro"
+  },
+  {
+    "outfit_code": "G15-CAR-07",
+    "outfit_description": "Loose-fit stone canvas trousers with a thick heather-blue crewneck sweater. Leather boots in dark tobacco, aged. No apron — the end of the day, stepping back to look at what was built. Quiet pride on a tired frame.",
+    "color_palette": "stone, heather blue, tobacco",
+    "style": "post-work casual",
+    "dress_code": "casual",
+    "archetype": "carpinteiro"
+  },
+  {
+    "outfit_code": "G15-CAR-08",
+    "outfit_description": "Dark straight jeans and a fitted olive tee, topped with a waxed brown canvas overshirt worn open, sleeves rolled. Brown leather work boots with visible wear. A carpenter who gives talks on craftsmanship and means every word.",
+    "color_palette": "dark denim, olive, brown",
+    "style": "rugged smart-casual",
+    "dress_code": "smart-casual",
+    "archetype": "carpinteiro"
+  },
+  {
+    "outfit_code": "G15-CAR-09",
+    "outfit_description": "Clean dark navy jeans and a white Oxford shirt with the sleeves folded, worn under a structured caramel suede overshirt. Clean brown leather loafers. A craftsman presenting his portfolio — workshop confidence in its Sunday best.",
+    "color_palette": "navy, white, caramel",
+    "style": "artisan smart-casual",
+    "dress_code": "smart-casual",
+    "archetype": "carpinteiro"
+  },
+  {
+    "outfit_code": "G15-CAR-10",
+    "outfit_description": "Dark brown straight-cut work trousers with thick leather braces over a heather charcoal thermal undershirt. Worn lace-up leather boots. Winter workshop morning — an older man's pragmatism turned into something that looks almost noble.",
+    "color_palette": "dark brown, charcoal, leather",
+    "style": "winter workshop heritage",
+    "dress_code": "casual",
+    "archetype": "carpinteiro"
+  }
+]

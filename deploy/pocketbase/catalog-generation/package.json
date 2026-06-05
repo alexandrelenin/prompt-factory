@@ -1,0 +1,11 @@
+{
+  "name": "catalog-generation",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Persist batch-generated scenarios/outfits to PocketBase prod",
+  "scripts": {
+    "scenarios": "node generate-scenarios-batch.js",
+    "outfits": "node generate-outfits-batch.js"
+  },
+  "dependencies": { "dotenv": "^16.0.0", "pocketbase": "^0.27.0" }
+}

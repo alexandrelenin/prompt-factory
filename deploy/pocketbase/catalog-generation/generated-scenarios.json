@@ -1,0 +1,1352 @@
+[
+  {
+    "scenario_code": "G15-CHE-01",
+    "scenario_name": "Fisherman's Wharf Grill",
+    "scenario_description": "A mature silver-fox chef stands at an open-air waterfront grill at sunrise, soft pink light catching salt air and steam rising from the plancha. Intimate vertical selfie framing over the dockside counter, fishing boats blurred behind him, raw morning energy, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunrise",
+    "visual_mood": "fresh coastal energy",
+    "categoria_variedade": "frutos do mar",
+    "archetype": "chef"
+  },
+  {
+    "scenario_code": "G15-CHE-02",
+    "scenario_name": "Hotel Kitchen Pass",
+    "scenario_description": "Inside a sleek five-star hotel kitchen at morning service, stainless counters gleaming under warm task lighting. A mature silver-fox chef leans into the vertical selfie frame at the pass, white coat crisp, steam curling from a nearby pot, quiet controlled atmosphere before the rush.",
+    "environment_type": "indoor",
+    "time_of_day": "morning",
+    "visual_mood": "professional calm",
+    "categoria_variedade": "cozinha de hotel",
+    "archetype": "chef"
+  },
+  {
+    "scenario_code": "G15-CHE-03",
+    "scenario_name": "Truffle Harvest Table",
+    "scenario_description": "A mature silver-fox chef sits at a rustic farmhouse prep table at midday, sunlight cutting through linen curtains onto dark truffles and a glass of white wine. Intimate vertical selfie framing, stone walls, warm honey tones, unhurried artisan mood, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "midday",
+    "visual_mood": "artisan warmth",
+    "categoria_variedade": "alta gastronomia",
+    "archetype": "chef"
+  },
+  {
+    "scenario_code": "G15-CHE-04",
+    "scenario_name": "Vineyard Dinner Setup",
+    "scenario_description": "Outdoors among vine rows at golden hour, a mature silver-fox chef sets a long candle-lit table for a winery dinner. Warm amber light floods the vertical selfie frame, gnarly vines dissolving into soft bokeh behind him, harvest baskets nearby, premium-but-realistic iPhone feel.",
+    "environment_type": "outdoor",
+    "time_of_day": "golden hour",
+    "visual_mood": "warm rustic luxury",
+    "categoria_variedade": "jantar em vinícola",
+    "archetype": "chef"
+  },
+  {
+    "scenario_code": "G15-CHE-05",
+    "scenario_name": "Herb Garden Dusk Prep",
+    "scenario_description": "A mature silver-fox chef crouches in a walled kitchen herb garden at dusk, fading violet sky overhead, a bundle of fresh rosemary in hand. Vertical selfie framing close over the raised beds, soft low light, earthy green scent implied, intimate and unhurried, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "dusk",
+    "visual_mood": "earthy tranquil",
+    "categoria_variedade": "jardim de ervas",
+    "archetype": "chef"
+  },
+  {
+    "scenario_code": "G15-CHE-06",
+    "scenario_name": "Private Cellar Dinner",
+    "scenario_description": "Deep inside a stone wine cellar repurposed as a private dining room, early evening candlelight flickers over aged barrels. A mature silver-fox chef faces the camera in an intimate vertical selfie, white linen table set behind him, warm amber glints on the curved vault, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "early evening",
+    "visual_mood": "intimate candlelit",
+    "categoria_variedade": "jantar em adega",
+    "archetype": "chef"
+  },
+  {
+    "scenario_code": "G15-CHE-07",
+    "scenario_name": "Rooftop Paella Station",
+    "scenario_description": "On a city rooftop terrace at evening, a wide paella pan crackles over open flame. A mature silver-fox chef holds the vertical selfie frame, skyline lights beginning to blur behind him, saffron steam rising, warm tungsten glow from string lights overhead, premium and alive.",
+    "environment_type": "outdoor",
+    "time_of_day": "evening",
+    "visual_mood": "lively urban warmth",
+    "categoria_variedade": "cozinha ao ar livre",
+    "archetype": "chef"
+  },
+  {
+    "scenario_code": "G15-CHE-08",
+    "scenario_name": "Night Market Counter",
+    "scenario_description": "A mature silver-fox chef stands at a premium night-market stall, neon reflections pooling on wet cobblestones behind him. Vertical selfie framing, dramatic low-key lighting from the counter lamp, spice jars and copper pots blurred in the background, gritty and delicious, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "night",
+    "visual_mood": "dramatic street glow",
+    "categoria_variedade": "mercado gastronômico",
+    "archetype": "chef"
+  },
+  {
+    "scenario_code": "G15-CHE-09",
+    "scenario_name": "Afternoon Patisserie",
+    "scenario_description": "Inside a bright artisan patisserie in the afternoon, marble counter gleaming with golden pastries and dusted flour. A mature silver-fox chef leans into the intimate vertical selfie frame, warm natural light from tall windows, cool mint and butter atmosphere, precise and proud, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "afternoon",
+    "visual_mood": "bright refined precision",
+    "categoria_variedade": "confeitaria",
+    "archetype": "chef"
+  },
+  {
+    "scenario_code": "G15-MED-01",
+    "scenario_name": "Mountain Sunrise Run",
+    "scenario_description": "A mature silver-fox doctor pauses on a mountain trail at sunrise, mist still hugging the valley below. Vertical selfie framing with peaks dissolving into pink-gold haze behind him, breath visible in cold air, technical running gear, energised and grounded, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunrise",
+    "visual_mood": "energised alpine freshness",
+    "categoria_variedade": "wellness montanha",
+    "archetype": "medico"
+  },
+  {
+    "scenario_code": "G15-MED-02",
+    "scenario_name": "Pilates Studio Morning",
+    "scenario_description": "Inside a light-flooded Pilates studio at morning, pale oak reformers in soft rows behind. A mature silver-fox doctor faces the camera in a close vertical selfie, natural light from floor-to-ceiling windows, minimalist white and grey palette, calm purposeful tone, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "morning",
+    "visual_mood": "serene disciplined",
+    "categoria_variedade": "estúdio pilates",
+    "archetype": "medico"
+  },
+  {
+    "scenario_code": "G15-MED-03",
+    "scenario_name": "Golf Course Fairway",
+    "scenario_description": "On a manicured fairway at midday, a mature silver-fox doctor addresses the camera mid-round. Vertical selfie framing, impossibly green grass sweeping to a distant tree line, bright open sky, linen polo and light trousers, relaxed authority, no other figures, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "midday",
+    "visual_mood": "relaxed prosperity",
+    "categoria_variedade": "golfe",
+    "archetype": "medico"
+  },
+  {
+    "scenario_code": "G15-MED-04",
+    "scenario_name": "Luxury Spa Lounge",
+    "scenario_description": "In a premium thermal spa lounge late afternoon, warm stone walls and soft diffused lighting around a plunge pool. A mature silver-fox doctor faces the camera in an intimate vertical selfie, robe on, steam rising at the edge, tranquil and composed, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "afternoon",
+    "visual_mood": "tranquil renewal",
+    "categoria_variedade": "spa termal",
+    "archetype": "medico"
+  },
+  {
+    "scenario_code": "G15-MED-05",
+    "scenario_name": "Sunset Paddle Board",
+    "scenario_description": "On a flat lake at sunset, a mature silver-fox doctor stands on a paddleboard, horizon ablaze in orange and pink. Intimate vertical selfie from above, water surface mirroring warm hues, calm balance, minimal gear, deeply peaceful and premium, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunset",
+    "visual_mood": "peaceful radiance",
+    "categoria_variedade": "esporte aquático",
+    "archetype": "medico"
+  },
+  {
+    "scenario_code": "G15-MED-06",
+    "scenario_name": "Meditation Garden Dusk",
+    "scenario_description": "In a Japanese-style meditation garden at dusk, stone lanterns flickering on along a mossy path. A mature silver-fox doctor sits on a flat rock in the vertical selfie frame, soft violet and amber sky behind manicured pines, still and centred, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "dusk",
+    "visual_mood": "still contemplative",
+    "categoria_variedade": "jardim zen",
+    "archetype": "medico"
+  },
+  {
+    "scenario_code": "G15-MED-07",
+    "scenario_name": "Cycling Coastal Path",
+    "scenario_description": "On a cliffside cycling path at golden hour, a mature silver-fox doctor pauses astride his road bike, ocean glittering far below. Vertical selfie framing, warm sidelight catching his profile, coastal breeze implied by windswept hair, athletic and free, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "golden hour",
+    "visual_mood": "athletic freedom",
+    "categoria_variedade": "ciclismo costeiro",
+    "archetype": "medico"
+  },
+  {
+    "scenario_code": "G15-MED-08",
+    "scenario_name": "Rooftop Yoga Twilight",
+    "scenario_description": "On a penthouse rooftop at twilight, a mature silver-fox doctor holds a warrior pose on a yoga mat, city lights just beginning to bloom behind him. Intimate vertical selfie angle from low, deep blue sky overhead, premium calm, no other people, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "twilight",
+    "visual_mood": "urban zen",
+    "categoria_variedade": "yoga rooftop",
+    "archetype": "medico"
+  },
+  {
+    "scenario_code": "G15-MED-09",
+    "scenario_name": "Private Pool Evening Lap",
+    "scenario_description": "At an outdoor infinity pool in early evening, a mature silver-fox doctor rests at the lane end, arms on the tile edge, pool lights beginning to glow beneath the water. Intimate vertical selfie from poolside, dark sky reflecting in still water beyond, composed and vital, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "early evening",
+    "visual_mood": "vital composure",
+    "categoria_variedade": "natação privada",
+    "archetype": "medico"
+  },
+  {
+    "scenario_code": "G15-MED-10",
+    "scenario_name": "Sauna Log Cabin",
+    "scenario_description": "Inside a Finnish sauna at evening, cedar walls glowing amber from a single lantern, steam curling over hot stones. A mature silver-fox doctor faces the camera in a close vertical selfie, relaxed but commanding, towel at the shoulder, minimal and deeply warm, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "evening",
+    "visual_mood": "deeply restorative warmth",
+    "categoria_variedade": "sauna nórdica",
+    "archetype": "medico"
+  },
+  {
+    "scenario_code": "G15-MED-11",
+    "scenario_name": "Night Run Stadium Track",
+    "scenario_description": "On an outdoor athletics track at night, stadium floodlights cutting clean circles onto the rubber lane. A mature silver-fox doctor catches his breath mid-track in an intimate vertical selfie, bright overhead light, dark stands receding into shadow behind him, disciplined and alive, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "night",
+    "visual_mood": "disciplined intensity",
+    "categoria_variedade": "atletismo noturno",
+    "archetype": "medico"
+  },
+  {
+    "scenario_code": "G15-MED-12",
+    "scenario_name": "Sunrise Kayak Estuary",
+    "scenario_description": "On a glassy estuary at sunrise, a mature silver-fox doctor rests his paddle across the kayak bow. Vertical selfie from inside the cockpit, mangroves silhouetted in blush and gold light, mirror-flat water, pristine silence, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunrise",
+    "visual_mood": "pristine dawn serenity",
+    "categoria_variedade": "caiaque",
+    "archetype": "medico"
+  },
+  {
+    "scenario_code": "G15-MED-13",
+    "scenario_name": "Rock Climbing Wall Indoor",
+    "scenario_description": "Inside a premium bouldering gym in the morning, colourful holds rising up a textured wall behind. A mature silver-fox doctor addresses the camera in a vertical selfie, chalk dust on his hands, harness on, focused and assured, bright gym light, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "morning",
+    "visual_mood": "focused strength",
+    "categoria_variedade": "escalada indoor",
+    "archetype": "medico"
+  },
+  {
+    "scenario_code": "G15-MED-14",
+    "scenario_name": "Wellness Retreat Terrace",
+    "scenario_description": "On a mountain wellness retreat terrace at afternoon, panoramic forest view stretching behind low stone balustrades. A mature silver-fox doctor sits in a rattan chair in the intimate vertical selfie frame, herbal tea on the side table, still air, deep restoration, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "afternoon",
+    "visual_mood": "restorative panorama",
+    "categoria_variedade": "retiro de bem-estar",
+    "archetype": "medico"
+  },
+  {
+    "scenario_code": "G15-MED-15",
+    "scenario_name": "Twilight Tennis Clubhouse",
+    "scenario_description": "Outside a private tennis clubhouse at twilight, clay courts glowing under perimeter floodlights behind a mature silver-fox doctor. Intimate vertical selfie, racket at his side, casual whites, warm light from the clubhouse windows, relaxed competitive energy, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "twilight",
+    "visual_mood": "relaxed competitive",
+    "categoria_variedade": "tênis clube",
+    "archetype": "medico"
+  },
+  {
+    "scenario_code": "G15-VIN-01",
+    "scenario_name": "Sunrise Vine Row Walk",
+    "scenario_description": "A mature silver-fox winemaker walks slowly between vine rows at sunrise, dew on the leaves catching first pale gold light. Intimate vertical selfie from close, rows receding to a misty horizon behind him, rubber boots, serene ownership of the land, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunrise",
+    "visual_mood": "misty pastoral dawn",
+    "categoria_variedade": "vinhedo",
+    "archetype": "vinhateiro"
+  },
+  {
+    "scenario_code": "G15-VIN-02",
+    "scenario_name": "Morning Barrel Selection",
+    "scenario_description": "Inside a cool stone barrel cellar at morning, rows of French oak barrels receding into soft shadow. A mature silver-fox winemaker faces the camera in a close vertical selfie, wine thief in hand, chalk marks on the nearest barrel, focused and proud, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "morning",
+    "visual_mood": "focused craftsmanship",
+    "categoria_variedade": "adega de barricas",
+    "archetype": "vinhateiro"
+  },
+  {
+    "scenario_code": "G15-VIN-03",
+    "scenario_name": "Harvest Crush Pad",
+    "scenario_description": "At a winery crush pad at midday, bright sun bouncing off stainless tanks and just-picked red grapes heaped in a bin. A mature silver-fox winemaker in the vertical selfie frame, short sleeves rolled, grape-stained hands, alive with harvest energy, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "midday",
+    "visual_mood": "energetic harvest",
+    "categoria_variedade": "colheita",
+    "archetype": "vinhateiro"
+  },
+  {
+    "scenario_code": "G15-VIN-04",
+    "scenario_name": "Estate Tasting Terrace",
+    "scenario_description": "On an elevated estate terrace at afternoon, a goblet of white wine glowing in diffused sunlight. A mature silver-fox winemaker addresses the camera in an intimate vertical selfie, vineyard panorama soft behind him, table set for a tasting, refined and welcoming, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "afternoon",
+    "visual_mood": "refined hospitality",
+    "categoria_variedade": "sala de degustação",
+    "archetype": "vinhateiro"
+  },
+  {
+    "scenario_code": "G15-VIN-05",
+    "scenario_name": "Golden Vineyard Overlook",
+    "scenario_description": "Standing at the top of a terraced hillside vineyard at golden hour, vines blazing amber and ochre below. A mature silver-fox winemaker holds the vertical selfie close, backlit by a low sun that halos his silver hair, expansive and quietly triumphant, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "golden hour",
+    "visual_mood": "triumphant warm glow",
+    "categoria_variedade": "vinhedo",
+    "archetype": "vinhateiro"
+  },
+  {
+    "scenario_code": "G15-VIN-06",
+    "scenario_name": "Sunset Pousada Garden",
+    "scenario_description": "In the garden of a rural wine estate pousada at sunset, terracotta urns and olive trees framing an orange horizon. A mature silver-fox winemaker sits on a stone bench in the intimate vertical selfie frame, glass of rosé in hand, slow satisfaction, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunset",
+    "visual_mood": "slow warm satisfaction",
+    "categoria_variedade": "pousada rural",
+    "archetype": "vinhateiro"
+  },
+  {
+    "scenario_code": "G15-VIN-07",
+    "scenario_name": "Dusk Cave Cellar",
+    "scenario_description": "In a carved-rock cave cellar at dusk, a single hanging bulb casting a warm island of light among shadows and ancient stone. A mature silver-fox winemaker faces the camera in a close vertical selfie, a dusty bottle in hand, hushed reverence, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "dusk",
+    "visual_mood": "hushed reverence",
+    "categoria_variedade": "cave de pedra",
+    "archetype": "vinhateiro"
+  },
+  {
+    "scenario_code": "G15-VIN-08",
+    "scenario_name": "Harvest Dinner Table",
+    "scenario_description": "At a long harvest dinner table in a winery courtyard at twilight, candles and lanterns glowing along linen cloth. A mature silver-fox winemaker fills the vertical selfie frame, stone arches behind him fading to deep blue sky, generous and warm, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "twilight",
+    "visual_mood": "generous convivial",
+    "categoria_variedade": "jantar de colheita",
+    "archetype": "vinhateiro"
+  },
+  {
+    "scenario_code": "G15-VIN-09",
+    "scenario_name": "Wine Bar Counter Evening",
+    "scenario_description": "Inside a sleek wine bar at evening, backlit bottles glowing amber and green along a dark slate shelf. A mature silver-fox winemaker leans at the bar in an intimate vertical selfie, a poured glass before him, sophisticated and approachable, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "evening",
+    "visual_mood": "sophisticated approachable",
+    "categoria_variedade": "wine bar",
+    "archetype": "vinhateiro"
+  },
+  {
+    "scenario_code": "G15-VIN-10",
+    "scenario_name": "Night Bottling Line",
+    "scenario_description": "On a winery bottling line at night, a river of filled bottles moving under fluorescent and warm task lights. A mature silver-fox winemaker addresses the camera in a close vertical selfie, pride and precision in his expression, industrial-meets-artisan feel, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "night",
+    "visual_mood": "industrial artisan pride",
+    "categoria_variedade": "engarrafamento",
+    "archetype": "vinhateiro"
+  },
+  {
+    "scenario_code": "G15-VIN-11",
+    "scenario_name": "Oak Forest Cooperage",
+    "scenario_description": "Inside a cooperage workshop in the morning, raw oak staves and the smell of toast implied. A mature silver-fox winemaker examines a freshly charred barrel head in a close vertical selfie, golden morning light through a small window, craftsmanship meeting passion, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "morning",
+    "visual_mood": "craftsmanship passion",
+    "categoria_variedade": "tanoaria",
+    "archetype": "vinhateiro"
+  },
+  {
+    "scenario_code": "G15-VIN-12",
+    "scenario_name": "Harvest Sorting Table",
+    "scenario_description": "At an outdoor grape sorting table at midday, bright sunlight on clusters of deep purple Syrah being hand-sorted. A mature silver-fox winemaker faces the camera in a vertical selfie, cool focus in his eyes, grape-dusted gloves, vivid and tactile, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "midday",
+    "visual_mood": "vivid tactile focus",
+    "categoria_variedade": "mesa de seleção",
+    "archetype": "vinhateiro"
+  },
+  {
+    "scenario_code": "G15-VIN-13",
+    "scenario_name": "Afternoon Harmonização",
+    "scenario_description": "Inside a restaurant private room at afternoon, a curated wine-and-food harmonisation spread on linen cloth, afternoon sun through sheer curtains. A mature silver-fox winemaker gestures confidently in the intimate vertical selfie frame, educated generosity, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "afternoon",
+    "visual_mood": "educated generosity",
+    "categoria_variedade": "harmonização",
+    "archetype": "vinhateiro"
+  },
+  {
+    "scenario_code": "G15-VIN-14",
+    "scenario_name": "Sunset Fermentation Tanks",
+    "scenario_description": "Outside a modern winery among tall stainless steel tanks at sunset, warm copper light wrapping the cylinders. A mature silver-fox winemaker looks into the vertical selfie camera, vineyard visible between tanks, technical pride and natural beauty combined, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunset",
+    "visual_mood": "technical natural beauty",
+    "categoria_variedade": "tanques de fermentação",
+    "archetype": "vinhateiro"
+  },
+  {
+    "scenario_code": "G15-VIN-15",
+    "scenario_name": "Lakeside Estate Dock",
+    "scenario_description": "On a private dock at a lake-view wine estate at golden hour, still water reflecting the orange sky perfectly. A mature silver-fox winemaker sits at the dock edge in the intimate vertical selfie frame, a glass of white in hand, unhurried and complete, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "golden hour",
+    "visual_mood": "unhurried completeness",
+    "categoria_variedade": "estância lacustre",
+    "archetype": "vinhateiro"
+  },
+  {
+    "scenario_code": "G15-VIN-16",
+    "scenario_name": "Early Evening Lab Bench",
+    "scenario_description": "Inside a winery micro-lab at early evening, beakers, pipettes and a row of sample glasses on a stainless bench, soft task lighting. A mature silver-fox winemaker examines a sample in the vertical selfie frame, scientific rigour meeting sensory joy, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "early evening",
+    "visual_mood": "scientific sensory joy",
+    "categoria_variedade": "laboratório de enologia",
+    "archetype": "vinhateiro"
+  },
+  {
+    "scenario_code": "G15-ESC-01",
+    "scenario_name": "Dawn Coastal Writing Deck",
+    "scenario_description": "On a weathered wooden deck overlooking the sea at sunrise, a mature silver-fox writer holds his phone to camera, notebook and coffee on the railing. Pale gold and pink light, salt mist, vertical selfie intimacy with the horizon stretching endlessly behind, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunrise",
+    "visual_mood": "open dawn inspiration",
+    "categoria_variedade": "terraço costeiro",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-02",
+    "scenario_name": "Morning Bookshop Aisle",
+    "scenario_description": "Inside an independent bookshop at morning, tall shelves of spines in warm wood and paper tones around a mature silver-fox writer. Intimate vertical selfie from close, diffused natural light from a front window, quiet discovery, a book loose in his hand, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "morning",
+    "visual_mood": "quiet discovery",
+    "categoria_variedade": "livraria",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-03",
+    "scenario_name": "Noon Train Window",
+    "scenario_description": "Seated at a window seat on a moving train at midday, countryside blurring at speed beyond the glass. A mature silver-fox writer faces the camera in an intimate vertical selfie, a manuscript page on the fold-down table, light strobing through passing trees, contemplative and in motion, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "midday",
+    "visual_mood": "contemplative motion",
+    "categoria_variedade": "viagem de trem",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-04",
+    "scenario_name": "Afternoon Hammock Garden",
+    "scenario_description": "Suspended in a canvas hammock in a lush private garden at afternoon, dappled sunlight through broad leaves. A mature silver-fox writer holds the camera in an intimate vertical selfie, a well-worn hardback balanced on his chest, green silence all around, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "afternoon",
+    "visual_mood": "lush green leisure",
+    "categoria_variedade": "jardim privado",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-05",
+    "scenario_name": "Sunset Rooftop Typewriter",
+    "scenario_description": "On a Lisbon rooftop at sunset, a vintage typewriter on an iron table, terracotta rooftops and warm haze stretching behind. A mature silver-fox writer faces the camera in an intimate vertical selfie, the last rays catching silver hair, romantic and determined, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunset",
+    "visual_mood": "romantic determination",
+    "categoria_variedade": "terraço urbano",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-06",
+    "scenario_name": "Golden Hour Mountain Cabin",
+    "scenario_description": "On the porch of a timber mountain cabin at golden hour, pine forest glowing amber behind. A mature silver-fox writer leans on the rail in the intimate vertical selfie frame, journal open, warm light raking across the wood grain, solitary creative refuge, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "golden hour",
+    "visual_mood": "solitary warm refuge",
+    "categoria_variedade": "cabana de montanha",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-07",
+    "scenario_name": "Dusk Riverside Café",
+    "scenario_description": "At a riverside café terrace at dusk, water reflecting pink and violet, string lights just coming on. A mature silver-fox writer sits with an espresso and an open notebook in the intimate vertical selfie frame, city sounds softened by distance, poetic and alive, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "dusk",
+    "visual_mood": "poetic twilight energy",
+    "categoria_variedade": "café à beira-rio",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-08",
+    "scenario_name": "Twilight Hotel Suite Desk",
+    "scenario_description": "In a high-floor hotel suite at twilight, city lights just blooming in the panoramic window behind a dark wood writing desk. A mature silver-fox writer faces the camera in a close vertical selfie, lamp on, manuscript pages spread, creative momentum and urban scale, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "twilight",
+    "visual_mood": "creative urban momentum",
+    "categoria_variedade": "suíte de hotel",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-09",
+    "scenario_name": "Early Evening University Library",
+    "scenario_description": "In a grand university library at early evening, vaulted ceiling lost in shadow above tall stacks of antique volumes. A mature silver-fox writer looks up from a reading table in the intimate vertical selfie frame, green-shaded lamp, deep scholarly calm, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "early evening",
+    "visual_mood": "deep scholarly calm",
+    "categoria_variedade": "biblioteca universitária",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-10",
+    "scenario_name": "Evening Jazz Bar Corner",
+    "scenario_description": "In a dimly lit jazz bar at evening, a mature silver-fox writer occupies a corner banquette, a scotch and an open notebook on the table. Intimate vertical selfie, warm amber from a single lamp, muted brass on stage blurred behind, observant and magnetic, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "evening",
+    "visual_mood": "magnetic observant warmth",
+    "categoria_variedade": "bar de jazz",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-11",
+    "scenario_name": "Night Studio Manuscript",
+    "scenario_description": "In a personal writing studio at night, stacks of reference books and scattered pages under a pool of desk-lamp light. A mature silver-fox writer faces the camera in a close vertical selfie, the world contracted to this circle of amber, deep focus and quiet obsession, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "night",
+    "visual_mood": "deep focused obsession",
+    "categoria_variedade": "estúdio de escrita",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-12",
+    "scenario_name": "Morning Cliffside Overlook",
+    "scenario_description": "On a cliffside viewpoint at morning, sea breeze and soft silver light, notebook in hand. A mature silver-fox writer films himself in an intimate vertical selfie, waves breaking far below in soft focus, horizon wide and open, inspired and free, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "morning",
+    "visual_mood": "inspired open freedom",
+    "categoria_variedade": "falésia",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-13",
+    "scenario_name": "Afternoon Archive Room",
+    "scenario_description": "Inside an old archive room at afternoon, wooden cabinets floor to ceiling, yellowed folders and the smell of paper. A mature silver-fox writer faces the camera in the intimate vertical selfie frame, a leather-bound volume open in his hands, light from a single window, reverent and curious, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "afternoon",
+    "visual_mood": "reverent curiosity",
+    "categoria_variedade": "arquivo histórico",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-14",
+    "scenario_name": "Sunset Vineyard Reading",
+    "scenario_description": "Seated in a folding chair among vineyard rows at sunset, a mature silver-fox writer reads from a slim paperback. Intimate vertical selfie, backlit by warm amber, vines in gentle blur, the scene unhurried and complete, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunset",
+    "visual_mood": "unhurried amber solitude",
+    "categoria_variedade": "vinhedo",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-15",
+    "scenario_name": "Golden Hour Botanical Garden",
+    "scenario_description": "In a botanical garden at golden hour, a gravel path curving through tall ferns and palms. A mature silver-fox writer pauses in the intimate vertical selfie frame, a small notebook tucked under his arm, warm amber light filtering through the canopy, alive with detail, shot on iPhone.",
+    "environment_type": "outdoor",
+    "time_of_day": "golden hour",
+    "visual_mood": "alive with detail",
+    "categoria_variedade": "jardim botânico",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-16",
+    "scenario_name": "Twilight Airport Lounge",
+    "scenario_description": "In a premium airport lounge at twilight, floor-to-ceiling glass facing a runway, planes taxiing in fading light. A mature silver-fox writer looks into the vertical selfie camera, laptop open, carry-on beside him, transient creative life, cool and self-possessed, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "twilight",
+    "visual_mood": "transient self-possessed cool",
+    "categoria_variedade": "lounge aeroporto",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-17",
+    "scenario_name": "Night Brasserie Window",
+    "scenario_description": "At a window table in a Parisian-style brasserie at night, rain streaking the glass behind, amber reflections pooling on the brass rail. A mature silver-fox writer faces the camera in a close vertical selfie, a carafe of wine and an open journal on the tablecloth, melancholy beauty, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "night",
+    "visual_mood": "melancholy beauty",
+    "categoria_variedade": "brasserie noturna",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-ESC-18",
+    "scenario_name": "Early Evening Bookshop Reading Room",
+    "scenario_description": "In the reading room of an upscale bookshop at early evening, club chairs and warm brass lamps, new-book scent in the air. A mature silver-fox writer is absorbed in a novel in the intimate vertical selfie frame, world narrowed to page and light, quiet contentment, shot on iPhone.",
+    "environment_type": "indoor",
+    "time_of_day": "early evening",
+    "visual_mood": "quiet contented absorption",
+    "categoria_variedade": "sala de leitura",
+    "archetype": "escritor"
+  },
+  {
+    "scenario_code": "G15-MUS-01",
+    "scenario_name": "Dawn Practice Session",
+    "scenario_description": "A silver-fox musician in his early 50s speaks to camera from a sunlit home recording booth at sunrise, acoustic guitar resting on his lap. Warm amber morning light filters through a frosted window behind him, vertical selfie framing tight on his face and shoulders, mics and foam panels soft in background. Intimate, unhurried.",
+    "environment_type": "indoor",
+    "time_of_day": "sunrise",
+    "visual_mood": "golden warmth, serene focus",
+    "categoria_variedade": "recording booth",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-02",
+    "scenario_name": "Vinyl Morning Ritual",
+    "scenario_description": "Mature man in his late 40s addresses camera from a floor-to-ceiling vinyl room, morning light streaming through slatted blinds casting stripe shadows across shelved records. He holds an LP sleeve with easy confidence. Handheld selfie framing, wooden floors visible below, rich analog warmth throughout.",
+    "environment_type": "indoor",
+    "time_of_day": "morning",
+    "visual_mood": "warm nostalgia, collector pride",
+    "categoria_variedade": "vinyl room",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-03",
+    "scenario_name": "Jazz Club Early Set",
+    "scenario_description": "Silver-haired man speaks intimately to camera inside a dimly lit jazz club before the crowd arrives, midday light cutting sharp angles through shuttered windows. Brass instruments gleam on the small stage behind him, velvet chairs stacked to the side. Vertical selfie, moody amber and shadow play.",
+    "environment_type": "indoor",
+    "time_of_day": "midday",
+    "visual_mood": "moody elegance, anticipation",
+    "categoria_variedade": "jazz club",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-04",
+    "scenario_name": "Afternoon Studio Breakdown",
+    "scenario_description": "Distinguished musician in his 50s films himself from a professional recording studio control room mid-afternoon, mixing console spread wide behind him, track waveforms glowing on monitors. Cool studio lighting mixed with warm desk lamp. Selfie framing captures his relaxed presence between takes.",
+    "environment_type": "indoor",
+    "time_of_day": "afternoon",
+    "visual_mood": "focused creativity, professional ease",
+    "categoria_variedade": "estúdio de música",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-05",
+    "scenario_name": "Rooftop Acoustic Sunset",
+    "scenario_description": "Silver-fox musician sits on a Manhattan-style rooftop at golden hour, classical guitar propped beside him, skyline bleeding orange and pink behind. He speaks directly to camera, wind catching his open collar shirt, selfie framing with city silhouette low in background. Warm, expansive, effortlessly cool.",
+    "environment_type": "outdoor",
+    "time_of_day": "golden hour",
+    "visual_mood": "expansive freedom, urban poetry",
+    "categoria_variedade": "rooftop",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-06",
+    "scenario_name": "Backstage Dusk Monologue",
+    "scenario_description": "A mature performer in his late 40s films himself backstage just after dusk, venue corridor lit by a single tungsten work light above. Road cases and cable coils fill the shallow depth of field behind him. Vertical selfie, tight on face, the hum of the empty stage just beyond frame.",
+    "environment_type": "indoor",
+    "time_of_day": "dusk",
+    "visual_mood": "raw authenticity, pre-show calm",
+    "categoria_variedade": "palco/sala de concerto",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-07",
+    "scenario_name": "Hotel Lounge Piano Night",
+    "scenario_description": "Silver-haired man in a well-cut blazer speaks to camera from beside a grand piano in an empty hotel lounge at evening, chandelier light soft and diffused, marble floors reflecting amber glow. He rests one hand on the piano lid, vertical selfie framing intimate and polished.",
+    "environment_type": "indoor",
+    "time_of_day": "evening",
+    "visual_mood": "refined sophistication, quiet luxury",
+    "categoria_variedade": "hotel lounge piano",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-08",
+    "scenario_name": "Concert Hall Empty Stage",
+    "scenario_description": "Distinguished musician films himself at twilight standing alone on the polished stage of an empty concert hall, house lights dimming above vast rows of seats behind him. He speaks with quiet gravity, selfie framing capturing the grand scale of the space beyond his shoulders.",
+    "environment_type": "indoor",
+    "time_of_day": "twilight",
+    "visual_mood": "reverent solitude, stage presence",
+    "categoria_variedade": "palco/sala de concerto",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-09",
+    "scenario_name": "Garden Acoustic Dusk",
+    "scenario_description": "Mature silver-fox man sits in a lush private garden at sunset, acoustic guitar leaning against a stone wall behind him, warm last light filtering through olive branches. He speaks to camera with unhurried warmth, vertical selfie tight on face, soft bokeh of garden greenery behind.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunset",
+    "visual_mood": "peaceful intimacy, earthy warmth",
+    "categoria_variedade": "garden acoustic",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-10",
+    "scenario_name": "Late Night Booth Confessional",
+    "scenario_description": "A silver-fox musician in his 50s speaks to camera late at night from inside a padded recording booth, only the red ON AIR light and a single desk lamp illuminating his face. Selfie framing close, microphone just out of shot, a sense of late-night honesty and creative exhaustion.",
+    "environment_type": "indoor",
+    "time_of_day": "night",
+    "visual_mood": "raw honesty, late-night depth",
+    "categoria_variedade": "recording booth",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-11",
+    "scenario_name": "Sunrise Rehearsal Space",
+    "scenario_description": "Silver-haired musician films himself in a bare rehearsal loft at sunrise, band gear packed away for the night, morning light just beginning to warm the high warehouse windows above him. He sits on a road case, selfie framing relaxed and candid, dust motes drifting in pale gold beams.",
+    "environment_type": "indoor",
+    "time_of_day": "sunrise",
+    "visual_mood": "fresh start, creative solitude",
+    "categoria_variedade": "estúdio de música",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-12",
+    "scenario_name": "Outdoor Morning Soundcheck",
+    "scenario_description": "Mature musician in his late 40s speaks to camera on an open-air festival stage in the morning, empty audience field stretching behind him under a bright pale sky. Sound equipment and monitors visible at his feet, selfie framing captures the scale of the venue at rest.",
+    "environment_type": "outdoor",
+    "time_of_day": "morning",
+    "visual_mood": "quiet scale, professional readiness",
+    "categoria_variedade": "palco/sala de concerto",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-13",
+    "scenario_name": "Jazz Record Store Noon",
+    "scenario_description": "A distinguished silver-fox man films himself in a narrow record shop at midday, shelves of jazz LPs flanking him on both sides, overhead fluorescent softened by warm floor lamps. He holds a Miles Davis sleeve casually, vertical selfie framing intimate amid the analog treasure.",
+    "environment_type": "indoor",
+    "time_of_day": "midday",
+    "visual_mood": "curated nostalgia, knowing ease",
+    "categoria_variedade": "vinyl room",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-14",
+    "scenario_name": "Afternoon Piano Lounge",
+    "scenario_description": "Silver-fox man in his early 50s speaks to camera from a sunlit jazz lounge in the afternoon, upright piano behind him, afternoon light slanting warm through venetian blinds. He sits on the piano bench angled toward camera, vertical selfie framing relaxed and charismatic.",
+    "environment_type": "indoor",
+    "time_of_day": "afternoon",
+    "visual_mood": "sun-drenched charisma, musical warmth",
+    "categoria_variedade": "hotel lounge piano",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-15",
+    "scenario_name": "Golden Hour Rooftop Serenade",
+    "scenario_description": "Distinguished musician in his 50s films himself from a rooftop terrace at golden hour, city below him saturated in orange-red light, an open notebook on the parapet beside him. Wind-tousled silver hair, open collar, vertical selfie framing, skyline ablaze behind him in soft focus.",
+    "environment_type": "outdoor",
+    "time_of_day": "golden hour",
+    "visual_mood": "cinematic romance, urban gold",
+    "categoria_variedade": "rooftop",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-16",
+    "scenario_name": "Early Evening Soundwalk",
+    "scenario_description": "Mature silver-haired man speaks to camera while walking through a lamplit city neighborhood at early evening, busker music audible from around the corner, streetlights just flickering on. He films himself handheld, vertical framing capturing cobblestones and warm window glow behind him.",
+    "environment_type": "outdoor",
+    "time_of_day": "early evening",
+    "visual_mood": "urban wandering, candid warmth",
+    "categoria_variedade": "jazz club",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-17",
+    "scenario_name": "Backstage Mirror Night",
+    "scenario_description": "A silver-fox performer in his late 40s films himself at night in a backstage dressing room, bulb-lit vanity mirror surrounding his face with soft warm light. He speaks directly to camera with post-show energy still in his eyes, vertical selfie close and confessional.",
+    "environment_type": "indoor",
+    "time_of_day": "night",
+    "visual_mood": "post-show glow, real and present",
+    "categoria_variedade": "palco/sala de concerto",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-18",
+    "scenario_name": "Twilight Garden Jam",
+    "scenario_description": "Mature musician in his 50s speaks to camera in a private garden at twilight, string lights overhead just beginning to glow against deepening blue sky, guitar case open on a garden bench beside him. Vertical selfie framing, lush foliage, the soft purple of the fading sky behind him.",
+    "environment_type": "outdoor",
+    "time_of_day": "twilight",
+    "visual_mood": "idyllic ease, transitional beauty",
+    "categoria_variedade": "garden acoustic",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-MUS-19",
+    "scenario_name": "Studio Monitor Midnight",
+    "scenario_description": "Silver-haired producer-musician in his early 50s faces camera from a home studio at night, large reference monitor speakers flanking him, screen glow the only light source casting cool blue on his face. He speaks quietly, as if not to disturb the mix, vertical selfie intimate and focused.",
+    "environment_type": "indoor",
+    "time_of_day": "night",
+    "visual_mood": "nocturnal craft, blue-tinted focus",
+    "categoria_variedade": "estúdio de música",
+    "archetype": "musico"
+  },
+  {
+    "scenario_code": "G15-ARQ-01",
+    "scenario_name": "Blueprint Studio Dawn",
+    "scenario_description": "A silver-fox architect in his early 50s speaks to camera from his blueprint studio at sunrise, large rolled drawings spread across a drafting table behind him, golden light just entering through east-facing skylights. Vertical selfie framing captures pencils, T-squares, model fragments in warm relief.",
+    "environment_type": "indoor",
+    "time_of_day": "sunrise",
+    "visual_mood": "purposeful dawn, precision warmth",
+    "categoria_variedade": "blueprint studio",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-02",
+    "scenario_name": "Morning Model Workshop",
+    "scenario_description": "Distinguished architect in his late 40s films himself from his maquette workshop in bright morning light, scale building models and balsa-wood scraps filling the table behind him. He speaks to camera with an architect's measured confidence, vertical selfie framing, natural daylight crisp and shadowless.",
+    "environment_type": "indoor",
+    "time_of_day": "morning",
+    "visual_mood": "crisp precision, maker's pride",
+    "categoria_variedade": "ateliê/maquete studio",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-03",
+    "scenario_name": "Midday Museum Atrium",
+    "scenario_description": "Mature silver-haired architect films himself in a contemporary museum atrium at midday, soaring concrete and glass structure overhead, diffused skylight flooding the space with even brilliance. He stands against a structural column, vertical selfie framing, the architecture speaking behind him.",
+    "environment_type": "indoor",
+    "time_of_day": "midday",
+    "visual_mood": "monumental clarity, intellectual scale",
+    "categoria_variedade": "museu",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-04",
+    "scenario_name": "Afternoon Design Hotel Lobby",
+    "scenario_description": "Silver-fox architect in his 50s speaks to camera from the lobby of a minimalist design hotel in the afternoon, curated furniture and art installations framing him, warm afternoon light raking across polished stone floors. Vertical selfie framing, effortless sophistication, refined eye contact.",
+    "environment_type": "indoor",
+    "time_of_day": "afternoon",
+    "visual_mood": "curated luxury, architectural taste",
+    "categoria_variedade": "design hotel",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-05",
+    "scenario_name": "Rooftop City Golden Hour",
+    "scenario_description": "Distinguished architect in his late 40s films himself from a rooftop terrace of a building he designed at golden hour, city skyline glowing behind him, construction blueprints folded under his arm. Wind-touched silver hair, vertical selfie framing with the built city as testament in background.",
+    "environment_type": "outdoor",
+    "time_of_day": "golden hour",
+    "visual_mood": "triumphant vision, city gold",
+    "categoria_variedade": "rooftop city",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-06",
+    "scenario_name": "Gallery Closing Dusk",
+    "scenario_description": "Mature architect in his 50s speaks to camera inside a contemporary art gallery at dusk, large-format architectural photography prints on white walls behind him, last daylight fading through floor-to-ceiling windows. Vertical selfie, contemplative tone, the overlap of art and built form palpable.",
+    "environment_type": "indoor",
+    "time_of_day": "dusk",
+    "visual_mood": "meditative beauty, art-architecture dialogue",
+    "categoria_variedade": "galeria de arte",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-07",
+    "scenario_name": "Sunset Modern Tower",
+    "scenario_description": "Silver-haired architect films himself on the exterior terrace of a glass-and-steel tower at sunset, the building's facade catching fire behind him in ribbons of orange and copper. He speaks calmly to camera, vertical selfie framing, architectural geometry echoed in the lines of the railing beside him.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunset",
+    "visual_mood": "bold geometry, fiery ambition",
+    "categoria_variedade": "edifício moderno",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-08",
+    "scenario_name": "Twilight Civic Plaza",
+    "scenario_description": "Mature silver-fox architect stands in a wide civic plaza at twilight, monumental public building lit behind him in transition between natural and artificial light. He speaks to camera with the quiet satisfaction of legacy work, vertical selfie framing, long shadows stretching across stone paving.",
+    "environment_type": "outdoor",
+    "time_of_day": "twilight",
+    "visual_mood": "civic gravity, legacy pride",
+    "categoria_variedade": "edifício moderno",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-09",
+    "scenario_name": "Early Evening Atelier",
+    "scenario_description": "Distinguished architect in his 50s films himself from his design atelier at early evening, desk lamp creating a warm cone of light over scattered sketches, city visible through large windows turning dark outside. Vertical selfie framing, intimate creative space, papers and models everywhere.",
+    "environment_type": "indoor",
+    "time_of_day": "early evening",
+    "visual_mood": "focused creativity, late-day amber",
+    "categoria_variedade": "ateliê/maquete studio",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-10",
+    "scenario_name": "Night Gallery Opening",
+    "scenario_description": "Silver-fox architect in his late 40s speaks to camera inside a private gallery at night, track-lit sculpture and paintings glowing behind him, the hum of a just-ended vernissage in the air. He is relaxed, glass in hand angled away, vertical selfie close and assured.",
+    "environment_type": "indoor",
+    "time_of_day": "night",
+    "visual_mood": "cultured ease, artworld confidence",
+    "categoria_variedade": "galeria de arte",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-11",
+    "scenario_name": "Construction Site Sunrise",
+    "scenario_description": "Mature architect in his 50s films himself at a construction site at sunrise, raw concrete skeleton rising behind him, safety helmet tucked under his arm. Pale gold light catching dust and rebar, vertical selfie framing capturing the scale of the build, hardhat and rolled drawings in soft focus.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunrise",
+    "visual_mood": "raw ambition, dawn of structure",
+    "categoria_variedade": "edifício moderno",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-12",
+    "scenario_name": "Morning Blueprint Review",
+    "scenario_description": "Silver-haired architect in his early 50s speaks to camera from a bright studio corner in the morning, sun-bleached blueprint sheets pinned to the wall behind him, coffee cup at his elbow. He speaks with the ease of someone in his natural habitat, vertical selfie framing, strong morning shadows.",
+    "environment_type": "indoor",
+    "time_of_day": "morning",
+    "visual_mood": "daily mastery, morning clarity",
+    "categoria_variedade": "blueprint studio",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-13",
+    "scenario_name": "Museum Midday Walkthrough",
+    "scenario_description": "Distinguished architect in his late 40s films himself inside a brutalist museum space at midday, thick concrete walls and narrow skylights creating dramatic chiaroscuro around him. He gestures subtly toward an architectural detail, vertical selfie framing absorbs the raw materiality of the space.",
+    "environment_type": "indoor",
+    "time_of_day": "midday",
+    "visual_mood": "material honesty, raw grandeur",
+    "categoria_variedade": "museu",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-14",
+    "scenario_name": "Afternoon Model Table",
+    "scenario_description": "Silver-fox architect in his 50s speaks to camera from his studio afternoon session, an intricate white foam architectural model on the table beside him catching directional light. He is precise and animated, vertical selfie framing close, model visible in shallow depth of field behind him.",
+    "environment_type": "indoor",
+    "time_of_day": "afternoon",
+    "visual_mood": "detail obsession, modeler's light",
+    "categoria_variedade": "ateliê/maquete studio",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-15",
+    "scenario_name": "Golden Hour Rooftop Sketch",
+    "scenario_description": "Mature architect in his late 40s sits on a penthouse rooftop at golden hour, sketchbook open on his knee, city glowing below. He speaks to camera with the last warm light on his face, vertical selfie framing, pencil sketch visible just over his shoulder, sky and skyline merging behind him.",
+    "environment_type": "outdoor",
+    "time_of_day": "golden hour",
+    "visual_mood": "contemplative artistry, warm skyline",
+    "categoria_variedade": "rooftop city",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-16",
+    "scenario_name": "Design Hotel Evening Check",
+    "scenario_description": "Silver-haired architect in his 50s films himself in a design hotel corridor at evening, wallsconces casting repeating pools of warm light down a perfectly proportioned hallway. He stands at ease in the space he knows intimately, vertical selfie framing, receding perspective a visual rhythm behind him.",
+    "environment_type": "indoor",
+    "time_of_day": "evening",
+    "visual_mood": "spatial poetry, understated elegance",
+    "categoria_variedade": "design hotel",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-17",
+    "scenario_name": "Twilight Bridge Perspective",
+    "scenario_description": "Distinguished architect in his early 50s speaks to camera from the pedestrian deck of a contemporary bridge at twilight, city lights beginning to reflect in the water far below. He grips the railing lightly, vertical selfie framing, the sweeping arc of the bridge dissolving into purple dusk behind him.",
+    "environment_type": "outdoor",
+    "time_of_day": "twilight",
+    "visual_mood": "engineering poetry, liminal transition",
+    "categoria_variedade": "edifício moderno",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-18",
+    "scenario_name": "Gallery Night Reflection",
+    "scenario_description": "Mature silver-fox architect films himself at night in a darkened gallery corridor, single spotlight illuminating an architectural drawing on the wall beside him, the rest of the space in rich shadow. He speaks quietly and thoughtfully, vertical selfie framing, the contrast between light and dark sharp.",
+    "environment_type": "indoor",
+    "time_of_day": "night",
+    "visual_mood": "chiaroscuro introspection, curatorial calm",
+    "categoria_variedade": "galeria de arte",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-ARQ-19",
+    "scenario_name": "Historic Arcade Morning",
+    "scenario_description": "Silver-haired architect in his 50s films himself walking through a 19th-century iron-and-glass arcade in the morning, light cascading through vaulted glazing above, ornate cast-iron columns flanking him. He speaks with historian's reverence and practitioner's eye, vertical selfie framing absorbing the layered history.",
+    "environment_type": "indoor",
+    "time_of_day": "morning",
+    "visual_mood": "heritage grandeur, reverent curiosity",
+    "categoria_variedade": "galeria de arte",
+    "archetype": "arquiteto"
+  },
+  {
+    "scenario_code": "G15-BOM-01",
+    "scenario_name": "Firehouse Kitchen Sunrise",
+    "scenario_description": "A broad-shouldered silver-fox firefighter in his early 50s films himself from the firehouse kitchen at sunrise, institutional kitchen behind him coming alive with morning light, coffee brewing on the counter. He speaks to camera with a calm authority, vertical selfie framing unhurried, duty starting with the day.",
+    "environment_type": "indoor",
+    "time_of_day": "sunrise",
+    "visual_mood": "quiet duty, early-morning calm",
+    "categoria_variedade": "quartel",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-02",
+    "scenario_name": "Morning Apparatus Bay",
+    "scenario_description": "Mature firefighter in his late 40s speaks to camera from the apparatus bay of his fire station in the morning, gleaming red truck behind him in pristine readiness. Natural light from the open bay doors cuts across the polished concrete floor, vertical selfie framing clean and confident.",
+    "environment_type": "indoor",
+    "time_of_day": "morning",
+    "visual_mood": "professional readiness, proud craft",
+    "categoria_variedade": "quartel",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-03",
+    "scenario_name": "Midday Training Tower",
+    "scenario_description": "Silver-haired firefighter in his 50s films himself at the base of a concrete training tower at midday, high sun overhead, turnout gear folded over a rail beside him. He speaks directly to camera about physical discipline, vertical selfie framing, the industrial training structure looming behind.",
+    "environment_type": "outdoor",
+    "time_of_day": "midday",
+    "visual_mood": "disciplined strength, hard noon light",
+    "categoria_variedade": "treino físico",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-04",
+    "scenario_name": "Afternoon Gym Session",
+    "scenario_description": "Mature firefighter in his late 40s addresses camera from the station gym in the afternoon, squat rack and plates behind him, fluorescent gym light mixed with a window of afternoon sun. Sweat-dampened shirt, vertical selfie framing close and grounded, casual post-workout directness.",
+    "environment_type": "indoor",
+    "time_of_day": "afternoon",
+    "visual_mood": "raw fitness, no-frills grit",
+    "categoria_variedade": "gym",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-05",
+    "scenario_name": "Sunset Lake Rescue Drill",
+    "scenario_description": "A silver-fox firefighter in his 50s films himself at the edge of a lake at sunset, water rescue equipment laid out on the bank behind him, orange-pink sky reflected in the still water. He speaks with focused clarity about preparedness, vertical selfie framing, wetsuit unzipped at the collar.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunset",
+    "visual_mood": "heroic calm, warm rescue energy",
+    "categoria_variedade": "lake training",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-06",
+    "scenario_name": "Dusk Mountain Trail",
+    "scenario_description": "Mature silver-haired firefighter in his late 40s speaks to camera from a mountain trail at dusk, pine forest darkening behind him, the sky above the ridge still faintly lit. He is in outdoor fitness gear, breathing easy, vertical selfie framing captures the wild training environment.",
+    "environment_type": "outdoor",
+    "time_of_day": "dusk",
+    "visual_mood": "rugged endurance, fading light",
+    "categoria_variedade": "trilha/montanha",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-07",
+    "scenario_name": "Golden Hour Stadium Steps",
+    "scenario_description": "Distinguished firefighter in his 50s films himself at golden hour on the concrete steps of a large stadium, tiers of empty seats receding behind him in warm amber light. He is mid-conditioning run, hands on knees looking directly at camera, vertical selfie framing athletic and commanding.",
+    "environment_type": "outdoor",
+    "time_of_day": "golden hour",
+    "visual_mood": "athletic ambition, golden scale",
+    "categoria_variedade": "estádio/arena",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-08",
+    "scenario_name": "Twilight Station Watch",
+    "scenario_description": "Silver-fox firefighter in his early 50s speaks to camera from outside the fire station at twilight, the station's overhead lights just flickering on against a deep blue sky. He leans against the exterior wall in his uniform, vertical selfie framing, the quiet before a night shift palpable.",
+    "environment_type": "outdoor",
+    "time_of_day": "twilight",
+    "visual_mood": "watchful calm, before-shift gravity",
+    "categoria_variedade": "quartel",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-09",
+    "scenario_name": "Early Evening Debriefing",
+    "scenario_description": "Mature firefighter in his late 40s films himself in the station break room at early evening, whiteboard debrief notes visible behind him, overhead fluorescent warm and institutional. He speaks to camera with the measured composure of someone who's seen hard things today, vertical selfie close and real.",
+    "environment_type": "indoor",
+    "time_of_day": "early evening",
+    "visual_mood": "sober reflection, earned calm",
+    "categoria_variedade": "quartel",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-10",
+    "scenario_name": "Night Rescue Scene",
+    "scenario_description": "Silver-haired firefighter in his 50s speaks to camera at night outside a rescue scene perimeter, emergency lights painting the background in rotating red and white. He is in full turnout gear minus helmet, face lit by the strobing glow, vertical selfie framing urgent and authoritative.",
+    "environment_type": "outdoor",
+    "time_of_day": "night",
+    "visual_mood": "urgent command, emergency light drama",
+    "categoria_variedade": "cena de resgate",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-11",
+    "scenario_name": "Morning Boxing Ring",
+    "scenario_description": "Mature firefighter in his early 50s films himself from inside the boxing ring at the station gym in the morning, rope draped over his shoulder, sun just entering through high gym windows. He speaks to camera with the focused ease of someone who owns this space every morning, vertical selfie framing strong.",
+    "environment_type": "indoor",
+    "time_of_day": "morning",
+    "visual_mood": "disciplined power, morning ritual",
+    "categoria_variedade": "boxing ring",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-12",
+    "scenario_name": "Midday Rope Climb",
+    "scenario_description": "Silver-fox firefighter in his 50s speaks to camera from the base of the station's rope-climb apparatus at midday, industrial ceiling visible above, training logs on the wall behind him. He is direct and energetic, vertical selfie framing captures the gritty functional space.",
+    "environment_type": "indoor",
+    "time_of_day": "midday",
+    "visual_mood": "functional power, industrial grit",
+    "categoria_variedade": "treino físico",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-13",
+    "scenario_name": "Afternoon Forest Path",
+    "scenario_description": "Distinguished silver-haired firefighter in his late 40s films himself on a forest trail at afternoon, dappled light filtering through tall deciduous trees overhead. He is in trail gear, speaking to camera about mental preparation, vertical selfie framing, the path curving away behind him into green shade.",
+    "environment_type": "outdoor",
+    "time_of_day": "afternoon",
+    "visual_mood": "restorative focus, dappled nature",
+    "categoria_variedade": "trilha/montanha",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-14",
+    "scenario_name": "Golden Hour Arena Track",
+    "scenario_description": "Mature firefighter in his 50s speaks to camera from the running track of a stadium at golden hour, the empty grandstands glowing behind him in low angled light. He is mid-training, sweat on his brow, vertical selfie framing captures the scale of the oval and the lone dedication of the man.",
+    "environment_type": "outdoor",
+    "time_of_day": "golden hour",
+    "visual_mood": "solitary determination, athletic glow",
+    "categoria_variedade": "estádio/arena",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-15",
+    "scenario_name": "Sunset Lake Reflection",
+    "scenario_description": "Silver-fox firefighter in his early 50s films himself at the water's edge of a training lake at sunset, swim buoys visible in the fading golden water behind him. He is calm after a water drill, vertical selfie framing, the mirror-smooth lake catching the last orange light of the day.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunset",
+    "visual_mood": "post-exertion peace, glowing water",
+    "categoria_variedade": "lake training",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-16",
+    "scenario_name": "Evening Station Lounge",
+    "scenario_description": "Mature firefighter in his late 40s speaks to camera from the station lounge at evening, worn couches and a mounted TV behind him, warm lamp light making the institutional space feel human. He is relaxed on a night shift, uniform collar open, vertical selfie framing candid and unguarded.",
+    "environment_type": "indoor",
+    "time_of_day": "evening",
+    "visual_mood": "off-duty warmth, station brotherhood",
+    "categoria_variedade": "quartel",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-17",
+    "scenario_name": "Twilight Mountain Overlook",
+    "scenario_description": "Silver-haired firefighter in his 50s films himself from a mountain overlook at twilight, valley below fading to purple, a fire lookout tower visible in the middle distance. He speaks about terrain and wildfire behavior, vertical selfie framing, the last light catching the ridge behind him.",
+    "environment_type": "outdoor",
+    "time_of_day": "twilight",
+    "visual_mood": "wild vigilance, panoramic dusk",
+    "categoria_variedade": "trilha/montanha",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-18",
+    "scenario_name": "Night Gym Reflection",
+    "scenario_description": "Distinguished firefighter in his 50s films himself from the empty station gym at night, weights racked behind him, only the functional overhead lighting on, a floor fan running in the corner. He speaks directly to camera with end-of-day honesty, vertical selfie framing spare and unadorned.",
+    "environment_type": "indoor",
+    "time_of_day": "night",
+    "visual_mood": "late-night discipline, stripped bare",
+    "categoria_variedade": "gym",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-BOM-19",
+    "scenario_name": "Sunrise Hose Tower",
+    "scenario_description": "Mature silver-fox firefighter in his early 50s speaks to camera from the base of the station's hose-drying tower at sunrise, pale gold light breaking behind the industrial structure above him. He has just finished an early check, vertical selfie framing calm and professional, gear locker visible to the side.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunrise",
+    "visual_mood": "first light duty, architectural industrial",
+    "categoria_variedade": "quartel",
+    "archetype": "bombeiro"
+  },
+  {
+    "scenario_code": "G15-CAR-01",
+    "scenario_name": "Workshop Sunrise",
+    "scenario_description": "A silver-fox woodworker in his early 50s films himself from inside his workshop at sunrise, first light slanting through dusty pane windows, hand plane resting on a workbench behind him. Sawdust catches in the pale rays, the shop still and quiet, vertical selfie framing close and unhurried.",
+    "environment_type": "indoor",
+    "time_of_day": "sunrise",
+    "visual_mood": "first-light craft, golden sawdust",
+    "categoria_variedade": "oficina/marcenaria",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-02",
+    "scenario_name": "Morning Lumber Yard",
+    "scenario_description": "Mature carpenter in his late 40s films himself at a lumber yard in the morning, stacked hardwood planks behind him in a covered shed, pale light filtering through corrugated roofing. He speaks to camera about choosing grain and cut, vertical selfie framing, the smell of fresh-sawn wood almost palpable.",
+    "environment_type": "outdoor",
+    "time_of_day": "morning",
+    "visual_mood": "material knowledge, humble expertise",
+    "categoria_variedade": "lumber yard",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-03",
+    "scenario_name": "Midday Barn Workshop",
+    "scenario_description": "Silver-haired carpenter in his 50s speaks to camera from inside a converted barn workshop at midday, high south-facing windows flooding the space with harsh even light, timber frame above casting strong grid shadows. He stands at a workbench with a half-finished cabinet beside him, vertical selfie framing grounded.",
+    "environment_type": "indoor",
+    "time_of_day": "midday",
+    "visual_mood": "structural light, focused mastery",
+    "categoria_variedade": "fazenda/celeiro",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-04",
+    "scenario_name": "Afternoon Artisan Workshop",
+    "scenario_description": "Distinguished woodworker in his late 40s films himself from a hand-tool workshop in the afternoon, chisels and marking gauges organized on a French cleat wall behind him, afternoon sun streaming warm through a west window. He speaks with quiet passion about craft, vertical selfie framing intimate.",
+    "environment_type": "indoor",
+    "time_of_day": "afternoon",
+    "visual_mood": "artisanal warmth, slow craft",
+    "categoria_variedade": "workshop artesanal",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-05",
+    "scenario_name": "Sunset Forest Clearing",
+    "scenario_description": "Mature carpenter in his 50s speaks to camera from a forest clearing at sunset, tall pines dark behind him, the sky above the treeline blazing orange. He holds a folding rule open in one hand, vertical selfie framing, last warm light on his weathered face, pine needle floor underfoot.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunset",
+    "visual_mood": "forest warmth, grounded solitude",
+    "categoria_variedade": "floresta",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-06",
+    "scenario_name": "Dusk Cabin Porch",
+    "scenario_description": "Silver-fox carpenter in his early 50s films himself on the porch of a hand-built log cabin at dusk, the sky behind the treeline still faintly lit, fireflies just starting in the meadow below. He speaks to camera with the deep satisfaction of built work, vertical selfie framing, adze resting against the railing.",
+    "environment_type": "outdoor",
+    "time_of_day": "dusk",
+    "visual_mood": "earned shelter, liminal peace",
+    "categoria_variedade": "cabana de madeira",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-07",
+    "scenario_name": "Golden Hour Farm Workshop",
+    "scenario_description": "Mature silver-haired carpenter in his late 40s films himself in the open doorway of a farm workshop at golden hour, interior warm with work lights, fields glowing orange behind him. He holds a freshly finished wooden bowl, vertical selfie framing captures the threshold between craft and land.",
+    "environment_type": "indoor",
+    "time_of_day": "golden hour",
+    "visual_mood": "craftsman's threshold, farm gold",
+    "categoria_variedade": "fazenda/celeiro",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-08",
+    "scenario_name": "Twilight Mountain Cabin",
+    "scenario_description": "Distinguished carpenter in his 50s speaks to camera from outside a mountain cabin at twilight, the structure he built solid behind him, forest fading to dark blue, a single cabin window glowing warm. Vertical selfie framing captures him against his proudest work, sky deepening overhead.",
+    "environment_type": "outdoor",
+    "time_of_day": "twilight",
+    "visual_mood": "crafted shelter, blue hour pride",
+    "categoria_variedade": "mountain cabin",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-09",
+    "scenario_name": "Early Evening Workbench",
+    "scenario_description": "Silver-fox carpenter in his 50s films himself from his workbench at early evening, bench lamp casting a warm cone of light on a freshly planed board, shop going dark outside the lamp's reach. He speaks to camera with the quiet pleasure of a good day's work, vertical selfie framing close and warm.",
+    "environment_type": "indoor",
+    "time_of_day": "early evening",
+    "visual_mood": "amber craftsman warmth, day's end pride",
+    "categoria_variedade": "oficina/marcenaria",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-10",
+    "scenario_name": "Lake Dock Reflection",
+    "scenario_description": "Mature carpenter in his late 40s speaks to camera from the end of a wooden dock he built at evening, lake perfectly still behind him, dock lanterns reflecting in long golden lines on the water. He sits on the dock edge, vertical selfie framing, the craftsmanship of the dock visible underfoot.",
+    "environment_type": "outdoor",
+    "time_of_day": "evening",
+    "visual_mood": "still water pride, golden reflection",
+    "categoria_variedade": "lago",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-11",
+    "scenario_name": "Night Workshop Fire",
+    "scenario_description": "Silver-haired carpenter in his 50s films himself from inside the workshop at night, a small cast-iron wood stove crackling in the corner casting orange flicker across tool-lined walls. He speaks to camera with late-night contentment, vertical selfie framing, the stove's fire dancing in the background.",
+    "environment_type": "indoor",
+    "time_of_day": "night",
+    "visual_mood": "firelit intimacy, nocturnal craft",
+    "categoria_variedade": "oficina/marcenaria",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-12",
+    "scenario_name": "Sunrise Forest Stand",
+    "scenario_description": "Mature carpenter in his early 50s films himself deep in a hardwood forest at sunrise, morning light breaking gold through oak canopy above, fallen timber visible along the forest floor behind him. He speaks about sourcing wood ethically, vertical selfie framing, dew still on the ferns beside him.",
+    "environment_type": "outdoor",
+    "time_of_day": "sunrise",
+    "visual_mood": "forest dawn, reverent sourcing",
+    "categoria_variedade": "floresta",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-13",
+    "scenario_name": "Morning Cellar Build",
+    "scenario_description": "Silver-fox carpenter in his late 40s speaks to camera from inside a cellar space he is framing in the morning, raw lumber framing visible all around him, a single work light supplementing the pale daylight from an open hatch. He is in his element, vertical selfie framing surrounded by structure.",
+    "environment_type": "indoor",
+    "time_of_day": "morning",
+    "visual_mood": "structural ingenuity, below-grade focus",
+    "categoria_variedade": "workshop artesanal",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-14",
+    "scenario_name": "Midday Lumber Shed",
+    "scenario_description": "Distinguished carpenter in his 50s films himself inside a covered lumber storage shed at midday, rows of hardwood planks organized by species on either side, high noon light entering through end openings. He speaks about wood selection, vertical selfie framing, the wall of wood behind him a library of material.",
+    "environment_type": "indoor",
+    "time_of_day": "midday",
+    "visual_mood": "material abundance, knowing selection",
+    "categoria_variedade": "lumber yard",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-15",
+    "scenario_name": "Afternoon Mountain Sawmill",
+    "scenario_description": "Mature silver-haired carpenter in his late 40s speaks to camera from a small mountain sawmill in the afternoon, freshly cut planks stacked steaming in the summer heat behind him, the blade still and sharp in the frame. Vertical selfie framing, mountain ridge visible through the open timber shed behind.",
+    "environment_type": "outdoor",
+    "time_of_day": "afternoon",
+    "visual_mood": "mountain industry, raw material warmth",
+    "categoria_variedade": "mountain cabin",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-16",
+    "scenario_name": "Golden Hour Cellar Doorway",
+    "scenario_description": "Silver-fox carpenter in his 50s films himself standing in the doorway of a stone barn cellar at golden hour, the low sun blazing behind him creating a silhouette rim light on his silver hair and broad shoulders. He speaks looking into camera, vertical selfie framing, warm halo and stone arch framing him.",
+    "environment_type": "outdoor",
+    "time_of_day": "golden hour",
+    "visual_mood": "backlit grandeur, stone and light",
+    "categoria_variedade": "fazenda/celeiro",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-17",
+    "scenario_name": "Twilight Dock Build",
+    "scenario_description": "Mature carpenter in his early 50s films himself at twilight from the partially built skeleton of a lakeside dock, the frame of new timber visible behind him, lake and treeline fading to dark blue beyond. He speaks about the project with pride, vertical selfie framing, tools still scattered on the dock frame.",
+    "environment_type": "outdoor",
+    "time_of_day": "twilight",
+    "visual_mood": "in-progress pride, blue lake calm",
+    "categoria_variedade": "lago",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-18",
+    "scenario_name": "Evening Barn Interior",
+    "scenario_description": "Silver-haired carpenter in his 50s films himself inside an old timber-frame barn at evening, the original massive beams overhead lit by portable work lights, a workbench set up in the bay. He speaks about the integrity of old-growth timber, vertical selfie framing, the massive joinery behind him speaking for itself.",
+    "environment_type": "indoor",
+    "time_of_day": "evening",
+    "visual_mood": "heritage timber, warm work light",
+    "categoria_variedade": "fazenda/celeiro",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-19",
+    "scenario_name": "Night Cabin Interior",
+    "scenario_description": "Distinguished carpenter in his late 40s speaks to camera from inside a log cabin at night, exposed timber walls around him, a single Edison bulb pendant warm overhead, woodgrain visible in every surface. He is relaxed, perhaps finishing a drink, vertical selfie framing intimate and earned.",
+    "environment_type": "indoor",
+    "time_of_day": "night",
+    "visual_mood": "warm wood, earned retreat",
+    "categoria_variedade": "cabana de madeira",
+    "archetype": "carpinteiro"
+  },
+  {
+    "scenario_code": "G15-CAR-20",
+    "scenario_name": "Morning Workshop Tools",
+    "scenario_description": "Silver-fox carpenter in his 50s films himself from his organized hand-tool wall at morning, every chisel, plane iron, and marking gauge hanging in its place behind him, morning sun turning the tool handles warm gold. He speaks with precision and reverence, vertical selfie framing, a craftsman's pride in order.",
+    "environment_type": "indoor",
+    "time_of_day": "morning",
+    "visual_mood": "ordered craft, morning tool glow",
+    "categoria_variedade": "workshop artesanal",
+    "archetype": "carpinteiro"
+  }
+]
