@@ -571,7 +571,7 @@ Plans:
 | 13. Configurable Slots (CRUD) | 3/3 | Complete    | 2026-06-04 |
 | 14. Time-of-day Coherence | 2/2 | Complete    | 2026-06-05 |
 | 15. Catalog Expansion | 0/0 | Not started | - |
-| 16. Deep Coherence (outfit + emotion) | 1/4 | In Progress|  |
+| 16. Deep Coherence (outfit + emotion) | 1/4 | In Progress| - |
 
 ---
 *Roadmap defined: 2026-05-24*

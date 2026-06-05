@@ -15,7 +15,7 @@ progress:
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-05 — **Phase 14 COMPLETE + deployed**. TIME-01/02/03 satisfeitos; verificação de fase passed (9/9); code review approve. Smoke ao vivo no druska prod (commit d89de1e, repo prompt-factory): 35/35 sorteios bucket-coerentes (20:00→noite, 16:30→fim-de-tarde, 14:00→tarde, 08:00/11:30→tarde via fallback adjacente). Deploy auto via push origin/main (inclui o fix da fase 13). Próximo: Phase 15 (Catalog Expansion).
+**Last updated:** 2026-06-05 — **Phase 16 Plan 01 COMPLETE**. COH-01 satisfeito: emotion_category normalizado 22→7 em produção (138 falas alteradas, 735 já canônicas, 7 valores distintos verificados, idempotência confirmada). Backup pb_backup_acme_20260605132959.zip (3,26 MB) criado antes da aplicação. Próximo: Phase 16 Plan 02 (COH-02 — generateBatch com Structured Outputs).
 
 ## Project Reference
 
@@ -26,9 +26,9 @@ progress:
 ## Current Position
 
 Phase: 16 (deep-coherence-outfit-emotion) — EXECUTING
-Plan: 1 of 4
-Status: Executing Phase 16
-Last activity: 2026-06-05 -- Phase 16 execution started
+Plan: 2 of 4
+Status: Executing Phase 16 — plan 01 complete (COH-01 satisfeito em prod)
+Last activity: 2026-06-05 -- Phase 16 Plan 01 complete: emotion_category normalizado 22→7 em prod (138 registros, 7 canônicos)
 
 **Next actionable:** Phase 15 (Catalog Expansion — CAT-01..05). ⚠️ Gate conhecido: obter aprovação do Alex no fluxo de sourcing do catálogo antes de usar inspiração do Weuker. Pendente também: Phase 11 (Flow Characters deploy).
 
@@ -84,6 +84,9 @@ Last activity: 2026-06-05 -- Phase 16 execution started
 - [Phase 14-02]: slotBucket derivado no .map() (Option B) antes do sufixo #N — evita Pitfall 1 (horario stripped no loop) e Pitfall 6 (label com #N suffix corrompe derivação)
 - [Phase 14-02]: SLOT_DEFAULTS fallback intacto: slot.slotBucket undefined → generateSlotPrompt recebe null → degrade gracioso sem filtro de bucket
 
+- [Phase 16-01]: D-16-02 aplicado em prod — MAPPING 15 chaves; 'pergunta direta' canônico não entra no MAPPING (seria no-op pela guarda !==)
+- [Phase 16-01]: D-16-03 confirmado em prod — idempotência por guarda !== antes do set/save; re-run pós-normalização = 0 alterações
+- [Phase 16-01]: backup pb_backup_acme_20260605132959.zip (3,26 MB) = ponto de restauração para reverter a migração de dados
 - [Phase ?]: JSVM new Record(col)+app.save() confirmado em prod (coollabsio/pocketbase:0.38.2); apply via docker cp sem push ao origin
 - [Phase 13]: Estratégia A para consumidores de posting_slots: useCollection inline em vez de getSlotConfig nas páginas (consistente com as 6 outras collections)
 - [Phase 13]: Soft-delete via updateItem({status:'inactive'}) para catálogos admin-only — padrão para posting_slots e candidato para catálogos futuros
