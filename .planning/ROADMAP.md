@@ -371,7 +371,7 @@ Plans:
 - [x] **Phase 13: Configurable Slots (CRUD)** — Collection `posting_slots` + página "Slots"; `getSlotConfig` lê do banco; seed dos slots atuais. (completed 2026-06-04)
 - [x] **Phase 14: Time-of-day Coherence (scene ↔ slot)** — Motor casa a cena ao bucket de horário do slot com fallback em camadas; acaba o "tudo de dia" no Veo3. (completed 2026-06-05)
 - [ ] **Phase 15: Catalog Expansion** — ~30 cenas / ~15 roupas por arquétipo, distribuídas por bucket; campo `dress_code` nas roupas.
-- [ ] **Phase 16: Deep Coherence (outfit + emotion)** — `emotion_category` 22→7 + trava da IA; slot filtra fala por emoção+intensidade e roupa por formalidade; anti-repetição.
+- [x] **Phase 16: Deep Coherence (outfit + emotion)** — `emotion_category` 22→7 + trava da IA; slot filtra fala por emoção+intensidade e roupa por formalidade; anti-repetição. (completed 2026-06-05)
 
 ## v2 Phase Details
 
@@ -538,7 +538,7 @@ Plans:
   4. O slot filtra roupa por formalidade — o `dress_code` da roupa casa com a formalidade do slot.
   5. A geração em sequência evita repetir cena+roupa parecidas — anti-repetição observável numa rodada BULK (não repete o mesmo par em prompts consecutivos).
 
-**Plans:** 3/4 plans executed
+**Plans:** 4/4 plans complete
 
 **Wave 1**
 
@@ -551,7 +551,7 @@ Plans:
 
 **Wave 3** *(blocked on 16-03)*
 
-- [ ] 16-04-PLAN.md — COH-03/04/05 wiring (repo prompt-factory): BulkGenerator passa/acumula coerência nos 2 loops + Speeches.jsx CATEGORIES alinhado aos 7 + smoke BULK
+- [x] 16-04-PLAN.md — COH-03/04/05 wiring (repo prompt-factory): BulkGenerator passa/acumula coerência nos 2 loops + Speeches.jsx CATEGORIES alinhado aos 7 + smoke BULK
 
 **UI hint:** no
 
@@ -571,7 +571,7 @@ Plans:
 | 13. Configurable Slots (CRUD) | 3/3 | Complete    | 2026-06-04 |
 | 14. Time-of-day Coherence | 2/2 | Complete    | 2026-06-05 |
 | 15. Catalog Expansion | 0/0 | Not started | - |
-| 16. Deep Coherence (outfit + emotion) | 3/4 | In Progress|  |
+| 16. Deep Coherence (outfit + emotion) | 4/4 | Complete   | 2026-06-05 |
 
 ---
 *Roadmap defined: 2026-05-24*

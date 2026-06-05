@@ -3,19 +3,19 @@ gsd_state_version: 1.0
 milestone: v2
 milestone_name: Motor de coerência + catálogo
 status: executing
-last_updated: "2026-06-05T14:30:00.000Z"
+last_updated: "2026-06-05T14:20:09.640Z"
 last_activity: 2026-06-05
 progress:
   total_phases: 6
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 17
-  completed_plans: 12
-  percent: 53
+  completed_plans: 13
+  percent: 71
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-05 — **Phase 16 Plan 03 COMPLETE**. COH-03/04/05 satisfeitos: generateSlotPrompt estendido com filtro de emoção em 5 camadas (emotionCategories), proximidade ordinal de formalidade (FORMALITY_ORDER/getAdjacentFormality), teto diário de roupa (OUTFIT_DAILY_CAP=2) e anti-repetição de par consecutivo (prevPair). Commit 70a626b no repo prompt-factory. Próximo: Phase 16 Plan 04 (threading no BulkGenerator + smoke E2E).
+**Last updated:** 2026-06-05 — **Phase 16 COMPLETE (4/4 plans)**. COH-03/04/05 ativos end-to-end: BulkGenerator passa/acumula emotionCategories/formality/usedOutfitCount/prevPair nos 2 loops; Speeches CATEGORIES alinhado aos 7 canônicos (drift 'comentário' removido). Smoke 16.500 prompts: 0 violações COH-03, graceful degrade total COH-04, 0 page-days excedendo cap COH-05. Commit 6d10e9a no repo prompt-factory. Phase 16 concluída. Próximos: Phase 15 (Catalog Expansion — gate de aprovação Alex) e Phase 11 (deploy FLOW-05).
 
 ## Project Reference
 
@@ -27,7 +27,7 @@ progress:
 
 Phase: 16 (deep-coherence-outfit-emotion) — EXECUTING
 Plan: 4 of 4
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-06-05
 
 **Next actionable:** Phase 15 (Catalog Expansion — CAT-01..05). ⚠️ Gate conhecido: obter aprovação do Alex no fluxo de sourcing do catálogo antes de usar inspiração do Weuker. Pendente também: Phase 11 (Flow Characters deploy).
