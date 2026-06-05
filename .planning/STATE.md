@@ -2,16 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2
 milestone_name: Motor de coerência + catálogo
-status: ready_to_plan
-last_updated: 2026-06-05T01:01:38.655Z
+status: planning
+last_updated: "2026-06-05T02:46:50.412Z"
 last_activity: 2026-06-05
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 8
-  completed_plans: 48
+  completed_plans: 8
   percent: 50
-stopped_at: Phase 14 complete (2/2) — ready to discuss Phase 15
 ---
 
 # State: prompt-factory-db
