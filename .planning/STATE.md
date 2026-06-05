@@ -4,7 +4,7 @@ milestone: v2
 milestone_name: Phases — Motor de coerência + catálogo
 status: completed
 last_updated: "2026-06-05T16:44:07.608Z"
-last_activity: 2026-06-05 -- Phase 11 marked complete
+last_activity: 2026-06-05 -- v1.0 + v2.0 milestones archived (close)
 progress:
   total_phases: 16
   completed_phases: 15
@@ -15,22 +15,37 @@ progress:
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-05 — **Phase 16 COMPLETE (4/4 plans)**. COH-03/04/05 ativos end-to-end: BulkGenerator passa/acumula emotionCategories/formality/usedOutfitCount/prevPair nos 2 loops; Speeches CATEGORIES alinhado aos 7 canônicos (drift 'comentário' removido). Smoke 16.500 prompts: 0 violações COH-03, graceful degrade total COH-04, 0 page-days excedendo cap COH-05. Commit 6d10e9a no repo prompt-factory. Phase 16 concluída. Próximos: Phase 15 (Catalog Expansion — gate de aprovação Alex) e Phase 11 (deploy FLOW-05).
+**Last updated:** 2026-06-05 — **v1.0 + v2.0 milestones CLOSED & ARCHIVED.** v2.0 audit PASSED (25/25) após fechar o gap COH-04 (quick 260605-iuu — slot formality live em prod). Phases 1–16 completas; ROADMAP colapsado em milestone groupings; REQUIREMENTS.md removida (fresh para a próxima milestone); arquivos em `.planning/milestones/`. Tags `v1.0` e `v2.0` criadas. Próxima milestone (phases 17+) via `/gsd-new-milestone`.
 
 ## Project Reference
 
+See: .planning/PROJECT.md (updated 2026-06-05)
+
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus (v2):** Tornar a geração coerente (horário, roupa, emoção) e variada (catálogo amplo por arquétipo), eliminando lógica morta e tornando os slots configuráveis. 6 fases (11–16). Origem: `.planning/AUDIT-GERACAO.md` + `.planning/FLOW-DOCS.md`.
+**Current focus:** Planejar a próxima milestone (v3). Candidatos: off-host backup (B-04), in-browser realtime sync em prod (B-05), fluxo de atribuição de páginas a funcionário (SPEC §6.4), COH-05 cross-session. Ver PROJECT.md "Next Milestone Goals".
 
 ## Current Position
 
-Phase: 11 — COMPLETE
-Plan: 2 of 5
-Status: Phase 11 complete
-Last activity: 2026-06-05 -- Completed quick task 260605-iuu: closed v2.0 audit gap COH-04 (slot formality live in prod)
+Milestone: v2.0 — SHIPPED & ARCHIVED 2026-06-05
+Status: Between milestones — ready for /gsd-new-milestone
+Last activity: 2026-06-05 -- v1.0 + v2.0 milestones archived (close)
 
-**Next actionable:** Phase 15 (Catalog Expansion — CAT-01..05). ⚠️ Gate conhecido: obter aprovação do Alex no fluxo de sourcing do catálogo antes de usar inspiração do Weuker. Pendente também: Phase 11 (Flow Characters deploy).
+**Next actionable:** `/gsd-new-milestone` para iniciar a v3 (questioning → research → requirements → roadmap; phases continuam em 17).
+
+## Deferred Items
+
+Itens reconhecidos e deferidos no close das milestones em 2026-06-05 (Alex escolheu "Acknowledge & defer"):
+
+| Category | Item | Status |
+|----------|------|--------|
+| uat_gap | Phase 16 — 16-HUMAN-UAT.md (live BULK COH-05 observable) | partial (1 cenário) |
+| verification_gap | Phase 16 — 16-VERIFICATION.md | human_needed |
+| verification_gap | Phase 10 — 10-VERIFICATION.md | human_needed |
+| quick_task | 260529-jiv-fix-saveall-autocancel | missing |
+| quick_task | 260601-wrl-fix-caption-regression-restaurar-generat | missing |
+
+Tech debt adicional (do v2.0 audit): COH-05 cross-session outfit cap; PromptGenerator single-prompt path sem coerência v2 (by design). Ver `.planning/milestones/v2.0-MILESTONE-AUDIT.md`.
 
 ## v2 Phase Map
 
