@@ -274,8 +274,16 @@ REGLAS ESTRICTAS:
 - La descripción visual SIEMPRE en INGLÉS, cinematográfica, lista para un modelo de video (Veo3).
 - Incluye: lugar, iluminación, atmósfera, encuadre selfie íntimo vertical, estética premium pero realista (filmado en iPhone, nunca CGI).
 - Nada de texto en pantalla, nada de otras personas visibles, nada explícito.
-- Varía lugares, momentos del día (sunrise/morning/afternoon/sunset/night) y mood.
-- NUNCA repitas escenarios que ya existen (se te dará la lista).` + guideSection
+- Varía lugares y mood. NUNCA repitas escenarios que ya existen (se te dará la lista).
+
+LISTA DE VARIEDAD (cubrir a lo largo de las generaciones, según el arquetipo):
+carros de lujo, aeronaves/jets privados, navíos/yates, hoteles/posadas de lujo, lagos/represas, esquí/montaña nevada, viajes/aeropuertos, parques/jardines privados, restaurantes/viñedos, caballos/haras, granjas/ranchos, montañas, estadios/arenas deportivas, polo/country club, helipuerto, estudio de música/escenario, galería de arte/atelier, taller/carpintería, cuartel/rescate, biblioteca/oficina, spa/clínica premium.
+
+VOCABULARIO time_of_day (usa SOLO estos 11 valores, nada más):
+sunrise, morning, midday, afternoon, sunset, dusk, golden hour, twilight, early evening, evening, night.
+Distribuye los escenarios entre mañana (sunrise/morning), tarde (midday/afternoon), fin de tarde (sunset/dusk/golden hour) y noche (twilight/early evening/evening/night). Incluye SIEMPRE al menos uno de mañana.
+
+CAMPO categoria_variedade: en cada escenario incluye "categoria_variedade" con el tema corto de la lista de variedad (ej: "carro", "iate", "fazenda", "hotel", "esqui", "restaurante", "musica", "galeria").` + guideSection
 
 app.post('/api/generate-scenarios', async (req, res) => {
   try {
@@ -285,7 +293,7 @@ app.post('/api/generate-scenarios', async (req, res) => {
       ? `\n\nESCENARIOS QUE YA EXISTEN (NUNCA repitas ninguno):\n${existingScenarios.slice(-60).map(s => `- ${s}`).join('\n')}`
       : ''
 
-    const userPrompt = `Genera exactamente ${quantity} escenarios NUEVOS, únicos y coherentes con el personaje.\n${personaCtx}${existingList}\n\nResponde SOLO con un JSON array. Formato:\n[{"scenario_name":"nombre corto en inglés","scenario_description":"cinematic English description for the video model","environment_type":"indoor|outdoor","time_of_day":"sunset","visual_mood":"warm romantic"}]`
+    const userPrompt = `Genera exactamente ${quantity} escenarios NUEVOS, únicos y coherentes con el personaje.\n${personaCtx}${existingList}\n\nResponde SOLO con un JSON array. Formato:\n[{"scenario_name":"nombre corto en inglés","scenario_description":"cinematic English description for the video model","environment_type":"indoor|outdoor","time_of_day":"sunset","visual_mood":"warm romantic","categoria_variedade":"tema"}]`
 
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
@@ -315,7 +323,7 @@ app.post('/api/generate-scenarios', async (req, res) => {
   }
 })
 
-const OUTFIT_SYSTEM_PROMPT = `Você é um estilista especialista em looks masculinos para Reels de Instagram voltados para mulheres 40+. Crie descrições de vestuário ORIGINAIS, coerentes com o arquétipo, que transmitam status, autenticidade e apelo. NUNCA copie nem adapte conteúdo de terceiros. NUNCA use textos de outros conteúdos. IMPORTANTE: escreva o campo "outfit_description" SEMPRE em INGLÊS (descrição visual cinematográfica para o modelo de vídeo Veo3); os campos color_palette e style também em inglês. Output: array JSON com os campos outfit_code (string), outfit_description (string), color_palette (string), style (string).` + guideSection
+const OUTFIT_SYSTEM_PROMPT = `Você é um estilista especialista em looks masculinos para Reels de Instagram voltados para mulheres 40+. Crie descrições de vestuário ORIGINAIS, coerentes com o arquétipo, que transmitam status, autenticidade e apelo. NUNCA copie nem adapte conteúdo de terceiros. NUNCA use textos de outros conteúdos. IMPORTANTE: escreva o campo "outfit_description" SEMPRE em INGLÊS (descrição visual cinematográfica para o modelo de vídeo Veo3); os campos color_palette e style também em inglês. CAMPO dress_code: inclua em cada look o campo "dress_code" classificando a formalidade em EXATAMENTE um destes 4 valores: "casual" (camiseta/jeans/look de fazenda/esportivo), "smart-casual" (blazer informal/camisa social sem gravata/malha refinada), "formal" (terno completo/camisa e gravata), "black-tie" (smoking/traje de gala). Output: array JSON com os campos outfit_code (string), outfit_description (string), color_palette (string), style (string), dress_code (casual|smart-casual|formal|black-tie).` + guideSection
 
 app.post('/api/generate-outfits', async (req, res) => {
   try {
@@ -324,7 +332,7 @@ app.post('/api/generate-outfits', async (req, res) => {
       ? `\n\nOUTFITS QUE JÁ EXISTEM (NUNCA repita nenhum):\n${existingOutfits.slice(-20).map(o => `- ${o}`).join('\n')}`
       : ''
 
-    const userPrompt = `Arquétipo: ${archetype}. Gere exatamente ${quantity} looks distintos para esse personagem.${existingList}\n\nEvite repetir. Responda SOMENTE com um JSON array. Formato:\n[{"outfit_code":"código","outfit_description":"descrição do look","color_palette":"paleta de cores","style":"estilo"}]`
+    const userPrompt = `Arquétipo: ${archetype}. Gere exatamente ${quantity} looks distintos para esse personagem.${existingList}\n\nEvite repetir. Responda SOMENTE com um JSON array. Formato:\n[{"outfit_code":"código","outfit_description":"descrição do look","color_palette":"paleta de cores","style":"estilo","dress_code":"casual|smart-casual|formal|black-tie"}]`
 
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
