@@ -3,19 +3,19 @@ gsd_state_version: 1.0
 milestone: v2
 milestone_name: Motor de coerência + catálogo
 status: executing
-last_updated: "2026-06-05T13:24:34.433Z"
-last_activity: 2026-06-05 -- Phase 16 execution started
+last_updated: "2026-06-05T14:04:29.149Z"
+last_activity: 2026-06-05
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 17
-  completed_plans: 9
+  completed_plans: 10
   percent: 50
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-05 — **Phase 16 Plan 01 COMPLETE**. COH-01 satisfeito: emotion_category normalizado 22→7 em produção (138 falas alteradas, 735 já canônicas, 7 valores distintos verificados, idempotência confirmada). Backup pb_backup_acme_20260605132959.zip (3,26 MB) criado antes da aplicação. Próximo: Phase 16 Plan 02 (COH-02 — generateBatch com Structured Outputs).
+**Last updated:** 2026-06-05 — **Phase 16 Plan 02 COMPLETE**. COH-02 satisfeito: generateBatch convertido para OpenAI Structured Outputs (json_schema strict:true) com enum dos 7 canônicos + [1,2,3,4]; parse frágil removido; smoke em prod confirmou 10/10 falas dentro dos 7 canônicos. Commit 0567f41 no repo prompt-factory. Próximo: Phase 16 Plan 03 (COH-03 — filtro de fala por emoção+intensidade em generateSlotPrompt).
 
 ## Project Reference
 
@@ -26,9 +26,9 @@ progress:
 ## Current Position
 
 Phase: 16 (deep-coherence-outfit-emotion) — EXECUTING
-Plan: 2 of 4
-Status: Executing Phase 16 — plan 01 complete (COH-01 satisfeito em prod)
-Last activity: 2026-06-05 -- Phase 16 Plan 01 complete: emotion_category normalizado 22→7 em prod (138 registros, 7 canônicos)
+Plan: 3 of 4
+Status: Ready to execute
+Last activity: 2026-06-05
 
 **Next actionable:** Phase 15 (Catalog Expansion — CAT-01..05). ⚠️ Gate conhecido: obter aprovação do Alex no fluxo de sourcing do catálogo antes de usar inspiração do Weuker. Pendente também: Phase 11 (Flow Characters deploy).
 
@@ -87,6 +87,7 @@ Last activity: 2026-06-05 -- Phase 16 Plan 01 complete: emotion_category normali
 - [Phase 16-01]: D-16-02 aplicado em prod — MAPPING 15 chaves; 'pergunta direta' canônico não entra no MAPPING (seria no-op pela guarda !==)
 - [Phase 16-01]: D-16-03 confirmado em prod — idempotência por guarda !== antes do set/save; re-run pós-normalização = 0 alterações
 - [Phase 16-01]: backup pb_backup_acme_20260605132959.zip (3,26 MB) = ponto de restauração para reverter a migração de dados
+- [Phase 16-02]: D-16-05: json_schema strict:true + CANONICAL_EMOTIONS enum = constrained decoding; root object { speeches: [...] } exigido pelo strict; refusal/finish_reason!=stop lança Error para re-tentativa; normalizeEmotion NFD cobre drift de acento residual
 - [Phase ?]: JSVM new Record(col)+app.save() confirmado em prod (coollabsio/pocketbase:0.38.2); apply via docker cp sem push ao origin
 - [Phase 13]: Estratégia A para consumidores de posting_slots: useCollection inline em vez de getSlotConfig nas páginas (consistente com as 6 outras collections)
 - [Phase 13]: Soft-delete via updateItem({status:'inactive'}) para catálogos admin-only — padrão para posting_slots e candidato para catálogos futuros

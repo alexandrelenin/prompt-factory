@@ -538,12 +538,12 @@ Plans:
   4. O slot filtra roupa por formalidade — o `dress_code` da roupa casa com a formalidade do slot.
   5. A geração em sequência evita repetir cena+roupa parecidas — anti-repetição observável numa rodada BULK (não repete o mesmo par em prompts consecutivos).
 
-**Plans:** 1/4 plans executed
+**Plans:** 2/4 plans executed
 
 **Wave 1**
 
 - [x] 16-01-PLAN.md — COH-01 (repo prompt-factory-db): migração JSVM idempotente 1700000008 normalizando emotion_category 22→7 nos dados de prod
-- [ ] 16-02-PLAN.md — COH-02 (repo prompt-factory): generateBatch com OpenAI Structured Outputs (json_schema strict, enum dos 7 + [1,2,3,4]), remove parse frágil
+- [x] 16-02-PLAN.md — COH-02 (repo prompt-factory): generateBatch com OpenAI Structured Outputs (json_schema strict, enum dos 7 + [1,2,3,4]), remove parse frágil
 
 **Wave 2** *(blocked on 16-01)*
 
@@ -571,7 +571,7 @@ Plans:
 | 13. Configurable Slots (CRUD) | 3/3 | Complete    | 2026-06-04 |
 | 14. Time-of-day Coherence | 2/2 | Complete    | 2026-06-05 |
 | 15. Catalog Expansion | 0/0 | Not started | - |
-| 16. Deep Coherence (outfit + emotion) | 1/4 | In Progress| - |
+| 16. Deep Coherence (outfit + emotion) | 2/4 | In Progress|  |
 
 ---
 *Roadmap defined: 2026-05-24*

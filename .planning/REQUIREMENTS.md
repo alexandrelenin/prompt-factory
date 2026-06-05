@@ -139,7 +139,7 @@ Requirements for initial release. Each maps to roadmap phases.
 ### Deep Coherence (COH) — Phase 16
 
 - [x] **COH-01**: `emotion_category` normalizado de 22 variantes para 7 (taxonomia definida e aplicada aos dados existentes)
-- [ ] **COH-02**: Saída da IA travada nas 7 categorias de emoção (não inventa novas)
+- [x] **COH-02**: Saída da IA travada nas 7 categorias de emoção (não inventa novas)
 - [ ] **COH-03**: Slot filtra fala por emoção + intensidade (regra efetiva, não só preferência fraca)
 - [ ] **COH-04**: Slot filtra roupa por formalidade (`dress_code` ↔ formalidade do slot)
 - [ ] **COH-05**: Anti-repetição — geração evita repetir cena+roupa parecidas em sequência
@@ -275,7 +275,7 @@ Filled by roadmapper 2026-06-03.
 | CAT-04 | Phase 15 | Pending |
 | CAT-05 | Phase 15 | Pending |
 | COH-01 | Phase 16 | Complete |
-| COH-02 | Phase 16 | Pending |
+| COH-02 | Phase 16 | Complete |
 | COH-03 | Phase 16 | Pending |
 | COH-04 | Phase 16 | Pending |
 | COH-05 | Phase 16 | Pending |
