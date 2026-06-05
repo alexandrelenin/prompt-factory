@@ -486,7 +486,7 @@ Plans:
 **Plans:** 2/2 plans complete
 
 - [x] 14-01-PLAN.md — promptEngine.js: TIME_OF_DAY_TO_BUCKET map + deriveSlotBucket + 3-layer bucket sub-filter in generateSlotPrompt
-- [ ] 14-02-PLAN.md — BulkGenerator.jsx: thread slotBucket through slots mapping + both generateSlotPrompt call sites + smoke verification
+- [x] 14-02-PLAN.md — BulkGenerator.jsx: thread slotBucket through slots mapping + both generateSlotPrompt call sites + smoke verification
 
 **UI hint:** no
 
@@ -512,7 +512,7 @@ Plans:
 
 **Plans:** 2 plans
 
-- [ ] 14-01-PLAN.md — promptEngine.js: TIME_OF_DAY_TO_BUCKET map + deriveSlotBucket + 3-layer bucket sub-filter in generateSlotPrompt
+- [x] 14-01-PLAN.md — promptEngine.js: TIME_OF_DAY_TO_BUCKET map + deriveSlotBucket + 3-layer bucket sub-filter in generateSlotPrompt
 - [ ] 14-02-PLAN.md — BulkGenerator.jsx: thread slotBucket through slots mapping + both generateSlotPrompt call sites + smoke verification
 
 **UI hint:** yes
@@ -556,7 +556,7 @@ Plans:
 | 11. Flow Characters (A–D) | 0/0 | Not started (code done, deploy pending) | - |
 | 12. Engine Cleanup | 3/3 | Complete   | 2026-06-04 |
 | 13. Configurable Slots (CRUD) | 3/3 | Complete    | 2026-06-04 |
-| 14. Time-of-day Coherence | 2/2 | Complete   | 2026-06-05 |
+| 14. Time-of-day Coherence | 2/2 | Complete    | 2026-06-05 |
 | 15. Catalog Expansion | 0/0 | Not started | - |
 | 16. Deep Coherence (outfit + emotion) | 0/0 | Not started | - |
 

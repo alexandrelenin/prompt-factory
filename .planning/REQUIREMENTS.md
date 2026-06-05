@@ -126,7 +126,7 @@ Requirements for initial release. Each maps to roadmap phases.
 
 - [x] **TIME-01**: Motor casa a cena ao bucket de horário do slot (manhã/tarde/fim-de-tarde/noite) usando `time_of_day` da cena
 - [x] **TIME-02**: Fallback em camadas quando não há cena no bucket exato (bucket adjacente → qualquer cena do archetype)
-- [ ] **TIME-03**: Geração do dia respeita o horário do slot (acaba o "tudo de dia" no Veo3) — verificável no output gerado
+- [x] **TIME-03**: Geração do dia respeita o horário do slot (acaba o "tudo de dia" no Veo3) — verificável no output gerado
 
 ### Catalog Expansion (CAT) — Phase 15
 
@@ -268,7 +268,7 @@ Filled by roadmapper 2026-06-03.
 | SLOT-04 | Phase 13 | Complete |
 | TIME-01 | Phase 14 | Complete |
 | TIME-02 | Phase 14 | Complete |
-| TIME-03 | Phase 14 | Pending |
+| TIME-03 | Phase 14 | Complete |
 | CAT-01 | Phase 15 | Pending |
 | CAT-02 | Phase 15 | Pending |
 | CAT-03 | Phase 15 | Pending |

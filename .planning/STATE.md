@@ -2,15 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2
 milestone_name: Motor de coerência + catálogo
-status: verifying
-last_updated: "2026-06-05T00:57:32.093Z"
+status: ready_to_plan
+last_updated: 2026-06-05T01:01:38.655Z
 last_activity: 2026-06-05
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 8
-  completed_plans: 8
+  completed_plans: 48
   percent: 50
+stopped_at: Phase 14 complete (2/2) — ready to discuss Phase 15
 ---
 
 # State: prompt-factory-db
@@ -25,9 +26,9 @@ progress:
 
 ## Current Position
 
-Phase: 14 (time-of-day-coherence-scene-slot) — EXECUTING
-Plan: 2 of 2
-Status: Phase complete — ready for verification
+Phase: 15
+Plan: Not started
+Status: Ready to plan
 Last activity: 2026-06-05
 
 **Next actionable:** Phase 14 (Time-of-day Coherence) ou Phase 11 (Flow Characters deploy).
