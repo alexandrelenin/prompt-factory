@@ -369,7 +369,7 @@ Plans:
 - [ ] **Phase 11: Flow Characters (A–D)** — Botão "Personagem Flow", modo `@character`, `**wardrobe:**` em inglês, lean prompt + export "Flow Agent Instructions". Código feito (FLOW-01..04); só falta o deploy (FLOW-05).
 - [x] **Phase 12: Engine Cleanup** — Remover `scenario_match` morto, unificar duplicação de `generateRandomPrompt`, verificar slot 20:00 ao vivo (mantém `[3,4]` por D-02).
 - [x] **Phase 13: Configurable Slots (CRUD)** — Collection `posting_slots` + página "Slots"; `getSlotConfig` lê do banco; seed dos slots atuais. (completed 2026-06-04)
-- [ ] **Phase 14: Time-of-day Coherence (scene ↔ slot)** — Motor casa a cena ao bucket de horário do slot com fallback em camadas; acaba o "tudo de dia" no Veo3.
+- [x] **Phase 14: Time-of-day Coherence (scene ↔ slot)** — Motor casa a cena ao bucket de horário do slot com fallback em camadas; acaba o "tudo de dia" no Veo3. (completed 2026-06-05)
 - [ ] **Phase 15: Catalog Expansion** — ~30 cenas / ~15 roupas por arquétipo, distribuídas por bucket; campo `dress_code` nas roupas.
 - [ ] **Phase 16: Deep Coherence (outfit + emotion)** — `emotion_category` 22→7 + trava da IA; slot filtra fala por emoção+intensidade e roupa por formalidade; anti-repetição.
 
@@ -399,7 +399,7 @@ Plans:
 **Plans:** 2 plans
 
 - [x] 14-01-PLAN.md — promptEngine.js: TIME_OF_DAY_TO_BUCKET map + deriveSlotBucket + 3-layer bucket sub-filter in generateSlotPrompt
-- [ ] 14-02-PLAN.md — BulkGenerator.jsx: thread slotBucket through slots mapping + both generateSlotPrompt call sites + smoke verification
+- [x] 14-02-PLAN.md — BulkGenerator.jsx: thread slotBucket through slots mapping + both generateSlotPrompt call sites + smoke verification
 
 **UI hint:** yes
 
@@ -483,9 +483,9 @@ Plans:
   2. Quando não há cena no bucket exato, o fallback em camadas escolhe primeiro o bucket adjacente e só depois qualquer cena do archetype — nunca quebra a geração por falta de cena no bucket.
   3. O output gerado reflete o horário do slot (manhã/noite etc.) — verificável no prompt do dia: cenas de noite no slot da noite, não "tudo de dia".
 
-**Plans:** 1/2 plans executed
+**Plans:** 2/2 plans complete
 
-- [ ] 14-01-PLAN.md — promptEngine.js: TIME_OF_DAY_TO_BUCKET map + deriveSlotBucket + 3-layer bucket sub-filter in generateSlotPrompt
+- [x] 14-01-PLAN.md — promptEngine.js: TIME_OF_DAY_TO_BUCKET map + deriveSlotBucket + 3-layer bucket sub-filter in generateSlotPrompt
 - [ ] 14-02-PLAN.md — BulkGenerator.jsx: thread slotBucket through slots mapping + both generateSlotPrompt call sites + smoke verification
 
 **UI hint:** no
@@ -556,7 +556,7 @@ Plans:
 | 11. Flow Characters (A–D) | 0/0 | Not started (code done, deploy pending) | - |
 | 12. Engine Cleanup | 3/3 | Complete   | 2026-06-04 |
 | 13. Configurable Slots (CRUD) | 3/3 | Complete    | 2026-06-04 |
-| 14. Time-of-day Coherence | 1/2 | In Progress|  |
+| 14. Time-of-day Coherence | 2/2 | Complete   | 2026-06-05 |
 | 15. Catalog Expansion | 0/0 | Not started | - |
 | 16. Deep Coherence (outfit + emotion) | 0/0 | Not started | - |
 

@@ -2,20 +2,20 @@
 gsd_state_version: 1.0
 milestone: v2
 milestone_name: Motor de coerência + catálogo
-status: executing
-last_updated: "2026-06-04T22:57:57.972Z"
-last_activity: 2026-06-04
+status: verifying
+last_updated: "2026-06-05T00:57:32.093Z"
+last_activity: 2026-06-05
 progress:
   total_phases: 6
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 8
-  completed_plans: 7
-  percent: 33
+  completed_plans: 8
+  percent: 50
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-04 — Plan 14-01 complete (TIME-01+TIME-02: TIME_OF_DAY_TO_BUCKET, BUCKET_ORDER, getAdjacentBuckets, deriveSlotBucket, sceneBucket + generateSlotPrompt extended with 3-layer bucket sub-filter; commits 7d58465 + 0c28568 no repo prompt-factory).
+**Last updated:** 2026-06-04 — Plan 14-02 complete (TIME-01+TIME-02+TIME-03: slotBucket threaded from BulkGenerator .map() through both generateSlotPrompt call sites; 35/35 draws bucket-coerentes em prod; commit d89de1e no repo prompt-factory).
 
 ## Project Reference
 
@@ -27,8 +27,8 @@ progress:
 
 Phase: 14 (time-of-day-coherence-scene-slot) — EXECUTING
 Plan: 2 of 2
-Status: Executing Phase 14 (Plan 01 complete, Plan 02 next)
-Last activity: 2026-06-04
+Status: Phase complete — ready for verification
+Last activity: 2026-06-05
 
 **Next actionable:** Phase 14 (Time-of-day Coherence) ou Phase 11 (Flow Characters deploy).
 
@@ -81,12 +81,15 @@ Last activity: 2026-06-04
 
 - [Phase 14]: deriveSlotBucket: trim+lowercase override validation + HH-range derivation (5-11=manhã, 12-15=tarde, 16-18=fim-de-tarde, else=noite); empty string/unmapped returns null (D-14-04)
 - [Phase 14]: generateSlotPrompt extended non-breaking (slotBucket=null disables sub-filter; null-bucket scenes survive in layer 3)
+- [Phase 14-02]: slotBucket derivado no .map() (Option B) antes do sufixo #N — evita Pitfall 1 (horario stripped no loop) e Pitfall 6 (label com #N suffix corrompe derivação)
+- [Phase 14-02]: SLOT_DEFAULTS fallback intacto: slot.slotBucket undefined → generateSlotPrompt recebe null → degrade gracioso sem filtro de bucket
 
 - [Phase ?]: JSVM new Record(col)+app.save() confirmado em prod (coollabsio/pocketbase:0.38.2); apply via docker cp sem push ao origin
 - [Phase 13]: Estratégia A para consumidores de posting_slots: useCollection inline em vez de getSlotConfig nas páginas (consistente com as 6 outras collections)
 - [Phase 13]: Soft-delete via updateItem({status:'inactive'}) para catálogos admin-only — padrão para posting_slots e candidato para catálogos futuros
 
 | Phase 13 P03 | 45min | 3 tasks | 6 files |
+| Phase 14-time-of-day-coherence-scene-slot P02 | 25 | 2 tasks | 1 files |
 
 ### Engine Audit Findings (carry into v2 — source: AUDIT-GERACAO.md 2026-06-03)
 
