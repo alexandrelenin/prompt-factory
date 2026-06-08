@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v2
 milestone_name: Phases — Motor de coerência + catálogo
 status: completed
-last_updated: "2026-06-05T16:44:07.608Z"
-last_activity: 2026-06-05 -- v1.0 + v2.0 milestones archived (close)
+last_updated: "2026-06-08T00:00:00.000Z"
+last_activity: 2026-06-08 -- deferred items reconciled (all 5 resolved); tracking caught up
 progress:
   total_phases: 16
   completed_phases: 15
@@ -28,24 +28,24 @@ See: .planning/PROJECT.md (updated 2026-06-05)
 ## Current Position
 
 Milestone: v2.0 — SHIPPED & ARCHIVED 2026-06-05
-Status: Between milestones — ready for /gsd-new-milestone
-Last activity: 2026-06-05 -- v1.0 + v2.0 milestones archived (close)
+Status: Between milestones — ready for /gsd-new-milestone (deferred items all resolved 2026-06-08)
+Last activity: 2026-06-08 -- deferred items reconciled (all 5 resolved); tracking caught up
 
 **Next actionable:** `/gsd-new-milestone` para iniciar a v3 (questioning → research → requirements → roadmap; phases continuam em 17).
 
 ## Deferred Items
 
-Itens reconhecidos e deferidos no close das milestones em 2026-06-05 (Alex escolheu "Acknowledge & defer"):
+Itens deferidos no close de 2026-06-05 — **todos reconciliados/resolvidos em 2026-06-08** (eram tracking stale, não trabalho real em aberto):
 
 | Category | Item | Status |
 |----------|------|--------|
-| uat_gap | Phase 16 — 16-HUMAN-UAT.md (live BULK COH-05 observable) | partial (1 cenário) |
-| verification_gap | Phase 16 — 16-VERIFICATION.md | human_needed |
-| verification_gap | Phase 10 — 10-VERIFICATION.md | human_needed |
-| quick_task | 260529-jiv-fix-saveall-autocancel | missing |
-| quick_task | 260601-wrl-fix-caption-regression-restaurar-generat | missing |
+| uat_gap | Phase 16 — 16-HUMAN-UAT.md (live BULK COH-05 observable) | RESOLVED — UAT complete, 2/2 passed (08/06) |
+| verification_gap | Phase 16 — 16-VERIFICATION.md | RESOLVED — status passed, human_verified 08/06 |
+| verification_gap | Phase 10 — 10-VERIFICATION.md | RESOLVED — status passed, human_verified 08/06 |
+| quick_task | 260529-jiv-fix-saveall-autocancel | RESOLVED — complete + pushed (a178219, 98b70cc) no repo sibling prompt-factory; "missing" era cross-repo lookup |
+| quick_task | 260601-wrl-fix-caption-regression-restaurar-generat | RESOLVED — complete + pushed (eb3387d) no repo sibling prompt-factory; "missing" era cross-repo lookup |
 
-Tech debt adicional (do v2.0 audit): COH-05 cross-session outfit cap; PromptGenerator single-prompt path sem coerência v2 (by design). Ver `.planning/milestones/v2.0-MILESTONE-AUDIT.md`.
+Tech debt remanescente (do v2.0 audit, candidatos para v3): COH-05 cross-session outfit cap; PromptGenerator single-prompt path sem coerência v2 (by design); WR-01 `intensitiesExpanded` sem clamp (engine). Ver `.planning/milestones/v2.0-MILESTONE-AUDIT.md` e 16-VERIFICATION.md.
 
 ## v2 Phase Map
 

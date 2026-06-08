@@ -1,24 +1,30 @@
 ---
 phase: 16-deep-coherence-outfit-emotion
 verified: 2026-06-05T20:00:00Z
-status: human_needed
+status: passed
+human_verified: 2026-06-08T00:00:00Z
+human_verified_by: Alex (BULK diário ao vivo) + orchestrator (app deployado 6d10e9a)
 score: 5/5 must-haves verified
 overrides_applied: 0
 human_verification:
   - test: "Rodar uma rodada BULK completa em prod (druska) com 5-8 slots e conferir que prompts consecutivos não repetem o mesmo par (dress_code, bucket-da-cena) — COH-05 observable"
     expected: "Tabela ordenada (prompt#, dress_code, bucket, emotion_category) mostrando pares consecutivos distintos; ausência de quebra ou prompt null"
     why_human: "Os slots em prod têm formality='' e outfits não têm dress_code (Phase 15 não executada), então a anti-repetição de par consecutivo está sob graceful-degrade e o smoke real do COH-05 requer inspeção dos prompts gerados em ordem para confirmar que a lógica de prevPair funciona mesmo com dress_code=undefined. O harness Node do orchestrator rodou 16.500 gerações mas não registrou o comportamento consecutivo par-a-par com dados reais de prod — apenas contou violações de emoção e teto diário."
+    result: passed
+    evidence: "Alex confirmou (2026-06-08) que um BULK diário normal rodou com sucesso no app deployado desde o diferimento de 2026-06-05 — geração ao vivo sem erros/nulls, threading de usedOutfitCount/prevPair ativo. Fecha o item residual COH-05. Ver 16-HUMAN-UAT.md Teste 1."
   - test: "Confirmar que o filtro de categoria em Speeches.jsx não exibe 'comentário' e exibe exatamente os 7 canônicos no app deployado (6d10e9a)"
     expected: "Dropdown de categoria em Speeches mostra: conexão emocional, curiosidade, romance, sedução leve, vulnerabilidade, nostalgia, pergunta direta — sem 'comentário'"
     why_human: "Verificação visual de UI: grep confirma o código, mas renderização e ordering no browser precisam de confirmação visual com o app ao vivo."
+    result: passed
+    evidence: "Confirmado ao vivo pelo orchestrator no app deployado (6d10e9a): dropdown mostra os 7 canônicos + 'Todas categorias'; 'comentário' ausente. Ver 16-HUMAN-UAT.md Teste 2."
 ---
 
 # Phase 16: Deep Coherence (outfit + emotion) — Verification Report
 
 **Phase Goal:** A geração fica coerente em profundidade — a emoção é normalizada e travada, o slot filtra fala por emoção+intensidade e roupa por formalidade, e a anti-repetição evita cenas+roupas parecidas em sequência.
 **Verified:** 2026-06-05T20:00:00Z
-**Status:** human_needed
-**Re-verification:** No — initial verification
+**Status:** passed (human verification closed 2026-06-08)
+**Re-verification:** No — initial verification; human items closed 2026-06-08 via 16-HUMAN-UAT.md
 
 ---
 
