@@ -385,7 +385,8 @@ export function generateSlotPrompt({
   let availableSpeeches
   if (slotEmotions.length > 0) {
     // COH-03: ladder com eixo emoção
-    const intensitiesExpanded = [...new Set(intensities.flatMap(i => [i - 1, i, i + 1]))]
+    // WR-01: clamp ao range válido [1,4] — evita incluir intensity_level 0/negativo/5 na camada 3
+    const intensitiesExpanded = [...new Set(intensities.flatMap(i => [i - 1, i, i + 1]).filter(v => v >= 1 && v <= 4))]
 
     availableSpeeches = poolSpeeches.filter(s =>
       slotEmotions.includes(s.emotion_category) && intensities.includes(s.intensity_level) && !usedSpeechIds.has(s.id)
