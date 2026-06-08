@@ -267,7 +267,13 @@ export default function BulkGenerator() {
         existingPrompts
           .filter(p => p.page_id === page.id && pbDateOnly(p.production_date) === targetDate)
           .forEach(p => { usedScenarioCount[p.scenario_id] = (usedScenarioCount[p.scenario_id] || 0) + 1 })
+        // WR-04 (COH-05 cross-session): pré-popula usedOutfitCount com as roupas já
+        // usadas hoje nesta página, espelhando usedScenarioCount, para que OUTFIT_DAILY_CAP
+        // valha entre bulks do mesmo dia — não só dentro de uma única execução.
         const usedOutfitCount = {}
+        existingPrompts
+          .filter(p => p.page_id === page.id && pbDateOnly(p.production_date) === targetDate)
+          .forEach(p => { usedOutfitCount[p.outfit_id] = (usedOutfitCount[p.outfit_id] || 0) + 1 })
         let prevPair = null
 
         const qty = promptsPerPage > 0 ? promptsPerPage : (page.daily_video_goal || 5)
