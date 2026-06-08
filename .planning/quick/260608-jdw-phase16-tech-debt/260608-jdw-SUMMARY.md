@@ -5,7 +5,7 @@ date: 2026-06-08
 status: complete
 repo: prompt-factory (sibling) — code; prompt-factory-db — tracking
 commits: ec91bc4, b8b3a40, 373c032, 156adde
-deploy: local only, NOT pushed (Alex decides deploy)
+deploy: pushed to origin/main 2026-06-08 → Coolify auto-deploy
 source: 16-REVIEW.md (WR-01..04)
 ---
 
@@ -50,9 +50,11 @@ audit v2.0.
   normalizam corretamente.
 - 4 commits atômicos, todos `local only` (não em origin/main).
 
+## Deploy
+- Pushed `caa1580..156adde` → `origin/main` em 2026-06-08 → Coolify auto-deploy.
+  Usuários precisam hard-refresh (Ctrl+Shift+R) para soltar o bundle cacheado.
+
 ## Out of scope / not done
-- **Deploy/push:** nenhum push — Alex decide quando deployar o `prompt-factory`
-  no Coolify (mesmo padrão das quick tasks 260529-jiv / 260601-wrl).
 - **Path persona-only do BulkGenerator (WR-04):** não pré-popula nem
   `usedScenarioCount` nem `usedOutfitCount` (internamente consistente, geração
   ad-hoc de persona única sem contexto de página) → fora de escopo.
