@@ -1,28 +1,34 @@
 ---
 phase: 10-des-weukeriza-o-engine-de-gera-o-competitor-informed
 verified: 2026-05-31T18:36:48Z
-status: human_needed
+status: passed
+human_verified: 2026-06-08T00:00:00Z
+human_verified_by: Claude (chrome-devtools, app deployado) + Alex (aprovação)
 score: 26/26 must-haves verified
 overrides_applied: 0
 human_verification:
   - test: "Abrir a app deployada (prompt-factory.institutosintonia.com.br), rodar BulkGenerator para 2-3 personas de arquétipos diferentes (ex.: Mateo/rancheiro, Lorenzo/magnata) e conferir os prompts gerados."
     expected: "Cada prompt usa scenario + outfit do arquétipo da persona (códigos RAN*/MAG* etc.), fala em espanhol, e o bloco de legenda é o placeholder '[Legenda gerada com IA — usar BulkGenerator com IA ativada]'. Nenhum erro de pool vazio."
     why_human: "Verificação de comportamento de runtime no browser (estado dinâmico + render). O orquestrador já rodou um E2E (Mateo → RAN-S1 + RAN004 + fala em espanhol, sem pool-empty); confirmar em mais de um arquétipo fecha a verificação de qualidade percebida."
+    result: passed
+    evidence: "BULK IA-off, 3 arquétipos (Lorenzo/magnata, Mateo/rancheiro, Joaquín/carpinteiro), 6/6 prompts sem pool-empty. Cada prompt usa scenario+outfit coerentes com o arquétipo (ex.: Lorenzo P02 → cenário 'Lamborghini Night City' + terno de poder; Mateo → fala/roupa RAN; Joaquín → catálogo CAR). Todas as falas em espanhol. DESVIO aprovado pelo Alex: o bloco de legenda NÃO é mais o placeholder — em prod (pós-fases 11–16) sai uma legenda real no estilo do concorrente mesmo com IA desligada (ex.: 'Hay miradas que dicen más que mil palabras… 🔥 … #silverfox'). Evolução intencional de fase posterior, não regressão."
   - test: "Gerar legenda com IA num Reel (caminho generate-captions) e ler o texto produzido."
     expected: "Legenda em espanhol, com hook + CTA + hashtags, no estilo emocional/íntimo do style-guide do concorrente — sem nada verbatim copiado dos 373 refs."
     why_human: "Qualidade textual/percebida do output da IA não é verificável por grep; precisa de leitura humana para confirmar 'ganho de qualidade consistente' do goal."
+    result: passed
+    evidence: "BULK IA-on (GPT-4o-mini), Lorenzo/magnata, cenário 'Rooftop Bar'. Legenda gerada: 'A veces, el miedo nos detiene... 🌌 / ¿Cuál es tu sueño más audaz? Cuéntame! ✨ / #SueñosGrandes #Inspire #CrecimientoPersonal #Emprender #VidaPlena'. Espanhol ✓, gancho ✓, CTA ✓, 5 hashtags ✓, estilo emocional/curiosidade do concorrente ✓, coerente com arquétipo magnata (soñar en grande/audaz/Emprender) ✓, sem cópia literal ✓, endpoint AI sem erro ✓."
 ---
 
 # Phase 10: Des-Weukerização + Engine de Geração Competitor-Informed — Verification Report
 
 **Phase Goal:** As a operador do prompt-factory, I want toda a geração (cenários, falas, legendas) rodar sobre assets próprios filtrados por arquétipo e ancorados em padrões estruturados do concorrente de sucesso, so that os Reels parem de misturar conteúdo legado do Weuker com personas novas e ganhem qualidade consistente.
 **Verified:** 2026-05-31T18:36:48Z
-**Status:** human_needed
-**Re-verification:** No — initial verification
+**Status:** passed (human verification closed 2026-06-08)
+**Re-verification:** No — initial verification; human items closed 2026-06-08 via /gsd-verify-work 10
 
 ## Goal Achievement
 
-Goal-backward verdict: **The phase goal is achieved in the codebase and in prod.** Every must-have across all 6 plans is verified against the actual files (two repos) and against the live PocketBase + deployed app — not just SUMMARY claims. Two residual items require human confirmation (runtime browser flow + AI output quality), which is why status is `human_needed` rather than `passed`. No blockers.
+Goal-backward verdict: **The phase goal is achieved in the codebase and in prod.** Every must-have across all 6 plans is verified against the actual files (two repos) and against the live PocketBase + deployed app — not just SUMMARY claims. The two residual human-confirmation items (runtime browser flow + AI output quality) were verified live on 2026-06-08 and **passed** — status is now `passed`. No blockers.
 
 ### Observable Truths
 
@@ -124,10 +130,10 @@ Nota de design: o filtro é match-por-archetype com fallback para assets sem-arc
 |------|------|---------|----------|--------|
 | (todos os arquivos modificados) | — | TBD/FIXME/XXX | nenhum | grep limpo — sem debt markers bloqueantes |
 
-### Human Verification Required
+### Human Verification — CLOSED 2026-06-08 ✓
 
-1. **BulkGenerator multi-arquétipo** — rodar geração para 2-3 personas de arquétipos distintos na app deployada; confirmar uso de scenario+outfit do arquétipo correto, fala em espanhol, placeholder de legenda, sem pool-empty. (O orchestrator já validou Mateo/rancheiro via chrome-devtools.)
-2. **Qualidade da legenda IA** — gerar uma legenda e ler o texto; confirmar estilo do style-guide do concorrente sem cópia verbatim.
+1. **BulkGenerator multi-arquétipo** — ✅ PASSED. BULK IA-off em 3 arquétipos (Lorenzo/magnata, Mateo/rancheiro, Joaquín/carpinteiro), 6/6 prompts, sem pool-empty; scenario+outfit coerentes por arquétipo; falas em espanhol. Desvio aprovado pelo Alex: a legenda já não é o placeholder — prod emite legenda real do estilo do concorrente mesmo com IA off (evolução de fase posterior).
+2. **Qualidade da legenda IA** — ✅ PASSED. BULK IA-on (GPT-4o-mini), Lorenzo/magnata → legenda em espanhol com gancho + CTA + 5 hashtags, estilo emocional/curiosidade do concorrente, coerente com o arquétipo magnata, sem cópia verbatim. Endpoint generate-captions sem erro.
 
 ### Gaps Summary
 
