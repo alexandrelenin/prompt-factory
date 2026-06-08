@@ -51,7 +51,9 @@ function normalizeEmotion(value) {
   const v = value.trim().normalize('NFC')
   if (CANONICAL_EMOTIONS.includes(v)) return v
   // comparação tolerante: normaliza NFD e remove diacríticos para matching residual
-  const stripped = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  // WR-02: usa a propriedade Unicode \p{Diacritic} em vez de um range literal de combining
+  // marks no source — robusto a corrupção de encoding do arquivo por editores/ferramentas.
+  const stripped = (s) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
   const match = CANONICAL_EMOTIONS.find(c => stripped(c) === stripped(v))
   return match ?? null
 }
