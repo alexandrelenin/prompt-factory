@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-06-05)
 
 Milestone: v2.0 — SHIPPED & ARCHIVED 2026-06-05
 Status: Between milestones — ready for /gsd-new-milestone (deferred items all resolved 2026-06-08)
-Last activity: 2026-06-08 -- deferred items reconciled (all 5 resolved); tracking caught up
+Last activity: 2026-06-08 -- quick 260608-jdw: Phase 16 tech debt WR-01..04 resolved (local, not pushed)
 
 **Next actionable:** `/gsd-new-milestone` para iniciar a v3 (questioning → research → requirements → roadmap; phases continuam em 17).
 
@@ -45,7 +45,7 @@ Itens deferidos no close de 2026-06-05 — **todos reconciliados/resolvidos em 2
 | quick_task | 260529-jiv-fix-saveall-autocancel | RESOLVED — complete + pushed (a178219, 98b70cc) no repo sibling prompt-factory; "missing" era cross-repo lookup |
 | quick_task | 260601-wrl-fix-caption-regression-restaurar-generat | RESOLVED — complete + pushed (eb3387d) no repo sibling prompt-factory; "missing" era cross-repo lookup |
 
-Tech debt remanescente (do v2.0 audit, candidatos para v3): COH-05 cross-session outfit cap; PromptGenerator single-prompt path sem coerência v2 (by design); WR-01 `intensitiesExpanded` sem clamp (engine). Ver `.planning/milestones/v2.0-MILESTONE-AUDIT.md` e 16-VERIFICATION.md.
+Tech debt da Phase 16 (WR-01..04) **resolvido em 2026-06-08** via quick 260608-jdw — clamp de intensities, strip de diacríticos com `\p{Diacritic}`, `speech_code` à prova de colisão, e COH-05 cross-session outfit cap. Commits local-only no repo sibling prompt-factory (não pushed; deploy a critério do Alex). Tech debt remanescente: PromptGenerator single-prompt path sem coerência v2 (by design, ENG-03). Ver `.planning/milestones/v2.0-MILESTONE-AUDIT.md` e 16-VERIFICATION.md.
 
 ## v2 Phase Map
 
@@ -144,6 +144,7 @@ None.
 | 260530-fcp | Fluxo de geração usa cenários da própria persona — repo prompt-factory | 2026-05-30 | 924d007 | [20260530-fluxo-cenarios-por-persona](./quick/20260530-fluxo-cenarios-por-persona/) |
 | 260601-wrl | Fix caption regression: restaura generateCaption + IA default-on — repo prompt-factory | 2026-06-02 | eb3387d | [260601-wrl-fix-caption-regression-restaurar-generat](./quick/260601-wrl-fix-caption-regression-restaurar-generat/) |
 | 260605-iuu | Close v2.0 audit gap COH-04 — slot formality field + UI + activation (migration 1700000010 backfill + Slots.jsx select + BulkGenerator coerce; prod-verified) | 2026-06-05 | 60ae79d | [260605-iuu-close-v2-0-audit-gap-coh-04-slot-formali](./quick/260605-iuu-close-v2-0-audit-gap-coh-04-slot-formali/) |
+| 260608-jdw | Phase 16 tech debt WR-01..04 — clamp intensities, \p{Diacritic} strip, collision-proof speech_code, COH-05 cross-session outfit cap — repo prompt-factory (local only, NOT pushed) | 2026-06-08 | ec91bc4, b8b3a40, 373c032, 156adde | [260608-jdw-phase16-tech-debt](./quick/260608-jdw-phase16-tech-debt/) |
 
 ## Session Continuity
 
