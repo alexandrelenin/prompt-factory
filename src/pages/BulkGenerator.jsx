@@ -139,11 +139,11 @@ export default function BulkGenerator() {
         const data = await response.json()
 
         // Save AI speeches to database via Promise.all parallel inserts
-        // speechesRaw (unfiltered) to compute next speech code
-        const allSpeechesForCode = speechesRaw ?? []
-        const nextCode = allSpeechesForCode.length + 1
+        // WR-03: código baseado em timestamp em vez de contar registros — evita colisão
+        // quando dois bulks na mesma sessão veem o mesmo speechesRaw.length (refetch é async)
+        const nextCode = `AI${Date.now()}`
         aiSpeeches = data.speeches.map((s, i) => ({
-          speech_code: `AI${nextCode + i}`,
+          speech_code: `${nextCode}-${i}`,
           speech_text: s.speech_text,
           language: 'Spanish',
           emotion_category: s.emotion_category,
