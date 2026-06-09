@@ -58,22 +58,24 @@ const PAGE_MARKER_PREFIX = '-'.repeat(20)
  *  - mantém persona, cenario, idioma, fala (+linha da fala), technical_specifications, negative_rules
  * Função pura — não depende do estado do componente.
  */
-function formatPromptForExport(finalPrompt, seq) {
+function formatPromptForExport(finalPrompt, seq, slot) {
   let text = finalPrompt || ''
   for (const marker of ['**📱 LEGENDA PARA O REELS:**', '**legenda_instagram:**']) {
     const idx = text.indexOf(marker)
     if (idx !== -1) text = text.slice(0, idx)
   }
+  // Header com o horário do slot na frente do número do prompt: "# 08:00 - Prompt 1".
+  const header = slot ? `# ${slot} - Prompt ${seq}` : `# Prompt ${seq}`
   const out = []
   let headerDone = false
   for (const line of text.split('\n')) {
     const t = line.trim()
     if (t === '' || t === '---') continue
-    if (t.startsWith('# ')) { out.push(`# Prompt ${seq}`); headerDone = true; continue }
+    if (t.startsWith('# ')) { out.push(header); headerDone = true; continue }
     if (t.startsWith('**persona_id:**') || t.startsWith('**tipo:**')) continue
     out.push(line)
   }
-  if (!headerDone) out.unshift(`# Prompt ${seq}`)
+  if (!headerDone) out.unshift(header)
   return out.join('\n')
 }
 
@@ -252,17 +254,31 @@ export default function ProductionQueue() {
       sectionsByPage[indexByPage.get(key)].prompts.push(p)
     }
 
-    // Cada página: marcador + prompts numerados a partir de 1, separados por '---'.
+    // Horário do slot em minutos do dia, a partir de post_slot ("HH:MM#seq").
+    const slotMinutes = (p) => {
+      const [h, m] = (p.post_slot || '').split('#')[0].split(':').map(Number)
+      return Number.isFinite(h) ? h * 60 + (m || 0) : Number.MAX_SAFE_INTEGER
+    }
+
+    // Cada página: marcador + prompts em ordem cronológica, numerados a partir de 1,
+    // separados por '---'. A instrução do agente (EXPORT_INSTRUCTION) lidera cada bloco
+    // de 5 prompts (prompt 1, 6, 11…) para facilitar copiar/colar no flow.
     const sections = sectionsByPage.map(({ pageId, prompts }) => {
       const pageName = pageId ? getPageName(pageId) : '(Sem página)'
       const marker = `${PAGE_MARKER_PREFIX} Página: ${pageName}`
-      const body = prompts
-        .map((p, i) => formatPromptForExport(p.final_prompt, i + 1))
-        .join('\n---\n')
-      return `${marker}\n${body}`
+      const ordered = prompts.slice().sort((a, b) => {
+        const d = pbDateOnly(a.production_date).localeCompare(pbDateOnly(b.production_date))
+        return d !== 0 ? d : slotMinutes(a) - slotMinutes(b)
+      })
+      const blocks = ordered.map((p, i) => {
+        const slot = (p.post_slot || '').split('#')[0]
+        const formatted = formatPromptForExport(p.final_prompt, i + 1, slot)
+        return i % 5 === 0 ? `${EXPORT_INSTRUCTION}\n${formatted}` : formatted
+      })
+      return `${marker}\n${blocks.join('\n---\n')}`
     })
 
-    return `${EXPORT_INSTRUCTION}\n\n${sections.join('\n')}\n`
+    return `${sections.join('\n')}\n`
   }
 
   // Nome do arquivo conforme o filtro de data ativo.
