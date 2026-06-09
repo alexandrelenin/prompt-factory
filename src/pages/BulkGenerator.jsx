@@ -64,7 +64,10 @@ export default function BulkGenerator() {
   const outfits = (outfitsRaw ?? []).filter(o => o.status === 'active')
   const technicalSpecs = (technicalSpecsRaw ?? []).filter(t => t.status === 'active')
   const slots = (slotsRaw ?? []).filter(s => s.status === 'active').map(s => ({ slot: s.horario, label: s.label, intensities: s.intensities ?? [], categories: s.emotion_categories ?? [], formality: s.formality || null, slotBucket: deriveSlotBucket(s.horario, s.time_bucket) }))
-  const effectiveSlots = slots.length > 0 ? slots : SLOT_DEFAULTS
+  // Ordena os slots por horário (minutos do dia) — posting_slots vêm do PB em ordem
+  // arbitrária; sem este sort a geração sai fora de ordem cronológica.
+  const slotMinutes = (s) => { const [h, m] = String(s.slot || '').split(':').map(Number); return Number.isFinite(h) ? h * 60 + (m || 0) : Number.MAX_SAFE_INTEGER }
+  const effectiveSlots = (slots.length > 0 ? slots : SLOT_DEFAULTS).slice().sort((a, b) => slotMinutes(a) - slotMinutes(b))
 
   function handleRefetchAll() {
     refetchPages(); refetchPersonas(); refetchScenarios()
