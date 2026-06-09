@@ -5,7 +5,7 @@ date: 2026-06-09
 status: complete
 repo: prompt-factory (sibling) — code; prompt-factory-db — tracking
 commits: f6386cd, c58e1b7
-deploy: pending (Alex decide push)
+deploy: pushed to origin/main 2026-06-09 → Coolify auto-deploy
 origin: investigação "poucos vídeos noturnos"
 ---
 

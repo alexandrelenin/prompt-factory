@@ -145,7 +145,7 @@ None.
 | 260601-wrl | Fix caption regression: restaura generateCaption + IA default-on — repo prompt-factory | 2026-06-02 | eb3387d | [260601-wrl-fix-caption-regression-restaurar-generat](./quick/260601-wrl-fix-caption-regression-restaurar-generat/) |
 | 260605-iuu | Close v2.0 audit gap COH-04 — slot formality field + UI + activation (migration 1700000010 backfill + Slots.jsx select + BulkGenerator coerce; prod-verified) | 2026-06-05 | 60ae79d | [260605-iuu-close-v2-0-audit-gap-coh-04-slot-formali](./quick/260605-iuu-close-v2-0-audit-gap-coh-04-slot-formali/) |
 | 260608-jdw | Phase 16 tech debt WR-01..04 — clamp intensities, \p{Diacritic} strip, collision-proof speech_code, COH-05 cross-session outfit cap — repo prompt-factory (pushed → Coolify deploy) | 2026-06-08 | ec91bc4, b8b3a40, 373c032, 156adde | [260608-jdw-phase16-tech-debt](./quick/260608-jdw-phase16-tech-debt/) |
-| 260609-nsq | Export MD: ordem cronológica + slot no header (# 08:00 - Prompt N) + instrução agente a cada 5 prompts + sort de slots na geração — repo prompt-factory (deploy pendente) | 2026-06-09 | f6386cd, c58e1b7 | [260609-nsq-export-md-ordem-slot-instrucao](./quick/260609-nsq-export-md-ordem-slot-instrucao/) |
+| 260609-nsq | Export MD: ordem cronológica + slot no header (# 08:00 - Prompt N) + instrução agente a cada 5 prompts + sort de slots na geração — repo prompt-factory (pushed → Coolify deploy) | 2026-06-09 | f6386cd, c58e1b7 | [260609-nsq-export-md-ordem-slot-instrucao](./quick/260609-nsq-export-md-ordem-slot-instrucao/) |
 
 ## Session Continuity
 
