@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-06-05)
 
 Milestone: v2.0 — SHIPPED & ARCHIVED 2026-06-05
 Status: Between milestones — ready for /gsd-new-milestone (deferred items all resolved 2026-06-08)
-Last activity: 2026-06-09 -- quick 260609-nsq: export MD cronológico + slot header + instrução a cada 5; slot sort na geração (deploy pendente)
+Last activity: 2026-06-10 -- quick 260610-jg5: melhorias do Weuker importadas — tipo/narrador + pegaMode (deployado e smoke-tested) + 4 specs e 1054 itens de conteúdo único no PB prod
 
 **Next actionable:** `/gsd-new-milestone` para iniciar a v3 (questioning → research → requirements → roadmap; phases continuam em 17).
 
@@ -146,6 +146,7 @@ None.
 | 260605-iuu | Close v2.0 audit gap COH-04 — slot formality field + UI + activation (migration 1700000010 backfill + Slots.jsx select + BulkGenerator coerce; prod-verified) | 2026-06-05 | 60ae79d | [260605-iuu-close-v2-0-audit-gap-coh-04-slot-formali](./quick/260605-iuu-close-v2-0-audit-gap-coh-04-slot-formali/) |
 | 260608-jdw | Phase 16 tech debt WR-01..04 — clamp intensities, \p{Diacritic} strip, collision-proof speech_code, COH-05 cross-session outfit cap — repo prompt-factory (pushed → Coolify deploy) | 2026-06-08 | ec91bc4, b8b3a40, 373c032, 156adde | [260608-jdw-phase16-tech-debt](./quick/260608-jdw-phase16-tech-debt/) |
 | 260609-nsq | Export MD: ordem cronológica + slot no header (# 08:00 - Prompt N) + instrução agente a cada 5 prompts + sort de slots na geração — repo prompt-factory (pushed → Coolify deploy) | 2026-06-09 | f6386cd, c58e1b7 | [260609-nsq-export-md-ordem-slot-instrucao](./quick/260609-nsq-export-md-ordem-slot-instrucao/) |
+| 260610-jg5 | Import melhorias Weuker: tipo/narrador por spec name + pickDefaultTechSpec (bulk determinístico) + pegaMode (API+UI) — repo prompt-factory (deploy verificado); dados PB: 3 specs novas + 913 speeches + 121 scenarios + 20 outfits únicos importados (CONTENT-DIFF.md) | 2026-06-10 | ba9c279, dadce74, ae31f59 | [260610-jg5-importar-melhorias-do-weuker-4-technical](./quick/260610-jg5-importar-melhorias-do-weuker-4-technical/) |
 
 ## Session Continuity
 
