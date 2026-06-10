@@ -1,5 +1,12 @@
 import { getCollection } from './storage'
 
+// Bulk/auto paths usam SEMPRE a spec padrão (selfie) de forma determinística;
+// formatos alternativos (daughter/dialogue/walk) são escolhidos manualmente no PromptGenerator.
+export function pickDefaultTechSpec(technicalSpecs) {
+  const active = (technicalSpecs || []).filter(t => t.status === 'active')
+  return active.find(t => /standard/i.test(t.name || '')) || active[0] || null
+}
+
 // ═══════════════════════════════════════════════════════════════
 // GERADOR DE LEGENDAS (CAPTIONS) PARA REELS
 // Piso garantido: toda geração tem legenda real mesmo sem IA.
@@ -99,11 +106,30 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
 
   const caption = generateCaption(speech)
 
+  // Derive tipo, cameraStyle e isDaughter a partir do nome da spec técnica
+  const techName = (technicalSpec?.name || '').toLowerCase()
+  let tipo = 'solo'
+  let cameraStyle = 'selfie'
+  let isDaughter = false
+  if (techName.includes('daughter')) {
+    tipo = 'filha + pai (filha filma selfie com o pai e fala sobre ele)'
+    cameraStyle = 'daughter selfie — both in frame'
+    isDaughter = true
+  } else if (techName.includes('mini scene') || techName.includes('dialogue')) {
+    tipo = 'mini-cena diálogo (voz off-camera + protagonista responde)'
+    cameraStyle = 'cinematic close-up dialogue scene'
+  } else if (techName.includes('cinematic walk') || techName.includes('action')) {
+    tipo = 'cinematic action (câmera segue/enquadra o protagonista em movimento)'
+    cameraStyle = 'cinematic tracking shot'
+  }
+  // selfie padrão: tipo='solo', cameraStyle='selfie' (já inicializados acima)
+  const isSelfie = tipo === 'solo'
+
   // leanMode: omite technical_specifications + negative_rules (que viram
   // "Agent Instructions" fixas do projeto Flow — ver buildAgentInstructions).
   const sections = [
     `# Prompt Veo3 — ${persona.persona_name} | ${scenario.scenario_name}`,
-    `**persona_id:** ${persona.persona_code}\n**tipo:** solo`,
+    `**persona_id:** ${persona.persona_code}\n**tipo:** ${tipo}`,
     `**persona:** ${personaBlock}`,
     `**cenario:** ${scenario.scenario_description}`,
     `**wardrobe:** ${outfit.outfit_description}`,
@@ -341,7 +367,7 @@ export function generateSlotPrompt({
   const fallbackOutfits = outfits.filter(o => !o.archetype && o.status === 'active')
   const poolOutfits = matchOutfits.length > 0 ? matchOutfits : fallbackOutfits
 
-  const techSpec = technicalSpecs.find(t => t.status === 'active')
+  const techSpec = pickDefaultTechSpec(technicalSpecs)
 
   // 2. Null-check: pool insuficiente → retornar null.
   if (!poolScenarios.length || !poolSpeeches.length || !poolOutfits.length || !techSpec) return null
@@ -505,7 +531,7 @@ export async function generateRandomPrompt(pageId) {
   const matchOutfits = outfits.filter(o => o.archetype === persona.archetype && o.status === 'active')
   const fallbackOutfits = outfits.filter(o => !o.archetype && o.status === 'active')
   const pageOutfits = matchOutfits.length > 0 ? matchOutfits : fallbackOutfits
-  const activeTechSpec = technicalSpecs.find(t => t.status === 'active')
+  const activeTechSpec = pickDefaultTechSpec(technicalSpecs)
 
   if (!pageScenarios.length || !pageSpeaches.length || !pageOutfits.length || !activeTechSpec) return null
 

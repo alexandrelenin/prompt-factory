@@ -5,7 +5,7 @@ import { mapPbError } from '../lib/pbError'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket } from '../lib/promptEngine'
+import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2, Scissors, ClipboardList } from 'lucide-react'
 
@@ -81,7 +81,7 @@ export default function BulkGenerator() {
       ? personas.find(p => p.id === filterPersona)
       : personas.find(p => p.id === (pages.find(pg => selectedPages.includes(pg.id)) || pages[0])?.persona_id)
       || personas[0]
-    const text = buildAgentInstructions(technicalSpecs[0], focusPersona?.negative_rules)
+    const text = buildAgentInstructions(pickDefaultTechSpec(technicalSpecs), focusPersona?.negative_rules)
     if (!text) return
     copyToClipboard(text)
     setCopiedInstr(true)
