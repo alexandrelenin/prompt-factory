@@ -34,6 +34,7 @@ export default function Speeches() {
   const [aiResult, setAiResult] = useState(null)
   const [inlineError, setInlineError] = useState('')
   const [showImportModal, setShowImportModal] = useState(false)
+  const [pegaMode, setPegaMode] = useState(false)
   const perPage = 15
 
   const API_URL = window.location.hostname === 'localhost'
@@ -63,6 +64,7 @@ export default function Speeches() {
           quantity: aiQty,
           category: aiCategory || undefined,
           existingSpeeches: existingTexts.slice(-100),
+          pegaMode,
         })
       })
       if (!response.ok) throw new Error('API error')
@@ -377,6 +379,20 @@ export default function Speeches() {
                   {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
+
+              <div className="flex items-center justify-between p-3 bg-dark-900 rounded-lg">
+                <div>
+                  <p className="text-sm font-medium">Modo Pega</p>
+                  <p className="text-xs text-gray-400">Frases de abordagem elegante terminando em "?"</p>
+                </div>
+                <button
+                  onClick={() => setPegaMode(v => !v)}
+                  className={`w-11 h-6 rounded-full transition-colors ${pegaMode ? 'bg-brand-primary' : 'bg-dark-600'}`}
+                >
+                  <span className={`block w-5 h-5 bg-white rounded-full transition-transform mx-0.5 ${pegaMode ? 'translate-x-5' : 'translate-x-0'}`} />
+                </button>
+              </div>
+              {pegaMode && <p className="text-xs text-brand-primary">emotion_category será "pega", frases terminam em "?"</p>}
 
               <div className="bg-dark-900 rounded-lg p-3 text-xs text-gray-400">
                 <p>A IA vai gerar {aiQty} falas únicas que nunca foram usadas.</p>
