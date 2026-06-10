@@ -34,7 +34,7 @@ if (process.env.NODE_ENV === 'production') {
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
-// Fonte de verdade dos 7 emotion_category canônicos (D-16-01, D-16-04)
+// Fonte de verdade dos emotion_category canônicos (D-16-01, D-16-04)
 const CANONICAL_EMOTIONS = [
   'conexão emocional',
   'curiosidade',
@@ -43,6 +43,7 @@ const CANONICAL_EMOTIONS = [
   'vulnerabilidade',
   'nostalgia',
   'pergunta direta',
+  'pega',
 ]
 
 // Rede de segurança leve: normaliza acento/trim antes de comparar (não cobre invenção — o strict cobre)
@@ -104,7 +105,7 @@ ENGAGEMENT GOALS:
 - follow: frase que genera curiosidad por seguir` + guideSection
 
 // Generate a batch of speeches (max 15 per call)
-async function generateBatch(qty, category, intensity, existingSpeeches) {
+async function generateBatch(qty, category, intensity, existingSpeeches, pegaMode = false) {
   const existingList = existingSpeeches.length > 0
     ? `\n\nFRASES QUE YA EXISTEN (NUNCA repitas ninguna):\n${existingSpeeches.slice(-50).map(s => `- "${s}"`).join('\n')}`
     : ''
@@ -117,7 +118,11 @@ async function generateBatch(qty, category, intensity, existingSpeeches) {
     ? `\nNivel de intensidad: ${intensity} (1=suave, 2=medio, 3=fuerte, 4=muy fuerte)`
     : '\nVaría los niveles de intensidad entre 1 y 3'
 
-  const userPrompt = `Genera exactamente ${qty} frases nuevas y únicas.${categoryInstruction}${intensityInstruction}${existingList}
+  const pegaInstruction = pegaMode
+    ? `\n\n💬 MODO ESTILO PEGA (PRIORIDAD MÁXIMA):\nEl objetivo es una PREGUNTA EMOCIONAL que la haga PARARSE A PENSAR y dejar un comentario. Es una abordaje (cantada elegante) en forma de pregunta de opinión personal.\n\nESTRUCTURA:\n- (OPCIONAL) Empieza con un saludo afectuoso seguido de "…": "Hola, hermosa…", "Oye, princesa…", "Hola, guapa…", "Hola, mi amor…", "Dime la verdad…", "Sé sincera…", "Dime una cosa…". VARÍA el saludo y en MUCHAS frases NO uses saludo: ve directo a la pregunta.\n- Luego una PREGUNTA de opinión personal, corta y emocional, que SIEMPRE termina en "?".\n\nGATILLO TEMÁTICO (obligatorio):\n- Valora la MADUREZ y la EXPERIENCIA por encima de la juventud y la apariencia.\n- Mezcla deseo + atracción + opinión personal + fantasía.\n- Ángulos: experiencia vs juventud, qué cualidad de un hombre te hace suspirar, si la madurez vuelve más seductor a un hombre, qué hace inolvidable a un hombre.\n\nTONO:\n- Provocativo pero ELEGANTE. NUNCA vulgar ni sexual explícito.\n- Máximo ~16 palabras. Debe sonar natural dicho en voz alta a cámara.\n\nREGLAS (OBLIGATORIAS):\n- En este modo, "engagement_goal" SIEMPRE debe ser "comentário".\n- En este modo, "emotion_category" SIEMPRE debe ser "pega".\n- Cada frase TERMINA con "?".`
+    : ''
+
+  const userPrompt = `Genera exactamente ${qty} frases nuevas y únicas.${categoryInstruction}${intensityInstruction}${pegaInstruction}${existingList}
 
 Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
 {"speech_text":"frase","emotion_category":"categoría","intensity_level":1,"engagement_goal":"comentário"}`
@@ -186,7 +191,7 @@ Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
 // Generate new speeches (handles large quantities via batching)
 app.post('/api/generate-speeches', async (req, res) => {
   try {
-    const { quantity = 10, category, intensity, existingSpeeches = [] } = req.body
+    const { quantity = 10, category, intensity, existingSpeeches = [], pegaMode = false } = req.body
     const BATCH_SIZE = 15
     const batches = Math.ceil(quantity / BATCH_SIZE)
 
@@ -199,7 +204,7 @@ app.post('/api/generate-speeches', async (req, res) => {
       const alreadyGenerated = allSpeeches.map(s => s.speech_text)
       const combined = [...existingSpeeches, ...alreadyGenerated]
 
-      const result = await generateBatch(batchQty, category, intensity, combined)
+      const result = await generateBatch(batchQty, category, intensity, combined, pegaMode)
       allSpeeches.push(...result.speeches)
       totalPromptTokens += result.usage.prompt_tokens
       totalCompletionTokens += result.usage.completion_tokens
