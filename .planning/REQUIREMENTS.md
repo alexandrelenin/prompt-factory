@@ -22,7 +22,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 ### SPK — Falas: tracking de uso + CTA interativo
 
 - [x] **SPK-01**: Fala usada é marcada (`last_used_at` + `use_count` em `speeches`) e nunca mais é sorteada — dedup GLOBAL (qualquer página/persona), cross-session, em todos os paths de geração (bulk páginas, persona-only, manual/random)
-- [ ] **SPK-02**: Histórico existente é backfilled a partir de `generated_prompts.speech_id` na migration
+- [x] **SPK-02**: Histórico existente é backfilled a partir de `generated_prompts.speech_id` na migration
 - [ ] **SPK-03**: Antes de gerar, o sistema calcula o pool disponível; se insuficiente para a rodada, exibe aviso bloqueante com confirmação ("X falas únicas para Y prompts — repetir?")
 - [ ] **SPK-04**: Falas IA geradas na rodada atual têm prioridade máxima de uso; o resto do pool segue "nunca usada primeiro, mais antiga primeiro"; sem dedup furado cross-página na mesma rodada
 - [x] **SPK-05**: Campo `cta_type` em `speeches` (pergunta_ab, opiniao_direta, experiencia, desafio) + SYSTEM_PROMPT gera falas com CTA embutido variado, peso menor em "desafio" (te atreves), sem keyword-CTAs
@@ -103,7 +103,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 | PROD-08 | 18 | Pending |
 | PROD-09 | 18 | Pending |
 | SPK-01 | 19 | Complete |
-| SPK-02 | 17 | Pending |
+| SPK-02 | 17 | Complete |
 | SPK-03 | 19 | Pending |
 | SPK-04 | 19 | Pending |
 | SPK-05 | 19 | Complete |
