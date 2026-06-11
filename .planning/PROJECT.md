@@ -75,6 +75,9 @@ O app `prompt-factory` roda em produção (`prompt-factory.institutosintonia.com
 - [x] Expansão de catálogo (~30 cenas / ~15 roupas por arquétipo + `dress_code`) — Phase 15
 - [x] Coerência profunda (emotion 22→7 travada na IA, filtro emoção+intensidade, filtro formalidade, anti-repetição) — Phase 16
 
+**v3.0 — Fluxo de produção solo + variação de geração (Phases 17+, em andamento):**
+- [x] Schema v3 aditivo: 7 campos novos em 4 collections + enum `rejected` + backfill `use_count`/`last_used_at` — Phase 17 (2026-06-11)
+
 ### Active
 
 _v3.0 em definição — requirements serão gerados após a varredura tela-a-tela + pesquisa. Ver "Current Milestone" acima e `.planning/REQUIREMENTS.md` quando criado._
@@ -151,4 +154,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-11 — Milestone v3.0 (Fluxo de produção solo + variação de geração) iniciada. Phases continuam em 17+. v1.0 e v2.0 arquivados em `.planning/milestones/`.*
+*Last updated: 2026-06-11 — Phase 17 complete (schema v3 active in prod). v3.0 milestone in progress (Phases 17+). v1.0 e v2.0 arquivados em `.planning/milestones/`.*
