@@ -93,13 +93,53 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| _(preenchido pelo roadmap)_ | | |
+| PROD-01 | 18 | Pending |
+| PROD-02 | 17 | Pending |
+| PROD-03 | 18 | Pending |
+| PROD-04 | 17 | Pending |
+| PROD-05 | 18 | Pending |
+| PROD-06 | 18 | Pending |
+| PROD-07 | 18 | Pending |
+| PROD-08 | 18 | Pending |
+| PROD-09 | 18 | Pending |
+| SPK-01 | 19 | Pending |
+| SPK-02 | 17 | Pending |
+| SPK-03 | 19 | Pending |
+| SPK-04 | 19 | Pending |
+| SPK-05 | 19 | Pending |
+| SPK-06 | 19 | Pending |
+| SPK-07 | 19 | Pending |
+| VAR-01 | 20 | Pending |
+| VAR-02 | 20 | Pending |
+| VAR-03 | 20 | Pending |
+| VAR-04 | 20 | Pending |
+| VAR-05 | 20 | Pending |
+| VAR-06 | 17 + 21 | Pending |
+| ENG-04 | 21 | Pending |
+| ENG-05 | 21 | Pending |
+| ENG-06 | 21 | Pending |
+| REF-01 | 22 | Pending |
+| REF-02 | 23 | Pending |
+| OPS-03 | 22 | Pending |
+| RT-02 | 22 | Pending |
+| OPS-05 | 22 | Pending |
+| OPS-06 | 22 | Pending |
+| FIX-01 | 18 + 20 + 24 | Pending |
+| FIX-02 | 20 + 24 | Pending |
+| FIX-03 | 24 | Pending |
+| FIX-04 | 24 | Pending |
+| FIX-05 | 19 + 20 + 24 | Pending |
+| FIX-06 | 24 | Pending |
+| FIX-07 | 24 | Pending |
+| FIX-08 | 24 | Pending |
+| FIX-09 | 24 | Pending |
+| FIX-10 | 18 + 19 + 24 | Pending |
 
 **Coverage:**
 - v3 requirements: 35 total
-- Mapped to phases: 0 (roadmap pendente)
-- Unmapped: 35 ⚠️
+- Mapped to phases: 35/35 ✓
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-06-11*
-*Last updated: 2026-06-11 after guided walkthrough (15 screens) + research*
+*Last updated: 2026-06-11 — traceability preenchida pelo roadmap v3.0 (Phases 17–24)*
