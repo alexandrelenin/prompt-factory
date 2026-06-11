@@ -10,7 +10,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 ### PROD — Fluxo de produção (Queue, Calendar, Dashboard)
 
 - [ ] **PROD-01**: Usuário copia os próximos 5 prompts do filtro ativo (página+data) com um clique na Production Queue — ordenados por horário, formato Flow agent (reuso do `buildMarkdown`), contagem real se <5 disponíveis
-- [ ] **PROD-02**: Prompts copiados em lote são marcados com `copied_for_flow_at` no PocketBase (sincroniza entre devices) e exibem badge "Copiado"
+- [x] **PROD-02**: Prompts copiados em lote são marcados com `copied_for_flow_at` no PocketBase (sincroniza entre devices) e exibem badge "Copiado"
 - [ ] **PROD-03**: Toda cópia para clipboard trata erro (await + try/catch + toast); status nunca avança se a cópia falhou; texto pré-computado antes do clique (Safari user-gesture)
 - [ ] **PROD-04**: Status de `generated_prompts` unificado em enum canônico nas 3 telas (Queue/GeneratedPrompts/Calendar) com migration dos valores legados
 - [ ] **PROD-05**: "Marcar tudo postado" pede confirmação simples
@@ -21,22 +21,22 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 
 ### SPK — Falas: tracking de uso + CTA interativo
 
-- [ ] **SPK-01**: Fala usada é marcada (`last_used_at` + `use_count` em `speeches`) e nunca mais é sorteada — dedup GLOBAL (qualquer página/persona), cross-session, em todos os paths de geração (bulk páginas, persona-only, manual/random)
+- [x] **SPK-01**: Fala usada é marcada (`last_used_at` + `use_count` em `speeches`) e nunca mais é sorteada — dedup GLOBAL (qualquer página/persona), cross-session, em todos os paths de geração (bulk páginas, persona-only, manual/random)
 - [ ] **SPK-02**: Histórico existente é backfilled a partir de `generated_prompts.speech_id` na migration
 - [ ] **SPK-03**: Antes de gerar, o sistema calcula o pool disponível; se insuficiente para a rodada, exibe aviso bloqueante com confirmação ("X falas únicas para Y prompts — repetir?")
 - [ ] **SPK-04**: Falas IA geradas na rodada atual têm prioridade máxima de uso; o resto do pool segue "nunca usada primeiro, mais antiga primeiro"; sem dedup furado cross-página na mesma rodada
-- [ ] **SPK-05**: Campo `cta_type` em `speeches` (pergunta_ab, opiniao_direta, experiencia, desafio) + SYSTEM_PROMPT gera falas com CTA embutido variado, peso menor em "desafio" (te atreves), sem keyword-CTAs
+- [x] **SPK-05**: Campo `cta_type` em `speeches` (pergunta_ab, opiniao_direta, experiencia, desafio) + SYSTEM_PROMPT gera falas com CTA embutido variado, peso menor em "desafio" (te atreves), sem keyword-CTAs
 - [ ] **SPK-06**: Tela Speeches mostra banner de pool disponível com atalho "Gerar mais com IA"; categoria "pega" aparece nos filtros
 - [ ] **SPK-07**: GeneratedPrompts exibe/filtra a fala usada (speech_id) para auditoria
 
 ### VAR — Variação de geração (cenas, câmera, legenda)
 
-- [ ] **VAR-01**: Campo `scenario_type` (solo / situational_character / vehicle / movement) na collection `scenarios`, exposto no modal e no filtro da tela, consumido pelo engine
+- [x] **VAR-01**: Campo `scenario_type` (solo / situational_character / vehicle / movement) na collection `scenarios`, exposto no modal e no filtro da tela, consumido pelo engine
 - [ ] **VAR-02**: Engine garante quota leve de variação: 1–2 dos 5 prompts diários com cena não-solo, com fallback gracioso se o catálogo do arquétipo não tiver
 - [ ] **VAR-03**: Catálogo re-tageado (~330 cenas classificadas por scenario_type via IA + revisão do Alex) + ~20–30 cenas novas de movimento/veículo/situacional por arquétipo
 - [ ] **VAR-04**: Cenas situacionais suportam "quem fala" (main | companion) — a filha fala algo, a mãe dá conselho — e o prompt Veo3 atribui a fala ao personagem certo, com descrição mínima do secundário (anti identity-drift)
-- [ ] **VAR-05**: Campo `camera_type` em `technical_specs` (standard/companion/dialogue/walk/vehicle) + engine seleciona a spec compatível com o scenario_type sorteado (elimina acoplamento por substring de nome; cameraStyle entra no prompt)
-- [ ] **VAR-06**: Legenda separada do texto do prompt (campo `caption` no retorno do engine e em `generated_prompts`)
+- [x] **VAR-05**: Campo `camera_type` em `technical_specs` (standard/companion/dialogue/walk/vehicle) + engine seleciona a spec compatível com o scenario_type sorteado (elimina acoplamento por substring de nome; cameraStyle entra no prompt)
+- [x] **VAR-06**: Legenda separada do texto do prompt (campo `caption` no retorno do engine e em `generated_prompts`)
 
 ### ENG — Motor unificado
 
@@ -94,7 +94,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | PROD-01 | 18 | Pending |
-| PROD-02 | 17 | Pending |
+| PROD-02 | 17 | Complete |
 | PROD-03 | 18 | Pending |
 | PROD-04 | 17 | Pending |
 | PROD-05 | 18 | Pending |
@@ -102,19 +102,19 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 | PROD-07 | 18 | Pending |
 | PROD-08 | 18 | Pending |
 | PROD-09 | 18 | Pending |
-| SPK-01 | 19 | Pending |
+| SPK-01 | 19 | Complete |
 | SPK-02 | 17 | Pending |
 | SPK-03 | 19 | Pending |
 | SPK-04 | 19 | Pending |
-| SPK-05 | 19 | Pending |
+| SPK-05 | 19 | Complete |
 | SPK-06 | 19 | Pending |
 | SPK-07 | 19 | Pending |
-| VAR-01 | 20 | Pending |
+| VAR-01 | 20 | Complete |
 | VAR-02 | 20 | Pending |
 | VAR-03 | 20 | Pending |
 | VAR-04 | 20 | Pending |
-| VAR-05 | 20 | Pending |
-| VAR-06 | 17 + 21 | Pending |
+| VAR-05 | 20 | Complete |
+| VAR-06 | 17 + 21 | Complete |
 | ENG-04 | 21 | Pending |
 | ENG-05 | 21 | Pending |
 | ENG-06 | 21 | Pending |

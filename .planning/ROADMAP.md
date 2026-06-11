@@ -26,7 +26,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 17. Schema v3 + Status Canônico | 0/3 | In progress | - |
+| 17. Schema v3 + Status Canônico | 1/3 | In Progress|  |
 | 18. Fluxo de Produção | 0/TBD | Not started | - |
 | 19. Falas: Tracking de Uso + CTA | 0/TBD | Not started | - |
 | 20. Variação de Geração | 0/TBD | Not started | - |
@@ -50,7 +50,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 **Conflicts with**: Phase 18 (lê campos novos), Phase 19 (lê campos novos), Phase 20 (lê scenario_type/camera_type), Phase 21 (lê caption) — todas dependem da Phase 17 estar concluída
 **Plans**: 3 plans
 Plans:
-- [ ] 17-01-PLAN.md — Schema v3: 7 campos aditivos em 4 collections
+- [x] 17-01-PLAN.md — Schema v3: 7 campos aditivos em 4 collections
 - [ ] 17-02-PLAN.md — Backfill use_count + last_used_at em speeches
 - [ ] 17-03-PLAN.md — Deploy + verificação live da API prod
 **UI hint**: no

@@ -2,14 +2,14 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
-status: roadmap_created
-last_updated: "2026-06-11"
+status: executing
+last_updated: "2026-06-11T23:22:02.379Z"
 last_activity: 2026-06-11
 progress:
   total_phases: 8
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_plans: 3
+  completed_plans: 1
   percent: 0
 ---
 
@@ -23,14 +23,14 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** v3.0 — Fluxo de produção solo + variação de geração. Roadmap criado; planejamento de fases iniciando.
+**Current focus:** Phase 17 — schema-v3-status-can-nico
 
 ## Current Position
 
-Phase: 17 (próxima a iniciar)
-Plan: —
-Status: Roadmap criado; aguardando `/gsd:plan-phase 17`
-Last activity: 2026-06-11 — v3.0 roadmap criado
+Phase: 17 (schema-v3-status-can-nico) — EXECUTING
+Plan: 2 of 3
+Status: Ready to execute
+Last activity: 2026-06-11
 
 ## v3 Phase Map
 
@@ -76,12 +76,14 @@ Tech debt da Phase 16 (WR-01..04) resolvido via quick 260608-jdw. Tech debt rema
 ## Accumulated Context
 
 ### Engine Architecture (carry-forward v2)
+
 - Pool ativo por archetype: ~30 cenas / ~15 roupas / ~2000 falas (após quick 260610-jg5)
 - `generateSlotPrompt` é o caminho unificado (v2); `generateRandomPrompt` ainda não delega (→ ENG-04, Phase 21)
 - Legenda hoje misturada com o prompt (→ VAR-06 + ENG-06, Phases 17+21)
 - `scenario_match` removido (Phase 12); campo `scenario_type` ainda não existe (→ VAR-01, Phase 17+20)
 
 ### PocketBase (carry-forward v1/v2)
+
 - Image: `ghcr.io/coollabsio/pocketbase:0.38.2` em prod no druska/Coolify
 - Volume: `/app/pb_data` (não `/pb/pb_data`)
 - Admin UI: `pb.institutosintonia.com.br/_/`
@@ -89,6 +91,7 @@ Tech debt da Phase 16 (WR-01..04) resolvido via quick 260608-jdw. Tech debt rema
 - JSVM hooks: `new Collection({fields:[]})` com plain objects; `.fields.add(new XField(...))` em collection existente
 
 ### Key Files (prompt-factory repo — /home/alex/projects/prompt-factory/)
+
 - `src/lib/promptEngine.js` — hot cluster (Phases 19, 20, 21 — sequenciar)
 - `src/components/BulkGenerator.jsx` — (Phases 19, 20)
 - `src/components/PromptGenerator.jsx` — (Phase 21)
@@ -134,6 +137,7 @@ None.
 **Engine sequence lock:** promptEngine.js é tocado pelas Phases 19, 20 e 21 — NÃO paralelizar essas três. Sequenciar: 19 → 20 → 21.
 
 **Parallelism opportunities:**
+
 - Phase 17 completa → Phase 18 + Phase 22 em paralelo (worktrees distintos)
 - Phase 23 a qualquer momento (repo irmão)
 - Phase 24 após Phase 18 em prod
