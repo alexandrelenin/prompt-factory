@@ -490,13 +490,13 @@ Valor esperado após backfill: número > 0 e ≤ 780 (número de speech_ids dist
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Valores de `camera_type`:** o DECISIONS.md lista "companion/daughter", "walk/movement", "vehicle". O planner precisa confirmar os slugs finais. Recomendação: `companion_daughter`, `walk_movement`. Alternativas: `companion`, `walk` (mais curtos). A Phase 20 precisa usar os mesmos valores ao implementar a lógica do engine.
+1. **Valores de `camera_type`:** ✅ RESOLVIDO — slugs finais `standard, companion_daughter, dialogue, walk_movement, vehicle` (underscores, sem barras). Phase 20 consome esses mesmos valores no engine. Decidido no PLAN 17-01 Task 1.
 
-2. **Remover valores obsoletos do enum no Phase 17 ou 18?** Esta pesquisa recomenda deixar para Phase 18 (junto com atualização do frontend). Se o Alex quiser limpar em Phase 17, é tecnicamente seguro agora (100% dos prompts são `generated`), mas a ordem de fases dita que o frontend deve ser atualizado antes de o PB rejeitar os valores antigos.
+2. **Remover valores obsoletos do enum no Phase 17 ou 18?** ✅ RESOLVIDO — Phase 17 apenas **adiciona** `rejected`; a remoção de `draft`/`approved`/`used` fica para a Phase 18 (junto com a atualização do frontend). Conservador e seguro. Decidido nos PLANs 17-01/17-03.
 
-3. **`video_ready` continua no enum?** Sim, `video_ready` e `posted` permanecem — são usados pelo `ProductionQueue.jsx`. Apenas `draft`, `approved`, `used` são os candidatos a remoção futura.
+3. **`video_ready` continua no enum?** ✅ RESOLVIDO — Sim, `video_ready` e `posted` permanecem (usados pelo `ProductionQueue.jsx`). Apenas `draft`, `approved`, `used` são candidatos a remoção futura (Phase 18).
 
 ---
 
