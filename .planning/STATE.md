@@ -1,16 +1,16 @@
 ---
 gsd_state_version: 1.0
-milestone: v2
-milestone_name: Phases — Motor de coerência + catálogo
-status: completed
-last_updated: "2026-06-08T00:00:00.000Z"
-last_activity: 2026-06-08 -- deferred items reconciled (all 5 resolved); tracking caught up
+milestone: v3.0
+milestone_name: Fluxo de produção solo + variação de geração
+status: planning
+last_updated: "2026-06-11T17:50:16.792Z"
+last_activity: 2026-06-11
 progress:
-  total_phases: 16
-  completed_phases: 15
-  total_plans: 57
-  completed_plans: 58
-  percent: 94
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # State: prompt-factory-db
@@ -27,11 +27,10 @@ See: .planning/PROJECT.md (updated 2026-06-05)
 
 ## Current Position
 
-Milestone: v2.0 — SHIPPED & ARCHIVED 2026-06-05
-Status: Between milestones — ready for /gsd-new-milestone (deferred items all resolved 2026-06-08)
-Last activity: 2026-06-10 -- quick 260610-jg5: melhorias do Weuker importadas — tipo/narrador + pegaMode (deployado e smoke-tested) + 4 specs e 1054 itens de conteúdo único no PB prod
-
-**Next actionable:** `/gsd-new-milestone` para iniciar a v3 (questioning → research → requirements → roadmap; phases continuam em 17).
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-06-11 — Milestone v3.0 started
 
 ## Deferred Items
 

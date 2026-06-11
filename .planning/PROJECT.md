@@ -16,13 +16,35 @@ O app `prompt-factory` roda em produção (`prompt-factory.institutosintonia.com
 
 **v2.0 audit:** PASSED (25/25). O único gap encontrado (COH-04 — filtro de formalidade morto em prod) foi fechado pela quick task 260605-iuu antes do close. Ver `.planning/milestones/v2.0-MILESTONE-AUDIT.md`.
 
-## Next Milestone Goals (candidates for v3 — not yet planned)
+## Current Milestone: v3.0 Fluxo de produção solo + variação de geração
 
-- **OPS-03 / B-04** — off-host backup transfer (rsync para servidor externo); hoje só on-host.
-- **B-05 / RT-02** — in-browser cross-device realtime sync em prod (Cloudflare Tunnel SSE).
-- **Funcionário ↔ páginas** — fluxo de atribuição de páginas a funcionário (admin define/reatribui `owner`; UI de atribuição; bulk/reassign). Direção decidida na UAT Phase 5 (2026-06-02), falta detalhar. Liga-se a SPEC §6.4.
-- **COH-05 cross-session** — outfit daily-cap persistente entre rodadas BULK no mesmo dia.
-- **PromptGenerator coerência** — o caminho single-prompt não usa TIME/COH (por design da ENG-03); unificar se virar pain point.
+**Goal:** Acelerar o loop diário de produção do Alex (operando sozinho), diversificar a geração de prompts e fechar débitos de infra — com escopo final definido por uma varredura tela-a-tela conduzida com o Alex.
+
+**Target features:**
+
+*Fluxo de produção:*
+- Copiar próximos 5 prompts — botão na Production Queue (filtro página+data) que copia os 5 próximos por ordem de horário no formato Flow agent (`[instrução] + [prompts]`, mesmo padrão do export MD) e marca como copiados
+- Controle de uso de falas — fala usada não repete; aviso + confirmação quando pool insuficiente; falas recém-geradas por IA têm prioridade (~2000 falas no pool)
+
+*Variação de geração:*
+- Cenas com personagens situacionais e movimento — filha falando, mãe dando conselho, cachorro, veículos (carro/avião/helicóptero), cenas caminhando/interagindo com pessoas e objetos (não são personagens fixos persistentes)
+- Falas interativas/CTA — perguntas diretas ao espectador, "deixe nos comentários", "escreve qual é"; reduzir o vício "te atreves a..."
+- Import de novidades do gerador de prompts do Weuker — nova rodada de análise/diff (como a quick 260610), incluindo o estudo de concorrentes dele
+- B-02 live refs — alimentar `competitor_refs` (373 reels) ao vivo na geração, em vez do style-guide estático
+- ENG-03 follow-up — coerência v2 no caminho single-prompt do PromptGenerator
+
+*Infra/débitos:*
+- B-04 — backup off-host (rsync druska → artur)
+- B-05 — realtime visual no browser (Cloudflare: compression rule no host `pb.` / HTTP/3 off)
+- B-03 — somente pesquisa de viabilidade de re-scrape próprio
+- Mover `.planning/` para o repo do app — se não acrescentar dificuldade importante; senão, defere para v4
+
+*Transversal:*
+- Varredura tela-a-tela: agentes pré-analisam cada página (dossiê por tela), depois sessão interativa Alex + Claude decide o que entra na v3; decisões viram requirements
+
+**Estrutura de trabalho:** roadmap com fases independentes para execução paralela em múltiplas sessões (worktrees); planos autossuficientes por fase; revisão cruzada de planos com Gemini/Codex (`/gsd-review`); Opus nas decisões, Sonnet na execução.
+
+**Fora desta milestone:** fluxo funcionário↔páginas (Alex opera sozinho na v3; carry-forward para v4).
 
 **Origem das milestones entregues:** SPEC §6 + auditoria do motor (`.planning/AUDIT-GERACAO.md`) + estratégia Flow (`.planning/FLOW-DOCS.md`).
 
@@ -55,9 +77,9 @@ O app `prompt-factory` roda em produção (`prompt-factory.institutosintonia.com
 
 ### Active
 
-_Nenhuma — v1.0 e v2.0 entregues. Candidatos para v3 listados em "Next Milestone Goals" acima. Próxima milestone via `/gsd-new-milestone`._
+_v3.0 em definição — requirements serão gerados após a varredura tela-a-tela + pesquisa. Ver "Current Milestone" acima e `.planning/REQUIREMENTS.md` quando criado._
 
-- [ ] **[Carry-forward — UAT Phase 5, 2026-06-02]** Funcionário obtém páginas de trabalho via admin atribuindo `owner` da página ao funcionário. Direção escolhida; falta detalhar o fluxo (UI de atribuição, bulk, reatribuição). NÃO tornar `pages` catálogo compartilhado. Liga-se a SPEC §6.4.
+- [ ] **[Carry-forward — UAT Phase 5, 2026-06-02 — DEFERIDO p/ v4]** Funcionário obtém páginas de trabalho via admin atribuindo `owner` da página ao funcionário. Direção escolhida; falta detalhar o fluxo (UI de atribuição, bulk, reatribuição). NÃO tornar `pages` catálogo compartilhado. Liga-se a SPEC §6.4. Fora da v3 por decisão do Alex (2026-06-11): opera sozinho nesta milestone.
 
 ### Out of Scope
 
@@ -129,4 +151,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-05 after v1.0 + v2.0 milestone close. v1.0 (Migração para banco real, Phases 1–10) e v2.0 (Motor de coerência + catálogo, Phases 11–16) arquivados em `.planning/milestones/`. v2.0 audit PASSED (25/25); gap COH-04 fechado pela quick 260605-iuu. Próxima milestone (phases 17+) via /gsd-new-milestone.*
+*Last updated: 2026-06-11 — Milestone v3.0 (Fluxo de produção solo + variação de geração) iniciada. Phases continuam em 17+. v1.0 e v2.0 arquivados em `.planning/milestones/`.*
