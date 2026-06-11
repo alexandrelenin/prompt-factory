@@ -28,6 +28,9 @@ migrate((app) => {
 
   const col = app.findCollectionByNameOrId("generated_prompts");
   const statusField = col.fields.getByName("status");
+  if (!statusField) {
+    throw new Error(`[migration ${MID}] 'status' field not found on generated_prompts — aborting`);
+  }
 
   if (!statusField.values.includes("rejected")) {
     statusField.values.push("rejected");
@@ -43,6 +46,14 @@ migrate((app) => {
 
   const col = app.findCollectionByNameOrId("generated_prompts");
   const statusField = col.fields.getByName("status");
+  if (!statusField) {
+    throw new Error(`[migration ${MID}] 'status' field not found on generated_prompts — aborting`);
+  }
+
+  const rejectedCount = app.findAllRecords("generated_prompts", app.newFilter("status = 'rejected'")).length;
+  if (rejectedCount > 0) {
+    throw new Error(`[migration ${MID}] cannot revert: ${rejectedCount} records have status='rejected'. Backfill these records first.`);
+  }
 
   const idx = statusField.values.indexOf("rejected");
   if (idx !== -1) {
