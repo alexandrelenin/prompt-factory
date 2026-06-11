@@ -1,390 +1,260 @@
-# Pitfalls Research
+# Pitfalls Research — v3.0 (Fluxo de produção solo + variação de geração)
 
-**Domain:** PocketBase + React/Vite SPA migration from localStorage, self-hosted on Coolify behind Cloudflare
-**Researched:** 2026-05-24
-**Confidence:** HIGH (PocketBase rules, SQLite WAL, Cloudflare SSE buffering, reverse-proxy realtime — all from official docs / maintainer responses) / MEDIUM (Coolify volume quirks, specific Cloudflare Access loop modes)
+**Domain:** React+Vite + PocketBase + Express/OpenAI — adição de features a sistema em produção
+**Researched:** 2026-06-11
+**Confidence:** HIGH (fontes verificadas abaixo)
 
 ---
 
 ## Critical Pitfalls
 
-### Pitfall 1: Create rule allows the client to forge `owner`
+### Pitfall 1: Clipboard API fora de user gesture
 
 **What goes wrong:**
-A `funcionario` POSTs a `generated_prompts` record with `owner = "<alex_user_id>"` in the request body. Because the create rule only checked "user is authenticated" (`@request.auth.id != ""`), the record is created owned by Alex. Funcionário just escalated.
+`navigator.clipboard.writeText()` retorna uma Promise rejeitada silenciosamente (ou com `DOMException: NotAllowedError`) quando chamado fora de um handler de evento de clique direto. É o erro mais comum ao implementar "copiar 5 prompts" — o dev testa no DevTools (contexto já privilegiado) e funciona; em produção, qualquer indireção (setTimeout, Promise chain, callback assíncrono encadeado) quebra.
 
 **Why it happens:**
-Devs read PocketBase rules as "row-level filters" and write `@request.auth.id != ""` for create, forgetting that on **create** there is no row yet — `@request.data.*` is fully attacker-controlled.
+A especificação W3C exige que a chamada aconteça durante a "user activation" — o token de ativação de usuário dura no máximo uma microtask após o evento. Qualquer `await` antes da chamada ao clipboard consome esse token no Chrome/Chromium. No Safari (iOS incluso) o requisito é ainda mais estrito: o `await` antes do clipboard write invalida a ativação mesmo que seja um `await` de uma Promise já resolvida.
 
 **How to avoid:**
-For every owned collection, the create rule MUST tie `owner` to the caller AND lock the field from being set by the client:
+- Construir o texto completo dos 5 prompts de forma **síncrona** ou pré-computada antes do clique, armazenado em estado React, para que o click handler chame `navigator.clipboard.writeText(textoPreComputado)` sem nenhum `await` antecedente.
+- Alternativa robusta para Safari: usar `ClipboardItem` com `new Blob([texto], {type: 'text/plain'})` dentro de `navigator.clipboard.write([item])` — Safari suporta melhor essa forma que o `writeText` direto em alguns contextos.
+- Fallback para contextos não-seguros (improvável aqui, mas defensivo): `document.execCommand('copy')` em um textarea temporário criado no click handler. Funciona em todos os browsers mas é deprecated.
+- Sempre envolver em `try/catch` e exibir feedback de erro ao usuário — a API rejeita silenciosamente sem UI própria.
 
+**Warning signs:**
+- Funciona no DevTools, falha na página normal.
+- Funciona no Chrome, falha no Safari iOS.
+- Funciona na primeira vez, falha após navegação ou re-render.
+
+**Phase to address:** Fase de implementação do botão "Copiar 5 prompts" (Production Queue).
+
+---
+
+### Pitfall 2: Clipboard API não funciona em contexto não-seguro
+
+**What goes wrong:**
+`navigator.clipboard` é `undefined` em HTTP puro (não-localhost). Se por qualquer motivo o app servir em HTTP (redirect incorreto, Coolify mal configurado, teste local sem `localhost`), o código quebra com `Cannot read properties of undefined`.
+
+**Why it happens:**
+A Async Clipboard API é restrita a Secure Contexts (HTTPS ou `localhost`). O app em produção usa HTTPS, mas testes locais contra o build de produção ou acessos via IP direto podem falhar.
+
+**How to avoid:**
+```js
+const copyToClipboard = async (text) => {
+  if (!navigator.clipboard) {
+    // fallback execCommand
+    const el = document.createElement('textarea');
+    el.value = text;
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
+    return;
+  }
+  await navigator.clipboard.writeText(text);
+};
 ```
-@request.auth.id != "" && @request.body.owner = @request.auth.id
+
+**Warning signs:** `TypeError: Cannot read properties of undefined (reading 'writeText')` no console.
+
+**Phase to address:** Mesma fase do botão de cópia — incluir o guard no mesmo commit.
+
+---
+
+### Pitfall 3: Race condition no tracking de uso de falas
+
+**What goes wrong:**
+O usuário clica "Gerar" duas vezes em sequência rápida (ou dois tabs abertos). Ambas as requisições leem o mesmo conjunto de falas "não usadas", selecionam as mesmas N falas, e as marcam como usadas. Resultado: as mesmas falas aparecem em dois lotes de prompts. Ou pior: a marcação acontece, mas o usuário cancela/descarta o prompt gerado — a fala está consumida sem ter sido usada.
+
+**Why it happens:**
+Read-then-write sem lock ou transaction. O PocketBase não tem transações expostas ao SDK JS; a API rules checam estado no momento da request mas não travam linhas entre o read e o write.
+
+**How to avoid:**
+- Usar um campo booleano `in_use` (ou timestamp `reserved_at`) na coleção de falas como "soft lock" — marcar como `in_use=true` imediatamente ao selecionar, antes da geração. Se a geração falhar/cancelar, limpar `in_use` no `finally` do try/catch.
+- Implementar TTL no soft lock: job periódico (ou check no momento de listagem) que limpa `in_use=true` com `reserved_at` mais velho que X minutos. Evita falas travadas para sempre por sessão abandonada.
+- Para o caso de cancelamento explícito: o componente React deve chamar a limpeza do lock no `return` do `useEffect` ou no handler de cancelamento — mesmo padrão do `unsubscribe` do PocketBase.
+- Duplo clique: desabilitar o botão Gerar enquanto a geração está em andamento (estado `isGenerating`).
+
+**Warning signs:**
+- Falas repetidas em lotes consecutivos.
+- Pool aparenta esgotar mais rápido que o esperado.
+- Falas com `in_use=true` acumulando sem serem liberadas.
+
+**Phase to address:** Fase de controle de uso de falas.
+
+---
+
+### Pitfall 4: Fala marcada como usada mas prompt descartado
+
+**What goes wrong:**
+Fluxo: (1) sistema seleciona fala, (2) marca como `used=true` no PocketBase, (3) envia para OpenAI, (4) OpenAI retorna erro ou usuário fecha o tab. A fala foi consumida mas o prompt nunca foi salvo. O pool vai definhando sem que os prompts correspondentes existam.
+
+**Why it happens:**
+A marcação de "usada" acontece antes de confirmar que o prompt foi gerado e salvo com sucesso. É a ordem intuitiva (marcar antes para evitar race) mas cria inconsistência.
+
+**How to avoid:**
+Estratégia em duas etapas:
+1. Marcar como `reserved` (campo separado de `used`) ao selecionar.
+2. Marcar como `used` somente após o prompt ser salvo com sucesso no PocketBase.
+3. Se a geração falhar, limpar `reserved` — a fala volta ao pool disponível.
+
+Alternativamente (mais simples para ~2000 falas): aceitar o leakage de algumas falas em caso de falha de rede — o impacto é baixo e re-importar falas do pool IA é barato. Nesse caso, documentar a decisão para não surpreender na auditoria.
+
+**Warning signs:**
+- `generated_prompts` count menor que `speeches` com `used=true`.
+- Usuário reporta que o pool esgotou mas há poucos prompts gerados.
+
+**Phase to address:** Fase de controle de uso de falas — decidir estratégia na spec da fase.
+
+---
+
+### Pitfall 5: UX de depleção do pool sem confirmação adequada
+
+**What goes wrong:**
+O sistema detecta "pool insuficiente" mas bloqueia a geração sem explicar quantas falas restam, o que vai acontecer se confirmar, ou como repor. O usuário fica preso.
+
+**Why it happens:**
+A lógica de depleção é implementada como um guard simples (throw se count < N) sem UX de escape.
+
+**How to avoid:**
+- Modal de confirmação com: (a) quantas falas restam, (b) quantas serão usadas na operação, (c) opção de "gerar mesmo assim" se restam pelo menos 1, (d) botão direto para "Importar mais falas" se há rota para isso.
+- Distinguir "pool baixo" (aviso não-bloqueante) de "pool vazio" (bloqueio com CTA).
+- Não bloquear a geração de N prompts quando o pool tem M < N falas — gerar com as disponíveis e avisar no resultado.
+
+**Warning signs:**
+- Tela trava sem mensagem clara.
+- Usuário não sabe como continuar.
+
+**Phase to address:** Mesma fase do controle de falas — UX faz parte do requisito.
+
+---
+
+### Pitfall 6: PocketBase schema change em produção sem migration explícita
+
+**What goes wrong:**
+Dev edita a coleção direto na Admin UI em produção (add campo, mudar tipo). O campo novo aparece como `null` em todos os registros existentes. Se o frontend assume que o campo existe e tem valor, quebra com erro de runtime. Se o campo tinha um default implícito no código mas não no schema, o default não é aplicado retroativamente nos registros existentes.
+
+**Why it happens:**
+PocketBase aplica schema changes imediatamente sem backfill automático dos registros existentes. Add field = todos os existentes ficam com `null` para o novo campo.
+
+**How to avoid:**
+- Sempre definir um valor default no schema do campo ao criar (Admin UI → Field → Default value).
+- Para campos adicionados sem default, rodar uma migration JS (`pb_migrations/`) que faz `UPDATE collection SET campo = valorDefault WHERE campo IS NULL` — o mesmo padrão já usado no projeto (migration 1700000010 fez isso para `formality`).
+- Nunca fazer schema change diretamente em produção sem um plano de backfill escrito — testar localmente primeiro.
+- Campos booleanos REQUEREM default explícito (`false`) — PocketBase não trata `null` como `false` em todos os contextos de API rules. Isso já causou bug no Phase 5 (PB 404-on-update-rule + Bool-required gotcha documentado na MEMORY).
+
+**Warning signs:**
+- Frontend quebrando com `Cannot read properties of null` após deploy.
+- API rules parando de funcionar para registros antigos.
+- `getFullList` retornando objetos com campos inesperadamente `null`.
+
+**Phase to address:** Qualquer fase que adicione campos a `speeches` ou outras coleções existentes.
+
+---
+
+### Pitfall 7: Veo3 — adição de personagens secundários degrada identidade do personagem principal
+
+**What goes wrong:**
+Ao adicionar "filha falando", "mãe dando conselho", "cachorro" ou veículos ao prompt, o modelo sofre "feature entanglement" — preserva atributos superficiais (roupa, cenário) mas perde consistência facial/identidade do personagem principal (o arquétipo fixo). Em multi-personagem, o modelo confunde identidades entre shots.
+
+**Why it happens:**
+O sinal de identidade do personagem principal é "fraco" comparado ao pull semântico da nova cena descrita. O modelo faz média entre os dois sinais em vez de ancorá-los separadamente. Quanto mais personagens e detalhes, mais longo fica o prompt — e há um limite de tamanho onde o modelo simplesmente trunca a parte menos relevante, que geralmente é a identidade do personagem principal.
+
+**How to avoid:**
+- Tratar personagens situacionais como **coadjuvantes descritivos**, não como personagens com identidade — "uma mulher mais velha ao fundo", não "Dona Maria, 60 anos, cabelo grisalho". Evitar dar nome a personagens secundários.
+- Manter a descrição de identidade do personagem principal **sempre no início do prompt**, antes de qualquer descrição de cena ou personagem secundário. A posição importa.
+- Usar a mesma frase exata de identidade do personagem principal em todos os prompts — não variar adjetivos ou ordem de atributos.
+- Para veículos e objetos em movimento (carro, avião, helicóptero): descrever como elementos de cena, não como "personagens" — "ela acena enquanto o avião decola ao fundo", não "o avião e ela interagem".
+- Prompt length limit: manter personagens secundários em ≤ 1 frase curta. Se o coadjuvante precisa de mais de uma frase para ficar claro, o risco de identity drift sobe muito.
+
+**Warning signs:**
+- Output com rosto do personagem principal diferente entre prompts gerados em sequência com os mesmos dados.
+- Personagem principal com roupa da cena mas feições de uma "pessoa genérica".
+- Prompt gerado com mais de ~400 tokens — risco alto de truncação da identidade.
+
+**Phase to address:** Fase de implementação das cenas com personagens situacionais e movimento.
+
+---
+
+### Pitfall 8: Express lendo PocketBase — token de admin expira, sem auto-refresh
+
+**What goes wrong:**
+O `api/server.js` (Express) autentica no PocketBase para leitura de `competitor_refs` (feature B-02 live refs). O token de admin tem duração configurável (padrão ~12h). O servidor Express fica up por dias — depois de 12h o token expira, todas as calls ao PB retornam 401, e a geração de prompts passa a falhar silenciosamente ou lançar erro 500.
+
+**Why it happens:**
+O padrão típico é fazer `pb.admins.authWithPassword(email, pass)` uma vez no startup do servidor e usar o token daí em diante. Não há auto-refresh configurado.
+
+**How to avoid:**
+- Configurar `autoRefreshThreshold` no cliente PB do Express: `pb.autoCancellation(false)` e monitorar `pb.authStore.isValid` antes de cada call.
+- Usar o método `pb.collection('_superusers').authRefresh()` (v0.38+, que renomeou `admins`) — chamar periodicamente (timer a cada 30min) ou on-demand quando detectar 401.
+- Alternativa mais robusta: wrap de todas as calls PB com retry-on-401 que re-autentica e repete uma vez antes de propagar o erro.
+- Reutilizar a instância global do cliente PB (não criar `new PocketBase()` a cada request no Express) — o `authStore` precisa ser compartilhado para que o refresh funcione.
+
+**Warning signs:**
+- Logs do Express com `401 Unauthorized` em calls ao PB depois de horas/dias de uptime.
+- Geração de prompts parando de incluir `competitor_refs` após ~12h sem reiniciar o servidor.
+- `pb.authStore.isValid` retornando `false`.
+
+**Phase to address:** Fase B-02 (live refs de competitor na geração).
+
+---
+
+### Pitfall 9: rsync de SQLite em uso produz backup corrompido
+
+**What goes wrong:**
+`rsync druska:/app/pb_data/data.db artur:/backups/` copiado enquanto o PocketBase está escrevendo — o rsync copia os bytes do arquivo em estados inconsistentes (write parcial, WAL journal separado, checkpoint em andamento). O backup resultante parece válido (`rsync` termina com exit 0) mas está corrompido e falha no restore.
+
+**Why it happens:**
+O SQLite usa um arquivo de journal (WAL por default em PocketBase) separado do arquivo principal. O rsync copia os dois arquivos em momentos diferentes — se há uma write entre as duas cópias, os dois arquivos ficam em estados incompatíveis. A corrupção não é detectável pelo rsync, que apenas copia bytes.
+
+**How to avoid:**
+Opção A (recomendada para este projeto): usar o endpoint nativo de backup do PocketBase ANTES do rsync:
+```bash
+# 1. Dispara backup consistente via API (usa SQLite online backup API)
+curl -X POST "https://pb.institutosintonia.com.br/api/collections/_superusers/auth-with-password" \
+  -H "Content-Type: application/json" -d '{"identity":"...","password":"..."}' | jq -r '.token'
+# 2. POST /api/backups com token → gera .zip no /app/pb_data/backups/
+# 3. rsync apenas o .zip gerado (arquivo fechado, consistente)
 ```
 
-For update, also block ownership transfer:
+Opção B: `sqlite3 /app/pb_data/data.db ".backup /tmp/snapshot.db"` e rsync o snapshot. O comando `.backup` usa a SQLite online backup API — é seguro com writes concorrentes.
 
-```
-owner = @request.auth.id && @request.body.owner:isset = false
-```
+Opção C (apenas se WAL mode confirmado): `sqlite3-rsync` — ferramenta oficial do SQLite para cópia ao vivo. Mas exige instalação no servidor e WAL mode confirmado (PocketBase usa WAL por default desde v0.16).
 
-(In PB ≥0.23 the canonical field name is `@request.body.*`; older docs use `@request.data.*` — both are accepted aliases. Verify with `pb --version` on druska before writing rules.)
+**NUNCA fazer:** `rsync data.db` diretamente enquanto o PocketBase está running. O resultado parece funcionar na maioria das vezes mas falha silenciosamente sob write load — exatamente quando um backup é mais necessário.
 
 **Warning signs:**
-- Rule reads only `@request.auth.id != ""` for create
-- Test where funcionário posts `{owner: "<other_id>", ...}` succeeds
-- Admin UI shows funcionário-created records whose `owner` matches the admin
+- `sqlite3 backup.db "PRAGMA integrity_check"` retornando erros.
+- Restore de backup falhando com "database disk image is malformed".
+- rsync copiando `data.db` e `data.db-wal` em runs separadas (ambos aparecem no log mas com timestamps diferentes).
 
-**Phase to address:** API rules & roles phase. Add a smoke test per role per collection: "funcionário cannot create record owned by admin", "funcionário cannot reassign owner on update".
+**Phase to address:** Fase B-04 (backup off-host rsync druska → artur).
 
 ---
 
-### Pitfall 2: List rule vs view rule mismatch (404 vs empty list confusion)
+### Pitfall 10: SSE buffering atrás do Cloudflare Tunnel
 
 **What goes wrong:**
-Dev sets `listRule = owner = @request.auth.id` but leaves `viewRule` empty (meaning admin-only). Funcionário lists his own prompts (works), then clicks one to see detail — gets 404. Looks like data loss. Dev panics, opens listRule to public.
+Os eventos SSE (Server-Sent Events) para realtime da Production Queue chegam ao browser em batch, todos de uma vez ao fechar a conexão, em vez de stremar em tempo real. O efeito visual é: nada acontece por segundos, depois tudo aparece de uma vez. Ou pior: o Cloudflare buffer acumula ~100KB e só então flushes.
 
 **Why it happens:**
-PocketBase has **five separate rules** per collection (list, view, create, update, delete). They are not implicitly linked. Empty rule = admin-only (NOT public). Public requires explicit empty-string `""` not `null`. The asymmetric response codes — 200 empty array for listRule, 404 for viewRule — disguise the real cause.
+O Cloudflare (proxy ou Tunnel) aplica response buffering por padrão em respostas HTTP. Embora o `Content-Type: text/event-stream` seja respeitado na maioria dos proxies, o Cloudflare Tunnel (`cloudflared`) tem buffering próprio que não respeita o `Cache-Control: no-cache` sozinho. Reportado em múltiplos issues no GitHub do `cloudflared` (issues #199, #1449).
 
 **How to avoid:**
-- Treat the 5 rules as a matrix and fill all 5 explicitly per collection, even with the same expression.
-- Standard pattern for owned collections:
-  ```
-  list:   owner = @request.auth.id
-  view:   owner = @request.auth.id
-  create: @request.auth.id != "" && @request.body.owner = @request.auth.id
-  update: owner = @request.auth.id && @request.body.owner:isset = false
-  delete: owner = @request.auth.id
-  ```
-- For admin-only catalogs (`pages`, `personas`, `scenarios` if seeds are shared), use `@request.auth.role = "admin"` on write rules and `@request.auth.id != ""` on read.
+A solução mais confiável e documentada: adicionar o header `X-Accel-Buffering: no` na resposta do servidor (Express ou PocketBase). Este pseudo-header é interpretado pelo Nginx, pelo Cloudflare e pela maioria dos proxies reversos como instrução para desabilitar o buffering.
+
+No contexto deste projeto (B-05 — realtime visual):
+- Para o endpoint SSE do Express: `res.setHeader('X-Accel-Buffering', 'no')`.
+- Para o WebSocket do PocketBase (realtime SDK): WebSocket não sofre do problema de buffering HTTP — o PB usa WS nativo. O problema é mais provável em endpoints SSE customizados do Express do que no realtime do PB.
+- Alternativa de infra: Cloudflare → "Disable Response Buffering" via Page Rule ou Transform Rule no host `pb.institutosintonia.com.br`. A decisão Key Decisions do projeto já documenta: `pb.` fica em grey-cloud (DNS only, sem proxy Cloudflare) — isso elimina o problema para o PocketBase. Para o app (`prompt-factory.`), se usar SSE customizado, o header é necessário.
 
 **Warning signs:**
-- Any rule field shows "Admins only" in the dashboard when you intended "logged-in users"
-- Manual test from a funcionário token: getList returns N items, but getOne on one of those IDs returns 404
-- Cypress/playwright e2e that lists then views fails on the view step
-
-**Phase to address:** API rules & roles phase. Have a rule matrix table in the milestone exit doc; export collections JSON and diff it.
-
----
-
-### Pitfall 3: PocketBase realtime (SSE) silently buffered or killed by Cloudflare proxy
-
-**What goes wrong:**
-Production Queue subscribed to `generated_prompts` works locally. In production behind Cloudflare orange-cloud, `GET /api/realtime` returns 200 but no events ever arrive. No errors in the browser console. Devs assume "realtime is broken" and start polling.
-
-**Why it happens:**
-- PocketBase realtime is **SSE (Server-Sent Events)**, not WebSocket — this trips up devs and ops engineers expecting WS handshakes.
-- Cloudflare proxies buffer `text/event-stream` responses (waiting ~100KB before flushing) and have a 100-second unresponsive-connection timeout.
-- Coolify's bundled Traefik also needs to be set up correctly for streaming responses; some proxy configs strip the `Cache-Control: no-cache` PB needs.
-
-**How to avoid:**
-1. Add `X-Accel-Buffering: no` response header on PocketBase realtime responses (configurable via PocketBase JSVM `onRealtimeConnectRequest` hook or via Traefik middleware in Coolify).
-2. In Cloudflare dashboard for the PB subdomain: enable "WebSockets" toggle (it also influences SSE proxying) AND consider a Configuration Rule disabling caching + setting `Origin Cache Control: off` for `/api/realtime`.
-3. Test from CLI before declaring it works:
-   ```bash
-   curl -N -H "Authorization: $TOKEN" https://pb-..../api/realtime
-   ```
-   You should see `id:` / `event:` / `data:` chunks within ~2 seconds, not after 30s+ buffering.
-4. Document fallback: if Cloudflare buffering proves unfixable, grey-cloud the `pb` subdomain (DNS-only) and let Traefik+Let's Encrypt handle TLS directly.
-
-**Warning signs:**
-- Realtime works locally, fails in prod
-- First page in browser DevTools network tab shows `/api/realtime` as "pending" indefinitely
-- Server-side PB logs show the connect, but client never receives `PB_CONNECT`
-- Events arrive in batches after long pauses (smoking gun for buffering)
-
-**Phase to address:** Deploy phase (must verify before realtime phase begins). Don't merge the realtime feature without a curl-based proof that SSE streams flush within 2s.
-
----
-
-### Pitfall 4: Admin UI (`/_/`) left publicly reachable after first deploy
-
-**What goes wrong:**
-PocketBase serves the admin SPA at `/_/`. If the first superuser is never created (or the server is briefly restarted with empty `pb_data` after a botched volume mount), anyone visiting `/_/` is presented with a "create first superuser" form — **public account takeover**. This is the historic CVE-2024-31218 surface.
-
-**Why it happens:**
-- PocketBase intentionally allows first-superuser creation via unauthenticated `/_/` visit OR API call — convenient for first-time setup, dangerous if forgotten.
-- A Coolify volume permission bug (see Pitfall 9) can cause PB to start with an empty `pb_data` after restart, re-arming the trap.
-- Devs assume "I'll set the password later" — meanwhile the URL is on the public internet.
-
-**How to avoid:**
-1. **First boot:** create the superuser via `pocketbase superuser create alex@... <password>` inside the container shell, BEFORE exposing the subdomain publicly. Coolify lets you launch the container without the domain attached on first deploy.
-2. **In production:** put `/_/` behind Cloudflare Access (Zero Trust application scoped to the `/_/*` path on `pb-promptfactory....`). Keep `/api/*` open so the SPA can hit it without going through Access.
-3. Enable PocketBase v0.38+ **superuser IP allowlist** in Settings → restrict to Alex's home/office IPs + druska's own IP for cron jobs.
-4. Enable MFA/OTP on the `_superusers` collection.
-5. Health-check that asserts a superuser exists: `curl https://pb-.../api/health` AND a deploy-time script that fails if `_superusers` collection has 0 rows.
-
-**Warning signs:**
-- After restart, `/_/` shows the "create first superuser" form
-- `_superusers` collection empty in admin UI
-- Cloudflare Access logs show requests to `/_/` from random IPs
-
-**Phase to address:** Deploy phase (first boot hardening). Mandatory gate before any DNS record points at the container.
-
----
-
-### Pitfall 5: Auth token in `localStorage` (default PB `LocalAuthStore`) is XSS-exfiltratable
-
-**What goes wrong:**
-PocketBase JS SDK's default `LocalAuthStore` saves the JWT in `localStorage`. Any XSS — including from a future markdown-render feature, a compromised npm dependency, or a stored prompt that contains `<img onerror>` — exfiltrates Alex's admin token. Attacker has full admin until token expiry (default 14 days).
-
-**Why it happens:**
-- The PB team explicitly chose localStorage and documents the XSS risk on the official discussion (#248). The argument "we don't load external JS" doesn't hold once your app does.
-- React's JSX escapes by default, but `dangerouslySetInnerHTML`, `target="_blank"` without `rel="noopener"`, third-party markdown libs, etc., reintroduce XSS.
-- Admin tokens are long-lived; impact window is large.
-
-**How to avoid:**
-1. **Short term (v1):** accept localStorage but shrink the blast radius:
-   - Set short auth token duration in PB Settings (e.g., 1 hour for admins) and rely on auto-refresh in `pb.authStore.onChange` + `pb.collection('users').authRefresh()`.
-   - Audit every `dangerouslySetInnerHTML` call (grep the repo). Currently zero in `storage.js`; verify in `pages/*`.
-   - Set strict CSP header from Express: `default-src 'self'; script-src 'self'; img-src 'self' data: https:;` — blocks exfiltration channel.
-2. **Stronger (v2):** swap `LocalAuthStore` for a custom in-memory store + httpOnly cookie path. PB SDK exposes `loadFromCookie()`/`exportToCookie()`; pair with a tiny Express endpoint that sets the cookie. Adds CSRF concern → require `SameSite=Lax` (sufficient for same-origin SPA).
-3. Never grant a `funcionario` token the same TTL as `admin`. Different role → different `authToken.duration` if PB supports per-collection (it does via `_authOrigins` collection settings + custom JS hook).
-
-**Warning signs:**
-- Browser DevTools → Application → Local Storage shows `pocketbase_auth` with a JWT visible
-- Any new dependency that renders user-controlled HTML (markdown, rich text editors) lands without CSP review
-- CSP header missing in response from `prompt-factory.institutosintonia.com.br`
-
-**Phase to address:** Auth phase. Locked CSP + short admin TTL must ship with the login screen — not retrofitted later.
-
----
-
-### Pitfall 6: Schema renames silently break the running SPA (no client/server contract)
-
-**What goes wrong:**
-Alex renames `generated_prompts.final_prompt` → `prompt_text` in the PB admin UI. Build/deploy of frontend not yet done. Funcionário's browser still has the old SPA cached; every list call returns rows where `record.final_prompt` is `undefined`. Production Queue displays blank rows. Looks like data loss.
-
-**Why it happens:**
-- PocketBase exposes a single JSON shape; renames cascade only to records, not to client code. No TypeScript types are auto-regenerated.
-- The PB Admin UI lets you rename fields freely — no warning that clients will break.
-- A `PATCH /api/collections/<id>` actually replaces the collection definition (per PB discussion #6838), making "small rename" indistinguishable from "wipe the schema".
-
-**How to avoid:**
-1. **All schema changes go through migration files** (`pb_migrations/*.js`) committed to git — never via the admin UI in production. The admin UI auto-creates migration files locally for dev; commit them, ship together with the frontend change.
-2. Use [`pocketbase-typegen`](https://github.com/patmood/pocketbase-typegen) (or equivalent) in the build pipeline so any rename causes a TypeScript compile error in the SPA — discovered at build, not at runtime.
-3. Renames done in two phases: (a) add new field, dual-write from client, backfill old→new; (b) deploy frontend reading the new field; (c) drop old field. Never do (a)+(c) atomically while clients are connected.
-4. Cache-bust the SPA on schema changes (Vite handles via content hash, but verify `index.html` has `Cache-Control: no-cache` from Express).
-
-**Warning signs:**
-- Schema diff between dev and prod (compare `pb_data/data.db` schemas)
-- Frontend silently rendering `undefined` (empty cells, blank chips)
-- A migration file appears in dev but isn't committed
-
-**Phase to address:** Schema phase (Phase 1). Establish migration-files-only policy from day one. Decide BEFORE the migration script runs whether you accept field renames after launch (probably no for v1).
-
----
-
-### Pitfall 7: Migration script runs twice → duplicate records
-
-**What goes wrong:**
-Alex runs `/admin/migrate` from his laptop. Mid-batch his network drops, half the records imported. He retries. Now 80 scenarios are duplicated. He runs it from his PC too because "the laptop didn't finish". 320 scenarios.
-
-**Why it happens:**
-- `storage.js`'s `generateId()` is `Date.now().toString(36) + Math.random()` — non-deterministic, so re-running creates new IDs each time, defeating "skip if exists".
-- The SPEC mentions `markSeeded()` but stores the flag in localStorage — the same localStorage that's being migrated! Cleared cache = flag gone = re-run.
-- Partial failures (network drop, PB validation error on row 47) leave the dataset in an inconsistent state with no resume.
-
-**How to avoid:**
-1. **Idempotency keys:** For each source record, derive a stable `legacy_id` from its localStorage ID and store it as a unique field in the PB collection. Migration script does `upsert by legacy_id`, not blind insert. PB doesn't have native upsert in batch — implement client-side: `getFirstListItem("legacy_id='X'")` → if exists, update; else create.
-2. **Server-side migration, not client-side:** Run the migration as a Node script reading a JSON export of Alex's localStorage (export once via DevTools → `Object.entries(localStorage)`), pushing through the PB admin token. Removes "which browser do I run it from" question entirely.
-3. **Per-collection migration_log collection:** record each completed import (`{collection: "scenarios", source_count: 160, imported_count: 160, completed_at: ...}`). Migration script refuses to run for any collection that already has a log entry, unless `--force-resume` flag passed.
-4. **Transactional batches:** PB v0.22+ has `/api/batch` (must be enabled in Settings → Application). Per-collection batch wrapped in a transaction means partial failures roll back cleanly.
-5. **Dry-run mode:** flag that logs "would import N records" without writing.
-
-**Warning signs:**
-- After migration, `pb_data` size > expected (e.g., 320 scenarios instead of 160)
-- Duplicate `name`/`code` values in collections
-- No idempotency key field on collections
-
-**Phase to address:** Data migration phase. Decision needed up front: client-side `/admin/migrate` page (simple, dangerous) vs server-side one-shot script (a bit more work, much safer). Recommend the latter.
-
----
-
-### Pitfall 8: Realtime subscription leak on React hot reload + page navigation
-
-**What goes wrong:**
-ProductionQueue subscribes to `generated_prompts` on mount. Alex hot-reloads while developing → component re-mounts → second subscription. Repeat 20×. In production, navigating between ProductionQueue → Calendar → ProductionQueue without proper cleanup stacks subscriptions. Eventually a single status change fires 20 callbacks, each triggering a setState, app freezes.
-
-**Why it happens:**
-- PB SDK's `subscribe` returns a Promise of an unsubscribe fn — easy to get wrong in `useEffect` cleanup because async cleanup is awkward.
-- React 18 Strict Mode double-invokes effects in dev — silently doubles subscriptions if cleanup is buggy.
-- Vite HMR doesn't unmount components cleanly when only the parent module changes.
-
-**How to avoid:**
-1. **Canonical pattern:**
-   ```javascript
-   useEffect(() => {
-     let cancelled = false;
-     const unsubPromise = pb.collection('generated_prompts')
-       .subscribe('*', (e) => {
-         if (cancelled) return;
-         // handle e.action / e.record
-       }, { filter: `owner = "${pb.authStore.model.id}"` });
-
-     return () => {
-       cancelled = true;
-       unsubPromise.then(unsub => unsub()).catch(() => {});
-     };
-   }, [/* deps that should re-subscribe — usually empty or [userId] */]);
-   ```
-2. **Test under Strict Mode in dev** (Vite + React 18 default). If subscriptions double, cleanup is wrong.
-3. **DevTools sanity check:** open Network tab → Filter → EventStream → should see exactly ONE `/api/realtime` connection per tab, even after navigating.
-4. **Custom hook `useRealtimeCollection(name, filter)`** that encapsulates the pattern — prevents per-page reinvention of the bug.
-
-**Warning signs:**
-- Network tab shows multiple `/api/realtime` connections per tab
-- Console shows the same record update logged 2× / 4× / 8× (powers of 2 from Strict Mode + bug)
-- After 5 minutes of dev work the page feels sluggish
-
-**Phase to address:** Realtime phase. Implement `useRealtimeCollection` hook first, use it everywhere — don't let pages do raw `subscribe()` calls.
-
----
-
-### Pitfall 9: Coolify volume permission mismatch → SQLite read-only or "database disk image is malformed"
-
-**What goes wrong:**
-PB container starts as UID 1000, but the Coolify-managed volume is owned by root (UID 0). PB can read but not write → silently logs to stderr, all writes return 500. OR: PB starts with `chown` failing, writes proceed against an empty in-memory copy, next restart loses data.
-
-**Why it happens:**
-- Coolify mounts `/app` and persistent storage paths with whatever ownership the host has. The official PocketBase Docker image runs as non-root.
-- Coolify issue #5337 documents that pointing persistent storage at a specific SQLite file (not a directory) breaks the page entirely.
-- After a volume migration / rename in Coolify, the new mount may have different ownership.
-
-**How to avoid:**
-1. **Mount the DIRECTORY, not the file:** persistent storage path = `/app/pb_data` (or `/app/pb_data`), never `/app/pb_data/data.db`.
-2. **Dockerfile sets explicit user:**
-   ```dockerfile
-   RUN adduser -D -u 1000 pb
-   USER pb
-   ```
-   And in Coolify's "Custom startup command" or post-deploy hook: `chown -R 1000:1000 /app/pb_data` running as root before dropping privileges (or use an init container pattern).
-3. **Healthcheck that actually writes:** Coolify default healthcheck hits `/api/health` — which is read-only. Write a custom healthcheck that does a no-op write to a `_healthcheck` collection. Otherwise read-only-mode FS issues won't trip the healthcheck.
-4. **Pre-deploy script:** `docker exec <container> ls -la /app/pb_data && sqlite3 /app/pb_data/data.db "PRAGMA integrity_check;"` — runs once after deploy, fails the deploy on `not ok`.
-
-**Warning signs:**
-- PB logs: `unable to open database file` or `attempt to write a readonly database`
-- `/api/health` returns 200 but every write to `/api/collections/.../records` returns 500
-- After redeploy: data missing OR `data.db` size shrunk
-- Volume listed in Coolify UI shows different ownership than the running container's user
-
-**Phase to address:** Deploy phase. Validate with a write-healthcheck before declaring deploy done. Document the volume path & ownership in the deploy runbook.
-
----
-
-### Pitfall 10: SQLite hot backup via raw `cp` corrupts in WAL mode
-
-**What goes wrong:**
-Backup cron does `cp /app/pb_data/data.db /backup/$(date).db` (or rsyncs the directory). WAL mode means writes might be in `data.db-wal` but not yet checkpointed into `data.db`. The copy is either inconsistent (missing recent writes) or worse — the backup file fails `PRAGMA integrity_check` when restored.
-
-**Why it happens:**
-- PocketBase defaults to WAL mode for concurrent reads + writes. The DB is actually 2-3 files: `data.db`, `data.db-wal`, `data.db-shm`.
-- A naive `cp data.db` (without copying `-wal` and `-shm` atomically) produces a torn read.
-- Even copying all three needs filesystem snapshot semantics or a brief checkpoint+lock — `cp` alone is racy.
-
-**How to avoid:**
-1. **Use PocketBase's built-in backup API:** `POST /api/backups` (admin token) — creates a self-contained zip via SQLite's online backup API. Schedule via cron calling curl with a stored admin token. This is the only officially correct path.
-2. **OR** `sqlite3 /app/pb_data/data.db ".backup /backup/data-$(date).db"` (uses SQLite's backup API directly). Safe under WAL.
-3. **OR** `VACUUM INTO '/backup/data-$(date).db'` — transactional snapshot, but blocks writers for the duration (small DB: fine).
-4. **Never** `cp` / `rsync` the live `data.db` file unless PB is stopped first.
-5. **Restore drill before declaring backup done:** every backup mechanism must be tested by restoring to a scratch container and running `PRAGMA integrity_check`. Untested backup = no backup.
-6. Encrypt and rsync the resulting zip off-host (to Alex's laptop or to S3-compatible storage). Coolify backups alone are not enough — host loss = total loss.
-
-**Warning signs:**
-- Backup script uses `cp`, `rsync`, `tar` directly on `pb_data/`
-- Backup file `data.db-wal` is much larger than `data.db` (means checkpoint not happening) — actual indicator of corrupted-on-restore backups
-- Restore test never performed
-
-**Phase to address:** Ops phase (Phase 7). Backup must be implemented AND restored to a scratch instance before Phase 7 closes. Define RPO (recovery point objective — how much data loss is acceptable, e.g., "≤24h") and RTO (recovery time, e.g., "≤1h to fresh container").
-
----
-
-### Pitfall 11: Cloudflare Access redirect loop after enabling native PB auth
-
-**What goes wrong:**
-Today the app is behind Cloudflare Access. SPEC §6.6 says "maybe remove Access after PB auth is live." Alex flips Access off → app exposes login page (fine). But: if Access stays on the PB subdomain AND the SPA tries to hit `https://pb-.../api/...` from inside an Access-protected SPA on a different subdomain, cookies don't cross domains → infinite re-auth → ERR_TOO_MANY_REDIRECTS.
-
-**Why it happens:**
-- Cloudflare Access sets a session cookie scoped to its own domain (`*.cloudflareaccess.com`) AND the app domain — if those don't match (cross-subdomain SPA → API call), the Access redirect fails and loops.
-- Mixing Access (gateway auth) with PB auth (app-level) doubles the auth state machine — easy to leave one inconsistent.
-- SPEC §6.2 names the conflict explicitly but doesn't decide it.
-
-**How to avoid:**
-1. **Decide §6.2 explicitly before Phase 2:** recommendation is hybrid → Access ONLY on `/_/*` (admin UI), `/api/*` open (so the SPA can hit it cleanly with just PB auth). This keeps `/_/` private and the API public.
-2. Configure the Cloudflare Access "application" path to `/_/*` only, NOT the whole hostname.
-3. If choosing "Access in front of everything," ensure SPA and API are on the same hostname (e.g., reverse-proxy `/pb-api/` through the app subdomain) so Access cookies cover both.
-4. Test the redirect chain with `curl -v -L` from a non-authenticated client — count redirects, must terminate within 3.
-
-**Warning signs:**
-- Browser shows `ERR_TOO_MANY_REDIRECTS` after login
-- Cloudflare Access logs show repeated 302s for the same session
-- `/api/realtime` works via direct hit but not from the SPA (Access intercepting the SSE)
-
-**Phase to address:** Deploy / Auth phase. Decision §6.2 must be resolved with documented Cloudflare config screenshots BEFORE Phase 2 ships.
-
----
-
-### Pitfall 12: PB rate limiter blocks the SPA's burst of initial requests
-
-**What goes wrong:**
-Alex enables the v0.23+ built-in rate limiter with defaults (e.g., 60/min). The SPA on first load fetches 8 collections in parallel + auth refresh + realtime connect = ~10 requests. Funcionário + Alex + a hot-reload session in dev = bursts exceed 60/min → 429 errors → blank pages.
-
-**Why it happens:**
-- Default rate limits are tuned for adversarial traffic, not for a chatty SPA's initial paint.
-- Coolify might also add its own Traefik-level rate limit.
-- All requests share the same client IP from Cloudflare unless the X-Forwarded-For header is honored — and PB needs the "User IP proxy headers" setting to actually rate-limit per real client.
-
-**How to avoid:**
-1. Set PB's "User IP proxy headers" to `CF-Connecting-IP, X-Forwarded-For` (Cloudflare's canonical header is `CF-Connecting-IP`). Otherwise all your users look like one IP (Cloudflare's edge) and any limit affects everyone collectively.
-2. Tune rate limits per route: relaxed for `/api/collections/.../records*` (200/min), strict for `/api/collections/users/auth-with-password` (10/min — abuse target).
-3. Reduce SPA initial request count: bundle initial reads into a single `?expand=` query when relations are needed, or use `getFullList` with a higher batchSize for small collections.
-4. Set CSP `report-uri` so 429s on assets are detected.
-
-**Warning signs:**
-- 429 responses in browser network tab during first load
-- PB logs show rate-limited requests from the Cloudflare edge IP (not user IPs) — proves user-IP headers misconfigured
-- Two different users sharing the same rate-limit bucket
-
-**Phase to address:** Deploy phase. Set "User IP proxy headers" on day one; revisit rate limits after measuring Phase 3 traffic.
-
----
-
-### Pitfall 13: Async refactor leaves loading flicker / "missing data" race conditions
-
-**What goes wrong:**
-`storage.js` `getCollection()` was synchronous → pages render immediately with `[]` or data. Replacing with async → first render returns `undefined`, code that does `prompts.filter(...)` crashes, or shows "0 results" momentarily before data arrives. Worse: `ProductionQueue.jsx` (acknowledged most complex) has interdependent loads (prompts → pages → personas) and race-conditions if not orchestrated.
-
-**Why it happens:**
-- The current API contract is sync; ~15 callers assume the return value is the collection now, not a Promise.
-- Wrapping the API to "look sync" (`useSyncExternalStore` with initial `[]`) hides the real loading state and leads to "0 prompts" flash on every navigation.
-- Multiple async calls in `useEffect` without cleanup → if user navigates away mid-fetch, stale `setState` fires after unmount → React warns "can't update unmounted component."
-
-**How to avoid:**
-1. **Don't pretend it's sync.** Embrace async at the type level:
-   - Replace `getCollection` (sync, returns array) with `useCollection(name, filter)` (custom hook returning `{data, loading, error, refetch}`).
-   - Pages render explicit loading skeletons; no `[]` fallback.
-2. **AbortController in every fetch** + `useEffect` cleanup that aborts:
-   ```javascript
-   useEffect(() => {
-     const ctrl = new AbortController();
-     pb.collection(name).getFullList({ signal: ctrl.signal })
-       .then(setData).catch(e => { if (!ctrl.signal.aborted) setError(e); });
-     return () => ctrl.abort();
-   }, [name]);
-   ```
-3. **Add a top-level `<ErrorBoundary>`** around each route. Vite/React 18 doesn't catch async errors automatically; pair with `react-error-boundary` library OR roll your own.
-4. **Consider a data-fetching lib** (TanStack Query / SWR) — they solve loading, error, cache invalidation, request dedup. Adds a dependency but eliminates 80% of the bespoke async pitfalls. SPEC says "keep API surface" — that's about `storage.js`'s shape, doesn't preclude an internal cache layer.
-5. Test each refactored page with **slow 3G throttling** in DevTools — exposes flicker and order-of-arrival bugs.
-
-**Warning signs:**
-- "Cannot read property 'filter' of undefined" in production Sentry / console
-- React warning "Can't perform a state update on an unmounted component"
-- 0-results flash followed by data appearing 200ms later
-- Different page-load orders produce different bug repros
-
-**Phase to address:** Data layer refactor phase (Phase 3). ProductionQueue.jsx is the canary — refactor it first, document the pattern, then apply mechanically to the other 14 pages.
+- SSE events chegando em rajadas, não em tempo real.
+- `EventSource` no browser recebendo `message` events com delay.
+- `data.db-wal` crescendo sem checkpoint (indício de backpressure na conexão PB).
+
+**Phase to address:** Fase B-05 (Cloudflare: compression rule no host `pb.` / HTTP/3 off).
 
 ---
 
@@ -392,157 +262,120 @@ Alex enables the v0.23+ built-in rate limiter with defaults (e.g., 60/min). The 
 
 | Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
 |----------|-------------------|----------------|-----------------|
-| Skip writing API rule tests, rely on "I'll test by clicking" | Saves a day in Phase 5 | First role bug = data leak between admin/funcionario, possibly silent for weeks | Never — write at least 1 per-role smoke test per collection |
-| Run `/admin/migrate` from the browser instead of server-side Node script | Easier to build (one page in the SPA) | Idempotency depends on localStorage flag; partial-failure recovery is manual | Acceptable IF migration runs exactly once on a single browser with full Alex supervision; otherwise upgrade to server-side |
-| Use admin token from frontend `.env` for "convenience" | Skips role design for a sprint | Token leakage = total compromise; can never roll back without rotating | Never — admin tokens stay server-side only |
-| Skip the migration files, edit schema via Admin UI in prod | Faster iteration in early dev | Dev/prod drift; no rollback; manual changes shadow migration files | Acceptable in Phase 1 ONLY before any user data exists; lock the policy by Phase 4 |
-| Default 14-day auth token lifetime | No refresh logic needed | Stolen token = 2-week window | Acceptable for `funcionario` if MFA is on admin; reduce admin to ≤1h |
-| Direct `cp` of `pb_data` for backup | One-line cron | Corrupted backups, discovered only at restore | Never — use PB's `/api/backups` or `sqlite3 .backup` |
-| Skip CSP header | One less config | Any future XSS = admin token exfiltration | Never in production |
-| Single Coolify volume, no off-host backup | Coolify "just works" | Druska host loss = data loss | Acceptable for ≤72h between off-host syncs; never as steady state |
+| Marcar fala como `used` antes de confirmar save do prompt | Evita race condition simples | Leakage do pool — falas consumidas sem prompt correspondente | Aceitável para v3 se o pool for reabastecível via IA; documentar a decisão |
+| Token PB hardcoded no `.env` do Express sem auto-refresh | Simples de implementar | Servidor começa a falhar após ~12h de uptime sem reinício | NUNCA em produção contínua — implementar refresh desde o início |
+| `rsync data.db` direto sem backup consistente | Script de 1 linha | Backup corrompido que parece válido | NUNCA — custo de implementar o backup correto é baixo |
+| Construir texto dos 5 prompts dentro do click handler de forma síncrona | Garante user gesture para clipboard | Código mais verboso se a lógica for complexa | Sempre preferível — é o padrão correto |
+| Personagem secundário com descrição longa no prompt Veo3 | Cena mais rica e detalhada | Identity drift do personagem principal | NUNCA para arquétipos fixos — manter ≤1 frase para coadjuvantes |
+
+---
 
 ## Integration Gotchas
 
 | Integration | Common Mistake | Correct Approach |
 |-------------|----------------|------------------|
-| Cloudflare → PB realtime (SSE) | Assuming WebSocket toggle is enough; not setting `X-Accel-Buffering: no` | Enable WS toggle, set the header, disable caching on `/api/realtime`, test with `curl -N` |
-| Cloudflare → PB rate limiting | Limit applies to CF edge IP (single bucket) | Configure PB's "User IP proxy headers" to `CF-Connecting-IP, X-Forwarded-For` |
-| Coolify → PB volume | Mount path points at a file, or wrong UID ownership | Mount the `/app/pb_data` directory; ensure UID matches container user; verify with write-healthcheck |
-| Cloudflare Access → PB Admin UI | Putting Access on entire hostname → SPA can't reach API | Scope Access "application" to `/_/*` path only |
-| PB JS SDK → React Strict Mode | `subscribe()` called twice in dev → silently doubled in prod | Use a custom `useRealtimeCollection` hook with proper async cleanup; test under Strict Mode |
-| Express OpenAI server ↔ PB | Two separate auth domains (Express has none, PB has its own) | If Express must call PB, store a service-account admin token in Express env; never share user tokens |
-| PB JS SDK `authStore` ↔ multiple tabs | Default LocalAuthStore syncs across tabs — login in tab A logs in tab B, logout in A logs out B | Document this behavior to users; or use `onChange` listener to react |
+| Clipboard API | `await fetch(...)` antes de `writeText()` | Pré-computar texto, chamar `writeText` diretamente no click handler sem `await` antecedente |
+| PocketBase JS SDK no Express | `new PocketBase()` a cada request | Instância global única em módulo separado (`src/lib/pb.js`); authStore compartilhado |
+| PocketBase auth no Express | Autenticar uma vez no startup sem refresh | Implementar `autoRefreshThreshold` ou timer de refresh + retry-on-401 |
+| SQLite backup via rsync | `rsync data.db` direto com PB running | `POST /api/backups` (PB API) para gerar zip consistente, depois rsync o zip |
+| Cloudflare Tunnel + SSE | Assumir que `text/event-stream` resolve o buffering | Adicionar header `X-Accel-Buffering: no` na resposta |
+| PB schema change em prod | Editar campo na Admin UI sem backfill | Migration JS com UPDATE para backfill dos registros existentes; testar local primeiro |
+| PB campo booleano novo | Adicionar sem default — existentes ficam `null` | Default `false` no schema + migration de backfill se já houver registros |
+| Veo3 prompt com coadjuvantes | Dar nomes e descrições longas a personagens secundários | Descrever como elementos de cena, ≤1 frase, sem nome próprio |
+
+---
 
 ## Performance Traps
 
 | Trap | Symptoms | Prevention | When It Breaks |
 |------|----------|------------|----------------|
-| `getFullList` on a growing collection without filter | Slowly increasing page load until timeout | Always filter by `owner`; paginate `generated_prompts` once > 500 records | ~1k records / months of usage |
-| Realtime subscribed to `*` (whole collection) | All clients receive all events; bandwidth scales O(users × events) | Subscribe with `filter: 'owner = "<id>"'` so PB sends only relevant events server-side | 3+ active funcionários or 5k events/day |
-| N+1 on relation expand | One list call → N detail calls for related fields | Use `?expand=persona_id,scenario_id` to fetch in one round-trip | First time a page renders 50+ prompts |
-| SQLite single-writer contention | Writes start blocking on busy realtime | WAL mode is already on; keep transactions short; avoid long-running writes during peak | 10+ writes/sec concurrent (unlikely for this app) |
-| Backup blocking writers | Daily backup window causes 30s of API timeouts | Use PB's `/api/backups` (uses SQLite online backup API, non-blocking) instead of `VACUUM INTO` | DB > 50MB AND backup runs during user activity |
-| Vite bundle bloat from PB SDK | First-paint slow | PB SDK is ~30kb gzipped — fine; but don't import all of `pocketbase/cjs` accidentally | Always — measure with `vite build --report` |
+| `getFullList` na coleção `speeches` (~2000 itens) | Lentidão visível no load da página de falas | Filtrar por `used=false` + `limit` paginado no backend | Já problemático com 2000 itens em conexões lentas |
+| Subscriptions PB sem cleanup em `useEffect` | Memory leak, handlers duplicados em hot reload, múltiplos updates para 1 evento | `return () => pb.collection(x).unsubscribe(topic)` — o cleanup é obrigatório | Perceptível após 5+ navegações entre páginas |
+| Múltiplas instâncias de `PocketBase` no frontend | `onChange` não dispara cross-instância, auth diverge | Instância singleton em `src/lib/pb.js` | Desde o primeiro componente que cria instância própria |
+| Gerar 5 prompts + marcar 5 falas em sequência (5 writes individuais) | 5 round-trips ao PB para uma operação percebida como atômica | Batch as marcações ou usar um único campo `used_batch_id` | Perceptível com latência > 100ms para PB |
+
+---
 
 ## Security Mistakes
 
 | Mistake | Risk | Prevention |
 |---------|------|------------|
-| `/_/` admin UI publicly reachable with no first superuser | Public account creation (CVE-2024-31218 surface) | Create superuser BEFORE attaching domain; gate `/_/*` behind Cloudflare Access in prod |
-| Admin token stored in localStorage with 14-day TTL | XSS → 14 days of admin access | Short admin TTL (≤1h) + auto-refresh + CSP; ideally httpOnly cookie store |
-| `funcionario` role enforced only in UI ("hide the buttons") | Role bypass via direct API call | Enforce in API rules, not in React routing — server is the source of truth |
-| `owner` settable by client on create/update | Privilege escalation between users | Rule must use `@request.body.owner = @request.auth.id` on create, `:isset = false` on update |
-| Migration script logged with full record bodies | PII / prompts in CI logs | Log only IDs and counts, never full record contents |
-| OpenAI API key in `.env` shipped to client | Quota theft | Already protected — Express server holds key; verify no `VITE_OPENAI_*` env vars exist |
-| No CSP on app responses | XSS exfiltration channel open | Set `Content-Security-Policy: default-src 'self'; script-src 'self'; ...` from Express |
-| Open CORS on PB | Anyone's webpage can use a stolen token | PB defaults to permissive CORS; restrict via Settings → `allowed origins` to your app's domain |
-| Funcionário can DELETE — no audit trail | Disgruntled employee wipes prompts | PB logs activity in `_logs`; consider soft-delete (status flag) for `generated_prompts` so recovery is trivial |
-| Backups stored on the same druska host | Host compromise = backups gone | Sync to Alex's laptop OR an S3-compatible bucket with append-only credentials |
+| Credenciais do service account Express no código-fonte | Exposição de admin credentials no git | Usar variáveis de ambiente (`POCKETBASE_ADMIN_EMAIL`, `POCKETBASE_ADMIN_PASSWORD`); `.env` no `.gitignore` |
+| Usar conta `_superusers` para o service account do Express | Bypass total de API rules — se o token vazar, acesso irrestrito | Criar um `users` record com `role=admin` para o Express; reservar superuser para emergências |
+| Filtro de `owner` feito no cliente JS em vez de API rule | Bypassável — qualquer user vê dados de outros | API rules no PocketBase filtram server-side; o frontend não deve ser o guard |
+
+---
 
 ## UX Pitfalls
 
 | Pitfall | User Impact | Better Approach |
 |---------|-------------|-----------------|
-| Loading flicker on every page navigation | App feels slow/janky | Optimistic UI for known data + skeleton screens for unknowns; cache via TanStack Query |
-| "Logged out" with no error after token expiry mid-session | User loses work; confused | Catch 401 globally; show toast "session expired"; redirect to login preserving the return URL |
-| Realtime updates clobber the user's in-progress edit | User's typing disappears | On realtime event, if the record is currently being edited locally, queue the update and prompt "remote changed, refresh?" |
-| Migration page reachable after first run | Alex accidentally re-runs migration → duplicates | Hide the page once `migration_log` shows completion; require typing "MIGRATE" + admin password to re-enable |
-| Funcionário sees admin-only collections as "empty" not "forbidden" | Funcionário thinks data is missing | Use distinct empty-state copy: "You don't have permission to view this list" vs "No items yet" |
-| Status changes in Production Queue not reflected on Calendar | Multi-page inconsistency | Realtime subscribe on both, OR invalidate cache on mutation (TanStack Query handles this) |
-| No logout button | Funcionário shares device, next user is still logged in | Logout button in Layout (already in active requirements — verify exists in Phase 2) |
-| Login error messages reveal whether email exists | User enumeration | Use generic "Invalid email or password" — PB does this by default; verify in custom error handlers |
+| Botão "Copiar" sem feedback visual de sucesso | Usuário não sabe se copiou — clica múltiplas vezes | Mudar texto/ícone para "Copiado!" por 2s após sucesso; reverter para estado normal |
+| Modal de "pool insuficiente" bloqueante sem CTA de escape | Usuário trava — não sabe como continuar | Modal com contagem ("restam X falas"), opção "gerar com as disponíveis", botão "importar mais" |
+| Gerar prompt sem indicar qual fala foi selecionada | Usuário não consegue auditar/reverter se errou | Mostrar preview da fala antes da confirmação, ou exibir a fala usada no card do prompt gerado |
+| Erro de clipboard sem mensagem | Usuário pensa que copiou mas não copiou | Try/catch com toast de erro: "Não foi possível copiar — selecione o texto manualmente" |
+
+---
 
 ## "Looks Done But Isn't" Checklist
 
-- [ ] **API rules:** All 5 rules (list/view/create/update/delete) explicitly set per collection — verify with `pb.collections.getOne(name)` exported JSON; no rule should be `null` unless intentionally admin-only.
-- [ ] **Realtime in prod:** `curl -N -H "Authorization: ..." https://pb-.../api/realtime` returns event chunks within 2 seconds — proves Cloudflare isn't buffering.
-- [ ] **Admin UI gated:** unauthenticated curl to `https://pb-.../_/` returns Cloudflare Access challenge, not the PB admin login form.
-- [ ] **First superuser exists:** `pocketbase superuser list` (via container exec) returns Alex's account; not the "create first" form.
-- [ ] **Backup tested:** at least one backup file restored to a scratch container, `PRAGMA integrity_check` returns `ok`, app boots and lists data.
-- [ ] **Migration idempotent:** dry-run, then full run, then re-run with no new data — should be a no-op (counts unchanged).
-- [ ] **CSP header set:** `curl -I https://prompt-factory.../` includes `Content-Security-Policy` and it actually restricts script sources.
-- [ ] **Funcionário cannot forge owner:** automated test — funcionário token creates record with `{owner: "<admin_id>"}` → must fail with 403.
-- [ ] **Subscription cleanup:** open the app, navigate ProductionQueue → Calendar → ProductionQueue 5×, verify exactly ONE `/api/realtime` connection in DevTools.
-- [ ] **Volume permissions correct:** writes survive a container restart (write a row, restart container, row still there).
-- [ ] **Rate limit per-user not per-edge-IP:** PB logs show user IPs (CF-Connecting-IP), not all requests from the same Cloudflare edge IP.
-- [ ] **Token TTL appropriate:** admin token TTL ≤ 1h; verify in PB Settings → Auth → Token duration.
-- [ ] **OpenAI key not leaked to client:** `grep -r "OPENAI" prompt-factory/dist/` returns nothing.
-- [ ] **All ~15 pages handle loading state:** no `prompts.filter is not a function` errors under slow 3G throttling.
-- [ ] **Error boundary catches:** intentionally throw in a page component → boundary renders fallback, not white screen.
-- [ ] **Schema in git:** `pb_migrations/` committed; the migration files match what `data.db` actually contains in prod.
+- [ ] **Botão copiar 5 prompts:** Funciona no Chrome mas não foi testado no Safari iOS — verificar em dispositivo real ou BrowserStack.
+- [ ] **Tracking de falas:** Campo `used=true` sendo setado, mas não há verificação de que o prompt correspondente foi salvo com sucesso antes da marcação.
+- [ ] **Schema PB novo campo:** Registros existentes têm o campo com valor `null` — verificar se o frontend lida com `null` sem quebrar.
+- [ ] **Backup rsync:** Script termina com exit 0 mas o arquivo copiado não foi verificado com `PRAGMA integrity_check` após a cópia.
+- [ ] **Token PB no Express:** Servidor subiu, autenticou, funcionou. Mas ainda não foi testado após 12+ horas de uptime sem reinício.
+- [ ] **SSE/realtime:** Funciona em localhost sem Cloudflare, mas não foi testado atrás do Tunnel com conexão real.
+- [ ] **Prompts com coadjuvantes:** Output gerado parece correto no primeiro vídeo, mas consistência do personagem principal não foi verificada em sequência de 5+ vídeos consecutivos com o mesmo arquétipo.
+
+---
 
 ## Recovery Strategies
 
 | Pitfall | Recovery Cost | Recovery Steps |
 |---------|---------------|----------------|
-| Client forged owner field, contaminated records | MEDIUM | 1. Tighten rule (see Pitfall 1); 2. SQL query to find records where `owner` doesn't match a plausible creator (e.g., funcionário-created prompts owned by admin); 3. Reassign via admin UI or migration script |
-| Realtime not flowing due to CF buffering | LOW | Toggle WebSockets on in CF, set X-Accel-Buffering header, or grey-cloud the subdomain temporarily while debugging |
-| Public superuser creation form exposed | HIGH | Immediately create a superuser (race the attacker); rotate all tokens; audit `_logs` for unauthorized API calls; consider full data restore from before exposure |
-| Migration created duplicates | MEDIUM | SQL: `DELETE FROM <collection> WHERE id IN (SELECT id FROM ... GROUP BY legacy_id HAVING COUNT(*) > 1 EXCEPT MIN(created))`; or restore from pre-migration backup and re-run with idempotency keys |
-| SQLite corrupted from `cp` backup | HIGH | Restore from a different (correct) backup if exists; otherwise `sqlite3 data.db ".recover"` recovers what it can; partial data loss expected |
-| Realtime subscription leak crashed app in prod | LOW | Restart the container (clears all subs); push a hotfix with proper cleanup; advise users to hard-reload |
-| Volume permission issue → read-only DB | LOW | `docker exec --user root <ctr> chown -R 1000:1000 /app/pb_data`; restart container |
-| Cloudflare Access redirect loop | LOW | Clear cookies, narrow Access "application" path to `/_/*` only |
-| Stolen admin token | HIGH | PB Settings → "Rotate auth secret" invalidates all tokens; force re-login for everyone; check IP allowlist; enable MFA if not on |
-| Wrong schema deployed (renamed field broke clients) | MEDIUM | Re-add old field as a duplicate, dual-write from a hotfix; deploy correct frontend; then drop the duplicate after a cooldown |
+| Backup SQLite corrompido descoberto após incidente | HIGH | Usar backup on-host mais recente (Phase 7 — `POST /api/backups`); aceitar perda de dados desde o último backup saudável; checar `pb_data/backups/` no container |
+| Pool de falas esgotado por leakage | MEDIUM | Reset manual: `UPDATE speeches SET used=false, reserved=false WHERE id IN (SELECT s.id FROM speeches s LEFT JOIN generated_prompts gp ON gp.speech_id = s.id WHERE gp.id IS NULL)` via Admin UI do PB |
+| Token PB expirado em prod (Express) | LOW | Reiniciar o container Express (recria o authStore); implementar auto-refresh para evitar recorrência |
+| Schema change sem backfill quebrou frontend | MEDIUM | Migration de backfill via Admin UI → JS Migrations → rodar `pocketbase migrate up`; sem deploy de app necessário |
+| Identity drift no Veo3 após mudança de prompt template | LOW | Reverter o template de prompt para a versão anterior; identificar qual elemento causou o drift antes de re-introduzir |
+
+---
 
 ## Pitfall-to-Phase Mapping
 
-Suggested phase names assume the SPEC §8 ordering (deploy → auth → data layer → migration → roles → realtime → ops). Adjust to whatever phase names the roadmapper chooses.
-
 | Pitfall | Prevention Phase | Verification |
 |---------|------------------|--------------|
-| 1. Client forges `owner` | Phase 5 (roles & API rules) | Automated test: funcionário POST with foreign owner → 403 |
-| 2. List vs view rule mismatch | Phase 5 | Export collections JSON; assert all 5 rules set per owned collection |
-| 3. Cloudflare SSE buffering | Phase 1 (deploy) — must validate before Phase 6 | `curl -N` shows event chunks within 2s |
-| 4. Public admin UI exposure | Phase 1 (deploy) | Unauth curl to `/_/` returns CF Access challenge; superuser created before DNS attached |
-| 5. Token in localStorage | Phase 2 (auth) | CSP header present; admin TTL ≤ 1h; documented decision in Key Decisions |
-| 6. Schema rename breaks SPA | Phase 1 + ongoing | `pb_migrations/` committed; CI fails if schema drift detected |
-| 7. Migration runs twice | Phase 4 (data migration) | Re-run is no-op; `legacy_id` unique constraint; `migration_log` collection |
-| 8. Realtime subscription leak | Phase 6 (realtime) | DevTools shows exactly 1 `/api/realtime` per tab after navigation |
-| 9. Coolify volume perms | Phase 1 | Write-healthcheck passes; data survives container restart |
-| 10. SQLite WAL backup corruption | Phase 7 (ops/backup) | Restore drill: backup → scratch container → integrity_check ok |
-| 11. CF Access redirect loop | Phase 1 + Phase 2 | Decision §6.2 documented; curl -L terminates in ≤3 redirects |
-| 12. Rate limiter blocks SPA | Phase 1 | "User IP proxy headers" set; first-load doesn't 429 |
-| 13. Async refactor races | Phase 3 (data layer) | ProductionQueue passes slow-3G test; no "undefined.filter" errors |
+| Clipboard fora de user gesture | Fase "Copiar 5 prompts" | Teste manual no Safari iOS; smoke test com `navigator.clipboard` undefined simulado |
+| Race condition em falas | Fase "Controle de uso de falas" | Abrir 2 tabs, clicar Gerar simultaneamente — verificar que falas diferentes são selecionadas |
+| Fala marcada sem prompt salvo | Fase "Controle de uso de falas" | Interromper a geração na metade; verificar que `used=true` só existe para falas com prompt correspondente salvo |
+| Schema PB sem backfill | Toda fase que altere schema | Após migration, `getFullList` na coleção e verificar que nenhum campo crítico é `null` |
+| Veo3 identity drift com coadjuvantes | Fase "Cenas com personagens situacionais" | Gerar 10 prompts consecutivos com coadjuvante + mesmo arquétipo; revisar output visual |
+| Token PB expirado no Express | Fase B-02 (live refs) | Testar com token de 1min de duração; verificar auto-refresh |
+| rsync de SQLite em uso | Fase B-04 (backup off-host) | Restaurar backup em ambiente isolado e checar `PRAGMA integrity_check` |
+| SSE buffering no Cloudflare | Fase B-05 (realtime visual) | Testar com Network Throttling; verificar que eventos chegam individualmente, não em batch |
+
+---
 
 ## Sources
 
-**HIGH confidence (official docs / maintainer responses):**
-- [PocketBase API rules and filters](https://pocketbase.io/docs/api-rules-and-filters/)
-- [PocketBase Going to production](https://pocketbase.io/docs/going-to-production/)
-- [PocketBase Authentication](https://pocketbase.io/docs/authentication/)
-- [PocketBase API Realtime](https://pocketbase.io/docs/api-realtime/)
-- [PocketBase JS migrations](https://pocketbase.io/docs/js-migrations/)
-- [PocketBase JS SDK README — realtime patterns](https://github.com/pocketbase/js-sdk)
-- [GitHub #248 — Why authStore uses localStorage](https://github.com/pocketbase/pocketbase/discussions/248)
-- [GitHub #488 — Realtime fails behind nginx proxy](https://github.com/pocketbase/pocketbase/issues/488)
-- [GitHub #4099 — Realtime connection not working behind reverse proxy](https://github.com/pocketbase/pocketbase/issues/4099)
-- [GitHub #1720 — Cancel subscription in React useEffect](https://github.com/pocketbase/pocketbase/discussions/1720)
-- [GitHub #2481 — Create record owned by a user](https://github.com/pocketbase/pocketbase/discussions/2481)
-- [GitHub #2702 — API rule problem with @request.auth.id](https://github.com/pocketbase/pocketbase/discussions/2702)
-- [GitHub #3162 — API rules cheat sheet](https://github.com/pocketbase/pocketbase/discussions/3162)
-- [GitHub #3297 — Security risk from exposing PocketBase directly](https://github.com/pocketbase/pocketbase/discussions/3297)
-- [GitHub #3701 — list vs view rule difference](https://github.com/pocketbase/pocketbase/discussions/3701)
-- [GitHub #4805 — API rules with @request.data](https://github.com/pocketbase/pocketbase/discussions/4805)
-- [GitHub #5814 — First superuser creation security](https://github.com/pocketbase/pocketbase/discussions/5814)
-- [GitHub #6838 — PATCH collection replaces definition](https://github.com/pocketbase/pocketbase/discussions/6838)
-- [SQLite Write-Ahead Logging](https://sqlite.org/wal.html)
-- [SQLite How to Corrupt a Database](https://www.sqlite.org/howtocorrupt.html)
-- [Cloudflare Agents docs — HTTP and SSE](https://developers.cloudflare.com/agents/api-reference/http-sse/)
-- [Cloudflare community — SSE buffering](https://community.cloudflare.com/t/cloudflare-buffering-sse-streams/506921)
-- [Cloudflare SSL/TLS — too many redirects](https://developers.cloudflare.com/ssl/troubleshooting/too-many-redirects/)
-- [Coolify Docs — PocketBase](https://coolify.io/docs/services/pocketbase)
-- [Coolify Docs — Persistent storage](https://coolify.io/docs/knowledge-base/persistent-storage)
-- [Coolify Issue #5337 — file persistent storage breaks](https://github.com/coollabsio/coolify/issues/5337)
-- [PocketBase JS SDK — DeepWiki AuthStore](https://deepwiki.com/pocketbase/js-sdk/3.2-authentication-and-authstore)
-
-**MEDIUM confidence (community articles, blog posts):**
-- [JWT Storage in React: localStorage vs Cookies](https://cybersierra.co/blog/react-jwt-storage-guide/)
-- [Backup strategies for SQLite in production](https://oldmoe.blog/2024/04/30/backup-strategies-for-sqlite-in-production/)
-- [PocketBase API Rules — DEV Community](https://dev.to/victorioberra/pocketbase-api-rules-1mj)
-- [pocketbase-import third-party tool](https://github.com/michal-kapala/pocketbase-import)
+- [W3C Clipboard API — interoperability issue #182 (user gesture)](https://github.com/w3c/clipboard-apis/issues/182) — HIGH confidence
+- [Apple Developer Forums — writeText fails in Safari](https://developer.apple.com/forums/thread/772275) — HIGH confidence
+- [WebKit Blog — Async Clipboard API](https://webkit.org/blog/10855/async-clipboard-api/) — HIGH confidence
+- [web.dev — Unblocking clipboard access](https://web.dev/articles/async-clipboard) — HIGH confidence
+- [PocketBase Docs — Go Migrations](https://pocketbase.io/docs/go-migrations/) — HIGH confidence
+- [PocketBase Discussion #3965 — Adding/Removing fields in migrations](https://github.com/pocketbase/pocketbase/discussions/3965) — MEDIUM confidence
+- [PocketBase Discussion #1778 — Admin token expiration](https://github.com/pocketbase/pocketbase/discussions/1778) — MEDIUM confidence
+- [PocketBase Discussion #4318 — Admin authentication](https://github.com/pocketbase/pocketbase/discussions/4318) — MEDIUM confidence
+- [SQLite — How to Corrupt an SQLite Database File](https://sqlite.org/howtocorrupt.html) — HIGH confidence
+- [SQLite — Remote-Copy Tool (sqlite3-rsync)](https://sqlite.org/rsync.html) — HIGH confidence
+- [GitHub ethoscope issue #80 — rsync db corruption](https://github.com/gilestrolab/ethoscope/issues/80) — MEDIUM confidence
+- [Cloudflare Community — SSE buffering](https://community.cloudflare.com/t/server-sent-events-buffering/179526) — MEDIUM confidence
+- [cloudflared issue #199 — SSE buffered](https://github.com/cloudflare/cloudflared/issues/199) — HIGH confidence
+- [cloudflared issue #1449 — SSE over GET not streamed](https://github.com/cloudflare/cloudflared/issues/1449) — HIGH confidence
+- [Medium — Veo3 Character consistency, forensic approach](https://medium.com/google-cloud/veo-3-character-consistency-a-multi-modal-forensically-inspired-approach-972e4c1ceae5) — MEDIUM confidence
+- [PocketBase Discussion #1720 — Cancel subscription in React useEffect](https://github.com/pocketbase/pocketbase/discussions/1720) — HIGH confidence
+- Memória do projeto: PB 404-on-update-rule + Bool-required gotcha (Phase 5), migration 1700000010 backfill (quick 260605-iuu), grey-cloud decision (Key Decisions) — HIGH confidence (verified in prod)
 
 ---
-*Pitfalls research for: PocketBase + React/Vite + Coolify + Cloudflare migration (prompt-factory-db)*
-*Researched: 2026-05-24*
+*Pitfalls research for: React+Vite + PocketBase + Express — v3.0 features*
+*Researched: 2026-06-11*
