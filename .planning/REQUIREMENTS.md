@@ -12,7 +12,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 - [ ] **PROD-01**: Usuário copia os próximos 5 prompts do filtro ativo (página+data) com um clique na Production Queue — ordenados por horário, formato Flow agent (reuso do `buildMarkdown`), contagem real se <5 disponíveis
 - [x] **PROD-02**: Prompts copiados em lote são marcados com `copied_for_flow_at` no PocketBase (sincroniza entre devices) e exibem badge "Copiado"
 - [ ] **PROD-03**: Toda cópia para clipboard trata erro (await + try/catch + toast); status nunca avança se a cópia falhou; texto pré-computado antes do clique (Safari user-gesture)
-- [ ] **PROD-04**: Status de `generated_prompts` unificado em enum canônico nas 3 telas (Queue/GeneratedPrompts/Calendar) com migration dos valores legados
+- [x] **PROD-04**: Status de `generated_prompts` unificado em enum canônico nas 3 telas (Queue/GeneratedPrompts/Calendar) com migration dos valores legados
 - [ ] **PROD-05**: "Marcar tudo postado" pede confirmação simples
 - [ ] **PROD-06**: Queue exibe indicador de realtime (⚡ ao vivo / 🔴 offline) com polling de fallback quando o WebSocket cai
 - [ ] **PROD-07**: `generated_prompts` com paginação server-side e atualização otimista (sem refetch total a cada mutação)
@@ -96,7 +96,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 | PROD-01 | 18 | Pending |
 | PROD-02 | 17 | Complete |
 | PROD-03 | 18 | Pending |
-| PROD-04 | 17 | Pending |
+| PROD-04 | 17 | Complete |
 | PROD-05 | 18 | Pending |
 | PROD-06 | 18 | Pending |
 | PROD-07 | 18 | Pending |

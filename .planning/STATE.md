@@ -2,20 +2,20 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
-status: executing
-last_updated: "2026-06-11T23:23:48.294Z"
+status: verifying
+last_updated: "2026-06-11T23:28:02.733Z"
 last_activity: 2026-06-11
 progress:
   total_phases: 8
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 3
-  completed_plans: 2
-  percent: 0
+  completed_plans: 3
+  percent: 13
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-11 — **v3.0 roadmap criado (Phases 17–24).** 35 requirements mapeados em 8 fases. Próximo passo: `/gsd:plan-phase 17`.
+**Last updated:** 2026-06-11 — **Phase 17 COMPLETA.** Schema v3 ativo em prod (7 campos aditivos, enum rejected, backfill 206 speeches). Próximo passo: Phase 18 (Fluxo de Produção) + Phase 22 (Infra) em paralelo.
 
 ## Project Reference
 
@@ -27,9 +27,9 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 ## Current Position
 
-Phase: 17 (schema-v3-status-can-nico) — EXECUTING
-Plan: 3 of 3
-Status: Ready to execute
+Phase: 17 (schema-v3-status-can-nico) — COMPLETE
+Plan: 3 of 3 (all plans executed)
+Status: Phase 17 complete — schema v3 active in prod
 Last activity: 2026-06-11
 
 ## v3 Phase Map
@@ -72,6 +72,8 @@ Tech debt da Phase 16 (WR-01..04) resolvido via quick 260608-jdw. Tech debt rema
 | Phase 22 (infra) paralela com todas as fases de feature | server.js e druska são disjuntos das telas React | v3 Roadmap |
 | Phase 23 (REF-02) totalmente independente | Opera no repo irmão prompt-factory e em repo do Weuker — sem overlap | v3 Roadmap |
 | VAR-06 (caption) split: campo em Phase 17, uso no engine em Phase 21 | Schema deve existir antes do engine poder escrever o campo | v3 Roadmap |
+| Deploy sem remote origin: docker cp + docker restart | Repo prompt-factory-db não tem remote; mecanismo equivalente ao git push → Coolify documentado no README | Phase 17-03 |
+| Backfill aplicou 206 speeches de 2177 totais | 780 generated_prompts referenciam 206 speeches distintas — reuso de falas confirmado | Phase 17-03 |
 
 ## Accumulated Context
 
