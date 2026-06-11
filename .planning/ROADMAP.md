@@ -26,7 +26,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 17. Schema v3 + Status Canônico | 3/3 | Complete   | 2026-06-11 |
+| 17. Schema v3 + Status Canônico | 3/3 | Complete    | 2026-06-11 |
 | 18. Fluxo de Produção | 0/TBD | Not started | - |
 | 19. Falas: Tracking de Uso + CTA | 0/TBD | Not started | - |
 | 20. Variação de Geração | 0/TBD | Not started | - |
