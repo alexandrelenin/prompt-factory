@@ -36,12 +36,16 @@ migrate((app) => {
   if (gp.fields.getByName("copied_for_flow_at")) {
     console.log(`[migration ${MID}] copied_for_flow_at already present on generated_prompts — skipping`);
   } else {
-    gp.fields.add(new DateField({
-      name: "copied_for_flow_at",
-      required: false, // CRITICAL: nullable datetime — existing records have no value
-    }));
-    app.save(gp);
-    console.log(`[migration ${MID}] copied_for_flow_at added to generated_prompts`);
+    try {
+      gp.fields.add(new DateField({
+        name: "copied_for_flow_at",
+        required: false, // CRITICAL: nullable datetime — existing records have no value
+      }));
+      app.save(gp);
+      console.log(`[migration ${MID}] copied_for_flow_at added to generated_prompts`);
+    } catch (e) {
+      throw new Error(`[migration ${MID}] failed adding copied_for_flow_at to generated_prompts: ${e}`);
+    }
   }
 
   // VAR-06: caption (TextField, max 4000)
@@ -50,13 +54,17 @@ migrate((app) => {
   if (gp2.fields.getByName("caption")) {
     console.log(`[migration ${MID}] caption already present on generated_prompts — skipping`);
   } else {
-    gp2.fields.add(new TextField({
-      name: "caption",
-      required: false, // CRITICAL: false — existing records have no value
-      max: 4000,
-    }));
-    app.save(gp2);
-    console.log(`[migration ${MID}] caption added to generated_prompts`);
+    try {
+      gp2.fields.add(new TextField({
+        name: "caption",
+        required: false, // CRITICAL: false — existing records have no value
+        max: 4000,
+      }));
+      app.save(gp2);
+      console.log(`[migration ${MID}] caption added to generated_prompts`);
+    } catch (e) {
+      throw new Error(`[migration ${MID}] failed adding caption to generated_prompts: ${e}`);
+    }
   }
 
   // ─── speeches: 3 campos ────────────────────────────────────────────────────
@@ -67,12 +75,16 @@ migrate((app) => {
   if (sp.fields.getByName("last_used_at")) {
     console.log(`[migration ${MID}] last_used_at already present on speeches — skipping`);
   } else {
-    sp.fields.add(new DateField({
-      name: "last_used_at",
-      required: false, // CRITICAL: false — existing records have no value
-    }));
-    app.save(sp);
-    console.log(`[migration ${MID}] last_used_at added to speeches`);
+    try {
+      sp.fields.add(new DateField({
+        name: "last_used_at",
+        required: false, // CRITICAL: false — existing records have no value
+      }));
+      app.save(sp);
+      console.log(`[migration ${MID}] last_used_at added to speeches`);
+    } catch (e) {
+      throw new Error(`[migration ${MID}] failed adding last_used_at to speeches: ${e}`);
+    }
   }
 
   // SPK-01: use_count (NumberField, min 0)
@@ -80,13 +92,17 @@ migrate((app) => {
   if (sp2.fields.getByName("use_count")) {
     console.log(`[migration ${MID}] use_count already present on speeches — skipping`);
   } else {
-    sp2.fields.add(new NumberField({
-      name: "use_count",
-      required: false, // CRITICAL: false — existing records have no value
-      min: 0,
-    }));
-    app.save(sp2);
-    console.log(`[migration ${MID}] use_count added to speeches`);
+    try {
+      sp2.fields.add(new NumberField({
+        name: "use_count",
+        required: false, // CRITICAL: false — existing records have no value
+        min: 0,
+      }));
+      app.save(sp2);
+      console.log(`[migration ${MID}] use_count added to speeches`);
+    } catch (e) {
+      throw new Error(`[migration ${MID}] failed adding use_count to speeches: ${e}`);
+    }
   }
 
   // SPK-05: cta_type (SelectField, maxSelect 1)
@@ -95,14 +111,18 @@ migrate((app) => {
   if (sp3.fields.getByName("cta_type")) {
     console.log(`[migration ${MID}] cta_type already present on speeches — skipping`);
   } else {
-    sp3.fields.add(new SelectField({
-      name: "cta_type",
-      required: false, // CRITICAL: false — existing records have no value
-      values: ["pergunta_ab", "opiniao_direta", "experiencia", "desafio"],
-      maxSelect: 1,
-    }));
-    app.save(sp3);
-    console.log(`[migration ${MID}] cta_type added to speeches`);
+    try {
+      sp3.fields.add(new SelectField({
+        name: "cta_type",
+        required: false, // CRITICAL: false — existing records have no value
+        values: ["pergunta_ab", "opiniao_direta", "experiencia", "desafio"],
+        maxSelect: 1,
+      }));
+      app.save(sp3);
+      console.log(`[migration ${MID}] cta_type added to speeches`);
+    } catch (e) {
+      throw new Error(`[migration ${MID}] failed adding cta_type to speeches: ${e}`);
+    }
   }
 
   // ─── scenarios: 1 campo ────────────────────────────────────────────────────
@@ -113,14 +133,18 @@ migrate((app) => {
   if (sc.fields.getByName("scenario_type")) {
     console.log(`[migration ${MID}] scenario_type already present on scenarios — skipping`);
   } else {
-    sc.fields.add(new SelectField({
-      name: "scenario_type",
-      required: false, // CRITICAL: false — existing records have no value
-      values: ["solo", "situational_character", "vehicle", "movement"],
-      maxSelect: 1,
-    }));
-    app.save(sc);
-    console.log(`[migration ${MID}] scenario_type added to scenarios`);
+    try {
+      sc.fields.add(new SelectField({
+        name: "scenario_type",
+        required: false, // CRITICAL: false — existing records have no value
+        values: ["solo", "situational_character", "vehicle", "movement"],
+        maxSelect: 1,
+      }));
+      app.save(sc);
+      console.log(`[migration ${MID}] scenario_type added to scenarios`);
+    } catch (e) {
+      throw new Error(`[migration ${MID}] failed adding scenario_type to scenarios: ${e}`);
+    }
   }
 
   // ─── technical_specs: 1 campo ──────────────────────────────────────────────
@@ -131,14 +155,18 @@ migrate((app) => {
   if (ts.fields.getByName("camera_type")) {
     console.log(`[migration ${MID}] camera_type already present on technical_specs — skipping`);
   } else {
-    ts.fields.add(new SelectField({
-      name: "camera_type",
-      required: false, // CRITICAL: false — existing records have no value
-      values: ["standard", "companion_daughter", "dialogue", "walk_movement", "vehicle"],
-      maxSelect: 1,
-    }));
-    app.save(ts);
-    console.log(`[migration ${MID}] camera_type added to technical_specs`);
+    try {
+      ts.fields.add(new SelectField({
+        name: "camera_type",
+        required: false, // CRITICAL: false — existing records have no value
+        values: ["standard", "companion_daughter", "dialogue", "walk_movement", "vehicle"],
+        maxSelect: 1,
+      }));
+      app.save(ts);
+      console.log(`[migration ${MID}] camera_type added to technical_specs`);
+    } catch (e) {
+      throw new Error(`[migration ${MID}] failed adding camera_type to technical_specs: ${e}`);
+    }
   }
 
   console.log(`[migration ${MID}] applied: 7 fields added across 4 collections`);
