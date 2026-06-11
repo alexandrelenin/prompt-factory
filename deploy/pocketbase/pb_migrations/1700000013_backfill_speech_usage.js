@@ -20,7 +20,7 @@
  *
  * Algoritmo:
  *   1. Carrega todos os generated_prompts (findAllRecords — 780 registros)
- *   2. Agrupa por speech_id em usageMap → { count, lastCreated }
+ *   2. Agrupa por speech_id em usageMap → { count, lastUsedAt }
  *      Comparação de timestamps ISO por ordenação lexicográfica (formato consistente no PB)
  *   3. Para cada speech_id no usageMap:
  *      a. findRecordById com try/catch — speeches deletadas são silenciosamente puladas
@@ -38,19 +38,28 @@ const MID = "1700000013_backfill_speech_usage";
 migrate((app) => {
   console.log(`[migration ${MID}] iniciando backfill de use_count + last_used_at em speeches`);
 
+  // Prerequisite check: migration 1700000011 must have run first
+  const speechCollection = app.findCollectionByNameOrId("speeches");
+  if (!speechCollection.fields.getByName("use_count")) {
+    throw new Error(`[migration ${MID}] 'use_count' field not found on speeches — run migration 1700000011 first`);
+  }
+  if (!speechCollection.fields.getByName("last_used_at")) {
+    throw new Error(`[migration ${MID}] 'last_used_at' field not found on speeches — run migration 1700000011 first`);
+  }
+
   // 1. Carregar todos os generated_prompts em memória
   //    780 registros — safe para in-memory
   const prompts = app.findAllRecords("generated_prompts");
   console.log(`[migration ${MID}] carregados ${prompts.length} generated_prompts`);
 
   // 2. Agrupar por speech_id
-  const usageMap = {}; // { speechId: { count: N, lastCreated: "ISO string" } }
+  const usageMap = {}; // { speechId: { count: N, lastUsedAt: null } }
   for (const p of prompts) {
     const sid = p.get("speech_id");
     if (!sid) continue;
 
     if (!usageMap[sid]) {
-      usageMap[sid] = { count: 0, lastCreated: "" };
+      usageMap[sid] = { count: 0, lastUsedAt: null };
     }
 
     usageMap[sid].count++;
@@ -59,8 +68,8 @@ migrate((app) => {
     // (data de posting intencional, pode ser futura). "created" é o melhor proxy
     // para "momento de uso" da fala.
     const created = p.get("created"); // "YYYY-MM-DD HH:MM:SS.mmmZ" — comparável lexicograficamente
-    if (created && (!usageMap[sid].lastCreated || created > usageMap[sid].lastCreated)) {
-      usageMap[sid].lastCreated = created;
+    if (created && (!usageMap[sid].lastUsedAt || created > usageMap[sid].lastUsedAt)) {
+      usageMap[sid].lastUsedAt = created;
     }
   }
 
@@ -85,7 +94,9 @@ migrate((app) => {
     }
 
     speech.set("use_count", data.count);
-    speech.set("last_used_at", data.lastCreated);
+    if (data.lastUsedAt) {
+      speech.set("last_used_at", data.lastUsedAt);
+    }
     app.save(speech);
     updated++;
   }
