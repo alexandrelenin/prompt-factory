@@ -32,11 +32,13 @@ export default function GeneratedPrompts() {
   const { data: prompts, loading, error, refetch } = useCollection('generated_prompts')
   const { data: pages } = useCollection('pages')
   const { data: personas } = useCollection('personas')
+  const { data: speeches } = useCollection('speeches')
 
   const [viewPrompt, setViewPrompt] = useState(null)
   const [copied, setCopied] = useState('')
   const [filterStatus, setFilterStatus] = useState('')
   const [filterPage, setFilterPage] = useState('')
+  const [filterSpeech, setFilterSpeech] = useState('')
   const [inlineError, setInlineError] = useState('')
 
   if (loading) return <LoadingState label="Carregando prompts gerados…" />
@@ -53,6 +55,7 @@ export default function GeneratedPrompts() {
     .filter(p => {
       if (filterStatus && p.status !== filterStatus) return false
       if (filterPage && p.page_id !== filterPage) return false
+      if (filterSpeech && p.speech_id !== filterSpeech) return false
       return true
     })
     .sort((a, b) => new Date(b.created?.replace(' ', 'T') || b.created_at?.replace(' ', 'T') || 0) - new Date(a.created?.replace(' ', 'T') || a.created_at?.replace(' ', 'T') || 0))
@@ -121,6 +124,17 @@ export default function GeneratedPrompts() {
           <option value="">Todas páginas</option>
           {(pages ?? []).map(p => <option key={p.id} value={p.id}>{p.page_name}</option>)}
         </select>
+        <select className="select-field w-44" value={filterSpeech} onChange={e => setFilterSpeech(e.target.value)}>
+          <option value="">Todas as falas</option>
+          {(speeches ?? [])
+            .slice()
+            .sort((a, b) => (a.speech_code ?? '').localeCompare(b.speech_code ?? ''))
+            .map(s => (
+              <option key={s.id} value={s.id}>
+                {s.speech_code} — {s.speech_text?.substring(0, 40)}…
+              </option>
+            ))}
+        </select>
       </div>
 
       {/* List */}
@@ -128,6 +142,12 @@ export default function GeneratedPrompts() {
         {filtered.map(prompt => {
           const pageName = pages?.find(p => p.id === prompt.page_id)?.page_name ?? prompt.page_id
           const personaName = personas?.find(p => p.id === prompt.persona_id)?.persona_name ?? prompt.persona_id
+          const speechRecord = speeches?.find(s => s.id === prompt.speech_id)
+          const ctaTypeBadgeClass = speechRecord?.cta_type === 'pergunta_ab' ? 'text-brand-primary bg-brand-primary/10'
+            : speechRecord?.cta_type === 'opiniao_direta' ? 'text-gray-300 bg-dark-600'
+            : speechRecord?.cta_type === 'experiencia' ? 'text-brand-green bg-brand-green/10'
+            : speechRecord?.cta_type === 'desafio' ? 'text-brand-yellow bg-brand-yellow/10'
+            : ''
           return (
             <div key={prompt.id} className="card">
               <div className="flex items-start justify-between">
@@ -138,6 +158,16 @@ export default function GeneratedPrompts() {
                     {personaName && <span className="text-xs text-gray-500">· {personaName}</span>}
                     {prompt.post_slot && <span className="text-xs text-brand-yellow">· Slot: {prompt.post_slot}</span>}
                   </div>
+                  {speechRecord && (
+                    <p className="text-xs text-gray-500 mt-0.5 font-mono">
+                      <span className="text-brand-primary">{speechRecord.speech_code}</span>
+                      {' · '}
+                      {speechRecord.speech_text?.substring(0, 60)}…
+                      {speechRecord.cta_type && (
+                        <span className={`ml-1 px-1 py-0 rounded text-xs ${ctaTypeBadgeClass}`}>{speechRecord.cta_type}</span>
+                      )}
+                    </p>
+                  )}
                   <p className="text-sm text-gray-400 line-clamp-2 font-mono">{prompt.final_prompt?.substring(0, 150)}...</p>
                   <p className="text-xs text-gray-600 mt-1">{formatDatePb(prompt.created || prompt.created_at)}</p>
                 </div>
