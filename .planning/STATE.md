@@ -2,8 +2,8 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
-status: verifying
-last_updated: "2026-06-12T19:33:27.817Z"
+status: active
+last_updated: "2026-06-12T20:10:00.000Z"
 last_activity: 2026-06-12
 progress:
   total_phases: 8
@@ -15,7 +15,7 @@ progress:
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-12 — **Phase 21 COMPLETA (Plans 01+02).** Engine retorna {prompt,caption}; PromptGenerator exibe dois textareas separados + toggle Legenda IA; save grava caption como campo distinto; BulkGenerator adaptado (VAR-06/ENG-04/ENG-05/ENG-06). Phase 21 ready_for_verification.
+**Last updated:** 2026-06-12 — **Phase 21 COMPLETA + UAT PASSED (4/4 testes).** Engine retorna {prompt,caption}; PromptGenerator exibe dois textareas + toggle Legenda IA (testado no browser); caption salvo como campo distinto no PB (verificado via API); generateRandomPrompt nunca chama IA (interceptor confirmou 0 calls). Phases 17–21 complete.
 
 ## Project Reference
 
@@ -23,13 +23,13 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 21 — motor-unificado-eng-04-06-legenda-separada
+**Current focus:** Phase 22/23/24 — próximas fases disponíveis em paralelo
 
 ## Current Position
 
-Phase: 21 (motor-unificado-eng-04-06-legenda-separada) — EXECUTING
-Plan: 2 of 2
-Status: Phase complete — ready for verification
+Phase: 22/23/24 (todas disponíveis para iniciar)
+Plan: Not started
+Status: Ready to plan
 Last activity: 2026-06-12
 
 ## v3 Phase Map
@@ -134,7 +134,7 @@ None.
 
 ## Session Continuity
 
-**Next action (2026-06-11):** v3.0 roadmap criado (Phases 17–24, 35 requirements mapeados). Iniciar com `/gsd:plan-phase 17` — Phase 17 é o bloqueador de todas as outras (schema + migrations PB). Após Phase 17 concluída: Phase 18 (Fluxo de Produção) + Phase 22 (Infra) podem rodar em paralelo em worktrees separados.
+**Next action (2026-06-12):** Phases 17–21 completas. Três fases restantes disponíveis em paralelo: Phase 22 (Infra+API Hardening), Phase 23 (Import Weuker), Phase 24 (Hardening Restante). Iniciar com `/gsd:plan-phase 22` ou qualquer das três.
 
 **Engine sequence lock:** promptEngine.js é tocado pelas Phases 19, 20 e 21 — NÃO paralelizar essas três. Sequenciar: 19 → 20 → 21.
 

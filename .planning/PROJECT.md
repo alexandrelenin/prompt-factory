@@ -77,6 +77,10 @@ O app `prompt-factory` roda em produção (`prompt-factory.institutosintonia.com
 
 **v3.0 — Fluxo de produção solo + variação de geração (Phases 17+, em andamento):**
 - [x] Schema v3 aditivo: 7 campos novos em 4 collections + enum `rejected` + backfill `use_count`/`last_used_at` — Phase 17 (2026-06-11)
+- [x] Fluxo de produção: copiar-5, status canônico, realtime, paginação, Dashboard com slots dinâmicos — Phase 18 (2026-06-12)
+- [x] Tracking de uso de falas: dedup global, prioridade IA, pool check, cta_type, banner, auditoria — Phase 19 (2026-06-12)
+- [x] Variação de geração: scenario_type/camera_type na UI e engine, quota non-solo 1–2/5, speaker=companion, spec compatível — Phase 20 (2026-06-12)
+- [x] Motor unificado: buildPrompt retorna {prompt,caption}, generateRandomPrompt delega para generateSlotPrompt, PromptGenerator com dois textareas + toggle Legenda IA, caption salvo como campo distinto em generated_prompts — Phase 21 (2026-06-12)
 
 ### Active
 
@@ -154,4 +158,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-12 — Phase 20 complete (variação de geração: scenario_type/camera_type na UI e no engine, quota non-solo 1–2/5 no BulkGenerator, catálogo de 456 cenas re-tageado via Claude, speaker=companion no buildPrompt, spec compatível por enum). Phases 17–19 also complete. v3.0 milestone in progress (Phases 17–24). v1.0 e v2.0 arquivados em `.planning/milestones/`.*
+*Last updated: 2026-06-12 — Phase 21 complete (motor unificado: buildPrompt retorna objeto, generateRandomPrompt delega, PromptGenerator dois textareas + toggle Legenda IA, caption campo distinto no PB). Phases 17–21 complete. v3.0 milestone in progress (Phases 22–24 remaining). v1.0 e v2.0 arquivados em `.planning/milestones/`.*

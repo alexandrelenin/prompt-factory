@@ -17,7 +17,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 - [ ] **Phase 18: Fluxo de Produção (Queue / Calendar / Dashboard)** — copiar-5, status canônico nas 3 telas, realtime indicator, paginação, fixes da Queue/Calendar/Dashboard
 - [ ] **Phase 19: Falas: Tracking de Uso + CTA** — dedup global, prioridade IA, pool check, cta_type, banner, auditoria, fixes do Bulk/Speeches
 - [ ] **Phase 20: Variação de Geração (scenario_type / camera_type / quota)** — re-tag catálogo, cenas novas, companion speaker, spec compatível, quota no engine, fixes de Scenarios/TechSpecs
-- [ ] **Phase 21: Motor Unificado (ENG-04..06 + legenda)** — random→slot delegation, posting_slots no random, legenda separada, fixes do PromptGenerator
+- [x] **Phase 21: Motor Unificado (ENG-04..06 + legenda)** — random→slot delegation, posting_slots no random, legenda separada, fixes do PromptGenerator
 - [ ] **Phase 22: Infra + API Hardening (OPS-03/05/06, RT-02, REF-01)** — backup off-host, realtime CF fix, Bearer token, Structured Outputs, .planning move
 - [ ] **Phase 23: Import Weuker (REF-02)** — diff repo Weuker, análise, import seletivo
 - [ ] **Phase 24: Hardening Restante (FIX não absorvidos)** — fixes cross-tela: Outfits, Pages, Personas, Slots, Auth
@@ -342,4 +342,4 @@ Archive: [v2.0-ROADMAP.md](./milestones/v2.0-ROADMAP.md) · [v2.0-REQUIREMENTS.m
 
 ---
 *Roadmap defined: 2026-05-24*
-*Last updated: 2026-06-12 — Phase 21 planned (2 plans, 2 waves).*
+*Last updated: 2026-06-12 — Phase 21 complete (2/2 plans: buildPrompt {prompt,caption}, generateRandomPrompt delega, PromptGenerator dois textareas + toggle Legenda IA, caption salvo como campo distinto no PB). Phases 17–21 complete. v3.0 em andamento.*
