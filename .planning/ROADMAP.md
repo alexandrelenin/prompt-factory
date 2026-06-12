@@ -31,7 +31,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 | 19. Falas: Tracking de Uso + CTA | 5/5 | Complete    | 2026-06-12 |
 | 20. Variação de Geração | 5/5 | Complete    | 2026-06-12 |
 | 21. Motor Unificado | 2/2 | Complete   | 2026-06-12 |
-| 22. Infra + API Hardening | 2/5 | In Progress|  |
+| 22. Infra + API Hardening | 3/5 | In Progress|  |
 | 23. Import Weuker | 1/2 | In Progress|  |
 | 24. Hardening Restante | 4/4 | Complete   | 2026-06-12 |
 
@@ -218,7 +218,7 @@ Plans:
 - [ ] 22-01-PLAN.md — OPS-03: backup off-host (offsite-rsync.sh + systemd timer + rotação 7+4; checkpoint host artur)
 - [ ] 22-02-PLAN.md — RT-02: fix Cloudflare realtime SSE (sequência D-05; checkpoint aprovação Cloudflare)
 - [x] 22-03-PLAN.md — OPS-05: Bearer middleware + Structured Outputs nos 3 endpoints + 5 call-sites frontend (checkpoint deploy ordenado)
-- [ ] 22-04-PLAN.md — REF-01: cron semanal refresh do style-guide (checkpoint mecanismo de propagação)
+- [x] 22-04-PLAN.md — REF-01: cron semanal refresh do style-guide (checkpoint mecanismo de propagação)
 - [~] 22-05-PLAN.md — OPS-06: spike mover .planning/ — SPIKE DONE (atrito ALTO, 66d3923); Task 2 checkpoint:decision aguardando Alex (deferir vs executar)
 
 **UI hint**: no
