@@ -228,7 +228,7 @@ export default function PromptGenerator() {
         caption: generatedCaption,
         production_date: new Date().toISOString().split('T')[0],
         post_slot: selectedSlot || null,
-        status: 'used',
+        status: 'posted',
         used_at: new Date().toISOString(),
         notes: '',
       }

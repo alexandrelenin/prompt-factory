@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { updateItem, deleteItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
+import { useConfirm } from '../lib/useConfirm'
 import { mapPbError } from '../lib/pbError'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
@@ -9,11 +10,17 @@ import { copyToClipboard, exportAsMarkdown, exportAllAsMarkdown } from '../lib/e
 import { Copy, Download, CheckCircle, Trash2, Eye, X, Sparkles } from 'lucide-react'
 
 const STATUS_COLORS = {
-  draft: 'bg-dark-500 text-gray-300',
   generated: 'bg-brand-primary/10 text-brand-primary',
-  approved: 'bg-brand-green/10 text-brand-green',
-  used: 'bg-brand-accent/10 text-brand-accent',
+  video_ready: 'bg-brand-yellow/10 text-brand-yellow',
+  posted: 'bg-brand-green/10 text-brand-green',
   rejected: 'bg-brand-red/10 text-brand-red'
+}
+
+const STATUS_LABELS = {
+  generated: 'Gerado',
+  video_ready: 'Vídeo Pronto',
+  posted: 'Postado',
+  rejected: 'Rejeitado'
 }
 
 // D-09-03: PB returns dates as "2026-05-27 00:00:00.000Z" (space-separated, not ISO T-format).
@@ -33,6 +40,7 @@ export default function GeneratedPrompts() {
   const { data: pages } = useCollection('pages')
   const { data: personas } = useCollection('personas')
   const { data: speeches } = useCollection('speeches')
+  const { confirm, modal } = useConfirm()
 
   const [viewPrompt, setViewPrompt] = useState(null)
   const [copied, setCopied] = useState('')
@@ -61,7 +69,7 @@ export default function GeneratedPrompts() {
     .sort((a, b) => new Date(b.created?.replace(' ', 'T') || b.created_at?.replace(' ', 'T') || 0) - new Date(a.created?.replace(' ', 'T') || a.created_at?.replace(' ', 'T') || 0))
 
   async function updateStatus(id, status) {
-    const patch = { status, ...(status === 'used' ? { used_at: new Date().toISOString() } : {}) }
+    const patch = { status, ...(status === 'posted' ? { used_at: new Date().toISOString() } : {}) }
     try {
       await updateItem('generated_prompts', id, patch)
       refetch()
@@ -72,7 +80,8 @@ export default function GeneratedPrompts() {
   }
 
   async function handleDelete(id) {
-    if (!confirm('Deletar este prompt?')) return
+    const ok = await confirm({ message: 'Deletar este prompt?', danger: true })
+    if (!ok) return
     try {
       await deleteItem('generated_prompts', id)
       refetch()
@@ -114,11 +123,10 @@ export default function GeneratedPrompts() {
       <div className="flex gap-3 mb-4">
         <select className="select-field w-44" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
           <option value="">Todos status</option>
-          <option value="draft">Draft</option>
-          <option value="generated">Generated</option>
-          <option value="approved">Approved</option>
-          <option value="used">Used</option>
-          <option value="rejected">Rejected</option>
+          <option value="generated">Gerado</option>
+          <option value="video_ready">Vídeo Pronto</option>
+          <option value="posted">Postado</option>
+          <option value="rejected">Rejeitado</option>
         </select>
         <select className="select-field w-48" value={filterPage} onChange={e => setFilterPage(e.target.value)}>
           <option value="">Todas páginas</option>
@@ -153,7 +161,7 @@ export default function GeneratedPrompts() {
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-1">
-                    <span className={`text-xs px-2 py-0.5 rounded ${STATUS_COLORS[prompt.status]}`}>{prompt.status}</span>
+                    <span className={`text-xs px-2 py-0.5 rounded ${STATUS_COLORS[prompt.status] ?? 'bg-dark-500 text-gray-300'}`}>{STATUS_LABELS[prompt.status] ?? prompt.status}</span>
                     {pageName && <span className="text-xs text-gray-500">{pageName}</span>}
                     {personaName && <span className="text-xs text-gray-500">· {personaName}</span>}
                     {prompt.post_slot && <span className="text-xs text-brand-yellow">· Slot: {prompt.post_slot}</span>}
@@ -177,8 +185,8 @@ export default function GeneratedPrompts() {
                     {copied === prompt.id ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                   </button>
                   <button onClick={() => handleExportOne(prompt)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white" title="Download"><Download className="w-4 h-4" /></button>
-                  {prompt.status !== 'used' && (
-                    <button onClick={() => updateStatus(prompt.id, 'used')} className="p-2 hover:bg-brand-green/10 rounded-lg text-gray-400 hover:text-brand-green" title="Marcar usado"><CheckCircle className="w-4 h-4" /></button>
+                  {prompt.status !== 'posted' && (
+                    <button onClick={() => updateStatus(prompt.id, 'posted')} className="p-2 hover:bg-brand-green/10 rounded-lg text-gray-400 hover:text-brand-green" title="Marcar postado"><CheckCircle className="w-4 h-4" /></button>
                   )}
                   <button onClick={() => handleDelete(prompt.id)} className="p-2 hover:bg-brand-red/10 rounded-lg text-gray-400 hover:text-brand-red" title="Deletar"><Trash2 className="w-4 h-4" /></button>
                 </div>
@@ -195,13 +203,31 @@ export default function GeneratedPrompts() {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
                 <h2 className="text-lg font-bold">Prompt</h2>
-                <span className={`text-xs px-2 py-0.5 rounded ${STATUS_COLORS[viewPrompt.status]}`}>{viewPrompt.status}</span>
+                <span className={`text-xs px-2 py-0.5 rounded ${STATUS_COLORS[viewPrompt.status] ?? 'bg-dark-500 text-gray-300'}`}>{STATUS_LABELS[viewPrompt.status] ?? viewPrompt.status}</span>
               </div>
               <button onClick={() => setViewPrompt(null)}><X className="w-5 h-5 text-gray-400" /></button>
             </div>
             <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono bg-dark-900 rounded-lg p-4">
               {viewPrompt.final_prompt}
             </pre>
+            {viewPrompt.caption && (
+              <div className="mt-4">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs text-gray-400 font-semibold">Legenda</span>
+                  <button
+                    onClick={() => { copyToClipboard(viewPrompt.caption); setCopied('caption-' + viewPrompt.id); setTimeout(() => setCopied(''), 2000) }}
+                    className={`p-1.5 rounded-lg text-xs flex items-center gap-1 ${copied === 'caption-' + viewPrompt.id ? 'bg-brand-green/10 text-brand-green' : 'hover:bg-dark-600 text-gray-400 hover:text-white'}`}
+                    title="Copiar Legenda"
+                  >
+                    {copied === 'caption-' + viewPrompt.id ? <CheckCircle className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    Copiar Legenda
+                  </button>
+                </div>
+                <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono bg-dark-900 rounded-lg p-3">
+                  {viewPrompt.caption}
+                </pre>
+              </div>
+            )}
             <div className="flex gap-3 mt-4">
               <button onClick={() => { handleCopy(viewPrompt); }} className="btn-primary flex items-center gap-2">
                 <Copy className="w-4 h-4" /> Copiar
@@ -210,16 +236,16 @@ export default function GeneratedPrompts() {
                 <Download className="w-4 h-4" /> Export .md
               </button>
               <select className="select-field w-40" value={viewPrompt.status} onChange={e => { updateStatus(viewPrompt.id, e.target.value); setViewPrompt({...viewPrompt, status: e.target.value}) }}>
-                <option value="draft">Draft</option>
-                <option value="generated">Generated</option>
-                <option value="approved">Approved</option>
-                <option value="used">Used</option>
-                <option value="rejected">Rejected</option>
+                <option value="generated">Gerado</option>
+                <option value="video_ready">Vídeo Pronto</option>
+                <option value="posted">Postado</option>
+                <option value="rejected">Rejeitado</option>
               </select>
             </div>
           </div>
         </div>
       )}
+      {modal}
     </div>
   )
 }
