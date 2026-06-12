@@ -14,7 +14,8 @@ const ARCHETYPES = [
 
 const emptyForm = {
   persona_id: '', scenario_code: '', scenario_name: '', scenario_description: '',
-  environment_type: 'outdoor', time_of_day: 'sunset', visual_mood: '', categoria_variedade: '', status: 'active'
+  environment_type: 'outdoor', time_of_day: 'sunset', visual_mood: '', categoria_variedade: '',
+  archetype: '', scenario_type: '', status: 'active'
 }
 
 export default function Scenarios() {
@@ -24,7 +25,7 @@ export default function Scenarios() {
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
-  const [filterCategory, setFilterCategory] = useState('')
+  const [filterScenarioType, setFilterScenarioType] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
   const [inlineError, setInlineError] = useState('')
   const [showAiModal, setShowAiModal] = useState(false)
@@ -40,26 +41,8 @@ export default function Scenarios() {
 
   if (loading) return <LoadingState label="Carregando cenários…" />
   if (error)   return <ErrorState message={error.message} onRetry={refetch} />
-  if (scenarios.length === 0) return (
-    <EmptyState
-      icon={MapPin}
-      heading="Nenhum cenário ainda"
-      body='Crie um cenário pelo botão "Novo Cenário" acima.'
-    />
-  )
 
-  const CATEGORY_LABELS = {
-    'R': 'Ranch / Fazenda',
-    'CAR': 'Ferrari / Carro de Luxo',
-    'BEA': 'Praia Exclusiva',
-    'MAN': 'Mansão por Dentro',
-    'GOU': 'Área Gourmet / Churrasco de Luxo',
-    'GOL': 'Campo de Golfe / Clube de Elite',
-    'JET': 'Jato Particular',
-    'POO': 'Mansão com Piscina'
-  }
-  const categories = [...new Set(scenarios.map(s => s.scenario_code?.replace(/\d+/g, '')).filter(Boolean))]
-  const filtered = filterCategory ? scenarios.filter(s => s.scenario_code?.startsWith(filterCategory)) : scenarios
+  const filtered = filterScenarioType ? scenarios.filter(s => s.scenario_type === filterScenarioType) : scenarios
   const totalPages = Math.ceil(filtered.length / perPage)
   const paginated = filtered.slice((currentPage - 1) * perPage, currentPage * perPage)
 
@@ -131,9 +114,15 @@ export default function Scenarios() {
       }))
 
       try {
-        await Promise.all(newScenarios.map(s => addItem('scenarios', s)))
+        const CHUNK = 10
+        let savedCount = 0
+        for (let i = 0; i < newScenarios.length; i += CHUNK) {
+          const batch = newScenarios.slice(i, i + CHUNK)
+          const results = await Promise.allSettled(batch.map(s => addItem('scenarios', s)))
+          savedCount += results.filter(r => r.status === 'fulfilled').length
+        }
         refetch()
-        setAiResult({ count: newScenarios.length, cost: data.usage?.estimated_cost })
+        setAiResult({ count: savedCount, total: newScenarios.length, cost: data.usage?.estimated_cost })
       } catch (err) {
         setInlineError(mapPbError(err).message)
         refetch()
@@ -168,11 +157,29 @@ export default function Scenarios() {
 
       {/* Filter */}
       <div className="mb-4">
-        <select className="select-field w-64" value={filterCategory} onChange={e => { setFilterCategory(e.target.value); setCurrentPage(1) }}>
-          <option value="">Todas as categorias</option>
-          {categories.map(c => <option key={c} value={c}>{CATEGORY_LABELS[c] || c}</option>)}
+        <select className="select-field w-64" value={filterScenarioType} onChange={e => { setFilterScenarioType(e.target.value); setCurrentPage(1) }}>
+          <option value="">Todos os tipos</option>
+          <option value="solo">Solo</option>
+          <option value="situational_character">Com acompanhante</option>
+          <option value="vehicle">Em veículo</option>
+          <option value="movement">Movimento/Ação</option>
         </select>
       </div>
+
+      {scenarios.length === 0 && (
+        <div>
+          <EmptyState
+            icon={MapPin}
+            heading="Nenhum cenário ainda"
+            body='Crie um cenário pelo botão abaixo.'
+          />
+          <div className="flex justify-center mt-4">
+            <button onClick={() => { setForm(emptyForm); setEditing(null); setShowModal(true) }} className="btn-primary flex items-center gap-2">
+              <Plus className="w-4 h-4" /> Novo Cenário
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {paginated.map(scenario => (
@@ -193,6 +200,7 @@ export default function Scenarios() {
               <span className="px-2 py-0.5 bg-dark-700 rounded">{scenario.time_of_day}</span>
               <span className="px-2 py-0.5 bg-dark-700 rounded">{scenario.visual_mood}</span>
               {scenario.categoria_variedade && <span className="px-2 py-0.5 bg-dark-700 rounded text-brand-accent">{scenario.categoria_variedade}</span>}
+              {scenario.scenario_type && <span className="text-xs px-2 py-0.5 bg-dark-700 rounded text-gray-300">{scenario.scenario_type}</span>}
             </div>
             <div className="flex gap-2 mt-3 pt-3 border-t border-dark-600">
               <button onClick={() => handleEdit(scenario)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white"><Edit2 className="w-4 h-4" /></button>
@@ -268,6 +276,23 @@ export default function Scenarios() {
                   {(personas ?? []).map(p => <option key={p.id} value={p.id}>{p.persona_name}</option>)}
                 </select>
               </div>
+              <div>
+                <label className="label">Arquétipo</label>
+                <select className="select-field" value={form.archetype} onChange={e => setForm({...form, archetype: e.target.value})}>
+                  <option value="">Nenhum (genérico)</option>
+                  {ARCHETYPES.map(a => <option key={a} value={a}>{a}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="label">Tipo de Cenário</label>
+                <select className="select-field" value={form.scenario_type} onChange={e => setForm({...form, scenario_type: e.target.value})}>
+                  <option value="">Não classificado</option>
+                  <option value="solo">Solo</option>
+                  <option value="situational_character">Com acompanhante</option>
+                  <option value="vehicle">Em veículo</option>
+                  <option value="movement">Movimento/Ação</option>
+                </select>
+              </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="label">Código</label>
@@ -340,7 +365,7 @@ export default function Scenarios() {
                   <div className="bg-red-500/10 text-red-400 rounded-lg p-4 text-sm">❌ {aiResult.error}</div>
                 ) : (
                   <div className="bg-brand-green/10 text-brand-green rounded-lg p-4 text-sm">
-                    ✅ {aiResult.count} cenário(s) gerado(s) e salvo(s).{aiResult.cost ? ` Custo: ~$${aiResult.cost}` : ''}
+                    ✅ {aiResult.count} de {aiResult.total ?? aiResult.count} cenário(s) salvos.{aiResult.cost ? ` Custo: ~$${aiResult.cost}` : ''}
                   </div>
                 )}
                 <div className="flex justify-end gap-2">
