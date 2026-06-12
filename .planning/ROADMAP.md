@@ -29,7 +29,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 | 17. Schema v3 + Status Canônico | 3/3 | Complete    | 2026-06-11 |
 | 18. Fluxo de Produção | 4/4 | Complete    | 2026-06-12 |
 | 19. Falas: Tracking de Uso + CTA | 5/5 | Complete    | 2026-06-12 |
-| 20. Variação de Geração | 0/TBD | Not started | - |
+| 20. Variação de Geração | 0/5 | Not started | - |
 | 21. Motor Unificado | 0/TBD | Not started | - |
 | 22. Infra + API Hardening | 0/TBD | Not started | - |
 | 23. Import Weuker | 0/TBD | Not started | - |
@@ -145,8 +145,23 @@ Plans:
 
 **Parallel-safe with**: Phase 18 (arquivos disjuntos), Phase 22 (disjunto), Phase 23 (outro repo), Phase 24 (não toca promptEngine)
 **Conflicts with**: Phase 19 (promptEngine.js + BulkGenerator.jsx — sequenciar após 19); Phase 21 (promptEngine.js — sequenciar 20 → 21)
-**Files principais**: promptEngine.js, BulkGenerator.jsx, Scenarios.jsx, TechnicalSpecs.jsx
-**Plans**: TBD
+**Files principais**: promptEngine.js, BulkGenerator.jsx, Scenarios.jsx, TechnicalSpecs.jsx, api/server.js, deploy/pocketbase/pb_migrations/
+**Plans**: 5 plans
+Plans:
+**Wave 1** *(paralelo — sem dependências entre si)*
+
+- [ ] 20-01-PLAN.md — Migration PB speaker + canonizar camera_type + /api/generate-scenarios com scenario_type
+- [ ] 20-02-PLAN.md — UI: Scenarios (filtro/modal archetype+scenario_type/allSettled/EmptyState) + TechnicalSpecs (modal camera_type/EmptyState)
+
+**Wave 2** *(blocked on 20-01 e 20-02)*
+
+- [ ] 20-03-PLAN.md — Engine: SCENARIO_TYPE_TO_CAMERA_TYPE + pickCompatibleTechSpec + buildPrompt camera_type + companion speaker
+- [ ] 20-04-PLAN.md — Catálogo: script retag-scenarios.mjs + execução + checkpoint revisão Alex
+
+**Wave 3** *(blocked on 20-03)*
+
+- [ ] 20-05-PLAN.md — BulkGenerator: quota logic non-solo (1–2 em 5) + checkpoint end-to-end
+
 **UI hint**: yes
 
 ---
@@ -318,4 +333,4 @@ Archive: [v2.0-ROADMAP.md](./milestones/v2.0-ROADMAP.md) · [v2.0-REQUIREMENTS.m
 
 ---
 *Roadmap defined: 2026-05-24*
-*Last updated: 2026-06-11 — v3.0 roadmap created (Phases 17–24). Granularity: coarse.*
+*Last updated: 2026-06-12 — Phase 20 planned (5 plans, 3 waves).*
