@@ -28,7 +28,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 |-------|----------------|--------|-----------|
 | 17. Schema v3 + Status Canônico | 3/3 | Complete    | 2026-06-11 |
 | 18. Fluxo de Produção | 4/4 | Complete    | 2026-06-12 |
-| 19. Falas: Tracking de Uso + CTA | 1/5 | In Progress|  |
+| 19. Falas: Tracking de Uso + CTA | 2/5 | In Progress|  |
 | 20. Variação de Geração | 0/TBD | Not started | - |
 | 21. Motor Unificado | 0/TBD | Not started | - |
 | 22. Infra + API Hardening | 0/TBD | Not started | - |
@@ -115,7 +115,7 @@ Plans:
 **Wave 1** *(paralelo — sem dependências entre si)*
 
 - [x] 19-01-PLAN.md — Engine: dedup global + camada IA + allowRepeat em promptEngine.js
-- [ ] 19-02-PLAN.md — Speeches.jsx: banner pool + filtro pega + chunking IA + cta_type; GeneratedPrompts.jsx: audit speech + filtro
+- [x] 19-02-PLAN.md — Speeches.jsx: banner pool + filtro pega + chunking IA + cta_type; GeneratedPrompts.jsx: audit speech + filtro
 - [ ] 19-03-PLAN.md — api/server.js: SYSTEM_PROMPT CTA variado + schema cta_type
 
 **Wave 2** *(blocked on 19-01)*
