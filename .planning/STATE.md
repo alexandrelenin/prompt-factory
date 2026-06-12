@@ -135,7 +135,7 @@ None.
 
 ## Session Continuity
 
-**Next action (2026-06-12):** 22-01 executado (OPS-03 b9bf610): offsite-rsync.sh + pf-backup-offsite.{service,timer} criados; host key artur-1 no known_hosts do druska; script copiado + bash -n OK. Agendamento NÃO ativado. **Pendente crítico: instalar ~/.ssh/id_ed25519_artur.pub no artur-1 (precisa senha do artur-1), testar rsync exit 0, depois ativar crontab 0 4 * * * no druska.** Sessão anterior: 22-03/04/05, 24-all, 23-01 concluídos+deployados. OPS-06 DEFERIDO v4. Ainda pendente: 23-02 (gate aprovação CONTENT-DIFF → deploy PB prod).
+**Next action (2026-06-12):** **Phases 22, 23, 24 TODAS COMPLETAS.** Nada pendente da v3. 22-01 OPS-03 live (offsite backup → artur-1, cron 04:00, rsync testado). 22-02 RT-02 resolvido sem mudança Cloudflare (SSE "ao vivo" verificado em prod). 22-03 OPS-05 deployado+verificado. 22-04 REF-01 cron refresh ativo. 22-05/OPS-06 DEFERIDO v4. 23-01 CONTENT-DIFF + 23-02 gate (Alex rejeitou TODA a importação Weuker — zero deploy). 24-01..04 hardening deployado. Próximo: verificação/fechamento da v3 (milestone audit) quando o Alex quiser.
 
 **OPS-06 status:** Spike DONE (66d3923) — **DECISÃO ALEX 2026-06-12: DEFERIDO para v4** (D-13). Atrito ALTO (155 paths absolutos, SDK não resolve repos irmãos, MEMORY.md perderia contexto v3). Nenhum arquivo movido.
 

@@ -171,3 +171,25 @@ Este documento é o entregável da Plan 23-01. Nenhum deploy foi feito nesta pla
 ---
 
 *Gerado em 2026-06-12 | Artefatos: server.js (2026-06-09) + u-admin.json (2026-06-11) | Nenhum dado do Weuker commitado neste repositório*
+
+---
+
+## VEREDITO DO ALEX (gate D-05 — 23-02, 2026-06-12)
+
+**Resultado do gate: NADA APROVADO. Toda a importação foi REJEITADA.**
+
+| Item | Decisão proposta (23-01) | **Veredito Alex (23-02)** |
+|------|--------------------------|---------------------------|
+| Personas (13) | descartar | **Rejeitado** (não importar — B-01/originalidade) |
+| Scenarios (~152 Solange-compat + neutral) | adaptar | **Rejeitado** (não importar) |
+| Speeches (~192) | adaptar | **Rejeitado** (não importar) |
+| Outfits (~38) | adaptar | **Rejeitado** (não importar) |
+| competitor_refs | 0 novos | n/a (nada a fazer) |
+| Lógica `commentFocus` | adaptar (gate) | **Rejeitado** — não anexar ao server.js |
+| Lógica `PATRONES VIRALES` | adaptar (gate) | **Rejeitado** — não anexar ao server.js |
+| Lógica scenarios via transcrição | adaptar (baixa pri) | **Rejeitado** |
+| `classifyCompetitorBatch`/import-competitor | descartar | **Rejeitado** (confirmado) |
+
+**Deploy realizado:** NENHUM. Zero POST ao PB de prod, zero edição em `api/server.js`. O `cta_type`/SYSTEM_PROMPT do Alex permanece intocado.
+
+**Conclusão REF-02:** o diff foi documentado e avaliado (Success Criteria 1 e 2 da Phase 23). Alex optou por não importar nada do Weuker nesta rodada — alinhado com "controle antes de velocidade" (D-05) e a constraint "operação Alex apenas". Artefatos copiados do Weuker (`/tmp/weuker-23/` — server.js + u-admin.json) removidos do disco.

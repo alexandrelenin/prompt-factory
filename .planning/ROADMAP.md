@@ -247,7 +247,7 @@ Plans:
 
 **Wave 2** *(blocked on 23-01 + gate de aprovação do Alex)*
 
-- [ ] 23-02-PLAN.md — Gate D-05 + deploy seletivo dos aprovados (PB/server.js) + verify browser + limpeza — **PENDENTE: Alex deferiu p/ sessão dedicada (gate de aprovação item-a-item dos ~382 itens do CONTENT-DIFF antes de deploy no PB prod)**
+- [x] 23-02-PLAN.md — Gate D-05 — **COMPLETO 2026-06-12: NADA APROVADO**. Alex rejeitou todo o conteúdo (scenarios/speeches/outfits/personas) e ambas as lógicas (commentFocus, PATRONES). Zero deploy ao PB/server.js; cta_type intocado; artefatos do Weuker limpos do disco
 
 **UI hint**: no
 
