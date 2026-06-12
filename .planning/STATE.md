@@ -2,20 +2,20 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
-status: executing
-last_updated: "2026-06-12T22:06:28.385Z"
+status: verifying
+last_updated: "2026-06-12T22:11:16.307Z"
 last_activity: 2026-06-12
 progress:
   total_phases: 8
   completed_phases: 5
   total_plans: 30
-  completed_plans: 24
+  completed_plans: 25
   percent: 63
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-12 — Phase 24 plan 02 completo. Auth reativo: 401 sem hard reload (authStore.clear delega redirect ao RequireAuth), Sidebar com role/email reativos via authStore.onChange (0b33555, 965e0b2).
+**Last updated:** 2026-06-12 — Phase 24 plan 03 completo. Outfits + Pages endurecidas: payload limpo (sem 404 de owner), guard/loading, useConfirm, EmptyState não-bloqueante, filtro+badge arquétipo em Outfits, delete de página com aviso de dependências sem cascade. Fix: useConfirm.js → .jsx (JSX em .js quebrava Rollup). Commits: 87f844c, c10e4ed (prompt-factory repo).
 
 ## Project Reference
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 Phase: 24 (hardening-restante-fix-n-o-absorvidos) — EXECUTING
 Plan: 5 of 5
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-06-12
 
 ## v3 Phase Map

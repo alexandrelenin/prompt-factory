@@ -33,7 +33,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 | 21. Motor Unificado | 2/2 | Complete   | 2026-06-12 |
 | 22. Infra + API Hardening | 2/5 | In Progress|  |
 | 23. Import Weuker | 1/2 | In Progress|  |
-| 24. Hardening Restante | 2/4 | In Progress|  |
+| 24. Hardening Restante | 3/4 | In Progress|  |
 
 ## Phase Details
 
@@ -278,7 +278,7 @@ Plans:
 
 **Wave 2** *(blocked on 24-01)*
 
-- [ ] 24-03-PLAN.md — Outfits + Pages: payload limpo, guard/loading, EmptyState, delete-com-deps (FIX-06), filtro/badge arquétipo (FIX-07)
+- [x] 24-03-PLAN.md — Outfits + Pages: payload limpo, guard/loading, EmptyState, delete-com-deps (FIX-06), filtro/badge arquétipo (FIX-07)
 - [ ] 24-04-PLAN.md — Personas + Slots: payload limpo, guard/loading, EmptyState, FIX-08 (1–4, reativar, sort, alerta); FIX-02 confirmado não-gap
 
 **UI hint**: yes
