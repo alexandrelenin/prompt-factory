@@ -16,7 +16,7 @@
  *     drops the SDK controller on unmount or param change.
  *   - err.isAbort from SDK-side cancellation is swallowed (no setState).
  */
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import pb from './pb'
 import { mapPbError } from './pbError'
 
@@ -42,7 +42,22 @@ export function usePaginatedCollection(name, { filter, sort } = {}) {
     setPage(p => p + 1)
   }, [])
 
+  // CR-01: reset pagination when the query params change — otherwise a filter/sort
+  // change while page > 1 would append page N of the NEW result set onto items
+  // from the OLD one (mixed lists, duplicate keys, page 1 never loaded).
+  const paramsKey = `${name}|${filter ?? ''}|${sort ?? ''}`
+  const prevKeyRef = useRef(paramsKey)
+
   useEffect(() => {
+    if (prevKeyRef.current !== paramsKey) {
+      prevKeyRef.current = paramsKey
+      setItems([])
+      if (page !== 1) {
+        setPage(1)
+        return // skip the stale page>1 fetch; effect re-runs with page=1
+      }
+    }
+
     let cancelled = false
     const requestKey = `usePaginated:${name}:${++__paginatedReqSeq}`
     setLoading(true)
@@ -68,7 +83,7 @@ export function usePaginatedCollection(name, { filter, sort } = {}) {
       pb.cancelRequest(requestKey)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, filter, sort, page, reloadTick])
+  }, [paramsKey, page, reloadTick])
 
   return { items, loading, error, hasMore, loadMore, refetchFromStart }
 }
