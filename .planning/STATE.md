@@ -2,20 +2,20 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
-status: executing
-last_updated: "2026-06-12T17:07:32.443Z"
+status: verifying
+last_updated: "2026-06-12T17:24:50.566Z"
 last_activity: 2026-06-12
 progress:
   total_phases: 8
-  completed_phases: 3
+  completed_phases: 4
   total_plans: 17
-  completed_plans: 16
-  percent: 38
+  completed_plans: 17
+  percent: 50
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-11 — **Phase 17 COMPLETA.** Schema v3 ativo em prod (7 campos aditivos, enum rejected, backfill 206 speeches). Próximo passo: Phase 18 (Fluxo de Produção) + Phase 22 (Infra) em paralelo.
+**Last updated:** 2026-06-12 — **Phase 20 COMPLETA.** Variação de geração: scenario_type, camera_type, quota non-solo (1–2 em 5), catálogo 456 cenários classificados, tudo verificado em prod. Próximo passo: Phase 21 (Motor Unificado — ENG-04..06 + legenda).
 
 ## Project Reference
 
@@ -23,13 +23,13 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 20 — Variação de Geração (scenario_type / camera_type / quota / catálogo)
+**Current focus:** Phase 21 — Motor Unificado (ENG-04..06 + legenda)
 
 ## Current Position
 
-Phase: 20 (Variação de Geração (scenario_type / camera_type / quota / catálogo)) — EXECUTING
-Plan: 5 of 5
-Status: Ready to execute
+Phase: 21 (Motor Unificado) — NEXT
+Plan: 1 of TBD
+Status: Ready to plan
 Last activity: 2026-06-12
 
 ## v3 Phase Map
