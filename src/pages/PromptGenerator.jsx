@@ -157,7 +157,7 @@ export default function PromptGenerator() {
     setSelectedScenarioId(result.scenario.id)
     setSelectedSpeechId(result.speech.id)
     setSelectedOutfitId(result.outfit.id)
-    setSelectedTechId(result.technicalSpec.id)
+    setSelectedTechId(result.techSpec.id)
 
     setGeneratedPrompt(result.prompt)
     setGeneratedCaption(result.caption)
