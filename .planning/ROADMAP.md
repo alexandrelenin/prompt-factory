@@ -31,7 +31,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 | 19. Falas: Tracking de Uso + CTA | 5/5 | Complete    | 2026-06-12 |
 | 20. Variação de Geração | 5/5 | Complete    | 2026-06-12 |
 | 21. Motor Unificado | 2/2 | Complete   | 2026-06-12 |
-| 22. Infra + API Hardening | 0/TBD | Not started | - |
+| 22. Infra + API Hardening | 0/5 | Planned     | - |
 | 23. Import Weuker | 0/2 | Not started | - |
 | 24. Hardening Restante | 0/4 | Planned     | - |
 
@@ -211,7 +211,16 @@ Plans:
 **Parallel-safe with**: Phase 18, Phase 19, Phase 20, Phase 21 (nenhuma delas toca server.js ou infra druska), Phase 23 (outro repo), Phase 24 (não toca server.js)
 **Conflicts with**: Phase 21 toca o frontend do caption endpoint mas não o middleware em server.js — sem conflito real de arquivo, mas coordenar o Bearer token antes de Phase 21 ser deployada em prod
 **Files principais**: api/server.js, druska systemd units, competitor-style-guide.json, .planning/ (OPS-06)
-**Plans**: TBD
+**Plans**: 5 plans (um por requisito — operações pequenas; todos autonomous: false por blockers de infra/aprovação)
+Plans:
+**Wave 1** *(todos paralelos — arquivos disjuntos, sem dependências entre si)*
+
+- [ ] 22-01-PLAN.md — OPS-03: backup off-host (offsite-rsync.sh + systemd timer + rotação 7+4; checkpoint host artur)
+- [ ] 22-02-PLAN.md — RT-02: fix Cloudflare realtime SSE (sequência D-05; checkpoint aprovação Cloudflare)
+- [ ] 22-03-PLAN.md — OPS-05: Bearer middleware + Structured Outputs nos 3 endpoints + 5 call-sites frontend (checkpoint deploy ordenado)
+- [ ] 22-04-PLAN.md — REF-01: cron semanal refresh do style-guide (checkpoint mecanismo de propagação)
+- [ ] 22-05-PLAN.md — OPS-06: spike mover .planning/ (checkpoint executar/deferir v4)
+
 **UI hint**: no
 
 ---
