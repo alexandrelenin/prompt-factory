@@ -17,13 +17,19 @@
  *      caught by the global ErrorBoundary inside <Layout>, preserving the
  *      sidebar.
  *
- * Pitfall 5 (RESEARCH §"Optimistic mutation"): without rollback, a failed
- * advanceStatus leaves the UI showing the next status while the server still
- * has the previous — the `pending` overrides map + try/catch handles this.
+ * Phase 18 additions:
+ *   - usePaginatedCollection (PROD-07): server-side pagination with "Carregar mais"
+ *   - filterDate via useSearchParams (PROD-08): Calendar→Queue navigation
+ *   - Realtime indicator ⚡/🔴 with polling fallback (PROD-06)
+ *   - "Copiar N" button per day group (PROD-01/PROD-02/PROD-03)
+ *   - Modal confirmation for "Marcar tudo postado" (PROD-05)
+ *   - FIX-10: date formatted in viewPrompt modal
  */
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { updateItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
+import { usePaginatedCollection } from '../lib/usePaginatedCollection'
 import { useRealtimeCollection } from '../lib/realtime'
 import pb from '../lib/pb'
 import { mapPbError } from '../lib/pbError'
@@ -34,7 +40,7 @@ import EmptyState from '../components/EmptyState'
 import { copyToClipboard, exportAsMarkdown, exportAsJson } from '../lib/exportUtils'
 import {
   CheckCircle, Copy, Download, Eye, X,
-  ArrowRight, Filter, Clipboard, Send, Video, FileText, ListChecks
+  ArrowRight, Filter, Clipboard, Send, Video, FileText, ListChecks, Zap, WifiOff
 } from 'lucide-react'
 
 const STATUS_FLOW = [
@@ -79,23 +85,82 @@ function formatPromptForExport(finalPrompt, seq, slot) {
   return out.join('\n')
 }
 
-export default function ProductionQueue() {
-  // D-02: N independent useCollection calls — primary drives loading, auxiliaries fill in.
-  const { data: prompts, loading: lPrompts, error: ePrompts, refetch: refetchPrompts } = useCollection('generated_prompts')
-  const { data: personas } = useCollection('personas')
-  const { data: pages } = useCollection('pages')
-  const { data: scenarios } = useCollection('scenarios')
+// Horário do slot em minutos do dia, a partir de post_slot ("HH:MM#seq").
+// Extraído para escopo do módulo — usado tanto em buildMarkdown quanto em copyDayN.
+function slotMinutes(p) {
+  const [h, m] = (p.post_slot || '').split('#')[0].split(':').map(Number)
+  return Number.isFinite(h) ? h * 60 + (m || 0) : Number.MAX_SAFE_INTEGER
+}
 
+export default function ProductionQueue() {
+  // URL search params — filterDate synced to URL (PROD-08)
+  const [searchParams, setSearchParams] = useSearchParams()
+  const filterDate = searchParams.get('date') || ''
+  const setFilterDate = (val) => {
+    if (val) setSearchParams({ date: val })
+    else setSearchParams({})
+  }
+
+  // filterPage and filterStatus remain local state (no URL sync needed)
+  const [filterPage, setFilterPage] = useState('')
+  const [filterStatus, setFilterStatus] = useState('')
+
+  // D-02: N independent useCollection calls — primary drives loading, auxiliaries fill in.
   // Phase 6 realtime subscription — owner-scoped, wired to refetchPrompts on event + reconnect.
   // RequireAuth guarantees pb.authStore.record?.id is populated here (no null risk in practice).
   // ownerFilter guard (Pitfall 3): if id is somehow undefined, pass null instead of `owner = "null"`.
   const currentUserId = pb.authStore.record?.id
   const ownerFilter = currentUserId ? `owner = "${currentUserId}"` : null
+
+  // D-07: compose server-side filter from owner + date + page (filterStatus is client-side,
+  // low cardinality — already in the current page's items)
+  const activeFilter = [
+    ownerFilter,
+    filterDate && `production_date = "${filterDate}"`,
+    filterPage && `page_id = "${filterPage}"`,
+  ].filter(Boolean).join(' && ') || null
+
+  // D-06: usePaginatedCollection replaces useCollection for generated_prompts (PROD-07)
+  const {
+    items: prompts,
+    loading: lPrompts,
+    error: ePrompts,
+    hasMore,
+    loadMore,
+    refetchFromStart: refetchPrompts
+  } = usePaginatedCollection('generated_prompts', {
+    filter: activeFilter,
+    sort: 'production_date,post_slot'
+  })
+
+  const { data: personas } = useCollection('personas')
+  const { data: pages } = useCollection('pages')
+  const { data: scenarios } = useCollection('scenarios')
+
   useRealtimeCollection('generated_prompts', {
     filter: ownerFilter,
     onEvent: refetchPrompts,   // every record change → full refetch (D-02)
     onConnect: refetchPrompts, // (re)connect → refetch to close missed-events window (D-03)
   })
+
+  // PROD-06: Realtime indicator — ⚡ when connected, 🔴 when offline
+  // Note: pb.realtime.onDisconnect is a singleton — only Queue uses it in Phase 18.
+  // Cleanup restores = undefined to avoid leaking the handler on unmount.
+  const [rtOnline, setRtOnline] = useState(() => pb.realtime.isConnected)
+  useEffect(() => {
+    pb.realtime.onDisconnect = () => setRtOnline(false)
+    const connectPromise = pb.realtime.subscribe('PB_CONNECT', () => setRtOnline(true))
+    const interval = setInterval(() => {
+      if (!pb.realtime.isConnected) {
+        fetch(`${import.meta.env.VITE_PB_URL}/api/health`).catch(() => {})
+      }
+    }, 15000)
+    return () => {
+      pb.realtime.onDisconnect = undefined
+      connectPromise.then(u => u()).catch(() => {})
+      clearInterval(interval)
+    }
+  }, [])
 
   const [copiedIds, setCopiedIds] = useState(() => {
     try { return new Set(JSON.parse(localStorage.getItem('pq_copied_prompts') || '[]')) } catch { return new Set() }
@@ -104,15 +169,15 @@ export default function ProductionQueue() {
     try { return new Set(JSON.parse(localStorage.getItem('pq_copied_captions') || '[]')) } catch { return new Set() }
   })
   const [viewPrompt, setViewPrompt] = useState(null)
-  const [filterStatus, setFilterStatus] = useState('')
-  const [filterDate, setFilterDate] = useState('')
-  const [filterPage, setFilterPage] = useState('')
 
   // D-09 #4: optimistic overrides map keyed by prompt id — `{[id]: {status: nextStatus}}`.
   const [pending, setPending] = useState({})
   const [inlineError, setInlineError] = useState('')
 
-  // Get unique dates
+  // PROD-05: modal confirmation for "Marcar tudo postado"
+  const [showConfirmDate, setShowConfirmDate] = useState(null)
+
+  // Get unique dates (from currently loaded items — client-side de-dup of current page)
   const uniqueDates = useMemo(() =>
     [...new Set((prompts ?? []).map(p => pbDateOnly(p.production_date)))].sort()
   , [prompts])
@@ -123,14 +188,12 @@ export default function ProductionQueue() {
     return ids.map(id => ({ id, name: pages?.find(p => p.id === id)?.page_name || id })).sort((a, b) => a.name.localeCompare(b.name))
   }, [prompts, pages])
 
-  // Filtered prompts
+  // Filtered prompts — filterStatus is client-side (low cardinality, already on current page)
   const filtered = useMemo(() => {
     let result = prompts ?? []
     if (filterStatus) result = result.filter(p => p.status === filterStatus)
-    if (filterDate) result = result.filter(p => pbDateOnly(p.production_date) === filterDate)
-    if (filterPage) result = result.filter(p => p.page_id === filterPage)
     return result.slice().sort((a, b) => a.production_date.localeCompare(b.production_date))
-  }, [prompts, filterStatus, filterDate, filterPage])
+  }, [prompts, filterStatus])
 
   // Group by date
   const groupedByDate = useMemo(() => {
@@ -190,8 +253,14 @@ export default function ProductionQueue() {
     }
   }
 
-  function copyAndAdvance(prompt) {
-    copyToClipboard(prompt.final_prompt)
+  async function copyAndAdvance(prompt) {
+    const text = prompt.final_prompt
+    try {
+      await copyToClipboard(text)
+    } catch (err) {
+      setInlineError(`Erro ao copiar: ${err.message}`)
+      return
+    }
     setCopiedIds(prev => {
       const next = new Set([...prev, prompt.id])
       localStorage.setItem('pq_copied_prompts', JSON.stringify([...next]))
@@ -229,10 +298,15 @@ export default function ProductionQueue() {
     return null
   }
 
-  function copyCaption(p) {
+  async function copyCaption(p) {
     const caption = extractCaption(p.final_prompt)
     if (!caption) return
-    copyToClipboard(caption)
+    try {
+      await copyToClipboard(caption)
+    } catch (err) {
+      setInlineError(`Erro ao copiar legenda: ${err.message}`)
+      return
+    }
     setCopiedCaptionIds(prev => {
       const next = new Set([...prev, p.id])
       localStorage.setItem('pq_copied_captions', JSON.stringify([...next]))
@@ -254,19 +328,13 @@ export default function ProductionQueue() {
       sectionsByPage[indexByPage.get(key)].prompts.push(p)
     }
 
-    // Horário do slot em minutos do dia, a partir de post_slot ("HH:MM#seq").
-    const slotMinutes = (p) => {
-      const [h, m] = (p.post_slot || '').split('#')[0].split(':').map(Number)
-      return Number.isFinite(h) ? h * 60 + (m || 0) : Number.MAX_SAFE_INTEGER
-    }
-
     // Cada página: marcador + prompts em ordem cronológica, numerados a partir de 1,
     // separados por '---'. A instrução do agente (EXPORT_INSTRUCTION) lidera cada bloco
     // de 5 prompts (prompt 1, 6, 11…) para facilitar copiar/colar no flow.
-    const sections = sectionsByPage.map(({ pageId, prompts }) => {
+    const sections = sectionsByPage.map(({ pageId, prompts: pagePrompts }) => {
       const pageName = pageId ? getPageName(pageId) : '(Sem página)'
       const marker = `${PAGE_MARKER_PREFIX} Página: ${pageName}`
-      const ordered = prompts.slice().sort((a, b) => {
+      const ordered = pagePrompts.slice().sort((a, b) => {
         const d = pbDateOnly(a.production_date).localeCompare(pbDateOnly(b.production_date))
         return d !== 0 ? d : slotMinutes(a) - slotMinutes(b)
       })
@@ -332,6 +400,36 @@ export default function ProductionQueue() {
     }
   }
 
+  // PROD-01/D-01/D-05: copy top-N generated prompts for a day in Flow agent format.
+  // text is pre-computed synchronously BEFORE the first await (Safari clipboard pitfall).
+  async function copyDayN(date, dayPrompts) {
+    const generatedDay = dayPrompts
+      .filter(p => effectiveStatus(p) === 'generated')
+      .sort((a, b) => slotMinutes(a) - slotMinutes(b))
+      .slice(0, 5)
+
+    if (generatedDay.length === 0) return
+
+    // D-05: same format as Export MD; pre-compute before first await (Safari pitfall)
+    const text = buildMarkdown(generatedDay)
+    try {
+      await copyToClipboard(text)
+    } catch (err) {
+      setInlineError(`Erro ao copiar: ${err.message}`)
+      return  // T-18-05: status does NOT advance on clipboard failure
+    }
+
+    // Cópia bem-sucedida — marcar copied_for_flow_at + status video_ready (D-03)
+    await Promise.all(generatedDay.map(p =>
+      updateItem('generated_prompts', p.id, {
+        copied_for_flow_at: new Date().toISOString(),
+        status: 'video_ready'
+      })
+    ))
+    // Bulk operation exception: full reload after bulk mutation is permitted (UI-SPEC PROD-07)
+    refetchPrompts()
+  }
+
   function getPageName(pageId) {
     return pages?.find(p => p.id === pageId)?.page_name ?? pageId ?? '(Sem página)'
   }
@@ -352,7 +450,7 @@ export default function ProductionQueue() {
   }
 
   // Empty state (after all guards passed; `prompts` is guaranteed to be an array here)
-  if (prompts.length === 0) {
+  if (prompts.length === 0 && !hasMore) {
     return (
       <div>
         <div className="flex items-center justify-between mb-6">
@@ -437,6 +535,19 @@ export default function ProductionQueue() {
           </button>
         )}
         <div className="ml-auto flex items-center gap-3">
+          {/* PROD-06: Realtime indicator pill */}
+          <span
+            className="flex items-center gap-1 px-2 py-1 rounded bg-dark-700"
+            title={rtOnline ? 'Realtime conectado' : 'Realtime desconectado'}
+          >
+            {rtOnline
+              ? <Zap className="w-3.5 h-3.5 text-brand-primary" />
+              : <WifiOff className="w-3.5 h-3.5 text-brand-red" />
+            }
+            <span className={`text-xs ${rtOnline ? 'text-brand-primary' : 'text-brand-red'}`}>
+              {rtOnline ? 'ao vivo' : 'offline'}
+            </span>
+          </span>
           <span className="text-xs text-gray-500">{filtered.length} prompts</span>
           <button
             onClick={exportMd}
@@ -472,6 +583,10 @@ export default function ProductionQueue() {
           }
           const allPosted = dayStats.posted === dayPrompts.length
 
+          // PROD-01/D-04: dynamic label — "Copiar 5" when ≥5, "Copiar N" when N<5, null when 0
+          const nToCopy = dayPrompts.filter(p => effectiveStatus(p) === 'generated').length
+          const copyLabel = nToCopy === 0 ? null : nToCopy >= 5 ? 'Copiar 5' : `Copiar ${nToCopy}`
+
           return (
             <div key={date}>
               <div className="flex items-center gap-3 mb-3">
@@ -483,8 +598,20 @@ export default function ProductionQueue() {
                 {dayStats.video_ready > 0 && <span className="text-xs px-2 py-0.5 bg-brand-yellow/10 text-brand-yellow rounded">{dayStats.video_ready} prontos</span>}
                 {dayStats.posted > 0 && <span className="text-xs px-2 py-0.5 bg-brand-green/10 text-brand-green rounded">{dayStats.posted} postados</span>}
                 <div className="ml-auto flex gap-2">
+                  {/* PROD-01/D-01: "Copiar N" button — same row as "Marcar tudo postado" */}
+                  {copyLabel && (
+                    <button
+                      onClick={() => copyDayN(date, dayPrompts)}
+                      className="text-xs text-brand-primary hover:underline flex items-center gap-1"
+                    >
+                      <Copy className="w-3 h-3" /> {copyLabel}
+                    </button>
+                  )}
                   {!allPosted && (
-                    <button onClick={() => markDayPosted(date)} className="text-xs text-brand-green hover:underline flex items-center gap-1">
+                    <button
+                      onClick={() => setShowConfirmDate(date)}
+                      className="text-xs text-brand-green hover:underline flex items-center gap-1"
+                    >
                       <CheckCircle className="w-3 h-3" /> Marcar tudo postado
                     </button>
                   )}
@@ -572,6 +699,45 @@ export default function ProductionQueue() {
         })}
       </div>
 
+      {/* PROD-07: "Carregar mais" button — appears when there are more pages */}
+      {hasMore && (
+        <div className="flex justify-center mt-4">
+          <button
+            onClick={loadMore}
+            disabled={lPrompts}
+            className="btn-secondary text-sm"
+          >
+            {lPrompts ? 'Carregando…' : 'Carregar mais'}
+          </button>
+        </div>
+      )}
+
+      {/* PROD-05: Modal confirmação "Marcar tudo postado" */}
+      {showConfirmDate && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-dark-800 border border-dark-600 rounded-xl p-6 max-w-sm w-full">
+            <p className="text-sm text-gray-300 mb-4">
+              Marcar todos os prompts de{' '}
+              <strong>{formatDateLabel(showConfirmDate)}</strong> como postados?
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => { markDayPosted(showConfirmDate); setShowConfirmDate(null) }}
+                className="btn-success flex-1"
+              >
+                Confirmar
+              </button>
+              <button
+                onClick={() => setShowConfirmDate(null)}
+                className="btn-secondary flex-1"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* View Modal */}
       {viewPrompt && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
@@ -579,7 +745,8 @@ export default function ProductionQueue() {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
                 <h2 className="text-lg font-bold">{getPageName(viewPrompt.page_id)}</h2>
-                <span className="text-sm text-gray-500">{viewPrompt.production_date}</span>
+                {/* FIX-10: formatted date instead of raw ISO string */}
+                <span className="text-sm text-gray-500">{formatDateLabel(pbDateOnly(viewPrompt.production_date))}</span>
               </div>
               <button onClick={() => setViewPrompt(null)}><X className="w-5 h-5 text-gray-400" /></button>
             </div>
