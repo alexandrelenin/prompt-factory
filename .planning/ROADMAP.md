@@ -33,7 +33,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 | 21. Motor Unificado | 2/2 | Complete   | 2026-06-12 |
 | 22. Infra + API Hardening | 0/TBD | Not started | - |
 | 23. Import Weuker | 0/2 | Not started | - |
-| 24. Hardening Restante | 0/TBD | Not started | - |
+| 24. Hardening Restante | 0/4 | Planned     | - |
 
 ## Phase Details
 
@@ -259,8 +259,19 @@ Plans:
 
 **Parallel-safe with**: Phase 22 (server.js sem overlap), Phase 23 (outro repo)
 **Conflicts with**: Phase 19 (Bulk/Speeches fixes já absorvidos — não duplicar), Phase 20 (Scenarios fixes já absorvidos — não duplicar); executa DEPOIS de Phase 18 para não colidir nos status canônicos
-**Files principais**: Outfits.jsx, Pages.jsx, Personas.jsx, Slots.jsx, auth.js, Sidebar.jsx — nenhum destes é tocado pelas Phases 19–21
-**Plans**: TBD
+**Files principais**: Outfits.jsx, Pages.jsx, Personas.jsx, Slots.jsx, pb.js, Layout.jsx — nenhum destes é tocado pelas Phases 19–21
+**Plans**: 4 plans (2 waves)
+Plans:
+**Wave 1** *(paralelo — fundação + auth, arquivos disjuntos)*
+
+- [ ] 24-01-PLAN.md — ConfirmModal + useConfirm (fundação D-01; substitui window.confirm)
+- [ ] 24-02-PLAN.md — Auth reativo: pb.js sem hard reload no 401 + Layout role reativo (FIX-09)
+
+**Wave 2** *(blocked on 24-01)*
+
+- [ ] 24-03-PLAN.md — Outfits + Pages: payload limpo, guard/loading, EmptyState, delete-com-deps (FIX-06), filtro/badge arquétipo (FIX-07)
+- [ ] 24-04-PLAN.md — Personas + Slots: payload limpo, guard/loading, EmptyState, FIX-08 (1–4, reativar, sort, alerta); FIX-02 confirmado não-gap
+
 **UI hint**: yes
 
 ---
