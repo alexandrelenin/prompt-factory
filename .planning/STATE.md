@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
 status: executing
-last_updated: "2026-06-12T22:02:01.825Z"
+last_updated: "2026-06-12T22:06:28.385Z"
 last_activity: 2026-06-12
 progress:
   total_phases: 8
   completed_phases: 5
   total_plans: 30
-  completed_plans: 23
+  completed_plans: 24
   percent: 63
 ---
 
@@ -74,6 +74,7 @@ Tech debt da Phase 16 (WR-01..04) resolvido via quick 260608-jdw. Tech debt rema
 | VAR-06 (caption) split: campo em Phase 17, uso no engine em Phase 21 | Schema deve existir antes do engine poder escrever o campo | v3 Roadmap |
 | Deploy sem remote origin: docker cp + docker restart | Repo prompt-factory-db não tem remote; mecanismo equivalente ao git push → Coolify documentado no README | Phase 17-03 |
 | Backfill aplicou 206 speeches de 2177 totais | 780 generated_prompts referenciam 206 speeches distintas — reuso de falas confirmado | Phase 17-03 |
+| OPS-06 spike: atrito ALTO — deferir para v4 | 155 paths absolutos, SDK não resolve repos irmãos, MEMORY.md perderia contexto v3; D-13 aplicado | Phase 22-05 |
 
 ## Accumulated Context
 
@@ -134,15 +135,17 @@ None.
 
 ## Session Continuity
 
-**Next action (2026-06-12):** Phases 17–21 completas. Três fases restantes disponíveis em paralelo: Phase 22 (Infra+API Hardening), Phase 23 (Import Weuker), Phase 24 (Hardening Restante). Iniciar com `/gsd:plan-phase 22` ou qualquer das três.
+**Next action (2026-06-12):** Phase 22 plan 05 spike concluído — OPS-06 atrito ALTO, aguardando decisão Alex (Task 2 checkpoint:decision). Planos pendentes disponíveis: 22-01, 22-02, 22-04 (independentes do 22-05), 23-02, fases da 24.
+
+**OPS-06 status:** Spike DONE (66d3923) — decisão pendente: "deferir" ou "executar". Atrito ALTO documentado em 22-05-SPIKE-PLANNING-MOVE.md.
 
 **Engine sequence lock:** promptEngine.js é tocado pelas Phases 19, 20 e 21 — NÃO paralelizar essas três. Sequenciar: 19 → 20 → 21.
 
 **Parallelism opportunities:**
 
-- Phase 17 completa → Phase 18 + Phase 22 em paralelo (worktrees distintos)
+- Phase 22 planos 01/02/04 disponíveis sem bloqueio do 22-05
 - Phase 23 a qualquer momento (repo irmão)
 - Phase 24 após Phase 18 em prod
 
 ---
-*State initialized: 2026-05-24 — last updated 2026-06-11 (v3.0 roadmap created, Phases 17–24)*
+*State initialized: 2026-05-24 — last updated 2026-06-12 (22-05 spike done, OPS-06 decision pending)*
