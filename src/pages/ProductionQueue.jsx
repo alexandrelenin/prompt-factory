@@ -422,14 +422,21 @@ export default function ProductionQueue() {
     }
 
     // Cópia bem-sucedida — marcar copied_for_flow_at + status video_ready (D-03)
-    await Promise.all(generatedDay.map(p =>
-      updateItem('generated_prompts', p.id, {
-        copied_for_flow_at: new Date().toISOString(),
-        status: 'video_ready'
-      })
-    ))
-    // Bulk operation exception: full reload after bulk mutation is permitted (UI-SPEC PROD-07)
-    refetchPrompts()
+    // WR-02: mirror markDayPosted — catch partial failures, refetch to reconcile.
+    setInlineError('')
+    try {
+      await Promise.all(generatedDay.map(p =>
+        updateItem('generated_prompts', p.id, {
+          copied_for_flow_at: new Date().toISOString(),
+          status: 'video_ready'
+        })
+      ))
+    } catch (err) {
+      setInlineError(mapPbError(err).message)
+    } finally {
+      // Bulk operation exception: full reload after bulk mutation is permitted (UI-SPEC PROD-07)
+      refetchPrompts() // reconcile partial successes either way
+    }
   }
 
   function getPageName(pageId) {
