@@ -35,7 +35,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 | 22. Infra + API Hardening | 5/5 | Complete (OPS-06→v4) | 2026-06-12 |
 | 23. Import Weuker | 2/2 | Complete (nada importado) | 2026-06-12 |
 | 24. Hardening Restante | 4/4 | Complete   | 2026-06-12 |
-| 25. Fechar gaps auditoria v3.0 | 0/3 | Planned | - |
+| 25. Fechar gaps auditoria v3.0 | 3/3 | Complete   | 2026-06-12 |
 
 ## Phase Details
 
@@ -392,11 +392,11 @@ Archive: [v2.0-ROADMAP.md](./milestones/v2.0-ROADMAP.md) · [v2.0-REQUIREMENTS.m
 
 Plans:
 **Wave 1** *(paralelo — arquivos disjuntos)*
-- [ ] 25-01-PLAN.md — F1/VAR-06: ProductionQueue lê generated_prompts.caption (getCaption + fallback)
-- [ ] 25-02-PLAN.md — F2/VAR-04: selector speaker em Scenarios.jsx + speaker no /api/generate-scenarios
+- [x] 25-01-PLAN.md — F1/VAR-06: ProductionQueue lê generated_prompts.caption (getCaption + fallback)
+- [x] 25-02-PLAN.md — F2/VAR-04: selector speaker em Scenarios.jsx + speaker no /api/generate-scenarios
 
 **Wave 2** *(blocked on 25-01 — GeneratedPrompts triple-touch sequenciado)*
-- [ ] 25-03-PLAN.md — F1+F3+F4: GeneratedPrompts caption/enum canônico/ConfirmModal + PromptGenerator status posted
+- [x] 25-03-PLAN.md — F1+F3+F4: GeneratedPrompts caption/enum canônico/ConfirmModal + PromptGenerator status posted
 
 ---
 *Roadmap defined: 2026-05-24*

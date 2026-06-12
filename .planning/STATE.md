@@ -2,13 +2,13 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
-status: verifying
-last_updated: "2026-06-12T23:05:14.360Z"
-last_activity: 2026-06-12
+status: executing
+last_updated: "2026-06-12T23:43:35.807Z"
+last_activity: 2026-06-12 -- Phase 25 execution started
 progress:
   total_phases: 9
   completed_phases: 8
-  total_plans: 30
+  total_plans: 33
   completed_plans: 30
   percent: 89
 ---
@@ -23,14 +23,14 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 25 — fechar gaps da auditoria v3.0 (F1–F4) antes do complete-milestone
+**Current focus:** Phase 25 — fechar-gaps-auditoria-v3-0-f1-f4
 
 ## Current Position
 
-Phase: 25 (fechar-gaps-auditoria-v3-0) — NOT PLANNED
-Plan: — (run /gsd:plan-phase 25)
-Status: Phases 17–24 complete; milestone audit = gaps_found; Phase 25 inserida para fechar F1–F4
-Last activity: 2026-06-12
+Phase: 25 (fechar-gaps-auditoria-v3-0-f1-f4) — EXECUTING
+Plan: 1 of 3
+Status: Executing Phase 25
+Last activity: 2026-06-12 -- Phase 25 execution started
 
 ## v3 Phase Map
 
