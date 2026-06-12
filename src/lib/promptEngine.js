@@ -473,9 +473,14 @@ export function generateSlotPrompt({
   // Com allowRepeat=false e pool esgotado, availableSpeeches=[]: generateSlotPrompt retorna null (D-07).
   if (availableSpeeches.length === 0 && allowRepeat) {
     const dateOrMin = s => s.last_used_at ? new Date(s.last_used_at).getTime() : 0
+    // Falas sorteadas apenas nesta sessão ainda têm use_count local 0 (só atualiza no save).
+    // Contam como 1 uso "agora": empatam com as menos usadas do banco mas ordenam por último
+    // (D-06: menos usada primeiro, empate por last_used_at mais antigo).
+    const effCount = s => s.use_count > 0 ? s.use_count : 1
+    const effDate = s => s.use_count > 0 ? dateOrMin(s) : Number.MAX_SAFE_INTEGER
     availableSpeeches = poolSpeeches
       .filter(s => usedSpeechIds.has(s.id))
-      .sort((a, b) => (a.use_count - b.use_count) || (dateOrMin(a) - dateOrMin(b)))
+      .sort((a, b) => (effCount(a) - effCount(b)) || (effDate(a) - effDate(b)))
     repeatLayerActive = true
   }
   } // end !speechLayerResolved
