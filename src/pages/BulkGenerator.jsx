@@ -345,7 +345,7 @@ export default function BulkGenerator() {
           }
           if (!result) { dropped++; continue }
 
-          const { speech, scenario, outfit, techSpec, prompt: finalPrompt } = result
+          const { speech, scenario, outfit, techSpec, prompt: finalPrompt, caption: templateCaption } = result
 
           if (isNonSolo(scenario)) nonSoloCount++
           usedSpeechIds.add(speech.id)
@@ -368,6 +368,7 @@ export default function BulkGenerator() {
             intensity: speech.intensity_level,
             emotionCategory: speech.emotion_category,
             prompt: finalPrompt,
+            caption: templateCaption,
             promptData: {
               page_id: null,
               persona_id: persona.id,
@@ -376,6 +377,7 @@ export default function BulkGenerator() {
               outfit_id: outfit.id,
               technical_id: techSpec.id,
               final_prompt: finalPrompt,
+              caption: templateCaption,
               production_date: targetDate,
               post_slot: slot.slot,
               status: 'generated',
@@ -458,7 +460,7 @@ export default function BulkGenerator() {
           }
           if (!result) { dropped++; continue }
 
-          const { speech, scenario, outfit, techSpec, prompt: finalPrompt } = result
+          const { speech, scenario, outfit, techSpec, prompt: finalPrompt, caption: templateCaption } = result
 
           if (isNonSolo(scenario)) nonSoloCount++
           usedSpeechIds.add(speech.id)
@@ -481,6 +483,7 @@ export default function BulkGenerator() {
             intensity: speech.intensity_level,
             emotionCategory: speech.emotion_category,
             prompt: finalPrompt,
+            caption: templateCaption,
             promptData: {
               page_id: page.id,
               persona_id: persona.id,
@@ -489,6 +492,7 @@ export default function BulkGenerator() {
               outfit_id: outfit.id,
               technical_id: techSpec.id,
               final_prompt: finalPrompt,
+              caption: templateCaption,
               production_date: targetDate,
               post_slot: slot.slot,
               status: 'generated',
@@ -526,12 +530,7 @@ export default function BulkGenerator() {
               if (idx < results.length) {
                 const formattedCaption = `${c.hook}\n\n${c.cta}\n\n.\n.\n.\n${c.hashtags}`
                 results[idx].caption = formattedCaption
-                const marker = '**📱 LEGENDA PARA O REELS:**\n'
-                const markerIdx = results[idx].prompt.indexOf(marker)
-                if (markerIdx !== -1) {
-                  results[idx].prompt = results[idx].prompt.substring(0, markerIdx + marker.length) + formattedCaption
-                }
-                results[idx].promptData.final_prompt = results[idx].prompt
+                results[idx].promptData.caption = formattedCaption
               }
             })
           }
