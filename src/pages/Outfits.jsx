@@ -2,6 +2,7 @@ import { useState } from 'react'
 import pb from '../lib/pb'
 import { addItem, updateItem, deleteItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
+import { useConfirm } from '../lib/useConfirm'
 import { mapPbError } from '../lib/pbError'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
@@ -21,11 +22,15 @@ const emptyForm = {
 export default function Outfits() {
   const { data: outfits, loading, error, refetch } = useCollection('outfits')
   const { data: personas } = useCollection('personas')
+  const { confirm, modal } = useConfirm()
 
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState(null)
   const [form, setForm] = useState(emptyForm)
   const [inlineError, setInlineError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(null)
+  const [archFilter, setArchFilter] = useState('')
   const [showAiModal, setShowAiModal] = useState(false)
   const [aiArchetype, setAiArchetype] = useState('')
   const [aiQty, setAiQty] = useState(6)
@@ -38,42 +43,64 @@ export default function Outfits() {
 
   if (loading) return <LoadingState label="Carregando outfits…" />
   if (error)   return <ErrorState message={error.message} onRetry={refetch} />
-  if (outfits.length === 0) return (
-    <EmptyState
-      icon={Shirt}
-      heading="Nenhum outfit ainda"
-      body='Crie um outfit pelo botão "Nova Roupa" acima.'
-    />
-  )
+
+  const shown = archFilter ? outfits.filter(o => o.archetype === archFilter) : outfits
 
   async function save() {
     if (!form.outfit_code || !form.outfit_description) return
+    if (saving) return
+    setSaving(true)
     try {
-      if (editing) await updateItem('outfits', editing.id, form)
-      else         await addItem('outfits', form)
+      const payload = {
+        persona_id: form.persona_id,
+        outfit_code: form.outfit_code,
+        outfit_description: form.outfit_description,
+        color_palette: form.color_palette,
+        style: form.style,
+        dress_code: form.dress_code,
+        status: form.status,
+      }
+      if (editing) await updateItem('outfits', editing.id, payload)
+      else         await addItem('outfits', payload)
       refetch()
       setShowModal(false)
       setEditing(null)
       setForm(emptyForm)
+      setInlineError('')
     } catch (err) {
       setInlineError(mapPbError(err).message)
+    } finally {
+      setSaving(false)
     }
   }
 
   function handleEdit(outfit) {
-    setForm(outfit)
+    setForm({
+      persona_id: outfit.persona_id ?? '',
+      outfit_code: outfit.outfit_code ?? '',
+      outfit_description: outfit.outfit_description ?? '',
+      color_palette: outfit.color_palette ?? '',
+      style: outfit.style ?? '',
+      dress_code: outfit.dress_code ?? '',
+      status: outfit.status ?? 'active',
+    })
     setEditing(outfit)
+    setInlineError('')
     setShowModal(true)
   }
 
-  async function handleDelete(id) {
-    if (!confirm('Deletar esta roupa?')) return
+  async function handleDelete(outfit) {
+    if (deleting) return
+    const ok = await confirm({ message: 'Deletar esta roupa?', danger: true })
+    if (!ok) return
+    setDeleting(outfit.id)
     try {
-      await deleteItem('outfits', id)
+      await deleteItem('outfits', outfit.id)
       refetch()
     } catch (err) {
-      setInlineError('Não foi possível deletar. Tente novamente.')
-      refetch()
+      setInlineError(mapPbError(err).message)
+    } finally {
+      setDeleting(null)
     }
   }
 
@@ -122,16 +149,27 @@ export default function Outfits() {
 
   return (
     <div>
+      {modal}
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Outfits</h1>
           <p className="text-gray-500 text-sm">{outfits.length} roupas cadastradas</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
+          <select
+            className="select-field"
+            value={archFilter}
+            onChange={e => setArchFilter(e.target.value)}
+          >
+            <option value="">Todos os arquétipos</option>
+            {ARCHETYPES.map(a => (
+              <option key={a} value={a}>{a}</option>
+            ))}
+          </select>
           <button onClick={() => { setAiResult(null); setShowAiModal(true) }} className="btn-secondary flex items-center gap-2 border-brand-yellow/50 text-brand-yellow hover:bg-brand-yellow/10">
             <Sparkles className="w-4 h-4" /> Gerar com IA
           </button>
-          <button onClick={() => { setForm(emptyForm); setEditing(null); setShowModal(true) }} className="btn-primary flex items-center gap-2">
+          <button onClick={() => { setForm(emptyForm); setEditing(null); setInlineError(''); setShowModal(true) }} className="btn-primary flex items-center gap-2">
             <Plus className="w-4 h-4" /> Nova Roupa
           </button>
         </div>
@@ -141,35 +179,52 @@ export default function Outfits() {
         <p className="text-sm text-brand-red mb-3">{inlineError}</p>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {outfits.map(outfit => {
-          const persona = personas?.find(p => p.id === outfit.persona_id)
-          return (
-            <div key={outfit.id} className="card">
-              <div className="flex items-start justify-between mb-2">
-                <div className="flex items-center gap-2">
-                  <Shirt className="w-4 h-4 text-brand-yellow" />
-                  <span className="text-xs font-mono text-brand-yellow">{outfit.outfit_code}</span>
+      {shown.length === 0 ? (
+        <EmptyState
+          icon={Shirt}
+          heading={archFilter ? `Nenhum outfit para o arquétipo "${archFilter}"` : "Nenhum outfit ainda"}
+          body={archFilter ? 'Limpe o filtro ou gere outfits com IA para este arquétipo.' : 'Crie um outfit pelo botão "Nova Roupa" acima.'}
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {shown.map(outfit => {
+            const persona = personas?.find(p => p.id === outfit.persona_id)
+            return (
+              <div key={outfit.id} className="card">
+                <div className="flex items-start justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <Shirt className="w-4 h-4 text-brand-yellow" />
+                    <span className="text-xs font-mono text-brand-yellow">{outfit.outfit_code}</span>
+                    {outfit.archetype && (
+                      <span className="text-xs px-2 py-0.5 bg-brand-primary/10 text-brand-primary rounded">{outfit.archetype}</span>
+                    )}
+                  </div>
+                  <span className={`text-xs px-2 py-0.5 rounded ${outfit.status === 'active' ? 'bg-brand-green/10 text-brand-green' : 'bg-dark-500 text-gray-400'}`}>
+                    {outfit.status}
+                  </span>
                 </div>
-                <span className={`text-xs px-2 py-0.5 rounded ${outfit.status === 'active' ? 'bg-brand-green/10 text-brand-green' : 'bg-dark-500 text-gray-400'}`}>
-                  {outfit.status}
-                </span>
+                <p className="text-sm text-gray-300 mb-2">{outfit.outfit_description}</p>
+                <div className="flex gap-2 text-xs text-gray-500">
+                  {outfit.color_palette && <span className="px-2 py-0.5 bg-dark-700 rounded">{outfit.color_palette}</span>}
+                  {outfit.style && <span className="px-2 py-0.5 bg-dark-700 rounded">{outfit.style}</span>}
+                  {outfit.dress_code && <span className="px-2 py-0.5 bg-dark-700 rounded text-brand-yellow">{outfit.dress_code}</span>}
+                </div>
+                {persona && <p className="text-xs text-gray-500 mt-2">Persona: {persona.persona_name}</p>}
+                <div className="flex gap-2 mt-3 pt-3 border-t border-dark-600">
+                  <button onClick={() => handleEdit(outfit)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white"><Edit2 className="w-4 h-4" /></button>
+                  <button
+                    onClick={() => handleDelete(outfit)}
+                    disabled={deleting === outfit.id}
+                    className="p-2 hover:bg-brand-red/10 rounded-lg text-gray-400 hover:text-brand-red disabled:opacity-50"
+                  >
+                    {deleting === outfit.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
-              <p className="text-sm text-gray-300 mb-2">{outfit.outfit_description}</p>
-              <div className="flex gap-2 text-xs text-gray-500">
-                {outfit.color_palette && <span className="px-2 py-0.5 bg-dark-700 rounded">{outfit.color_palette}</span>}
-                {outfit.style && <span className="px-2 py-0.5 bg-dark-700 rounded">{outfit.style}</span>}
-                {outfit.dress_code && <span className="px-2 py-0.5 bg-dark-700 rounded text-brand-yellow">{outfit.dress_code}</span>}
-              </div>
-              {persona && <p className="text-xs text-gray-500 mt-2">Persona: {persona.persona_name}</p>}
-              <div className="flex gap-2 mt-3 pt-3 border-t border-dark-600">
-                <button onClick={() => handleEdit(outfit)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white"><Edit2 className="w-4 h-4" /></button>
-                <button onClick={() => handleDelete(outfit.id)} className="p-2 hover:bg-brand-red/10 rounded-lg text-gray-400 hover:text-brand-red"><Trash2 className="w-4 h-4" /></button>
-              </div>
-            </div>
-          )
-        })}
-      </div>
+            )
+          })}
+        </div>
+      )}
 
       {/* Modal Gerar com IA */}
       {showAiModal && (
@@ -224,13 +279,13 @@ export default function Outfits() {
         </div>
       )}
 
-      {/* Modal */}
+      {/* Modal criar/editar */}
       {showModal && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
           <div className="bg-dark-800 border border-dark-600 rounded-xl w-full max-w-lg p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-bold">{editing ? 'Editar' : 'Nova'} Roupa</h2>
-              <button onClick={() => setShowModal(false)}><X className="w-5 h-5 text-gray-400" /></button>
+              <button onClick={() => { setShowModal(false); setInlineError('') }}><X className="w-5 h-5 text-gray-400" /></button>
             </div>
             <div className="space-y-3">
               <div>
@@ -275,10 +330,13 @@ export default function Outfits() {
                   <option value="inactive">Inactive</option>
                 </select>
               </div>
+              {inlineError && <p className="text-sm text-brand-red">{inlineError}</p>}
             </div>
             <div className="flex gap-3 mt-5">
-              <button onClick={() => setShowModal(false)} className="btn-secondary flex-1">Cancelar</button>
-              <button onClick={save} className="btn-primary flex-1">Salvar</button>
+              <button onClick={() => { setShowModal(false); setInlineError('') }} className="btn-secondary flex-1" disabled={saving}>Cancelar</button>
+              <button onClick={save} disabled={saving} className="btn-primary flex-1 flex items-center justify-center gap-2">
+                {saving ? <><Loader2 className="w-4 h-4 animate-spin" /> Salvando…</> : 'Salvar'}
+              </button>
             </div>
           </div>
         </div>
