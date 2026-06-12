@@ -42,9 +42,15 @@ const __dir = dirname(fileURLToPath(import.meta.url))
 const DRY   = process.argv.includes('--dry-run')
 const FORCE = process.argv.includes('--force')
 const mapFlagIdx = process.argv.indexOf('--map')
-const mapPath = mapFlagIdx !== -1
-  ? resolve(process.argv[mapFlagIdx + 1])
-  : join(__dir, 'scenario-type-map.json')
+// WR-05: --map sem valor (ou seguido de outra flag) crashava com TypeError cru
+// em resolve(undefined), ou consumia silenciosamente a flag seguinte como path.
+const mapArg = mapFlagIdx !== -1 ? process.argv[mapFlagIdx + 1] : null
+if (mapFlagIdx !== -1 && (!mapArg || mapArg.startsWith('--'))) {
+  console.error('--map requires a path argument')
+  console.error('Usage: node scripts/retag-scenarios.mjs --map <path> [--dry-run] [--force]')
+  process.exit(1)
+}
+const mapPath = mapArg ? resolve(mapArg) : join(__dir, 'scenario-type-map.json')
 
 // ── Env guard ──────────────────────────────────────────────────────────────
 const PB_URL  = process.env.PB_URL ?? 'https://pb.institutosintonia.com.br'
