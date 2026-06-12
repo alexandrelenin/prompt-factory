@@ -147,8 +147,11 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
   // selfie padrão: tipo='solo', cameraStyle='selfie' (já inicializados acima, nenhum else necessário)
   const isSelfie = tipo === 'solo'
 
-  // Suporte a speaker=companion (VAR-04): fala atribuída ao personagem secundário
-  const speakerIsCompanion = scenario?.speaker === 'companion'
+  // Suporte a speaker=companion (VAR-04): fala atribuída ao personagem secundário.
+  // WR-01: gateado por isCompanion — só dispara quando a spec técnica é de fato companion;
+  // speaker='companion' com spec solo degradaria para fala de acompanhante inexistente na cena
+  // (conflito direto com negative_rules tipo "no other people visible").
+  const speakerIsCompanion = isCompanion && scenario?.speaker === 'companion'
   const speechBlock = speakerIsCompanion
     ? `**fala (companion):**\n"${speech.speech_text}"\n*(o acompanhante fala; protagonista reage ou confirma com gesto/olhar)*`
     : `**fala:**\n"${speech.speech_text}"`
