@@ -8,7 +8,7 @@ import EmptyState from '../components/EmptyState'
 import { Plus, Edit2, Trash2, X, MessageSquare, Sparkles, Loader2, Users } from 'lucide-react'
 import ImportCompetitorModal from '../components/ImportCompetitorModal'
 
-const CATEGORIES = ['conexão emocional', 'curiosidade', 'romance', 'sedução leve', 'vulnerabilidade', 'nostalgia', 'pergunta direta']
+const CATEGORIES = ['conexão emocional', 'curiosidade', 'romance', 'sedução leve', 'vulnerabilidade', 'nostalgia', 'pergunta direta', 'pega']
 const GOALS = ['comentário', 'like', 'share', 'save', 'dm']
 
 const emptyForm = {
@@ -40,6 +40,9 @@ export default function Speeches() {
   const API_URL = window.location.hostname === 'localhost'
     ? 'http://localhost:3050'
     : window.location.origin
+
+  const availableCount = (speeches ?? []).filter(s => s.use_count === 0 && s.status === 'active').length
+  const poolColor = availableCount > 200 ? 'text-brand-green' : availableCount >= 50 ? 'text-brand-yellow' : 'text-brand-red'
 
   if (loading) return <LoadingState label="Carregando falas…" />
   if (error)   return <ErrorState message={error.message} onRetry={refetch} />
@@ -81,13 +84,19 @@ export default function Speeches() {
         engagement_goal: s.engagement_goal,
         target_audience: 'Mujeres 40+',
         status: 'active',
+        cta_type: s.cta_type || '',
       }))
 
-      // TODO: if PB rate limiter triggers on parallel inserts, chunk into batches of 10 via for...of await
       try {
-        await Promise.all(aiSpeeches.map(s => addItem('speeches', s)))
+        const CHUNK = 10
+        let savedCount = 0
+        for (let i = 0; i < aiSpeeches.length; i += CHUNK) {
+          const batch = aiSpeeches.slice(i, i + CHUNK)
+          const results = await Promise.allSettled(batch.map(s => addItem('speeches', s)))
+          savedCount += results.filter(r => r.status === 'fulfilled').length
+        }
         refetch()
-        setAiResult({ count: aiSpeeches.length, cost: data.usage?.estimated_cost })
+        setAiResult({ count: savedCount, cost: data.usage?.estimated_cost })
       } catch (err) {
         setInlineError(mapPbError(err).message)
         refetch()  // reconcile partial successes
@@ -170,6 +179,21 @@ export default function Speeches() {
       {inlineError && (
         <p className="text-sm text-brand-red mb-3">{inlineError}</p>
       )}
+
+      {/* Pool Banner */}
+      <div className="flex items-center gap-3 mb-4 p-3 bg-dark-800 rounded-lg border border-dark-600">
+        <span className={`text-2xl font-semibold ${poolColor}`}>{availableCount}</span>
+        <div>
+          <p className="text-sm text-gray-300">falas disponíveis</p>
+          <p className="text-xs text-gray-500">nunca usadas · pool global</p>
+        </div>
+        <button
+          onClick={() => setShowAiModal(true)}
+          className="ml-auto btn-secondary text-xs flex items-center gap-1 border-brand-yellow/50 text-brand-yellow hover:bg-brand-yellow/10"
+        >
+          <Sparkles className="w-3 h-3" /> Gerar mais com IA
+        </button>
+      </div>
 
       {/* Filters */}
       <div className="flex gap-3 mb-4">
