@@ -7,7 +7,7 @@ import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
 import { Plus, Edit2, Trash2, X, Settings } from 'lucide-react'
 
-const emptyForm = { name: '', technical_text: '', status: 'active' }
+const emptyForm = { name: '', technical_text: '', camera_type: '', status: 'active' }
 
 export default function TechnicalSpecs() {
   const { data: specs, loading, error, refetch } = useCollection('technical_specs')
@@ -19,13 +19,6 @@ export default function TechnicalSpecs() {
 
   if (loading) return <LoadingState label="Carregando especificações…" />
   if (error)   return <ErrorState message={error.message} onRetry={refetch} />
-  if (specs.length === 0) return (
-    <EmptyState
-      icon={Settings}
-      heading="Nenhuma especificação técnica ainda"
-      body='Crie uma especificação pelo botão "Nova Spec" acima.'
-    />
-  )
 
   async function save() {
     if (!form.name || !form.technical_text) return
@@ -74,6 +67,21 @@ export default function TechnicalSpecs() {
         <p className="text-sm text-brand-red mb-3">{inlineError}</p>
       )}
 
+      {specs.length === 0 && (
+        <div>
+          <EmptyState
+            icon={Settings}
+            heading="Nenhuma especificação técnica ainda"
+            body='Crie uma especificação pelo botão abaixo.'
+          />
+          <div className="flex justify-center mt-4">
+            <button onClick={() => { setForm(emptyForm); setEditing(null); setShowModal(true) }} className="btn-primary flex items-center gap-2">
+              <Plus className="w-4 h-4" /> Nova Spec
+            </button>
+          </div>
+        </div>
+      )}
+
       <div className="space-y-4">
         {specs.map(spec => (
           <div key={spec.id} className="card">
@@ -86,6 +94,7 @@ export default function TechnicalSpecs() {
                 <span className={`text-xs px-2 py-0.5 rounded ${spec.status === 'active' ? 'bg-brand-green/10 text-brand-green' : 'bg-dark-500 text-gray-400'}`}>
                   {spec.status}
                 </span>
+                {spec.camera_type && <span className="text-xs px-2 py-0.5 bg-dark-700 rounded ml-2">{spec.camera_type}</span>}
                 <button onClick={() => handleEdit(spec)} className="p-1.5 hover:bg-dark-600 rounded text-gray-400 hover:text-white"><Edit2 className="w-4 h-4" /></button>
                 <button onClick={() => handleDelete(spec.id)} className="p-1.5 hover:bg-brand-red/10 rounded text-gray-400 hover:text-brand-red"><Trash2 className="w-4 h-4" /></button>
               </div>
@@ -113,6 +122,17 @@ export default function TechnicalSpecs() {
               <div>
                 <label className="label">Texto Técnico Completo</label>
                 <textarea className="input-field h-64 font-mono text-sm" value={form.technical_text} onChange={e => setForm({...form, technical_text: e.target.value})} />
+              </div>
+              <div>
+                <label className="label">Tipo de Câmera</label>
+                <select className="select-field" value={form.camera_type} onChange={e => setForm({...form, camera_type: e.target.value})}>
+                  <option value="">Não classificado</option>
+                  <option value="standard">Standard (selfie)</option>
+                  <option value="companion">Acompanhante (ambos no frame)</option>
+                  <option value="dialogue">Diálogo (close-up cinematográfico)</option>
+                  <option value="walk">Caminhada (tracking shot)</option>
+                  <option value="vehicle">Veículo (POV interno)</option>
+                </select>
               </div>
               <div>
                 <label className="label">Status</label>
