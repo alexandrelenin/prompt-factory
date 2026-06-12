@@ -216,7 +216,7 @@ Plans:
 **Wave 1** *(todos paralelos — arquivos disjuntos, sem dependências entre si)*
 
 - [ ] 22-01-PLAN.md — OPS-03: backup off-host (offsite-rsync.sh + systemd timer + rotação 7+4; checkpoint host artur) — **PENDENTE: Alex deferiu p/ sessão dedicada (precisa senha artur-1 p/ instalar pubkey). Host confirmado = artur-1 100.117.92.47 online**
-- [ ] 22-02-PLAN.md — RT-02: fix Cloudflare realtime SSE (sequência D-05; checkpoint aprovação Cloudflare) — **PENDENTE: Alex deferiu p/ sessão dedicada (mudança de edge config precisa ele aplicar/aprovar)**
+- [x] 22-02-PLAN.md — RT-02: realtime SSE no browser — **RESOLVIDO 2026-06-12 SEM mudança Cloudflare**: indicador "ao vivo" conectado em prod (chrome-devtools), zero erro console, SSE flushea ~140ms no edge (sem gzip/buffering). Defeito B-05 não reproduz mais; D-05 não precisou ser aplicada. SUMMARY + BACKLOG atualizados
 - [x] 22-03-PLAN.md — OPS-05: Bearer middleware + Structured Outputs nos 3 endpoints + 5 call-sites frontend — DEPLOYADO + verificado em prod 2026-06-12 (401 sem token, 200 c/ token, structured output OK)
 - [x] 22-04-PLAN.md — REF-01: cron semanal refresh do style-guide — mecanismo (b) docker cp+restart; crontab druska dom 05:00 UTC; test run PASS
 - [x] 22-05-PLAN.md — OPS-06: spike mover .planning/ — SPIKE DONE (atrito ALTO, 66d3923); **DECISÃO ALEX 2026-06-12: DEFERIDO para v4** (D-13 aplicado; nenhum arquivo movido)
