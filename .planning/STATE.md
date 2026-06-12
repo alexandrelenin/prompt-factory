@@ -135,9 +135,9 @@ None.
 
 ## Session Continuity
 
-**Next action (2026-06-12):** Phase 22 plan 05 spike concluído — OPS-06 atrito ALTO, aguardando decisão Alex (Task 2 checkpoint:decision). Planos pendentes disponíveis: 22-01, 22-02, 22-04 (independentes do 22-05), 23-02, fases da 24.
+**Next action (2026-06-12):** Sessão execute-phase 22+23+24 concluída. FEITO+DEPLOYADO: 22-03 (Bearer+Structured Outputs, verificado prod), 22-04 (cron refresh style-guide, crontab druska), 24-01..04 (hardening 6 telas — pushed origin, Coolify rebuildou c0ab82e), 23-01 (CONTENT-DIFF.md). OPS-06 DEFERIDO v4. **PENDENTES p/ sessão dedicada** (Alex deferiu — exigem ação ao vivo dele): **22-01** (backup off-host artur-1; precisa senha p/ instalar pubkey — host confirmado artur-1 100.117.92.47), **22-02** (fix Cloudflare SSE; Alex aplica/aprova edge config), **23-02** (gate aprovação item-a-item dos ~382 itens do CONTENT-DIFF antes de deploy PB prod).
 
-**OPS-06 status:** Spike DONE (66d3923) — decisão pendente: "deferir" ou "executar". Atrito ALTO documentado em 22-05-SPIKE-PLANNING-MOVE.md.
+**OPS-06 status:** Spike DONE (66d3923) — **DECISÃO ALEX 2026-06-12: DEFERIDO para v4** (D-13). Atrito ALTO (155 paths absolutos, SDK não resolve repos irmãos, MEMORY.md perderia contexto v3). Nenhum arquivo movido.
 
 **Engine sequence lock:** promptEngine.js é tocado pelas Phases 19, 20 e 21 — NÃO paralelizar essas três. Sequenciar: 19 → 20 → 21.
 
@@ -148,4 +148,4 @@ None.
 - Phase 24 após Phase 18 em prod
 
 ---
-*State initialized: 2026-05-24 — last updated 2026-06-12 (22-05 spike done, OPS-06 decision pending)*
+*State initialized: 2026-05-24 — last updated 2026-06-12 (exec 22+23+24: 22-03/04/05, 23-01, 24-all done+deployed; OPS-06 deferido v4; 22-01/22-02/23-02 pendentes p/ sessão dedicada)*

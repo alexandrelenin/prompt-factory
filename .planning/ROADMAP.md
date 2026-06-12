@@ -215,11 +215,11 @@ Plans:
 Plans:
 **Wave 1** *(todos paralelos — arquivos disjuntos, sem dependências entre si)*
 
-- [ ] 22-01-PLAN.md — OPS-03: backup off-host (offsite-rsync.sh + systemd timer + rotação 7+4; checkpoint host artur)
-- [ ] 22-02-PLAN.md — RT-02: fix Cloudflare realtime SSE (sequência D-05; checkpoint aprovação Cloudflare)
-- [x] 22-03-PLAN.md — OPS-05: Bearer middleware + Structured Outputs nos 3 endpoints + 5 call-sites frontend (checkpoint deploy ordenado)
-- [x] 22-04-PLAN.md — REF-01: cron semanal refresh do style-guide (checkpoint mecanismo de propagação)
-- [~] 22-05-PLAN.md — OPS-06: spike mover .planning/ — SPIKE DONE (atrito ALTO, 66d3923); Task 2 checkpoint:decision aguardando Alex (deferir vs executar)
+- [ ] 22-01-PLAN.md — OPS-03: backup off-host (offsite-rsync.sh + systemd timer + rotação 7+4; checkpoint host artur) — **PENDENTE: Alex deferiu p/ sessão dedicada (precisa senha artur-1 p/ instalar pubkey). Host confirmado = artur-1 100.117.92.47 online**
+- [ ] 22-02-PLAN.md — RT-02: fix Cloudflare realtime SSE (sequência D-05; checkpoint aprovação Cloudflare) — **PENDENTE: Alex deferiu p/ sessão dedicada (mudança de edge config precisa ele aplicar/aprovar)**
+- [x] 22-03-PLAN.md — OPS-05: Bearer middleware + Structured Outputs nos 3 endpoints + 5 call-sites frontend — DEPLOYADO + verificado em prod 2026-06-12 (401 sem token, 200 c/ token, structured output OK)
+- [x] 22-04-PLAN.md — REF-01: cron semanal refresh do style-guide — mecanismo (b) docker cp+restart; crontab druska dom 05:00 UTC; test run PASS
+- [x] 22-05-PLAN.md — OPS-06: spike mover .planning/ — SPIKE DONE (atrito ALTO, 66d3923); **DECISÃO ALEX 2026-06-12: DEFERIDO para v4** (D-13 aplicado; nenhum arquivo movido)
 
 **UI hint**: no
 
@@ -247,7 +247,7 @@ Plans:
 
 **Wave 2** *(blocked on 23-01 + gate de aprovação do Alex)*
 
-- [ ] 23-02-PLAN.md — Gate D-05 + deploy seletivo dos aprovados (PB/server.js) + verify browser + limpeza
+- [ ] 23-02-PLAN.md — Gate D-05 + deploy seletivo dos aprovados (PB/server.js) + verify browser + limpeza — **PENDENTE: Alex deferiu p/ sessão dedicada (gate de aprovação item-a-item dos ~382 itens do CONTENT-DIFF antes de deploy no PB prod)**
 
 **UI hint**: no
 
@@ -319,7 +319,7 @@ Plans:
 | OPS-03 | 22 | Backup |
 | RT-02 | 22 | Realtime CF |
 | OPS-05 | 22 | API |
-| OPS-06 | 22 | .planning |
+| OPS-06 | 22→v4 | .planning — DEFERIDO v4 (spike atrito ALTO, decisão Alex 2026-06-12) |
 | FIX-01 | 18+20+24 | FIX-01 EmptyState distribuído: Queue/Dashboard(18), Scenarios/TechSpecs(20), restantes(24) |
 | FIX-02 | 20+24 | Scenarios(20), Personas+Outfits(24) |
 | FIX-03 | 24 | Cross-tela |

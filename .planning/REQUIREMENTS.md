@@ -54,7 +54,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 - [ ] **OPS-03**: Backup off-host — rsync do zip gerado por `POST /api/backups` (não o data.db vivo) druska → artur via systemd timer com SSH sem senha (B-04)
 - [ ] **RT-02**: Realtime visual funciona no browser em prod — fix Cloudflare (sequência: compression rule p/ `text/event-stream` → disableChunkedEncoding no cloudflared → HTTP/3 off → grey-cloud) verificado end-to-end (B-05)
 - [x] **OPS-05**: API Express com Bearer token interno (middleware) + Structured Outputs (json_schema) nos endpoints captions/scenarios/outfits
-- [ ] **OPS-06**: `.planning/` movido para o repo do app (spike primeiro; se atrito alto, defere para v4 sem bloquear nada)
+- [→] **OPS-06**: `.planning/` movido para o repo do app — **DEFERIDO v4** (spike 2026-06-12 atrito ALTO; decisão Alex; D-13 aplicado, nada bloqueado)
 
 ### FIX — Hardening sistêmico (achados da varredura)
 
@@ -123,7 +123,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 | OPS-03 | 22 | Pending |
 | RT-02 | 22 | Pending |
 | OPS-05 | 22 | Complete |
-| OPS-06 | 22 | Pending |
+| OPS-06 | 22→v4 | Deferred v4 (spike atrito ALTO, Alex 2026-06-12) |
 | FIX-01 | 18 + 20 + 24 | Complete |
 | FIX-02 | 20 + 24 | Complete |
 | FIX-03 | 24 | Complete |
