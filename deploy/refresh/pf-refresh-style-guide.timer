@@ -1,0 +1,14 @@
+[Unit]
+Description=Weekly timer for pf-refresh-style-guide (REF-01)
+Requires=pf-refresh-style-guide.service
+
+[Timer]
+# Every Sunday at 05:00 UTC — after the daily PB backup (03:30) to avoid
+# competing with cron-backup.sh, and before the work week starts.
+OnCalendar=Sun *-*-* 05:00:00
+# Run on next boot if the timer was missed (e.g. druska was down)
+Persistent=true
+Unit=pf-refresh-style-guide.service
+
+[Install]
+WantedBy=timers.target
