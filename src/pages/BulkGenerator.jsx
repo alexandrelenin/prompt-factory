@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
+import pb from '../lib/pb'
 import { addItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
 import { mapPbError } from '../lib/pbError'
@@ -38,6 +39,13 @@ export default function BulkGenerator() {
   const [aiStatus, setAiStatus] = useState('')
   const [leanMode, setLeanMode] = useState(false)
   const [copiedInstr, setCopiedInstr] = useState(false)
+  const [aiSessionSpeechIds, setAiSessionSpeechIds] = useState(new Set())
+  const [poolGaps, setPoolGaps] = useState([])
+  const [showPoolWarning, setShowPoolWarning] = useState(false)
+  const [allowRepeat, setAllowRepeat] = useState(false)
+  const [saveProgress, setSaveProgress] = useState('')
+
+  const poolWarningResolverRef = useRef(null)
 
   const API_URL = window.location.hostname === 'localhost'
     ? 'http://localhost:3050'
@@ -113,9 +121,51 @@ export default function BulkGenerator() {
     return [formatDate(new Date())]
   }
 
+  function checkPool(pagesToGenerate, qty) {
+    const gaps = []
+    for (const page of pagesToGenerate) {
+      const persona = personas.find(p => p.id === page.persona_id)
+      if (!persona) continue
+      const eligible = (speechesRaw ?? []).filter(s =>
+        s.status === 'active' &&
+        s.use_count === 0 &&
+        (s.archetype === persona.archetype || !s.archetype) &&
+        s.language === page.language
+      )
+      const needed = qty > 0 ? qty : (page.daily_video_goal || 5)
+      if (eligible.length < needed) {
+        gaps.push({ pageName: page.page_name, available: eligible.length, needed })
+      }
+    }
+    return gaps
+  }
+
   async function generateBulk() {
     setGenerating(true)
     setAiStatus('')
+    setSaveProgress('')
+    setAllowRepeat(false)
+
+    // Pool check before generation (D-05, SPK-03)
+    const isPersonaOnlyCheck = filterPersona && selectedPages.length === 0
+    if (!isPersonaOnlyCheck) {
+      const pagesToCheck = selectedPages.length > 0
+        ? pages.filter(p => selectedPages.includes(p.id))
+        : pages
+      const gaps = checkPool(pagesToCheck, promptsPerPage)
+      if (gaps.length > 0) {
+        setPoolGaps(gaps)
+        setShowPoolWarning(true)
+        const confirmed = await new Promise(resolve => { poolWarningResolverRef.current = resolve })
+        setShowPoolWarning(false)
+        if (confirmed === true) {
+          setAllowRepeat(true)
+        }
+      }
+    }
+
+    // Capture resolved allowRepeat for use in loops (state may be stale in async context)
+    // We'll pass it via closure variable set above
 
     // If AI enabled, pre-generate fresh speeches
     let aiSpeeches = []
@@ -155,8 +205,14 @@ export default function BulkGenerator() {
           target_audience: 'Mujeres 40+',
           status: 'active',
         }))
-        // TODO (Assumption A2): if PB rate-limiter triggers on parallel inserts >20, chunk into batches of 10 via for...of await
-        await Promise.all(aiSpeeches.map(s => addItem('speeches', s)))
+        // Save AI speeches and capture IDs for session priority (D-08)
+        const savedAiResults = await Promise.allSettled(aiSpeeches.map(s => addItem('speeches', s)))
+        const newAiIds = new Set(
+          savedAiResults
+            .filter(r => r.status === 'fulfilled')
+            .map(r => r.value.id)
+        )
+        setAiSessionSpeechIds(prev => new Set([...prev, ...newAiIds]))
         refetchSpeeches()
         setAiStatus(`✅ ${aiSpeeches.length} falas novas geradas e salvas!`)
       } catch (err) {
@@ -169,10 +225,28 @@ export default function BulkGenerator() {
       : speeches
 
     const results = []
-    // Use hook data for deduplication (already loaded, no extra fetch needed)
+
+    // Seed global: fetch speeches already used (use_count > 0) from PB before loops (D-11, D-04)
+    let globalUsedSpeechIds = new Set()
+    try {
+      const usedPbSpeeches = await pb.collection('speeches').getFullList({
+        filter: 'use_count > 0',
+        fields: 'id',
+        requestKey: 'seed-used-speeches',
+      })
+      globalUsedSpeechIds = new Set(usedPbSpeeches.map(s => s.id))
+    } catch (_e) {
+      // Non-fatal: dedup continues with empty set
+    }
+    // Shared across ALL pages in this run (dedup cross-page, D-11)
+    const usedSpeechIds = new Set(globalUsedSpeechIds)
+
+    // Capture allowRepeat and aiSessionSpeechIds before loops (state may be stale in async closures)
+    const currentAllowRepeat = allowRepeat
+    const currentAiIds = aiSessionSpeechIds
+
     const existingPrompts = existingPromptsData ?? []
     const targetDates = getTargetDates()
-    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
     const isPersonaOnly = filterPersona && selectedPages.length === 0
 
     for (const targetDate of targetDates) {
@@ -181,7 +255,7 @@ export default function BulkGenerator() {
         const persona = personas.find(p => p.id === filterPersona)
         if (!persona) continue
 
-        const usedSpeechIds = new Set()
+        // usedSpeechIds is the global Set seeded from PB (D-11) — shared across all slots
         const usedScenarioCount = {}
         const usedOutfitCount = {}
         let prevPair = null
@@ -208,6 +282,8 @@ export default function BulkGenerator() {
             formality: slot.formality,
             usedOutfitCount,
             prevPair,
+            aiSessionSpeechIds: currentAiIds,
+            allowRepeat: currentAllowRepeat,
           })
           if (!result) continue
 
@@ -261,11 +337,7 @@ export default function BulkGenerator() {
         const persona = personas.find(p => p.id === page.persona_id)
         if (!persona) continue
 
-        const usedSpeechIds = new Set(
-          existingPrompts
-            .filter(p => p.page_id === page.id && new Date(p.production_date) >= sevenDaysAgo)
-            .map(p => p.speech_id)
-        )
+        // usedSpeechIds is the global Set seeded from PB (D-11, D-04) — shared across ALL pages
         const usedScenarioCount = {}
         existingPrompts
           .filter(p => p.page_id === page.id && pbDateOnly(p.production_date) === targetDate)
@@ -302,6 +374,8 @@ export default function BulkGenerator() {
             formality: slot.formality,
             usedOutfitCount,
             prevPair,
+            aiSessionSpeechIds: currentAiIds,
+            allowRepeat: currentAllowRepeat,
           })
           if (!result) continue
 
@@ -790,6 +864,44 @@ export default function BulkGenerator() {
             ))}
           </div>
         </>
+      )}
+
+      {/* Pool Insufficient Warning Modal (SPK-03) */}
+      {showPoolWarning && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+          <div className="bg-dark-800 border border-dark-600 rounded-xl w-full max-w-md p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold">Pool de falas insuficiente</h2>
+              <button onClick={() => { poolWarningResolverRef.current?.(false); setShowPoolWarning(false) }}>
+                <X className="w-5 h-5 text-gray-400" />
+              </button>
+            </div>
+            <p className="text-sm text-gray-400 mb-3">Algumas páginas não têm falas únicas suficientes:</p>
+            <div className="space-y-1 mb-4">
+              {poolGaps.map(gap => (
+                <div key={gap.pageName} className="flex justify-between text-sm py-1 border-b border-dark-700">
+                  <span className="text-gray-300">{gap.pageName}</span>
+                  <span className="text-brand-red font-medium">{gap.available} de {gap.needed}</span>
+                </div>
+              ))}
+            </div>
+            <p className="text-sm text-gray-300 mt-4 mb-4">Usar falas repetidas para completar? (menos usada primeiro)</p>
+            <div className="flex gap-3">
+              <button
+                className="btn-secondary flex-1"
+                onClick={() => { poolWarningResolverRef.current?.(false); setShowPoolWarning(false) }}
+              >
+                Gerar só com únicas
+              </button>
+              <button
+                className="btn-primary flex-1"
+                onClick={() => { poolWarningResolverRef.current?.(true); setShowPoolWarning(false) }}
+              >
+                Sim, repetir
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* View Modal */}
