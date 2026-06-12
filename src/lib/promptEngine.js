@@ -107,24 +107,54 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
 
   const caption = generateCaption(speech)
 
-  // Derive tipo, cameraStyle e isDaughter a partir do nome da spec técnica
-  const techName = (technicalSpec?.name || '').toLowerCase()
+  // Derive tipo, cameraStyle e isCompanion a partir do camera_type da spec técnica.
+  // Passo 1: lookup por camera_type enum (forma canônica pós-Phase 20).
+  // Passo 2: fallback substring transitório (specs com camera_type ainda vazio).
+  const cameraType = (technicalSpec?.camera_type || '').toLowerCase()
   let tipo = 'solo'
   let cameraStyle = 'selfie'
-  let isDaughter = false
-  if (techName.includes('daughter')) {
-    tipo = 'filha + pai (filha filma selfie com o pai e fala sobre ele)'
-    cameraStyle = 'daughter selfie — both in frame'
-    isDaughter = true
-  } else if (techName.includes('mini scene') || techName.includes('dialogue')) {
+  let isCompanion = false
+
+  if (cameraType === 'companion') {
+    tipo = 'cena com acompanhante (acompanhante filma selfie com protagonista)'
+    cameraStyle = 'companion selfie — both in frame'
+    isCompanion = true
+  } else if (cameraType === 'dialogue') {
     tipo = 'mini-cena diálogo (voz off-camera + protagonista responde)'
     cameraStyle = 'cinematic close-up dialogue scene'
-  } else if (techName.includes('cinematic walk') || techName.includes('action')) {
-    tipo = 'cinematic action (câmera segue/enquadra o protagonista em movimento)'
+  } else if (cameraType === 'walk') {
+    tipo = 'cinematic walk (câmera acompanha protagonista em movimento)'
     cameraStyle = 'cinematic tracking shot'
+  } else if (cameraType === 'vehicle') {
+    tipo = 'cena em veículo (POV de dentro do veículo)'
+    cameraStyle = 'in-vehicle intimate POV shot'
+  } else if (cameraType === '' || !cameraType) {
+    // Fallback substring transitório: specs com camera_type ainda vazio (remover quando todas as specs estiverem preenchidas)
+    const techName = (technicalSpec?.name || '').toLowerCase()
+    if (techName.includes('daughter')) {
+      tipo = 'cena com acompanhante (acompanhante filma selfie com protagonista)'
+      cameraStyle = 'companion selfie — both in frame'
+      isCompanion = true
+    } else if (techName.includes('mini scene') || techName.includes('dialogue')) {
+      tipo = 'mini-cena diálogo (voz off-camera + protagonista responde)'
+      cameraStyle = 'cinematic close-up dialogue scene'
+    } else if (techName.includes('cinematic walk') || techName.includes('action')) {
+      tipo = 'cinematic walk (câmera acompanha protagonista em movimento)'
+      cameraStyle = 'cinematic tracking shot'
+    }
+    // selfie padrão: tipo='solo', cameraStyle='selfie' (já inicializados acima)
   }
-  // selfie padrão: tipo='solo', cameraStyle='selfie' (já inicializados acima)
+  // selfie padrão: tipo='solo', cameraStyle='selfie' (já inicializados acima, nenhum else necessário)
   const isSelfie = tipo === 'solo'
+
+  // Suporte a speaker=companion (VAR-04): fala atribuída ao personagem secundário
+  const speakerIsCompanion = scenario?.speaker === 'companion'
+  const speechBlock = speakerIsCompanion
+    ? `**fala (companion):**\n"${speech.speech_text}"\n*(o acompanhante fala; protagonista reage ou confirma com gesto/olhar)*`
+    : `**fala:**\n"${speech.speech_text}"`
+  const companionBlock = speakerIsCompanion
+    ? `**companion:** [personagem secundário genérico — sem identidade fixa, sem nome, sem rosto descrito; interação natural com o protagonista]`
+    : null
 
   // leanMode: omite technical_specifications + negative_rules (que viram
   // "Agent Instructions" fixas do projeto Flow — ver buildAgentInstructions).
@@ -135,7 +165,7 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
     `**cenario:** ${scenario.scenario_description}`,
     `**wardrobe:** ${outfit.outfit_description}`,
     `**idioma:** ${speech.language}`,
-    `**fala:**\n"${speech.speech_text}"`,
+    speechBlock,
   ]
 
   if (!leanMode) {
@@ -144,6 +174,8 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
       `---\n\n**negative_rules:** ${persona.negative_rules}`,
     )
   }
+
+  if (companionBlock) sections.push(companionBlock)
 
   sections.push(`---\n\n**📱 LEGENDA PARA O REELS:**\n${caption}`)
 
