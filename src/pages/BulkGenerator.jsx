@@ -179,6 +179,9 @@ export default function BulkGenerator() {
 
     // If AI enabled, pre-generate fresh speeches
     let aiSpeeches = []
+    // Tracks IDs saved in THIS run — declared outside the if block so it's accessible
+    // after (WR-02: setAiSessionSpeechIds is async; currentAiIds must include this batch)
+    let newAiIds = new Set()
     if (useAi) {
       try {
         const targetDates = getTargetDates()
@@ -218,7 +221,7 @@ export default function BulkGenerator() {
         }))
         // Save AI speeches and capture IDs for session priority (D-08)
         const savedAiResults = await Promise.allSettled(aiSpeeches.map(s => addItem('speeches', s)))
-        const newAiIds = new Set(
+        newAiIds = new Set(
           savedAiResults
             .filter(r => r.status === 'fulfilled')
             .map(r => r.value.id)
@@ -252,9 +255,12 @@ export default function BulkGenerator() {
     // Shared across ALL pages in this run (dedup cross-page, D-11)
     const usedSpeechIds = new Set(globalUsedSpeechIds)
 
-    // aiSessionSpeechIds captured before loops (state may be stale in async closures)
-    // runAllowRepeat already set above from modal result — do not read from React state here
-    const currentAiIds = aiSessionSpeechIds
+    // WR-02: merge newAiIds (this run) with aiSessionSpeechIds (prior runs) locally —
+    // React state update from setAiSessionSpeechIds above is async and not yet reflected
+    // in aiSessionSpeechIds at this point in the same async function execution.
+    const currentAiIds = newAiIds.size > 0
+      ? new Set([...aiSessionSpeechIds, ...newAiIds])
+      : aiSessionSpeechIds
 
     const existingPrompts = existingPromptsData ?? []
     const targetDates = getTargetDates()
