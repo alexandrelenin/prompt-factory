@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
 status: executing
-last_updated: "2026-06-12T16:40:37.823Z"
+last_updated: "2026-06-12T16:45:27.981Z"
 last_activity: 2026-06-12
 progress:
   total_phases: 8
   completed_phases: 3
   total_plans: 17
-  completed_plans: 13
+  completed_plans: 14
   percent: 38
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 ## Current Position
 
 Phase: 20 (Variação de Geração (scenario_type / camera_type / quota / catálogo)) — EXECUTING
-Plan: 2 of 5
+Plan: 3 of 5
 Status: Ready to execute
 Last activity: 2026-06-12
 

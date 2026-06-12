@@ -59,7 +59,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 ### FIX — Hardening sistêmico (achados da varredura)
 
 - [x] **FIX-01**: EmptyState não esconde mais o botão de criação em nenhuma tela (Pages, Personas, TechnicalSpecs, Slots, Speeches-filtro)
-- [ ] **FIX-02**: Campo `archetype` presente nos formulários de Personas (CRÍTICO — edit hoje apaga o arquétipo), Scenarios e Outfits
+- [x] **FIX-02**: Campo `archetype` presente nos formulários de Personas (CRÍTICO — edit hoje apaga o arquétipo), Scenarios e Outfits
 - [ ] **FIX-03**: Edits enviam payload limpo (só campos do form) e todos os saves/deletes têm guard de duplo-clique + loading state
 - [ ] **FIX-04**: Erros inline limpam (timeout/dismiss/reabertura) e confirmações usam modal estilizado (fim do window.confirm)
 - [x] **FIX-05**: Saves de lote com chunking/allSettled + contagem "X de Y salvos" (Bulk, Speeches, Scenarios, Outfits — inclui código IA sem colisão)
@@ -125,7 +125,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 | OPS-05 | 22 | Pending |
 | OPS-06 | 22 | Pending |
 | FIX-01 | 18 + 20 + 24 | Complete |
-| FIX-02 | 20 + 24 | Pending |
+| FIX-02 | 20 + 24 | Complete |
 | FIX-03 | 24 | Pending |
 | FIX-04 | 24 | Pending |
 | FIX-05 | 19 + 20 + 24 | Complete |
