@@ -2,8 +2,8 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
-status: active
-last_updated: "2026-06-12T20:10:00.000Z"
+status: planning
+last_updated: "2026-06-12T20:42:32.053Z"
 last_activity: 2026-06-12
 progress:
   total_phases: 8
