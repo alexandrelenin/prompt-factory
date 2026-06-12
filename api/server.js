@@ -102,7 +102,17 @@ ENGAGEMENT GOALS:
 - like: frase que provoca reacción inmediata
 - share: frase que la persona quiere compartir
 - save: frase que vale guardar
-- follow: frase que genera curiosidad por seguir` + guideSection
+- follow: frase que genera curiosidad por seguir
+
+CALL TO ACTION EMBUTIDO (campo cta_type):
+Cada frase deve ter un CTA embutido de forma natural en el propio contenido de la frase.
+Clasifica en una de las categorías abajo y retorna en el campo cta_type:
+- pergunta_ab: frase que termina en pregunta A o B ("¿Prefieres X o Y?")
+- opiniao_direta: invitación directa a comentar opinión ("Dime qué piensas" / "Cuéntame")
+- experiencia: invita a compartir experiencia personal ("¿Alguna vez sentiste...?")
+- desafio: reto gentil al espectador — usar con peso MENOR (máximo 20% de las frases del lote)
+
+NUNCA uses CTAs explícitos tipo "comenta abajo", "dale like", "sigue mi cuenta" — el CTA debe ser la emoción de la propia frase que invita a la respuesta.` + guideSection
 
 // Generate a batch of speeches (max 15 per call)
 async function generateBatch(qty, category, intensity, existingSpeeches, pegaMode = false) {
@@ -152,8 +162,9 @@ Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
                   emotion_category: { type: 'string', enum: CANONICAL_EMOTIONS },
                   intensity_level: { type: 'integer', enum: [1, 2, 3, 4] },
                   engagement_goal: { type: 'string' },
+                  cta_type: { type: 'string', enum: ['pergunta_ab', 'opiniao_direta', 'experiencia', 'desafio'] },
                 },
-                required: ['speech_text', 'emotion_category', 'intensity_level', 'engagement_goal'],
+                required: ['speech_text', 'emotion_category', 'intensity_level', 'engagement_goal', 'cta_type'],
                 additionalProperties: false,
               },
             },
