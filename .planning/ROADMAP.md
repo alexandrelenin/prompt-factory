@@ -30,7 +30,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 | 18. Fluxo de Produção | 4/4 | Complete    | 2026-06-12 |
 | 19. Falas: Tracking de Uso + CTA | 5/5 | Complete    | 2026-06-12 |
 | 20. Variação de Geração | 5/5 | Complete    | 2026-06-12 |
-| 21. Motor Unificado | 0/TBD | Not started | - |
+| 21. Motor Unificado | 0/2 | Not started | - |
 | 22. Infra + API Hardening | 0/TBD | Not started | - |
 | 23. Import Weuker | 0/TBD | Not started | - |
 | 24. Hardening Restante | 0/TBD | Not started | - |
@@ -181,7 +181,16 @@ Plans:
 **Parallel-safe with**: Phase 18 (arquivos disjuntos), Phase 22 (server.js toca caption endpoint — coordenar, mas não há merge conflict no frontend), Phase 23 (outro repo), Phase 24 (não toca promptEngine)
 **Conflicts with**: Phase 19 (promptEngine.js — sequenciar após 19), Phase 20 (promptEngine.js — sequenciar após 20)
 **Files principais**: promptEngine.js, PromptGenerator.jsx, api/server.js (caption endpoint)
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+**Wave 1**
+
+- [ ] 21-01-PLAN.md — Engine: buildPrompt retorna {prompt,caption} + generateRandomPrompt delega para generateSlotPrompt + checkAlerts warning + BulkGenerator adapta
+
+**Wave 2** *(blocked on Wave 1)*
+
+- [ ] 21-02-PLAN.md — PromptGenerator: dois textareas, toggle Legenda IA, handleGenerate/handleRandomGenerate + save com caption
+
 **UI hint**: yes
 
 ---
@@ -333,4 +342,4 @@ Archive: [v2.0-ROADMAP.md](./milestones/v2.0-ROADMAP.md) · [v2.0-REQUIREMENTS.m
 
 ---
 *Roadmap defined: 2026-05-24*
-*Last updated: 2026-06-12 — Phase 20 planned (5 plans, 3 waves).*
+*Last updated: 2026-06-12 — Phase 21 planned (2 plans, 2 waves).*
