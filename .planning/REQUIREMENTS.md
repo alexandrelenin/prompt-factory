@@ -9,12 +9,12 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 
 ### PROD — Fluxo de produção (Queue, Calendar, Dashboard)
 
-- [ ] **PROD-01**: Usuário copia os próximos 5 prompts do filtro ativo (página+data) com um clique na Production Queue — ordenados por horário, formato Flow agent (reuso do `buildMarkdown`), contagem real se <5 disponíveis
+- [x] **PROD-01**: Usuário copia os próximos 5 prompts do filtro ativo (página+data) com um clique na Production Queue — ordenados por horário, formato Flow agent (reuso do `buildMarkdown`), contagem real se <5 disponíveis
 - [x] **PROD-02**: Prompts copiados em lote são marcados com `copied_for_flow_at` no PocketBase (sincroniza entre devices) e exibem badge "Copiado"
 - [x] **PROD-03**: Toda cópia para clipboard trata erro (await + try/catch + toast); status nunca avança se a cópia falhou; texto pré-computado antes do clique (Safari user-gesture)
 - [x] **PROD-04**: Status de `generated_prompts` unificado em enum canônico nas 3 telas (Queue/GeneratedPrompts/Calendar) com migration dos valores legados
-- [ ] **PROD-05**: "Marcar tudo postado" pede confirmação simples
-- [ ] **PROD-06**: Queue exibe indicador de realtime (⚡ ao vivo / 🔴 offline) com polling de fallback quando o WebSocket cai
+- [x] **PROD-05**: "Marcar tudo postado" pede confirmação simples
+- [x] **PROD-06**: Queue exibe indicador de realtime (⚡ ao vivo / 🔴 offline) com polling de fallback quando o WebSocket cai
 - [x] **PROD-07**: `generated_prompts` com paginação server-side e atualização otimista (sem refetch total a cada mutação)
 - [ ] **PROD-08**: Calendar navegável (clique no dia → Queue filtrada), meta correta (só páginas ativas, status canônico, filtro de owner) e realtime
 - [ ] **PROD-09**: Dashboard correto e ampliado: "hoje" em fuso local (fix UTC), slots lidos de `posting_slots` com indicador correto, filtro server-side, bloco "próximos 5 a copiar", badge de pool de falas, bloco competitor_refs
@@ -67,7 +67,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 - [ ] **FIX-07**: Outfits com filtro/busca por arquétipo + badge de arquétipo no card
 - [ ] **FIX-08**: Slots: botão reativar, ordenação por horário, validação 1–4, alerta de emotion_categories vazio
 - [ ] **FIX-09**: Auth: authRefresh reativo, 401 via navegação React (sem hard reload — protege bulk em andamento), role reativo, validação de campos
-- [ ] **FIX-10**: Bulk/telas: validação de range de datas, feedback no copyOne, labels do modal, preview/data do modal da Queue, dead code removido (exportAllAsMarkdown, matchedOutfits, imports mortos), títulos pt-BR, semana iniciando na segunda no Calendar
+- [x] **FIX-10**: Bulk/telas: validação de range de datas, feedback no copyOne, labels do modal, preview/data do modal da Queue, dead code removido (exportAllAsMarkdown, matchedOutfits, imports mortos), títulos pt-BR, semana iniciando na segunda no Calendar
 
 ## Future Requirements (v4+)
 
@@ -93,12 +93,12 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| PROD-01 | 18 | Pending |
+| PROD-01 | 18 | Complete |
 | PROD-02 | 17 | Complete |
 | PROD-03 | 18 | Complete |
 | PROD-04 | 17 | Complete |
-| PROD-05 | 18 | Pending |
-| PROD-06 | 18 | Pending |
+| PROD-05 | 18 | Complete |
+| PROD-06 | 18 | Complete |
 | PROD-07 | 18 | Complete |
 | PROD-08 | 18 | Pending |
 | PROD-09 | 18 | Pending |
@@ -133,7 +133,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 | FIX-07 | 24 | Pending |
 | FIX-08 | 24 | Pending |
 | FIX-09 | 24 | Pending |
-| FIX-10 | 18 + 19 + 24 | Pending |
+| FIX-10 | 18 + 19 + 24 | Complete |
 
 **Coverage:**
 - v3 requirements: 35 total
