@@ -28,7 +28,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 |-------|----------------|--------|-----------|
 | 17. Schema v3 + Status Canônico | 3/3 | Complete    | 2026-06-11 |
 | 18. Fluxo de Produção | 4/4 | Complete    | 2026-06-12 |
-| 19. Falas: Tracking de Uso + CTA | 0/TBD | Not started | - |
+| 19. Falas: Tracking de Uso + CTA | 0/5 | In progress | - |
 | 20. Variação de Geração | 0/TBD | Not started | - |
 | 21. Motor Unificado | 0/TBD | Not started | - |
 | 22. Infra + API Hardening | 0/TBD | Not started | - |
@@ -110,7 +110,22 @@ Plans:
 **Parallel-safe with**: Phase 18 (arquivos disjuntos), Phase 20 (ATENÇÃO — ambas tocam promptEngine.js e BulkGenerator.jsx — ver Conflicts), Phase 22 (disjunto), Phase 23 (outro repo)
 **Conflicts with**: Phase 20 (promptEngine.js + BulkGenerator.jsx em overlap — sequenciar 19 → 20); Phase 21 (promptEngine.js — sequenciar 19 → 20 → 21)
 **Files principais**: promptEngine.js, BulkGenerator.jsx, Speeches.jsx, GeneratedPrompts.jsx
-**Plans**: TBD
+**Plans**: 5 plans
+Plans:
+**Wave 1** *(paralelo — sem dependências entre si)*
+
+- [ ] 19-01-PLAN.md — Engine: dedup global + camada IA + allowRepeat em promptEngine.js
+- [ ] 19-02-PLAN.md — Speeches.jsx: banner pool + filtro pega + chunking IA + cta_type; GeneratedPrompts.jsx: audit speech + filtro
+- [ ] 19-03-PLAN.md — api/server.js: SYSTEM_PROMPT CTA variado + schema cta_type
+
+**Wave 2** *(blocked on 19-01)*
+
+- [ ] 19-04-PLAN.md — BulkGenerator: seed global + pool check + modal bloqueante + aiSessionSpeechIds
+
+**Wave 3** *(blocked on 19-04)*
+
+- [ ] 19-05-PLAN.md — BulkGenerator: saveAll chunking + tracking de uso speeches + cta_type + badge IA
+
 **UI hint**: yes
 
 ---
