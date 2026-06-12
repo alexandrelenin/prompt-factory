@@ -28,7 +28,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 |-------|----------------|--------|-----------|
 | 17. Schema v3 + Status Canônico | 3/3 | Complete    | 2026-06-11 |
 | 18. Fluxo de Produção | 4/4 | Complete    | 2026-06-12 |
-| 19. Falas: Tracking de Uso + CTA | 5/5 | Complete   | 2026-06-12 |
+| 19. Falas: Tracking de Uso + CTA | 5/5 | Complete    | 2026-06-12 |
 | 20. Variação de Geração | 0/TBD | Not started | - |
 | 21. Motor Unificado | 0/TBD | Not started | - |
 | 22. Infra + API Hardening | 0/TBD | Not started | - |
