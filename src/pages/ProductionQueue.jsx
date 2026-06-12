@@ -110,14 +110,16 @@ export default function ProductionQueue() {
   // RequireAuth guarantees pb.authStore.record?.id is populated here (no null risk in practice).
   // ownerFilter guard (Pitfall 3): if id is somehow undefined, pass null instead of `owner = "null"`.
   const currentUserId = pb.authStore.record?.id
-  const ownerFilter = currentUserId ? `owner = "${currentUserId}"` : null
+  const ownerFilter = currentUserId ? pb.filter('owner = {:id}', { id: currentUserId }) : null
 
   // D-07: compose server-side filter from owner + date + page (filterStatus is client-side,
   // low cardinality — already in the current page's items)
+  // WR-05: filterDate comes from the URL (?date=) — build every clause via pb.filter()
+  // so crafted values cannot inject operators into the filter expression.
   const activeFilter = [
     ownerFilter,
-    filterDate && `production_date = "${filterDate}"`,
-    filterPage && `page_id = "${filterPage}"`,
+    filterDate && pb.filter('production_date = {:d}', { d: filterDate }),
+    filterPage && pb.filter('page_id = {:p}', { p: filterPage }),
   ].filter(Boolean).join(' && ') || null
 
   // D-06: usePaginatedCollection replaces useCollection for generated_prompts (PROD-07)
