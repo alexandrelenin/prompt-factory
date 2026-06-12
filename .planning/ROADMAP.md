@@ -27,7 +27,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 17. Schema v3 + Status Canônico | 3/3 | Complete    | 2026-06-11 |
-| 18. Fluxo de Produção | 0/TBD | Not started | - |
+| 18. Fluxo de Produção | 0/4 | In progress | - |
 | 19. Falas: Tracking de Uso + CTA | 0/TBD | Not started | - |
 | 20. Variação de Geração | 0/TBD | Not started | - |
 | 21. Motor Unificado | 0/TBD | Not started | - |
@@ -70,7 +70,12 @@ Plans:
 **Parallel-safe with**: Phase 19 (arquivos disjuntos: Queue/Calendar/Dashboard vs Bulk/Speeches), Phase 20 (disjunto), Phase 21 (disjunto), Phase 22 (disjunto), Phase 23 (outro repo)
 **Conflicts with**: Phase 17 deve estar completa antes; FIX-10 (modal/preview da Queue) está absorvido nesta fase
 **Files principais**: ProductionQueue.jsx, ProductionCalendar.jsx, Dashboard.jsx, exportUtils.js
-**Plans**: TBD
+**Plans**: 4 plans
+Plans:
+- [ ] 18-01-PLAN.md — exportUtils async + usePaginatedCollection hook
+- [ ] 18-02-PLAN.md — ProductionQueue: paginação, copiar-N, modal, realtime
+- [ ] 18-03-PLAN.md — ProductionCalendar: clique, realtime, fuso, páginas ativas
+- [ ] 18-04-PLAN.md — Dashboard: UTC fix, slots dinâmicos, 3 novos blocos
 **UI hint**: yes
 
 ---
