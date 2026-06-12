@@ -13,14 +13,15 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 
 ## Phases — v3.0
 
-- [ ] **Phase 17: Schema v3 + Status Canônico** — migrations PocketBase + backfills que desbloqueiam todas as outras fases
-- [ ] **Phase 18: Fluxo de Produção (Queue / Calendar / Dashboard)** — copiar-5, status canônico nas 3 telas, realtime indicator, paginação, fixes da Queue/Calendar/Dashboard
-- [ ] **Phase 19: Falas: Tracking de Uso + CTA** — dedup global, prioridade IA, pool check, cta_type, banner, auditoria, fixes do Bulk/Speeches
-- [ ] **Phase 20: Variação de Geração (scenario_type / camera_type / quota)** — re-tag catálogo, cenas novas, companion speaker, spec compatível, quota no engine, fixes de Scenarios/TechSpecs
+- [x] **Phase 17: Schema v3 + Status Canônico** — migrations PocketBase + backfills que desbloqueiam todas as outras fases
+- [x] **Phase 18: Fluxo de Produção (Queue / Calendar / Dashboard)** — copiar-5, status canônico nas 3 telas, realtime indicator, paginação, fixes da Queue/Calendar/Dashboard
+- [x] **Phase 19: Falas: Tracking de Uso + CTA** — dedup global, prioridade IA, pool check, cta_type, banner, auditoria, fixes do Bulk/Speeches
+- [x] **Phase 20: Variação de Geração (scenario_type / camera_type / quota)** — re-tag catálogo, cenas novas, companion speaker, spec compatível, quota no engine, fixes de Scenarios/TechSpecs
 - [x] **Phase 21: Motor Unificado (ENG-04..06 + legenda)** — random→slot delegation, posting_slots no random, legenda separada, fixes do PromptGenerator
-- [ ] **Phase 22: Infra + API Hardening (OPS-03/05/06, RT-02, REF-01)** — backup off-host, realtime CF fix, Bearer token, Structured Outputs, .planning move
-- [ ] **Phase 23: Import Weuker (REF-02)** — diff repo Weuker, análise, import seletivo
-- [ ] **Phase 24: Hardening Restante (FIX não absorvidos)** — fixes cross-tela: Outfits, Pages, Personas, Slots, Auth
+- [x] **Phase 22: Infra + API Hardening (OPS-03/05/06, RT-02, REF-01)** — backup off-host, realtime CF fix, Bearer token, Structured Outputs, .planning move (OPS-06 deferido v4)
+- [x] **Phase 23: Import Weuker (REF-02)** — diff repo Weuker, análise, import seletivo (gate: nada importado)
+- [x] **Phase 24: Hardening Restante (FIX não absorvidos)** — fixes cross-tela: Outfits, Pages, Personas, Slots, Auth
+- [ ] **Phase 25: Fechar gaps auditoria v3.0 (F1–F4)** — caption display (VAR-06), scenarios.speaker writer (VAR-04), status canônico restante (PROD-04), ConfirmModal no GeneratedPrompts (FIX-04)
 
 ## Progress — v3.0
 
@@ -31,9 +32,10 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 | 19. Falas: Tracking de Uso + CTA | 5/5 | Complete    | 2026-06-12 |
 | 20. Variação de Geração | 5/5 | Complete    | 2026-06-12 |
 | 21. Motor Unificado | 2/2 | Complete   | 2026-06-12 |
-| 22. Infra + API Hardening | 3/5 | In Progress|  |
-| 23. Import Weuker | 1/2 | In Progress|  |
+| 22. Infra + API Hardening | 5/5 | Complete (OPS-06→v4) | 2026-06-12 |
+| 23. Import Weuker | 2/2 | Complete (nada importado) | 2026-06-12 |
 | 24. Hardening Restante | 4/4 | Complete   | 2026-06-12 |
+| 25. Fechar gaps auditoria v3.0 | 0/3 | Planned | - |
 
 ## Phase Details
 
@@ -369,6 +371,33 @@ Archive: [v2.0-ROADMAP.md](./milestones/v2.0-ROADMAP.md) · [v2.0-REQUIREMENTS.m
 
 </details>
 
+### Phase 25: Fechar gaps auditoria v3.0 (F1–F4)
+
+**Goal**: Os 4 achados da `v3.0-MILESTONE-AUDIT.md` estão fechados — a legenda salva é exibível/copiável no fluxo diário, o `speaker=companion` é gravável e portanto a atribuição de fala ao acompanhante funciona de ponta a ponta, e nenhuma tela escreve status legado nem usa `confirm()` nativo
+**Depends on**: Phase 24 (fundação ConfirmModal/useConfirm da Phase 24 é reusada no F4); Phases 17/20/21 (schema caption/speaker + engine já existem — esta fase só fecha os consumidores)
+**Requirements**: VAR-06 (display), VAR-04 (writer), PROD-04 (cleanup), FIX-04 (ConfirmModal restante)
+**Success Criteria** (o que deve ser VERDADE ao final):
+
+  1. **F1 / VAR-06** — ProductionQueue e GeneratedPrompts leem `generated_prompts.caption` diretamente do PB; o botão "Copiar Legenda" aparece e copia a legenda v3 salva; `extractCaption(final_prompt)` permanece só como fallback para registros legados pré-v3 (sem marcador no texto novo)
+  2. **F2 / VAR-04** — Existe um produtor de `scenarios.speaker`: selector main|companion no form de Scenarios.jsx (e, se aplicável, `/api/generate-scenarios` emite o campo); ao criar/editar uma cena situacional como `companion` e gerar prompt, o Veo3 atribui a fala ao personagem secundário (companionBlock dispara) — `speakerIsCompanion` deixa de ser sempre false
+  3. **F3 / PROD-04** — PromptGenerator.jsx e GeneratedPrompts.jsx não escrevem mais `used`/`draft`/`approved`; todas as escritas e os selects/filtros usam o enum canônico (generated/video_ready/posted/rejected); um prompt criado/atualizado nessas telas é reconhecido pelo `STATUS_FLOW` da Queue
+  4. **F4 / FIX-04** — GeneratedPrompts.jsx usa `useConfirm`/`ConfirmModal` no delete (fim do `confirm()` nativo em `:75`)
+
+**Parallel-safe with**: nenhuma fase ativa (única fase aberta da v3.0)
+**Conflicts with**: —
+**Files principais** (repo irmão `/home/alex/projects/prompt-factory/`): `src/pages/ProductionQueue.jsx`, `src/pages/GeneratedPrompts.jsx`, `src/pages/PromptGenerator.jsx`, `src/pages/Scenarios.jsx`, `api/server.js` (generate-scenarios schema)
+**Audit ref**: `.planning/v3.0-MILESTONE-AUDIT.md` (F1–F4)
+**UI hint**: yes
+**Plans**: 3 plans (2 waves)
+
+Plans:
+**Wave 1** *(paralelo — arquivos disjuntos)*
+- [ ] 25-01-PLAN.md — F1/VAR-06: ProductionQueue lê generated_prompts.caption (getCaption + fallback)
+- [ ] 25-02-PLAN.md — F2/VAR-04: selector speaker em Scenarios.jsx + speaker no /api/generate-scenarios
+
+**Wave 2** *(blocked on 25-01 — GeneratedPrompts triple-touch sequenciado)*
+- [ ] 25-03-PLAN.md — F1+F3+F4: GeneratedPrompts caption/enum canônico/ConfirmModal + PromptGenerator status posted
+
 ---
 *Roadmap defined: 2026-05-24*
-*Last updated: 2026-06-12 — Phase 21 complete (2/2 plans: buildPrompt {prompt,caption}, generateRandomPrompt delega, PromptGenerator dois textareas + toggle Legenda IA, caption salvo como campo distinto no PB). Phases 17–21 complete. v3.0 em andamento.*
+*Last updated: 2026-06-12 — Phases 17–24 complete; v3.0 milestone audit = gaps_found (VAR-04/VAR-06 broken at write/display seam, PROD-04/FIX-04 partial). Phase 25 inserida para fechar F1–F4 antes do complete-milestone.*
