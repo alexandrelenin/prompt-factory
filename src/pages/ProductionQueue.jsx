@@ -236,8 +236,9 @@ export default function ProductionQueue() {
     const prev = (prompts ?? []).find(p => p.id === id)
     if (!prev) return
     const currentStatus = pending[id]?.status ?? prev.status
-    const nextStatus = currentStatus === 'generated' ? 'video_ready'
-      : currentStatus === 'video_ready' ? 'posted' : 'posted'
+    // WR-03: posted is terminal — re-clicking must not rewrite the original used_at.
+    if (currentStatus === 'posted') return
+    const nextStatus = currentStatus === 'generated' ? 'video_ready' : 'posted'
     // Optimistic flip
     setPending(m => ({ ...m, [id]: { status: nextStatus } }))
     setInlineError('')
@@ -648,8 +649,9 @@ export default function ProductionQueue() {
                       {/* Status */}
                       <button
                         onClick={() => advanceStatus(p.id)}
-                        className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium ${statusInfo.bg} ${statusInfo.color} hover:brightness-125 transition min-w-[110px]`}
-                        title="Clique para avançar status"
+                        disabled={displayStatus === 'posted'}
+                        className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium ${statusInfo.bg} ${statusInfo.color} hover:brightness-125 transition min-w-[110px] disabled:cursor-default disabled:hover:brightness-100`}
+                        title={displayStatus === 'posted' ? 'Postado' : 'Clique para avançar status'}
                       >
                         <StatusIcon className="w-3.5 h-3.5" />
                         {statusInfo.label}
