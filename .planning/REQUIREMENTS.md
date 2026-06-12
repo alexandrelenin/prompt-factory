@@ -47,7 +47,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 ### REF — Referências de concorrentes
 
 - [ ] **REF-01**: Script de refresh do `competitor-style-guide.json` a partir dos `competitor_refs` do PB, rodando via cron no druska (B-02 — substitui o style-guide congelado de mai/2026)
-- [ ] **REF-02**: Novidades do gerador de prompts do Weuker analisadas (diff do repo, como quick 260610) e importadas as que fizerem sentido — incluindo o estudo de concorrentes dele
+- [x] **REF-02**: Novidades do gerador de prompts do Weuker analisadas (diff do repo, como quick 260610) e importadas as que fizerem sentido — incluindo o estudo de concorrentes dele
 
 ### OPS — Infra e débitos
 
@@ -119,7 +119,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 | ENG-05 | 21 | Complete |
 | ENG-06 | 21 | Complete |
 | REF-01 | 22 | Pending |
-| REF-02 | 23 | Pending |
+| REF-02 | 23 | Complete |
 | OPS-03 | 22 | Pending |
 | RT-02 | 22 | Pending |
 | OPS-05 | 22 | Pending |

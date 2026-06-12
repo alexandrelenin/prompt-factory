@@ -32,7 +32,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 | 20. Variação de Geração | 5/5 | Complete    | 2026-06-12 |
 | 21. Motor Unificado | 2/2 | Complete   | 2026-06-12 |
 | 22. Infra + API Hardening | 0/5 | Planned     | - |
-| 23. Import Weuker | 0/2 | Not started | - |
+| 23. Import Weuker | 1/2 | In Progress|  |
 | 24. Hardening Restante | 2/4 | In Progress|  |
 
 ## Phase Details
@@ -243,7 +243,7 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 23-01-PLAN.md — Reconfirmar artefatos do Weuker + gerar CONTENT-DIFF.md (decisão por item)
+- [x] 23-01-PLAN.md — Reconfirmar artefatos do Weuker + gerar CONTENT-DIFF.md (decisão por item)
 
 **Wave 2** *(blocked on 23-01 + gate de aprovação do Alex)*
 
