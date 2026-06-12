@@ -2,20 +2,20 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
-status: planning
-last_updated: "2026-06-12T20:42:32.053Z"
-last_activity: 2026-06-12
+status: executing
+last_updated: "2026-06-12T22:10:00.000Z"
+last_activity: 2026-06-12 -- Phase 24 plan 01 complete (ConfirmModal + useConfirm)
 progress:
   total_phases: 8
   completed_phases: 5
-  total_plans: 19
-  completed_plans: 19
-  percent: 63
+  total_plans: 30
+  completed_plans: 20
+  percent: 67
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-12 — **Phase 21 COMPLETA + UAT PASSED (4/4 testes).** Engine retorna {prompt,caption}; PromptGenerator exibe dois textareas + toggle Legenda IA (testado no browser); caption salvo como campo distinto no PB (verificado via API); generateRandomPrompt nunca chama IA (interceptor confirmou 0 calls). Phases 17–21 complete.
+**Last updated:** 2026-06-12 — Phase 24 plan 01 completo. ConfirmModal + useConfirm criados em prompt-factory (9307c40). Fundacao de confirmacao compartilhada pronta para plans 24-03 e 24-04.
 
 ## Project Reference
 
@@ -23,14 +23,15 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 22/23/24 — próximas fases disponíveis em paralelo
+**Current focus:** Phase 24 — hardening-restante-fix-n-o-absorvidos
 
 ## Current Position
 
-Phase: 22/23/24 (todas disponíveis para iniciar)
-Plan: Not started
-Status: Ready to plan
-Last activity: 2026-06-12
+Phase: 24 (hardening-restante-fix-n-o-absorvidos) — EXECUTING
+Plan: 2 of 5
+Plan: 1 of 5
+Status: Executing Phase 22
+Last activity: 2026-06-12 -- Phase 22 execution started
 
 ## v3 Phase Map
 
