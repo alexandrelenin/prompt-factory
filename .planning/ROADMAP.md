@@ -27,7 +27,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 17. Schema v3 + Status Canônico | 3/3 | Complete    | 2026-06-11 |
-| 18. Fluxo de Produção | 2/4 | In Progress|  |
+| 18. Fluxo de Produção | 3/4 | In Progress|  |
 | 19. Falas: Tracking de Uso + CTA | 0/TBD | Not started | - |
 | 20. Variação de Geração | 0/TBD | Not started | - |
 | 21. Motor Unificado | 0/TBD | Not started | - |
@@ -87,7 +87,7 @@ Plans:
 **Wave 2** *(blocked on Wave 1 completion)*
 
 - [x] 18-02-PLAN.md — ProductionQueue: paginação, copiar-N, modal, realtime
-- [ ] 18-03-PLAN.md — ProductionCalendar: clique, realtime, fuso, páginas ativas
+- [x] 18-03-PLAN.md — ProductionCalendar: clique, realtime, fuso, páginas ativas
 - [ ] 18-04-PLAN.md — Dashboard: UTC fix, slots dinâmicos, 3 novos blocos
 
 **UI hint**: yes

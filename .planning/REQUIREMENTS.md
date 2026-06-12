@@ -16,7 +16,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 - [x] **PROD-05**: "Marcar tudo postado" pede confirmação simples
 - [x] **PROD-06**: Queue exibe indicador de realtime (⚡ ao vivo / 🔴 offline) com polling de fallback quando o WebSocket cai
 - [x] **PROD-07**: `generated_prompts` com paginação server-side e atualização otimista (sem refetch total a cada mutação)
-- [ ] **PROD-08**: Calendar navegável (clique no dia → Queue filtrada), meta correta (só páginas ativas, status canônico, filtro de owner) e realtime
+- [x] **PROD-08**: Calendar navegável (clique no dia → Queue filtrada), meta correta (só páginas ativas, status canônico, filtro de owner) e realtime
 - [ ] **PROD-09**: Dashboard correto e ampliado: "hoje" em fuso local (fix UTC), slots lidos de `posting_slots` com indicador correto, filtro server-side, bloco "próximos 5 a copiar", badge de pool de falas, bloco competitor_refs
 
 ### SPK — Falas: tracking de uso + CTA interativo
@@ -100,7 +100,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 | PROD-05 | 18 | Complete |
 | PROD-06 | 18 | Complete |
 | PROD-07 | 18 | Complete |
-| PROD-08 | 18 | Pending |
+| PROD-08 | 18 | Complete |
 | PROD-09 | 18 | Pending |
 | SPK-01 | 19 | Complete |
 | SPK-02 | 17 | Complete |
