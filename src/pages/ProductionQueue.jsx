@@ -122,7 +122,12 @@ export default function ProductionQueue() {
   // so crafted values cannot inject operators into the filter expression.
   const activeFilter = [
     ownerFilter,
-    filterDate && pb.filter('production_date = {:d}', { d: filterDate }),
+    // PB stores date fields as "YYYY-MM-DD 00:00:00.000Z" — equality with a bare
+    // YYYY-MM-DD never matches; filter the day as a range instead.
+    filterDate && pb.filter('production_date >= {:start} && production_date <= {:end}', {
+      start: `${filterDate} 00:00:00`,
+      end: `${filterDate} 23:59:59`,
+    }),
     filterPage && pb.filter('page_id = {:p}', { p: filterPage }),
   ].filter(Boolean).join(' && ') || null
 
@@ -442,7 +447,11 @@ export default function ProductionQueue() {
       const dayRecords = await pb.collection('generated_prompts').getFullList({
         filter: [
           ownerFilter,
-          pb.filter('production_date = {:d} && status != "posted"', { d: date }),
+          // Same range trick as activeFilter — PB date fields never equal a bare YYYY-MM-DD.
+          pb.filter('production_date >= {:start} && production_date <= {:end} && status != "posted"', {
+            start: `${date} 00:00:00`,
+            end: `${date} 23:59:59`,
+          }),
         ].filter(Boolean).join(' && '),
       })
       await Promise.all(dayRecords.map(p =>

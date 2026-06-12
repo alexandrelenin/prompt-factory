@@ -75,11 +75,11 @@ export async function addItem(name, payload) {
 }
 
 export async function updateItem(name, id, patch) {
-  // For updates, only auto-inject owner if the caller did NOT supply one.
-  // The Phase-5 update rule rejects owner reassignment anyway — desired failure
-  // mode if a page passes `{ owner: ... }` accidentally.
-  const body =
-    OWNED.has(name) && !('owner' in patch) ? injectOwner(name, patch) : patch
+  // NEVER send owner on update: the Phase-5 update rule requires
+  // `@request.body.owner:isset = false`, so any owner in the body (even the
+  // same value) makes PocketBase answer 404. Caller-supplied owner is still
+  // passed through so accidental reassignment fails loudly by design.
+  const body = patch
   // requestKey: null — opt out of SDK auto-cancellation so parallel bulk updates all complete (Pitfall 1).
   return pb.collection(name).update(id, body, { requestKey: null })
 }
