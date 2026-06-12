@@ -203,6 +203,13 @@ Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
 app.post('/api/generate-speeches', async (req, res) => {
   try {
     const { quantity = 10, category, intensity, existingSpeeches = [], pegaMode = false } = req.body
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+      return res.status(400).json({ error: 'quantity must be an integer between 1 and 100' })
+    }
+    if (!Array.isArray(existingSpeeches) || existingSpeeches.some(s => typeof s !== 'string')) {
+      return res.status(400).json({ error: 'existingSpeeches must be an array of strings' })
+    }
+    const safeExisting = existingSpeeches.slice(0, 200)
     const BATCH_SIZE = 15
     const batches = Math.ceil(quantity / BATCH_SIZE)
 
@@ -213,7 +220,7 @@ app.post('/api/generate-speeches', async (req, res) => {
     for (let i = 0; i < batches; i++) {
       const batchQty = Math.min(BATCH_SIZE, quantity - allSpeeches.length)
       const alreadyGenerated = allSpeeches.map(s => s.speech_text)
-      const combined = [...existingSpeeches, ...alreadyGenerated]
+      const combined = [...safeExisting, ...alreadyGenerated]
 
       const result = await generateBatch(batchQty, category, intensity, combined, pegaMode)
       allSpeeches.push(...result.speeches)
