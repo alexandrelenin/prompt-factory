@@ -227,7 +227,9 @@ export default function ProductionQueue() {
   , [prompts, pending])
 
   // ─── State guards (D-09 #1 + #2) — MUST come after all hooks ─────────────
-  if (lPrompts) return <LoadingState label="Carregando prompts…" />
+  // WR-01: full-page loader only on the INITIAL load (no items yet) — keeps the
+  // list mounted during loadMore so the button's "Carregando…" state is reachable.
+  if (lPrompts && prompts.length === 0) return <LoadingState label="Carregando prompts…" />
   if (ePrompts) return <ErrorState message={ePrompts.message} onRetry={refetchPrompts} />
 
   async function advanceStatus(id) {
