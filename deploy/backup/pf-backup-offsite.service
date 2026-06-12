@@ -1,0 +1,10 @@
+[Unit]
+Description=PocketBase off-host backup transfer (druska → artur-1)
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/home/alex/pb-promptfactory/backup/offsite-rsync.sh
+StandardOutput=journal
+StandardError=journal
+# Allows inspecting result with: systemctl status pf-backup-offsite.service

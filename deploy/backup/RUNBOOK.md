@@ -13,12 +13,15 @@ and how to re-run the restore drill. It is self-contained — no need to read re
 **§6.5 decision (2026-05-29):** On-host daily backup only. Off-host transfer to the artur
 server is deferred (B-04 — next milestone). Backups currently live on the same host as the DB.
 
+**OPS-03 status (2026-06-12):** Off-host transfer script + systemd units implemented (B-04).
+**PENDING:** SSH public key must be installed on artur-1 before rsync can run. See §"Off-Host Transfer (B-04)" below.
+
 **What is automated:**
 - PocketBase native cron triggers a daily backup at 03:00 UTC (7-day auto-rotation)
 - Host cron script at 03:30 UTC creates a named backup and logs PASS/FAIL
 
-**What is NOT automated (deferred):**
-- Off-host transfer — see §"Deferred: Off-Host Transfer (B-04)" below
+**What is NOT yet active (pending pubkey install on artur-1):**
+- Off-host transfer — script + units ready; see §"Off-Host Transfer (B-04)" below
 
 ---
 
@@ -221,20 +224,99 @@ Use only when the live `data.db` is corrupt or unrecoverable.
 
 ---
 
-## Deferred: Off-Host Transfer (B-04 — next milestone)
+## Off-Host Transfer (B-04) — Implementado, pendente autorização de pubkey
 
-Off-host backup transfer was not implemented in this milestone (v0.38). Backups currently
-exist on-host only, on the same volume as the database. A host disk failure on druska would
-lose both the live DB and the backups.
+**Status (2026-06-12): IMPLEMENTADO — pendente autorização da pubkey no artur-1.**
 
-**Resume checklist:**
-- [ ] Determine artur host/IP and SSH user
-- [ ] Confirm transfer direction (push from druska vs pull from artur)
-- [ ] Set up passwordless SSH druska → artur (or artur → druska)
-- [ ] Agree on target path on artur
-- [ ] Extend `deploy/backup/cron-backup.sh` to rsync after verifying backup
+Script, units systemd e host key do artur-1 já estão prontos no druska. O agendamento NÃO
+foi ativado ainda porque o rsync falha com `Permission denied (publickey,password)` até que a
+chave pública seja instalada no destino.
 
-Reference: `BACKLOG.md` B-04.
+### O que já está pronto
+
+| Artefato | Localização no druska | Estado |
+|----------|----------------------|--------|
+| Script | `~/pb-promptfactory/backup/offsite-rsync.sh` | Copiado, `chmod +x`, `bash -n` OK |
+| SSH key par | `~/.ssh/id_ed25519_artur` + `.pub` | Existente (não recriar) |
+| Host key artur-1 | `~/.ssh/known_hosts` | Adicionada via `ssh-keyscan 100.117.92.47` |
+| Unit service | `deploy/backup/pf-backup-offsite.service` | Repo; NÃO instalada em `/etc/systemd/system/` ainda |
+| Unit timer | `deploy/backup/pf-backup-offsite.timer` | Repo; NÃO instalada ainda |
+| Crontab entry | Documentado abaixo | NÃO ativado ainda |
+
+### Destino
+
+- **Host:** artur-1 — IP Tailscale `100.117.92.47`
+- **Usuário SSH:** `alex`
+- **Caminho:** `~/backups/prompt-factory/` (subdirs `daily/` e `weekly/`)
+- **SSH key druska:** `~/.ssh/id_ed25519_artur`
+
+### Passo pendente: instalar pubkey no artur-1
+
+Executar UMA VEZ (precisa da senha do artur-1):
+```bash
+# No terminal local do Alex (ou num host com acesso):
+ssh-copy-id -i ~/.ssh/id_ed25519_artur.pub alex@100.117.92.47
+# Ou manualmente:
+cat ~/.ssh/id_ed25519_artur.pub | ssh alex@100.117.92.47 'mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys'
+```
+
+### Verificar rsync antes de ativar
+
+Após instalar a pubkey, testar manualmente:
+```bash
+# No druska:
+ssh -i ~/.ssh/id_ed25519_artur -o StrictHostKeyChecking=yes alex@100.117.92.47 'echo OK'
+# Esperado: OK (sem pedir senha)
+
+# Teste real do script (requer zip existente no PB):
+bash ~/pb-promptfactory/backup/offsite-rsync.sh
+# Verificar log:
+tail -20 ~/pb-promptfactory/backups/offsite-rsync.log
+# Verificar destino:
+ssh -i ~/.ssh/id_ed25519_artur alex@100.117.92.47 'ls -lh ~/backups/prompt-factory/daily/'
+```
+
+### Ativar agendamento após teste OK
+
+**Opção A — crontab user-level (recomendada; sem sudo):**
+```bash
+# No druska, adicionar ao crontab:
+crontab -e
+# Adicionar a linha:
+0 4 * * * /home/alex/pb-promptfactory/backup/offsite-rsync.sh >> /home/alex/pb-promptfactory/backups/offsite-rsync.log 2>&1
+```
+
+**Opção B — systemd timer (requer sudo no druska):**
+```bash
+# Copiar units (requer sudo):
+sudo cp /repo/deploy/backup/pf-backup-offsite.service /etc/systemd/system/
+sudo cp /repo/deploy/backup/pf-backup-offsite.timer   /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now pf-backup-offsite.timer
+# Verificar:
+systemctl status pf-backup-offsite.timer
+```
+
+### Retenção
+
+| Tipo | Quantidade | Rotação |
+|------|-----------|---------|
+| Daily | 7 arquivos | Automática pelo script (ls -1t + xargs rm) |
+| Weekly | 4 arquivos | Aos domingos, copia o daily mais recente para `weekly/` |
+
+### Verificar saúde do off-host backup
+
+```bash
+# No druska — último run do script:
+tail -20 ~/pb-promptfactory/backups/offsite-rsync.log
+
+# Se timer systemd instalado:
+systemctl status pf-backup-offsite.timer
+journalctl -u pf-backup-offsite --no-pager -n 30
+
+# Listar zips no destino:
+ssh -i ~/.ssh/id_ed25519_artur alex@100.117.92.47 'ls -lh ~/backups/prompt-factory/daily/ ~/backups/prompt-factory/weekly/ 2>/dev/null'
+```
 
 ---
 
