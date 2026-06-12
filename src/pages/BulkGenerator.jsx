@@ -242,6 +242,10 @@ export default function BulkGenerator() {
         }))
         // Save AI speeches and capture IDs for session priority (D-08)
         const savedAiResults = await Promise.allSettled(aiSpeeches.map(s => addItem('speeches', s)))
+        // CR-02: reatribui os ids do PB aos payloads locais — sem isso as falas IA
+        // entram no pool com id undefined (dedup quebrado, speech_id ausente no save,
+        // camada 0 D-08 inerte na run atual). Promise.allSettled preserva a ordem do array.
+        savedAiResults.forEach((r, i) => { if (r.status === 'fulfilled') aiSpeeches[i].id = r.value.id })
         newAiIds = new Set(
           savedAiResults
             .filter(r => r.status === 'fulfilled')
@@ -255,8 +259,9 @@ export default function BulkGenerator() {
       }
     }
     // Re-fetch speeches (includes newly generated AI ones)
+    // CR-02: só entram no pool as falas IA salvas com sucesso (com id do PB).
     const currentSpeeches = useAi && aiSpeeches.length > 0
-      ? [...speeches, ...aiSpeeches]
+      ? [...speeches, ...aiSpeeches.filter(s => s.id)]
       : speeches
 
     const results = []
