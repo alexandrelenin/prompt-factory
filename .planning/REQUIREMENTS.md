@@ -17,7 +17,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 - [x] **PROD-06**: Queue exibe indicador de realtime (⚡ ao vivo / 🔴 offline) com polling de fallback quando o WebSocket cai
 - [x] **PROD-07**: `generated_prompts` com paginação server-side e atualização otimista (sem refetch total a cada mutação)
 - [x] **PROD-08**: Calendar navegável (clique no dia → Queue filtrada), meta correta (só páginas ativas, status canônico, filtro de owner) e realtime
-- [ ] **PROD-09**: Dashboard correto e ampliado: "hoje" em fuso local (fix UTC), slots lidos de `posting_slots` com indicador correto, filtro server-side, bloco "próximos 5 a copiar", badge de pool de falas, bloco competitor_refs
+- [x] **PROD-09**: Dashboard correto e ampliado: "hoje" em fuso local (fix UTC), slots lidos de `posting_slots` com indicador correto, filtro server-side, bloco "próximos 5 a copiar", badge de pool de falas, bloco competitor_refs
 
 ### SPK — Falas: tracking de uso + CTA interativo
 
@@ -58,7 +58,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 
 ### FIX — Hardening sistêmico (achados da varredura)
 
-- [ ] **FIX-01**: EmptyState não esconde mais o botão de criação em nenhuma tela (Pages, Personas, TechnicalSpecs, Slots, Speeches-filtro)
+- [x] **FIX-01**: EmptyState não esconde mais o botão de criação em nenhuma tela (Pages, Personas, TechnicalSpecs, Slots, Speeches-filtro)
 - [ ] **FIX-02**: Campo `archetype` presente nos formulários de Personas (CRÍTICO — edit hoje apaga o arquétipo), Scenarios e Outfits
 - [ ] **FIX-03**: Edits enviam payload limpo (só campos do form) e todos os saves/deletes têm guard de duplo-clique + loading state
 - [ ] **FIX-04**: Erros inline limpam (timeout/dismiss/reabertura) e confirmações usam modal estilizado (fim do window.confirm)
@@ -101,7 +101,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 | PROD-06 | 18 | Complete |
 | PROD-07 | 18 | Complete |
 | PROD-08 | 18 | Complete |
-| PROD-09 | 18 | Pending |
+| PROD-09 | 18 | Complete |
 | SPK-01 | 19 | Complete |
 | SPK-02 | 17 | Complete |
 | SPK-03 | 19 | Pending |
@@ -124,7 +124,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 | RT-02 | 22 | Pending |
 | OPS-05 | 22 | Pending |
 | OPS-06 | 22 | Pending |
-| FIX-01 | 18 + 20 + 24 | Pending |
+| FIX-01 | 18 + 20 + 24 | Complete |
 | FIX-02 | 20 + 24 | Pending |
 | FIX-03 | 24 | Pending |
 | FIX-04 | 24 | Pending |
