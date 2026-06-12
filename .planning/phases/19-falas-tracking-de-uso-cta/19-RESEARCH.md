@@ -508,17 +508,17 @@ const usedIds = await pb.collection('speeches').getFullList({
 
 ## Open Questions
 
-1. **updateRule da coleção `speeches` em prod**
-   - O que sabemos: `speeches` é catálogo compartilhado (não OWNED). O PB tem uma rule de update.
-   - O que é incerto: se a rule permite que qualquer usuário autenticado atualize `use_count`/`last_used_at`, ou se é restrita ao owner/admin.
-   - Recomendação: verificar via admin UI (`pb.institutosintonia.com.br/_/`) antes de implementar o tracking update. Se necessário, ajustar a rule para permitir `use_count` e `last_used_at` (campos não-owner).
+1. **updateRule da coleção `speeches` em prod** — **(RESOLVED 2026-06-12, verificado via API superuser em prod)**
+   - Rules verificadas: `listRule`/`viewRule` = `@request.auth.active = true`; `createRule`/`updateRule`/`deleteRule` = `@request.auth.active = true && @request.auth.role = "admin"`.
+   - Consequência: o tracking `updateItem('speeches', id, {use_count, last_used_at})` FUNCIONA para o operador (Alex, role=admin). Usuários `role=funcionario` receberiam 404 silencioso no update — limitação conhecida e aceita para v1 (operação do BulkGenerator é do Alex); NÃO ajustar a rule nesta fase.
+   - Para o plano: nenhuma task de ajuste de rule é necessária. O `catch` não-fatal no update permanece, mas o executor deve validar o tracking logado como usuário admin.
 
-2. **Exibição de `speech_text` em GeneratedPrompts (SPK-07)**
+2. **Exibição de `speech_text` em GeneratedPrompts (SPK-07)** — **(RESOLVED: join local via `useCollection('speeches')`, adotado nos planos)**
    - O que sabemos: `speech_id` está em todos os `generated_prompts`. GeneratedPrompts.jsx já carrega `pages` e `personas` via useCollection.
    - O que é incerto: se carregar `speeches` no GeneratedPrompts é aceitável (2000+ registros) ou se `expand=speech_id` no PB é preferível.
    - Recomendação: join local via `useCollection('speeches')` (já existente em outras telas). Com 2000 falas × ~200 bytes cada = ~400KB — aceitável. Alternativa se performance for problema: adicionar `expand=speech_id` ao hook de `generated_prompts`.
 
-3. **Pool check em modo multi-data (semana/range)**
+3. **Pool check em modo multi-data (semana/range)** — **(RESOLVED: pool check simples total disponível vs total solicitado, sem projeção por dia — adotado nos planos)**
    - O que sabemos: Pool check calculado com `use_count=0` atual, não "após cada dia gerado".
    - O que é incerto: se Alex vai gerar uma semana de uma vez (7 dias × N páginas × 5 prompts = ~35 prompts por persona). Com 1757+ falas disponíveis por archetype, o pool é mais que suficiente para qualquer volume razoável.
    - Recomendação: pool check simples (total disponível vs total solicitado) sem projeção por dia. Exibir aviso somente quando necessário.
