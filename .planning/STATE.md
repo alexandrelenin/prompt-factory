@@ -2,20 +2,20 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
-status: executing
-last_updated: "2026-06-12T19:28:24.189Z"
+status: verifying
+last_updated: "2026-06-12T19:33:27.817Z"
 last_activity: 2026-06-12
 progress:
   total_phases: 8
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 19
-  completed_plans: 18
-  percent: 50
+  completed_plans: 19
+  percent: 63
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-12 — **Phase 21 Plan 01 COMPLETO.** buildPrompt retorna {prompt,caption}; generateRandomPrompt delega para generateSlotPrompt via effectiveSlots; BulkGenerator adaptado (VAR-06/ENG-04/ENG-05). Próximo: Plan 02 (UI do PromptGenerator — dois textareas + toggle Legenda IA).
+**Last updated:** 2026-06-12 — **Phase 21 COMPLETA (Plans 01+02).** Engine retorna {prompt,caption}; PromptGenerator exibe dois textareas separados + toggle Legenda IA; save grava caption como campo distinto; BulkGenerator adaptado (VAR-06/ENG-04/ENG-05/ENG-06). Phase 21 ready_for_verification.
 
 ## Project Reference
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 Phase: 21 (motor-unificado-eng-04-06-legenda-separada) — EXECUTING
 Plan: 2 of 2
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-06-12
 
 ## v3 Phase Map
