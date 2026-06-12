@@ -653,7 +653,7 @@ export function generateSlotPrompt({
   return { speech, scenario, outfit, techSpec, prompt, caption }
 }
 
-export async function generateRandomPrompt(pageId) {
+export async function generateRandomPrompt(pageId, effectiveSlots) {
   const pages = await getCollection('pages')
   const page = pages.find(p => p.id === pageId)
   if (!page) return null
@@ -663,70 +663,53 @@ export async function generateRandomPrompt(pageId) {
   const speeches = await getCollection('speeches')
   const outfits = await getCollection('outfits')
   const technicalSpecs = await getCollection('technical_specs')
-  const prompts = await getCollection('generated_prompts')
 
   const persona = personas.find(p => p.id === page.persona_id)
   if (!persona) return null
 
-  // Catálogo compartilhado: filtra por archetype (D-02, Phase 10). Fallback para itens sem archetype (transição).
-  const matchScenarios = scenarios.filter(s => s.archetype === persona.archetype && s.status === 'active')
-  const fallbackScenarios = scenarios.filter(s => !s.archetype && s.status === 'active')
-  const pageScenarios = matchScenarios.length > 0 ? matchScenarios : fallbackScenarios
-  const matchSpeeches = speeches.filter(s => s.language === page.language && s.archetype === persona.archetype && s.status === 'active')
-  const fallbackSpeeches = speeches.filter(s => s.language === page.language && !s.archetype && s.status === 'active')
-  const pageSpeaches = matchSpeeches.length > 0 ? matchSpeeches : fallbackSpeeches
-  const matchOutfits = outfits.filter(o => o.archetype === persona.archetype && o.status === 'active')
-  const fallbackOutfits = outfits.filter(o => !o.archetype && o.status === 'active')
-  const pageOutfits = matchOutfits.length > 0 ? matchOutfits : fallbackOutfits
-  const activeTechSpec = pickDefaultTechSpec(technicalSpecs)
-
-  if (!pageScenarios.length || !pageSpeaches.length || !pageOutfits.length || !activeTechSpec) return null
+  // Calcular o slot mais próximo da hora atual usando effectiveSlots (ENG-04/ENG-05).
+  // Fallback para SLOT_DEFAULTS quando effectiveSlots estiver vazio ou undefined.
+  const slots = Array.isArray(effectiveSlots) && effectiveSlots.length > 0
+    ? effectiveSlots
+    : SLOT_DEFAULTS
 
   const now = new Date()
-  const today = now.toISOString().split('T')[0]
+  const nowMinutes = now.getHours() * 60 + now.getMinutes()
 
-  // D-04: dedup global via use_count — substitui histórico de 7 dias.
-  const usedPbSpeeches = await pb.collection('speeches').getFullList({
-    filter: 'use_count > 0',
-    fields: 'id',
-    requestKey: 'random-used-speech-ids',
-  })
-  const globalUsedIds = new Set(usedPbSpeeches.map(s => s.id))
+  const closestSlot = slots.reduce((best, s) => {
+    const [h, m] = String(s.slot || '').split(':').map(Number)
+    if (!Number.isFinite(h)) return best
+    const slotMinutes = h * 60 + (m || 0)
+    const diff = Math.abs(slotMinutes - nowMinutes)
+    const bestDiff = Math.abs((() => {
+      const [bh, bm] = String(best.slot || '').split(':').map(Number)
+      return Number.isFinite(bh) ? (bh * 60 + (bm || 0)) - nowMinutes : Infinity
+    })())
+    return diff < bestDiff ? s : best
+  }, slots[0])
 
-  const todayScenarioCounts = {}
-  prompts
-    .filter(p => p.page_id === pageId && p.production_date === today)
-    .forEach(p => {
-      todayScenarioCounts[p.scenario_id] = (todayScenarioCounts[p.scenario_id] || 0) + 1
-    })
+  const intensities = closestSlot.intensities && closestSlot.intensities.length > 0
+    ? closestSlot.intensities
+    : [1, 2]
+  const emotionCategories = closestSlot.categories || []
+  const slotBucket = deriveSlotBucket(closestSlot.slot)
 
-  let availableSpeeches = pageSpeaches.filter(s => !globalUsedIds.has(s.id))
-  if (availableSpeeches.length === 0) availableSpeeches = pageSpeaches
-
-  let availableScenarios = pageScenarios.filter(s => (todayScenarioCounts[s.id] || 0) < 2)
-  if (availableScenarios.length === 0) availableScenarios = pageScenarios
-
-  const hour = now.getHours()
-  let targetIntensities = [1, 2]
-  if (hour >= 16) targetIntensities = [3, 4]
-  else if (hour >= 14) targetIntensities = [2, 3]
-  else if (hour >= 11) targetIntensities = [2]
-
-  let filteredSpeeches = availableSpeeches.filter(s => targetIntensities.includes(s.intensity_level))
-  if (filteredSpeeches.length === 0) filteredSpeeches = availableSpeeches
-
-  const speech = filteredSpeeches[Math.floor(Math.random() * filteredSpeeches.length)]
-  const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
-
-  const matchedOutfits = pageOutfits
-  const outfit = matchedOutfits[Math.floor(Math.random() * matchedOutfits.length)]
-
-  return {
-    page,
+  const result = generateSlotPrompt({
     persona,
-    scenario,
-    speech,
-    outfit,
-    technicalSpec: activeTechSpec
-  }
+    page,
+    scenarios,
+    speeches,
+    outfits,
+    technicalSpecs,
+    intensities,
+    usedSpeechIds: new Set(),
+    usedScenarioCount: {},
+    slotBucket,
+    emotionCategories,
+    allowRepeat: true,
+  })
+
+  if (!result) return null
+
+  return { page, persona, ...result }
 }
