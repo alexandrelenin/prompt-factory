@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import pb from '../lib/pb'
-import { addItem } from '../lib/storage'
+import { addItem, updateItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
 import { mapPbError } from '../lib/pbError'
 import { pbDateOnly } from '../lib/dates'
@@ -471,12 +471,46 @@ export default function BulkGenerator() {
   async function saveAll() {
     setSaveError('')
     setSubmitting(true)
+    setSaveProgress('')
+    const CHUNK = 10
+    const toSave = generated.filter(g => !g.saved)
+    let savedCount = 0, failedCount = 0
     try {
-      const toSave = generated.filter(g => !g.saved).map(g => ({ ...g.promptData }))
-      // TODO (Assumption A2): if PB rate-limiter triggers on parallel inserts >20, chunk into batches of 10 via for...of await
-      await Promise.all(toSave.map(p => addItem('generated_prompts', p)))
-      setGenerated(prev => prev.map(g => ({ ...g, saved: true })))
-      setSavedAll(true)
+      for (let i = 0; i < toSave.length; i += CHUNK) {
+        const batch = toSave.slice(i, i + CHUNK)
+        const results = await Promise.allSettled(
+          batch.map(g => addItem('generated_prompts', g.promptData))
+        )
+        for (let j = 0; j < results.length; j++) {
+          const r = results[j]
+          const g = batch[j]
+          if (r.status === 'fulfilled') {
+            savedCount++
+            // D-03: marca uso apenas das falas cujos prompts foram salvos com sucesso
+            // Nunca incluir owner no patch (gotcha PB — updateRule speeches rejeita owner)
+            if (g.promptData.speech_id) {
+              updateItem('speeches', g.promptData.speech_id, {
+                use_count: (speechesRaw?.find(s => s.id === g.promptData.speech_id)?.use_count ?? 0) + 1,
+                last_used_at: new Date().toISOString(),
+              }).catch(() => {}) // não-fatal: falha no tracking não interrompe o save
+            }
+            setGenerated(prev => prev.map(item =>
+              item === g ? { ...item, saved: true } : item
+            ))
+          } else {
+            failedCount++
+          }
+        }
+        setSaveProgress(`Salvando ${savedCount} de ${toSave.length}...`)
+      }
+      setSavedAll(savedCount > 0)
+      if (failedCount > 0) {
+        setSaveError(`${savedCount} de ${toSave.length} salvos (${failedCount} falharam)`)
+        setSaveProgress('')
+      } else {
+        setSaveProgress(`${savedCount} de ${toSave.length} salvos!`)
+        setSaveError('')
+      }
     } catch (err) {
       setSaveError(mapPbError(err).message)
     } finally {
@@ -773,9 +807,19 @@ export default function BulkGenerator() {
                 {' · '}
                 <span className="text-gray-500">{totalDays} dia(s)</span>
               </div>
-              {savedAll && (
+              {savedAll && !saveProgress && (
                 <span className="flex items-center gap-1 text-xs text-brand-green">
                   <CheckCircle className="w-3 h-3" /> Salvos no histórico
+                </span>
+              )}
+              {submitting && saveProgress && (
+                <span className="text-xs text-brand-primary font-medium">
+                  {saveProgress} <Loader2 className="w-3 h-3 inline animate-spin ml-1" />
+                </span>
+              )}
+              {!submitting && saveProgress && !saveError && (
+                <span className="flex items-center gap-1 text-xs text-brand-green">
+                  <CheckCircle className="w-3 h-3" /> {saveProgress}
                 </span>
               )}
               {saveError && (
