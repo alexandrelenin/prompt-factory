@@ -154,4 +154,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-12 — Phase 19 complete (tracking de uso de falas: dedup global cross-session, pool check bloqueante, auditoria de fala, CTA variado). Phases 17–18 also complete. v3.0 milestone in progress (Phases 17–24). v1.0 e v2.0 arquivados em `.planning/milestones/`.*
+*Last updated: 2026-06-12 — Phase 20 complete (variação de geração: scenario_type/camera_type na UI e no engine, quota non-solo 1–2/5 no BulkGenerator, catálogo de 456 cenas re-tageado via Claude, speaker=companion no buildPrompt, spec compatível por enum). Phases 17–19 also complete. v3.0 milestone in progress (Phases 17–24). v1.0 e v2.0 arquivados em `.planning/milestones/`.*
