@@ -202,6 +202,7 @@ export default function BulkGenerator() {
           emotion_category: s.emotion_category,
           intensity_level: s.intensity_level,
           engagement_goal: s.engagement_goal,
+          cta_type: s.cta_type || '',
           target_audience: 'Mujeres 40+',
           status: 'active',
         }))
@@ -881,6 +882,9 @@ export default function BulkGenerator() {
                               <div className="flex items-center gap-2 mb-0.5">
                                 <span className="text-xs px-1.5 py-0.5 bg-dark-600 rounded font-mono">{item.scenarioCode}</span>
                                 <span className="text-xs px-1.5 py-0.5 bg-dark-600 rounded font-mono">{item.speechCode}</span>
+                                {aiSessionSpeechIds.has(item.promptData?.speech_id) && !item.saved && (
+                                  <span className="text-xs px-1 py-0 bg-brand-yellow/10 text-brand-yellow rounded font-mono ml-1">IA</span>
+                                )}
                                 <span className="text-xs px-1.5 py-0.5 bg-dark-600 rounded font-mono">{item.outfitCode}</span>
                                 <span className={`text-xs font-bold ${
                                   item.intensity <= 1 ? 'text-brand-green' :
