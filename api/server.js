@@ -267,7 +267,7 @@ app.post('/api/generate-captions', async (req, res) => {
         { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels:\n\n${speechList}\n\nResponde SOLO con un JSON array con campos separados:\n[{"hook":"frase gancho con emoji","cta":"CTA o pregunta con emoji","hashtags":"#tag1 #tag2 #tag3 #tag4 #tag5"}]` }
       ],
       temperature: 0.9,
-      max_tokens: speeches.length * 200,
+      max_tokens: Math.min(speeches.length * 200, 4000),
     })
 
     const content = completion.choices[0].message.content
