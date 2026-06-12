@@ -1,0 +1,14 @@
+{
+  "name": "prompt-factory-scripts",
+  "type": "module",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Dev-only one-shot data operation scripts for prompt-factory",
+  "scripts": {
+    "retag-dry": "node retag-scenarios.mjs --dry-run",
+    "retag": "node retag-scenarios.mjs"
+  },
+  "dependencies": {
+    "pocketbase": "^0.27.0"
+  }
+}
