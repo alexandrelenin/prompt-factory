@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useCollection } from '../lib/useCollection'
+import pb from '../lib/pb'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
@@ -27,7 +28,12 @@ function slotState(horario) {
 }
 
 export default function Dashboard() {
-  const { data: prompts, loading: lPrompts, error: ePrompts, refetch: refetchPrompts } = useCollection('generated_prompts')
+  // WR-06: same owner scope as the Queue — counts here link to the owner-filtered
+  // /queue?date= view, so the fetched set must match what the user lands on.
+  const currentUserId = pb.authStore.record?.id
+  const ownerFilter = currentUserId ? pb.filter('owner = {:id}', { id: currentUserId }) : null
+
+  const { data: prompts, loading: lPrompts, error: ePrompts, refetch: refetchPrompts } = useCollection('generated_prompts', { filter: ownerFilter })
   const { data: pages, loading: lPages } = useCollection('pages')
   const { data: slots, refetch: refetchSlots } = useCollection('posting_slots', { filter: 'status = "active"', sort: 'horario' })
   const { data: speeches, refetch: refetchSpeeches } = useCollection('speeches', { filter: 'use_count = 0 && status = "active"' })

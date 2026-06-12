@@ -20,13 +20,16 @@ function todayBR() {
 export default function ProductionCalendar() {
   const [currentDate, setCurrentDate] = useState(new Date())
 
-  const { data: prompts, loading: lPrompts, error: ePrompts, refetch: refetchPrompts } = useCollection('generated_prompts')
+  // WR-06: fetch with the SAME owner scope as the realtime subscription below and
+  // the Queue — otherwise admin sessions display other users' records that the
+  // subscription excludes (stale grid) and day counts disagree with /queue?date=.
+  const currentUserId = pb.authStore.record?.id
+  const ownerFilter = currentUserId ? pb.filter('owner = {:id}', { id: currentUserId }) : null
+
+  const { data: prompts, loading: lPrompts, error: ePrompts, refetch: refetchPrompts } = useCollection('generated_prompts', { filter: ownerFilter })
   const { data: pages, loading: lPages } = useCollection('pages')
 
   const navigate = useNavigate()
-
-  const currentUserId = pb.authStore.record?.id
-  const ownerFilter = currentUserId ? `owner = "${currentUserId}"` : null
 
   useRealtimeCollection('generated_prompts', {
     filter: ownerFilter,
