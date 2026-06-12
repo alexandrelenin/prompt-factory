@@ -514,7 +514,7 @@ export default function BulkGenerator() {
         }
         setSaveProgress(`Salvando ${savedCount} de ${toSave.length}...`)
       }
-      setSavedAll(savedCount > 0)
+      setSavedAll(savedCount > 0 && failedCount === 0)
       if (failedCount > 0) {
         setSaveError(`${savedCount} de ${toSave.length} salvos (${failedCount} falharam)`)
         setSaveProgress('')
