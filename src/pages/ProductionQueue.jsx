@@ -55,6 +55,10 @@ const EXPORT_INSTRUCTION = "Aja como meu assistente de produção de vídeos. Vo
 // Marcador de separação de página no export (20 traços).
 const PAGE_MARKER_PREFIX = '-'.repeat(20)
 
+// Module-scope monotonic counter for the date-options fetch requestKey
+// (same uniqueness pattern as useCollection/usePaginatedCollection).
+let __dateOptionsSeq = 0
+
 /**
  * Transforma um `final_prompt` para o formato compacto do export Veo3:
  *  - remove a seção de legenda (marcador atual e o legado)
@@ -185,10 +189,41 @@ export default function ProductionQueue() {
   // PROD-05: modal confirmation for "Marcar tudo postado"
   const [showConfirmDate, setShowConfirmDate] = useState(null)
 
-  // Get unique dates (from currently loaded items — client-side de-dup of current page)
-  const uniqueDates = useMemo(() =>
-    [...new Set((prompts ?? []).map(p => pbDateOnly(p.production_date)))].sort()
-  , [prompts])
+  // WR-08: date dropdown options must be independent of the active date filter —
+  // `prompts` is already server-filtered by filterDate and truncated to loaded
+  // pages, so deriving options from it collapses the dropdown to the selected
+  // date. Fetch a lightweight fields-projected list (owner + page scoped, no
+  // date clause) just for the options.
+  const dateOptionsFilter = [
+    ownerFilter,
+    filterPage && pb.filter('page_id = {:p}', { p: filterPage }),
+  ].filter(Boolean).join(' && ') || null
+
+  const [dateOptions, setDateOptions] = useState([])
+  useEffect(() => {
+    let cancelled = false
+    const requestKey = `queueDateOptions:${++__dateOptionsSeq}`
+    pb.collection('generated_prompts')
+      .getFullList({ filter: dateOptionsFilter, sort: 'production_date', fields: 'production_date', requestKey })
+      .then(records => {
+        if (cancelled) return
+        setDateOptions([...new Set(records.map(r => pbDateOnly(r.production_date)))])
+      })
+      .catch(() => {}) // non-fatal — dropdown degrades to dates from the loaded window
+    return () => {
+      cancelled = true
+      pb.cancelRequest(requestKey)
+    }
+  }, [dateOptionsFilter])
+
+  // Unique dates for the dropdown: options fetch ∪ loaded items, and ALWAYS the
+  // active ?date= (a Calendar link to an empty day must still show as selected).
+  const uniqueDates = useMemo(() => {
+    const set = new Set(dateOptions)
+    for (const p of prompts ?? []) set.add(pbDateOnly(p.production_date))
+    if (filterDate) set.add(filterDate)
+    return [...set].sort()
+  }, [dateOptions, prompts, filterDate])
 
   // Unique pages used in prompts
   const usedPages = useMemo(() => {
