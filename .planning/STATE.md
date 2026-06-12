@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
 status: verifying
-last_updated: "2026-06-12T22:36:55.846Z"
+last_updated: "2026-06-12T23:05:14.360Z"
 last_activity: 2026-06-12
 progress:
   total_phases: 8
-  completed_phases: 6
+  completed_phases: 7
   total_plans: 30
-  completed_plans: 27
-  percent: 75
+  completed_plans: 29
+  percent: 88
 ---
 
 # State: prompt-factory-db
@@ -135,7 +135,7 @@ None.
 
 ## Session Continuity
 
-**Next action (2026-06-12):** Sessão execute-phase 22+23+24 concluída. FEITO+DEPLOYADO: 22-03 (Bearer+Structured Outputs, verificado prod), 22-04 (cron refresh style-guide, crontab druska), 24-01..04 (hardening 6 telas — pushed origin, Coolify rebuildou c0ab82e), 23-01 (CONTENT-DIFF.md). OPS-06 DEFERIDO v4. **PENDENTES p/ sessão dedicada** (Alex deferiu — exigem ação ao vivo dele): **22-01** (backup off-host artur-1; precisa senha p/ instalar pubkey — host confirmado artur-1 100.117.92.47), **22-02** (fix Cloudflare SSE; Alex aplica/aprova edge config), **23-02** (gate aprovação item-a-item dos ~382 itens do CONTENT-DIFF antes de deploy PB prod).
+**Next action (2026-06-12):** 22-01 executado (OPS-03 b9bf610): offsite-rsync.sh + pf-backup-offsite.{service,timer} criados; host key artur-1 no known_hosts do druska; script copiado + bash -n OK. Agendamento NÃO ativado. **Pendente crítico: instalar ~/.ssh/id_ed25519_artur.pub no artur-1 (precisa senha do artur-1), testar rsync exit 0, depois ativar crontab 0 4 * * * no druska.** Sessão anterior: 22-03/04/05, 24-all, 23-01 concluídos+deployados. OPS-06 DEFERIDO v4. Ainda pendente: 23-02 (gate aprovação CONTENT-DIFF → deploy PB prod).
 
 **OPS-06 status:** Spike DONE (66d3923) — **DECISÃO ALEX 2026-06-12: DEFERIDO para v4** (D-13). Atrito ALTO (155 paths absolutos, SDK não resolve repos irmãos, MEMORY.md perderia contexto v3). Nenhum arquivo movido.
 
@@ -148,4 +148,4 @@ None.
 - Phase 24 após Phase 18 em prod
 
 ---
-*State initialized: 2026-05-24 — last updated 2026-06-12 (exec 22+23+24: 22-03/04/05, 23-01, 24-all done+deployed; OPS-06 deferido v4; 22-01/22-02/23-02 pendentes p/ sessão dedicada)*
+*State initialized: 2026-05-24 — last updated 2026-06-12 (22-01 executado: OPS-03 script+units prontos, pendente pubkey artur-1; OPS-06 deferido v4; 23-02 pendente aprovação Alex)*
