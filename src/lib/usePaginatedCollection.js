@@ -2,7 +2,7 @@
  * usePaginatedCollection — scroll-infinite paginated hook for a PocketBase collection.
  *
  * Contract (D-06, PROD-07):
- *   const { items, loading, error, hasMore, loadMore, refetchFromStart } =
+ *   const { items, loading, error, hasMore, totalItems, loadMore, refetchFromStart } =
  *     usePaginatedCollection(name, { filter?, sort? })
  *
  * Internals:
@@ -28,6 +28,7 @@ export function usePaginatedCollection(name, { filter, sort } = {}) {
   const [items, setItems] = useState([])
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
+  const [totalItems, setTotalItems] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [reloadTick, setReloadTick] = useState(0)
@@ -68,6 +69,7 @@ export function usePaginatedCollection(name, { filter, sort } = {}) {
         if (cancelled) return
         setItems(prev => page === 1 ? result.items : [...prev, ...result.items])
         setHasMore(result.page < result.totalPages)
+        setTotalItems(result.totalItems)
         setLoading(false)
         setError(null)
       })
@@ -85,5 +87,5 @@ export function usePaginatedCollection(name, { filter, sort } = {}) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paramsKey, page, reloadTick])
 
-  return { items, loading, error, hasMore, loadMore, refetchFromStart }
+  return { items, loading, error, hasMore, totalItems, loadMore, refetchFromStart }
 }

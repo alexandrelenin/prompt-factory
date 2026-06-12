@@ -126,6 +126,7 @@ export default function ProductionQueue() {
     loading: lPrompts,
     error: ePrompts,
     hasMore,
+    totalItems,
     loadMore,
     refetchFromStart: refetchPrompts
   } = usePaginatedCollection('generated_prompts', {
@@ -211,13 +212,14 @@ export default function ProductionQueue() {
   const stats = useMemo(() => {
     const list = prompts ?? []
     return {
-      total: list.length,
+      // WR-04: true server-side total for the active filter (loaded window may be smaller)
+      total: totalItems,
       generated: list.filter(p => effectiveStatus(p) === 'generated').length,
       video_ready: list.filter(p => effectiveStatus(p) === 'video_ready').length,
       posted: list.filter(p => effectiveStatus(p) === 'posted').length,
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prompts, pending])
+  }, [prompts, pending, totalItems])
 
   // Find next prompt to process (first non-posted, prefer generated over video_ready)
   const nextPrompt = useMemo(() =>
@@ -389,11 +391,19 @@ export default function ProductionQueue() {
   }
 
   // D-09 #4 bulk variant — Promise.all of per-record updateItem; reconcile via refetch.
+  // WR-04: fetch the day's records server-side — the loaded page window may not
+  // contain the whole day (50/page can straddle a day boundary), and the modal
+  // promises "todos os prompts" of the date.
   async function markDayPosted(date) {
-    const dayPrompts = (prompts ?? []).filter(p => pbDateOnly(p.production_date) === date && p.status !== 'posted')
     setInlineError('')
     try {
-      await Promise.all(dayPrompts.map(p =>
+      const dayRecords = await pb.collection('generated_prompts').getFullList({
+        filter: [
+          ownerFilter,
+          pb.filter('production_date = {:d} && status != "posted"', { d: date }),
+        ].filter(Boolean).join(' && '),
+      })
+      await Promise.all(dayRecords.map(p =>
         updateItem('generated_prompts', p.id, { status: 'posted', used_at: new Date().toISOString() })
       ))
       refetchPrompts()
