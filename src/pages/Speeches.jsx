@@ -74,9 +74,10 @@ export default function Speeches() {
       const data = await response.json()
 
       // Build new speech objects — PB assigns IDs server-side (no client-side ID generation)
-      const nextCode = speeches.length + 1
+      // WR-05: use timestamp base to avoid collision on concurrent saves or after deletes
+      const nextCode = `AI${Date.now()}`
       const aiSpeeches = data.speeches.map((s, i) => ({
-        speech_code: `AI${nextCode + i}`,
+        speech_code: `${nextCode}-${i}`,
         speech_text: s.speech_text,
         language: 'Spanish',
         emotion_category: s.emotion_category,
