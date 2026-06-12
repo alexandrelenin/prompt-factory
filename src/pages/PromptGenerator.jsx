@@ -172,6 +172,12 @@ export default function PromptGenerator() {
     setTimeout(() => setCopied(false), 2000)
   }
 
+  function handleCopyCaption() {
+    copyToClipboard(generatedCaption)
+    setCopiedCaption(true)
+    setTimeout(() => setCopiedCaption(false), 2000)
+  }
+
   function handleExport() {
     const scenario = scenarios.find(s => s.id === selectedScenarioId)
     const filename = `prompt-${persona?.persona_id || 'P'}-${scenario?.scenario_code || 'R'}-${new Date().toISOString().split('T')[0]}.md`
@@ -354,12 +360,13 @@ export default function PromptGenerator() {
 
         {/* Output Panel */}
         <div className="space-y-4">
-          <div className="card min-h-[400px]">
+          {/* Prompt field */}
+          <div className="card min-h-[200px]">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-semibold text-gray-400">Prompt Gerado</h3>
               {generatedPrompt && (
                 <div className="flex items-center gap-2">
-                  <button onClick={handleCopy} className={`p-2 rounded-lg transition ${copied ? 'bg-brand-green/10 text-brand-green' : 'hover:bg-dark-600 text-gray-400'}`} title="Copiar">
+                  <button onClick={handleCopy} className={`p-2 rounded-lg transition ${copied ? 'bg-brand-green/10 text-brand-green' : 'hover:bg-dark-600 text-gray-400'}`} title="Copiar prompt">
                     {copied ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                   </button>
                   <button onClick={handleExport} className="p-2 rounded-lg hover:bg-dark-600 text-gray-400" title="Exportar .md">
@@ -373,17 +380,49 @@ export default function PromptGenerator() {
             </div>
 
             {generatedPrompt ? (
-              <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono leading-relaxed bg-dark-900 rounded-lg p-4 max-h-[600px] overflow-y-auto">
+              <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono leading-relaxed bg-dark-900 rounded-lg p-4 max-h-[400px] overflow-y-auto">
                 {generatedPrompt}
               </pre>
             ) : (
-              <div className="flex items-center justify-center h-[300px] text-gray-600">
+              <div className="flex items-center justify-center h-[200px] text-gray-600">
                 <p className="text-center">
                   Selecione os componentes e clique em<br />"Generate Prompt" ou "Random Generate"
                 </p>
               </div>
             )}
           </div>
+
+          {/* Legenda field — only shown when prompt was generated */}
+          {generatedPrompt && (
+            <div className="card">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-3">
+                  <h3 className="text-sm font-semibold text-gray-400">Legenda</h3>
+                  <label className="flex items-center gap-1.5 text-xs text-gray-400 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={useAiCaption}
+                      onChange={e => setUseAiCaption(e.target.checked)}
+                      className="w-3.5 h-3.5 accent-brand-primary"
+                    />
+                    Legenda IA
+                    {captionLoading && <Loader2 className="w-3.5 h-3.5 animate-spin text-brand-primary" />}
+                  </label>
+                </div>
+                <button
+                  onClick={handleCopyCaption}
+                  disabled={!generatedCaption}
+                  className={`p-2 rounded-lg transition ${copiedCaption ? 'bg-brand-green/10 text-brand-green' : 'hover:bg-dark-600 text-gray-400'} disabled:opacity-30`}
+                  title="Copiar legenda"
+                >
+                  {copiedCaption ? <CheckCircle className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                </button>
+              </div>
+              <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono leading-relaxed bg-dark-900 rounded-lg p-4 max-h-[200px] overflow-y-auto">
+                {generatedCaption || <span className="text-gray-600 italic">Legenda aparecerá aqui...</span>}
+              </pre>
+            </div>
+          )}
 
           {/* Action buttons */}
           {generatedPrompt && (
@@ -392,7 +431,11 @@ export default function PromptGenerator() {
                 <Copy className="w-4 h-4" />
                 {copied ? 'Copiado!' : 'Copy Prompt'}
               </button>
-              <button onClick={handleMarkUsed} disabled={submitting} className="btn-success flex-1 flex items-center justify-center gap-2">
+              <button onClick={handleCopyCaption} disabled={!generatedCaption} className="btn-secondary flex-1 flex items-center justify-center gap-2 disabled:opacity-30">
+                <Copy className="w-4 h-4" />
+                {copiedCaption ? 'Copiado!' : 'Copy Legenda'}
+              </button>
+              <button onClick={handleMarkUsed} disabled={submitting} className="btn-success flex items-center justify-center gap-2 px-4">
                 {submitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
