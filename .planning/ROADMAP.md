@@ -215,7 +215,7 @@ Plans:
 Plans:
 **Wave 1** *(todos paralelos — arquivos disjuntos, sem dependências entre si)*
 
-- [ ] 22-01-PLAN.md — OPS-03: backup off-host (offsite-rsync.sh + systemd timer + rotação 7+4; checkpoint host artur) — **PENDENTE: Alex deferiu p/ sessão dedicada (precisa senha artur-1 p/ instalar pubkey). Host confirmado = artur-1 100.117.92.47 online**
+- [x] 22-01-PLAN.md — OPS-03: backup off-host — **COMPLETO 2026-06-12**: offsite-rsync.sh + units no druska (`~/pb-promptfactory/backup/`); pubkey autorizada no artur-1 (alex@100.117.92.47); test rsync PASS (zip 3.79MB → daily/); cron ativo `0 4 * * *` (após o backup 03:30); rotação 7+4
 - [x] 22-02-PLAN.md — RT-02: realtime SSE no browser — **RESOLVIDO 2026-06-12 SEM mudança Cloudflare**: indicador "ao vivo" conectado em prod (chrome-devtools), zero erro console, SSE flushea ~140ms no edge (sem gzip/buffering). Defeito B-05 não reproduz mais; D-05 não precisou ser aplicada. SUMMARY + BACKLOG atualizados
 - [x] 22-03-PLAN.md — OPS-05: Bearer middleware + Structured Outputs nos 3 endpoints + 5 call-sites frontend — DEPLOYADO + verificado em prod 2026-06-12 (401 sem token, 200 c/ token, structured output OK)
 - [x] 22-04-PLAN.md — REF-01: cron semanal refresh do style-guide — mecanismo (b) docker cp+restart; crontab druska dom 05:00 UTC; test run PASS

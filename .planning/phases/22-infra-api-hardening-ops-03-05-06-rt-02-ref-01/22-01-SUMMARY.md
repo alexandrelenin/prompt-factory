@@ -133,3 +133,15 @@ Se exit 0 e log PASS → ativar o crontab:
 ---
 *Phase: 22-infra-api-hardening-ops-03-05-06-rt-02-ref-01*
 *Completed: 2026-06-12*
+
+---
+
+## Atualização 2026-06-12 — COMPLETO (pubkey instalada pelo Alex)
+
+- Alex autorizou a pubkey no artur-1; SSH com chave OK (`alex@100.117.92.47`, retorna `alex@artur`).
+- Dirs criados no destino: `~/backups/prompt-factory/{daily,weekly}`.
+- **Test run do `offsite-rsync.sh` no druska: PASS** — baixou `pb_daily_20260612_073001.zip` (3.79 MB) via file token, rsync para `daily/`, rotação OK, exit 0. Zip confirmado no artur-1.
+- **Cron ativado no druska:** `0 4 * * * /home/alex/pb-promptfactory/backup/offsite-rsync.sh >> .../offsite-rsync.log 2>&1` (roda 04:00, depois do cron-backup das 03:30).
+- Units systemd permanecem no repo como referência; agendamento ativo via crontab user-level (druska exige TTY p/ `sudo systemctl`).
+
+**OPS-03 fechado.**
