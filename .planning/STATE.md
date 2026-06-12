@@ -3,13 +3,13 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
 status: executing
-last_updated: "2026-06-12T14:46:53.543Z"
-last_activity: 2026-06-12 -- Phase 19 planning complete
+last_updated: "2026-06-12T14:51:41.238Z"
+last_activity: 2026-06-12
 progress:
   total_phases: 8
   completed_phases: 2
   total_plans: 12
-  completed_plans: 7
+  completed_plans: 8
   percent: 25
 ---
 
@@ -23,14 +23,14 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 19 — falas: tracking de uso + cta
+**Current focus:** Phase 19 — falas-tracking-de-uso-cta
 
 ## Current Position
 
-Phase: 19
-Plan: Not started
+Phase: 19 (falas-tracking-de-uso-cta) — EXECUTING
+Plan: 2 of 5
 Status: Ready to execute
-Last activity: 2026-06-12 -- Phase 19 planning complete
+Last activity: 2026-06-12
 
 ## v3 Phase Map
 
