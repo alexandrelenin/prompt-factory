@@ -146,6 +146,9 @@ export default function BulkGenerator() {
     setSaveProgress('')
     setAllowRepeat(false)
 
+    // Local var tracks modal result — avoids stale React state in async closure (SPK-01/SPK-03).
+    let runAllowRepeat = false
+
     // Pool check before generation (D-05, SPK-03)
     const isPersonaOnlyCheck = filterPersona && selectedPages.length === 0
     if (!isPersonaOnlyCheck) {
@@ -159,13 +162,13 @@ export default function BulkGenerator() {
         const confirmed = await new Promise(resolve => { poolWarningResolverRef.current = resolve })
         setShowPoolWarning(false)
         if (confirmed === true) {
-          setAllowRepeat(true)
+          runAllowRepeat = true
+          setAllowRepeat(true) // keep UI state in sync
         }
       }
     }
 
-    // Capture resolved allowRepeat for use in loops (state may be stale in async context)
-    // We'll pass it via closure variable set above
+    // runAllowRepeat is the authoritative value for this run (React state is stale in async closures)
 
     // If AI enabled, pre-generate fresh speeches
     let aiSpeeches = []
@@ -242,8 +245,8 @@ export default function BulkGenerator() {
     // Shared across ALL pages in this run (dedup cross-page, D-11)
     const usedSpeechIds = new Set(globalUsedSpeechIds)
 
-    // Capture allowRepeat and aiSessionSpeechIds before loops (state may be stale in async closures)
-    const currentAllowRepeat = allowRepeat
+    // aiSessionSpeechIds captured before loops (state may be stale in async closures)
+    // runAllowRepeat already set above from modal result — do not read from React state here
     const currentAiIds = aiSessionSpeechIds
 
     const existingPrompts = existingPromptsData ?? []
@@ -284,7 +287,7 @@ export default function BulkGenerator() {
             usedOutfitCount,
             prevPair,
             aiSessionSpeechIds: currentAiIds,
-            allowRepeat: currentAllowRepeat,
+            allowRepeat: runAllowRepeat,
           })
           if (!result) continue
 
@@ -376,7 +379,7 @@ export default function BulkGenerator() {
             usedOutfitCount,
             prevPair,
             aiSessionSpeechIds: currentAiIds,
-            allowRepeat: currentAllowRepeat,
+            allowRepeat: runAllowRepeat,
           })
           if (!result) continue
 
