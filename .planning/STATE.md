@@ -3,19 +3,19 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
 status: verifying
-last_updated: "2026-06-12T22:11:16.307Z"
+last_updated: "2026-06-12T22:14:54.881Z"
 last_activity: 2026-06-12
 progress:
   total_phases: 8
-  completed_phases: 5
+  completed_phases: 6
   total_plans: 30
-  completed_plans: 25
-  percent: 63
+  completed_plans: 26
+  percent: 75
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-12 — Phase 24 plan 03 completo. Outfits + Pages endurecidas: payload limpo (sem 404 de owner), guard/loading, useConfirm, EmptyState não-bloqueante, filtro+badge arquétipo em Outfits, delete de página com aviso de dependências sem cascade. Fix: useConfirm.js → .jsx (JSX em .js quebrava Rollup). Commits: 87f844c, c10e4ed (prompt-factory repo).
+**Last updated:** 2026-06-12 — Phase 24 plan 04 completo. Personas + Slots endurecidas: payload explícito (sem 404 de owner), guard/loading, useConfirm, EmptyState não-bloqueante. FIX-08 em Slots: validação 1-4, botão reativar (RotateCcw), sort por horário (localeCompare), alerta emotion vazio. FIX-02 Personas confirmado não-gap. Commits: 99e8e97, c0ab82e (prompt-factory repo).
 
 ## Project Reference
 

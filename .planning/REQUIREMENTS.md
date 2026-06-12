@@ -65,7 +65,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 - [x] **FIX-05**: Saves de lote com chunking/allSettled + contagem "X de Y salvos" (Bulk, Speeches, Scenarios, Outfits — inclui código IA sem colisão)
 - [x] **FIX-06**: Delete de página avisa dependências ("X prompts, Y na fila") antes de confirmar; órfãos preservados
 - [x] **FIX-07**: Outfits com filtro/busca por arquétipo + badge de arquétipo no card
-- [ ] **FIX-08**: Slots: botão reativar, ordenação por horário, validação 1–4, alerta de emotion_categories vazio
+- [x] **FIX-08**: Slots: botão reativar, ordenação por horário, validação 1–4, alerta de emotion_categories vazio
 - [x] **FIX-09**: Auth: authRefresh reativo, 401 via navegação React (sem hard reload — protege bulk em andamento), role reativo, validação de campos
 - [x] **FIX-10**: Bulk/telas: validação de range de datas, feedback no copyOne, labels do modal, preview/data do modal da Queue, dead code removido (exportAllAsMarkdown, matchedOutfits, imports mortos), títulos pt-BR, semana iniciando na segunda no Calendar
 
@@ -131,7 +131,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 | FIX-05 | 19 + 20 + 24 | Complete |
 | FIX-06 | 24 | Complete |
 | FIX-07 | 24 | Complete |
-| FIX-08 | 24 | Pending |
+| FIX-08 | 24 | Complete |
 | FIX-09 | 24 | Complete |
 | FIX-10 | 18 + 19 + 24 | Complete |
 
