@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import pb from '../lib/pb'
 import { addItem, updateItem, deleteItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
 import { mapPbError } from '../lib/pbError'
@@ -62,7 +63,7 @@ export default function Speeches() {
 
       const response = await fetch(`${API_URL}/api/generate-speeches`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + pb.authStore.token },
         body: JSON.stringify({
           quantity: aiQty,
           category: aiCategory || undefined,

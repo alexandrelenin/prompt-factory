@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import pb from '../lib/pb'
 import { addItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
 import { mapPbError } from '../lib/pbError'
@@ -124,7 +125,7 @@ export default function PromptGenerator() {
       try {
         const res = await fetch(`${API_URL}/api/generate-captions`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + pb.authStore.token },
           body: JSON.stringify({ speeches: [{ speech_text: speech.speech_text, emotion_category: speech.emotion_category }] }),
         })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)

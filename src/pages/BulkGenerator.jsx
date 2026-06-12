@@ -224,7 +224,7 @@ export default function BulkGenerator() {
         const existingTexts = speeches.map(s => s.speech_text)
         const response = await fetch(`${API_URL}/api/generate-speeches`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + pb.authStore.token },
           body: JSON.stringify({ quantity: totalNeeded, existingSpeeches: existingTexts.slice(-80) })
         })
         if (!response.ok) throw new Error('AI API error')
@@ -520,7 +520,7 @@ export default function BulkGenerator() {
           const batch = speechData.slice(i, i + CAPTION_BATCH)
           const response = await fetch(`${API_URL}/api/generate-captions`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + pb.authStore.token },
             body: JSON.stringify({ speeches: batch })
           })
           if (response.ok) {

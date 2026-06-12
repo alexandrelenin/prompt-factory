@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import pb from '../lib/pb'
 import { addItem, updateItem, deleteItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
 import { mapPbError } from '../lib/pbError'
@@ -86,7 +87,7 @@ export default function Outfits() {
       const existingDescriptions = sameArch.map(o => o.outfit_description)
       const response = await fetch(`${API_URL}/api/generate-outfits`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + pb.authStore.token },
         body: JSON.stringify({
           quantity: aiQty,
           archetype: aiArchetype,
