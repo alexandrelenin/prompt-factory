@@ -421,6 +421,7 @@ export function generateSlotPrompt({
   // [Camada 0 — D-08, D-09, D-10] Falas IA da sessão (prioridade máxima)
   let availableSpeeches
   let speechLayerResolved = false
+  let repeatLayerActive = false
   if (aiSessionSpeechIds.size > 0) {
     const aiPool = poolSpeeches.filter(s => aiSessionSpeechIds.has(s.id) && !usedSpeechIds.has(s.id))
     // D-10: respeita filtros de slot normais (emoção + intensidade)
@@ -475,11 +476,15 @@ export function generateSlotPrompt({
     availableSpeeches = poolSpeeches
       .filter(s => usedSpeechIds.has(s.id))
       .sort((a, b) => (a.use_count - b.use_count) || (dateOrMin(a) - dateOrMin(b)))
+    repeatLayerActive = true
   }
   } // end !speechLayerResolved
 
   // 5. Sortear aleatoriamente dos pools disponíveis.
-  const speech = availableSpeeches[Math.floor(Math.random() * availableSpeeches.length)]
+  // D-06: na camada de repetidas a seleção é determinística (menos usada primeiro) — sem random.
+  const speech = repeatLayerActive
+    ? availableSpeeches[0]
+    : availableSpeeches[Math.floor(Math.random() * availableSpeeches.length)]
   const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
 
   // D-07: pool de falas esgotado sem allowRepeat → retornar null (gera só o que dá e para).
