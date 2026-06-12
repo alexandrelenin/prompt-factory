@@ -180,9 +180,7 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
 
   if (companionBlock) sections.push(companionBlock)
 
-  sections.push(`---\n\n**📱 LEGENDA PARA O REELS:**\n${caption}`)
-
-  return sections.join('\n\n')
+  return { prompt: sections.join('\n\n'), caption }
 }
 
 // Texto das "Agent Instructions" do projeto Flow — cole UMA vez no projeto e
@@ -262,7 +260,7 @@ export async function checkAlerts({ pageId, speechId, scenarioId, slotIntensity,
   }
 
   if (slotIntensity && speechIntensity && !slotIntensity.includes(speechIntensity)) {
-    alerts.push({ type: 'info', message: `ℹ️ Intensidade ${speechIntensity} não é ideal para este slot (recomendado: ${slotIntensity.join(', ')})` })
+    alerts.push({ type: 'warning', message: `⚠️ Intensidade ${speechIntensity} não é ideal para este slot (recomendado: ${slotIntensity.join(', ')})` })
   }
 
   return alerts
@@ -650,9 +648,9 @@ export function generateSlotPrompt({
   const outfit = availableOutfits[Math.floor(Math.random() * availableOutfits.length)]
 
   // 6. Construir prompt.
-  const prompt = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec, leanMode })
+  const { prompt, caption } = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec, leanMode })
 
-  return { speech, scenario, outfit, techSpec, prompt }
+  return { speech, scenario, outfit, techSpec, prompt, caption }
 }
 
 export async function generateRandomPrompt(pageId) {
