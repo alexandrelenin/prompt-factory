@@ -126,12 +126,19 @@ export default function BulkGenerator() {
     for (const page of pagesToGenerate) {
       const persona = personas.find(p => p.id === page.persona_id)
       if (!persona) continue
-      const eligible = (speechesRaw ?? []).filter(s =>
-        s.status === 'active' &&
-        s.use_count === 0 &&
-        (s.archetype === persona.archetype || !s.archetype) &&
-        s.language === page.language
+
+      // Mirror engine archetype-priority pool (promptEngine.js lines ~361-369):
+      // if ANY archetype-matching speech exists (ignoring use_count), generic (!archetype)
+      // speeches are excluded — same as the engine's matchSpeeches/fallbackSpeeches logic.
+      const allActive = (speechesRaw ?? []).filter(s =>
+        s.status === 'active' && s.language === page.language
       )
+      const matchPool = allActive.filter(s => s.archetype === persona.archetype)
+      const pool = matchPool.length > 0 ? matchPool : allActive.filter(s => !s.archetype)
+
+      // Eligible = speeches in the engine pool that have not been used yet
+      const eligible = pool.filter(s => s.use_count === 0)
+
       const needed = qty > 0 ? qty : (page.daily_video_goal || 5)
       if (eligible.length < needed) {
         gaps.push({ pageName: page.page_name, available: eligible.length, needed })
