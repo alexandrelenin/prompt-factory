@@ -154,4 +154,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-11 — Phase 17 complete (schema v3 active in prod). v3.0 milestone in progress (Phases 17+). v1.0 e v2.0 arquivados em `.planning/milestones/`.*
+*Last updated: 2026-06-12 — Phase 19 complete (tracking de uso de falas: dedup global cross-session, pool check bloqueante, auditoria de fala, CTA variado). Phases 17–18 also complete. v3.0 milestone in progress (Phases 17–24). v1.0 e v2.0 arquivados em `.planning/milestones/`.*
