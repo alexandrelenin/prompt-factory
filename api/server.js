@@ -312,9 +312,16 @@ CAMPO categoria_variedade: en cada escenario incluye "categoria_variedade" con e
 
 CAMPO scenario_type: classifica o tipo de cena. Valores permitidos: solo (protagonista sozinho), movement (protagonista em movimento — correndo, andando, a cavalo, pedalando), vehicle (cena interior de veículo — carro, jato, iate, helicóptero), situational_character (cena com outro personagem presente — família, amigo, colega). Escolha o valor mais adequado para cada cenário gerado.` + guideSection
 
+const VALID_SCENARIO_TYPES = ['solo', 'movement', 'vehicle', 'situational_character']
+
 app.post('/api/generate-scenarios', async (req, res) => {
   try {
     const { quantity = 8, persona = {}, existingScenarios = [], archetype = '' } = req.body
+    // WR-03: espelha a validação de /api/generate-speeches — quantity não-numérico
+    // produzia max_tokens=NaN e erro 500 opaco da OpenAI. UI permite no máximo 20.
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+      return res.status(400).json({ error: 'quantity must be an integer between 1 and 20' })
+    }
     const personaCtx = `PERSONAJE:\n- Nombre: ${persona.persona_name || '—'}\n- Arquetipo: ${archetype || persona.archetype || '—'}\n- Nacionalidad: ${persona.nationality || '—'}`
     const existingList = existingScenarios.length > 0
       ? `\n\nESCENARIOS QUE YA EXISTEN (NUNCA repitas ninguno):\n${existingScenarios.slice(-60).map(s => `- ${s}`).join('\n')}`
@@ -336,8 +343,15 @@ app.post('/api/generate-scenarios', async (req, res) => {
     const jsonMatch = content.match(/\[[\s\S]*\]/)
     if (!jsonMatch) return res.status(500).json({ error: 'Failed to parse scenarios' })
 
+    // WR-03: rede de segurança — scenario_type é instrução de prompt (sem json_schema strict);
+    // valores inventados pelo modelo viram '' (não classificado) em vez de 400 silencioso no PB.
+    const scenarios = JSON.parse(jsonMatch[0])
+    for (const s of scenarios) {
+      if (!VALID_SCENARIO_TYPES.includes(s.scenario_type)) s.scenario_type = ''
+    }
+
     res.json({
-      scenarios: JSON.parse(jsonMatch[0]),
+      scenarios,
       usage: {
         prompt_tokens: completion.usage.prompt_tokens,
         completion_tokens: completion.usage.completion_tokens,
