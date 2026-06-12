@@ -10,7 +10,14 @@
  * UP:
  *   Bloco 1 — scenarios.speaker (SelectField, required: false, values: main|companion)
  *   Bloco 2 — technical_specs.camera_type canonização: troca companion_daughter e walk_movement
- *             pelos valores curtos companion e walk (sem underscores)
+ *             pelos valores curtos companion e walk (sem underscores), no SCHEMA e nos DADOS
+ *             (records com valores antigos são renomeados de forma idempotente — PocketBase
+ *             não migra dados automaticamente quando as opções de um SelectField mudam).
+ *
+ * Nota prod (2026-06-12): esta migration já foi aplicada em produção e os 4 records de
+ * technical_specs foram atualizados manualmente (PATCH) para os valores canônicos — não há
+ * records órfãos em prod. O bloco de canonização de dados abaixo existe para reprodutibilidade
+ * (replay da migration em ambiente novo) e é no-op quando os dados já estão canônicos.
  *
  * DOWN:
  *   Remove scenarios.speaker
@@ -50,14 +57,32 @@ migrate((app) => {
 
   if (!camField) {
     console.log(`[migration ${MID}] camera_type not found on technical_specs — skipping canonization`);
-  } else if (!camField.values.includes("companion_daughter")) {
-    // Já canonizado (não contém o valor antigo)
-    console.log(`[migration ${MID}] camera_type already canonical (no companion_daughter found) — skipping`);
   } else {
-    // Substituir valores com underscore pelos valores curtos canônicos
-    camField.values = ["standard", "companion", "dialogue", "walk", "vehicle"];
-    app.save(ts);
-    console.log(`[migration ${MID}] camera_type canonized: companion_daughter→companion, walk_movement→walk`);
+    // 2a. Schema: substituir valores com underscore pelos valores curtos canônicos
+    if (!camField.values.includes("companion_daughter")) {
+      // Já canonizado (não contém o valor antigo)
+      console.log(`[migration ${MID}] camera_type schema already canonical (no companion_daughter found) — skipping schema change`);
+    } else {
+      camField.values = ["standard", "companion", "dialogue", "walk", "vehicle"];
+      app.save(ts);
+      console.log(`[migration ${MID}] camera_type schema canonized: companion_daughter→companion, walk_movement→walk`);
+    }
+
+    // 2b. Dados (idempotente, roda APÓS o schema estar canônico para que os novos
+    //     valores passem na validação do SelectField): renomeia records que ainda
+    //     carregam os valores antigos. No-op quando não há records com valor antigo.
+    const RENAME = { companion_daughter: "companion", walk_movement: "walk" };
+    const recs = app.findRecordsByFilter("technical_specs", "camera_type != ''", "", 0, 0);
+    let renamed = 0;
+    for (const r of recs) {
+      const v = r.getString("camera_type");
+      if (RENAME[v]) {
+        r.set("camera_type", RENAME[v]);
+        app.save(r);
+        renamed++;
+      }
+    }
+    console.log(`[migration ${MID}] camera_type data canonization: ${renamed} record(s) renamed`);
   }
 
   console.log(`[migration ${MID}] applied`);
