@@ -2,8 +2,8 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
-status: verifying
-last_updated: "2026-06-12T17:24:50.566Z"
+status: ready_to_plan
+last_updated: 2026-06-12T18:16:44.457Z
 last_activity: 2026-06-12
 progress:
   total_phases: 8
@@ -11,6 +11,7 @@ progress:
   total_plans: 17
   completed_plans: 17
   percent: 50
+stopped_at: Phase 20 complete (5/5) — ready to discuss Phase 21
 ---
 
 # State: prompt-factory-db
@@ -23,12 +24,12 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 21 — Motor Unificado (ENG-04..06 + legenda)
+**Current focus:** Phase 21 — motor unificado (eng 04..06 + legenda separada)
 
 ## Current Position
 
-Phase: 21 (Motor Unificado) — NEXT
-Plan: 1 of TBD
+Phase: 21
+Plan: Not started
 Status: Ready to plan
 Last activity: 2026-06-12
 
