@@ -121,7 +121,9 @@ export default function BulkGenerator() {
     return [formatDate(new Date())]
   }
 
-  function checkPool(pagesToGenerate, qty) {
+  // WR-03: accepts optional usedIdsSeed (Set of PB ids) for accurate eligibility check.
+  // Falls back to s.use_count === 0 when seed is not available (e.g. PB fetch failed).
+  function checkPool(pagesToGenerate, qty, usedIdsSeed = null) {
     const gaps = []
     for (const page of pagesToGenerate) {
       const persona = personas.find(p => p.id === page.persona_id)
@@ -136,8 +138,12 @@ export default function BulkGenerator() {
       const matchPool = allActive.filter(s => s.archetype === persona.archetype)
       const pool = matchPool.length > 0 ? matchPool : allActive.filter(s => !s.archetype)
 
-      // Eligible = speeches in the engine pool that have not been used yet
-      const eligible = pool.filter(s => s.use_count === 0)
+      // Eligible = speeches in the engine pool that have not been used yet.
+      // Use fresh PB seed when available (same source of truth as the engine) to avoid
+      // stale useCollection cache divergence causing false-positive/negative pool warnings.
+      const eligible = usedIdsSeed !== null
+        ? pool.filter(s => !usedIdsSeed.has(s.id))
+        : pool.filter(s => s.use_count === 0)
 
       const needed = qty > 0 ? qty : (page.daily_video_goal || 5)
       if (eligible.length < needed) {
@@ -156,13 +162,28 @@ export default function BulkGenerator() {
     // Local var tracks modal result — avoids stale React state in async closure (SPK-01/SPK-03).
     let runAllowRepeat = false
 
+    // WR-03: fetch used-ids seed ONCE here — before checkPool AND before generation loops.
+    // This gives checkPool the same source of truth as the engine (fresh PB data), and
+    // avoids a second redundant fetch later in the same function.
+    let globalUsedSpeechIds = new Set()
+    try {
+      const usedPbSpeeches = await pb.collection('speeches').getFullList({
+        filter: 'use_count > 0',
+        fields: 'id',
+        requestKey: 'seed-used-speeches',
+      })
+      globalUsedSpeechIds = new Set(usedPbSpeeches.map(s => s.id))
+    } catch (_e) {
+      // Non-fatal: dedup and pool check continue with empty set (falls back to use_count)
+    }
+
     // Pool check before generation (D-05, SPK-03)
     const isPersonaOnlyCheck = filterPersona && selectedPages.length === 0
     if (!isPersonaOnlyCheck) {
       const pagesToCheck = selectedPages.length > 0
         ? pages.filter(p => selectedPages.includes(p.id))
         : pages
-      const gaps = checkPool(pagesToCheck, promptsPerPage)
+      const gaps = checkPool(pagesToCheck, promptsPerPage, globalUsedSpeechIds)
       if (gaps.length > 0) {
         setPoolGaps(gaps)
         setShowPoolWarning(true)
@@ -240,18 +261,8 @@ export default function BulkGenerator() {
 
     const results = []
 
-    // Seed global: fetch speeches already used (use_count > 0) from PB before loops (D-11, D-04)
-    let globalUsedSpeechIds = new Set()
-    try {
-      const usedPbSpeeches = await pb.collection('speeches').getFullList({
-        filter: 'use_count > 0',
-        fields: 'id',
-        requestKey: 'seed-used-speeches',
-      })
-      globalUsedSpeechIds = new Set(usedPbSpeeches.map(s => s.id))
-    } catch (_e) {
-      // Non-fatal: dedup continues with empty set
-    }
+    // globalUsedSpeechIds was fetched once at the top of generateBulk (WR-03: single fetch,
+    // shared between checkPool and generation loops — no duplicate PB request).
     // Shared across ALL pages in this run (dedup cross-page, D-11)
     const usedSpeechIds = new Set(globalUsedSpeechIds)
 
