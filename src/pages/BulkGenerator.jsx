@@ -44,6 +44,8 @@ export default function BulkGenerator() {
   const [showPoolWarning, setShowPoolWarning] = useState(false)
   const [allowRepeat, setAllowRepeat] = useState(false)
   const [saveProgress, setSaveProgress] = useState('')
+  // WR-02: slots pedidos mas não gerados (pool de cenários/falas insuficiente) — feedback ao usuário
+  const [droppedSlots, setDroppedSlots] = useState(0)
 
   const poolWarningResolverRef = useRef(null)
 
@@ -158,6 +160,9 @@ export default function BulkGenerator() {
     setAiStatus('')
     setSaveProgress('')
     setAllowRepeat(false)
+    setDroppedSlots(0)
+    // WR-02: contador local de slots dropados nesta run (estado React é stale no closure async)
+    let dropped = 0
 
     // Local var tracks modal result — avoids stale React state in async closure (SPK-01/SPK-03).
     let runAllowRepeat = false
@@ -314,10 +319,9 @@ export default function BulkGenerator() {
           if (mustForceNonSolo && nonSoloPool.length > 0) scenariosForSlot = nonSoloPool
           else if (mustForceSolo) scenariosForSlot = soloPool.length > 0 ? soloPool : scenarios.filter(() => false)
 
-          const result = generateSlotPrompt({
+          const slotParams = {
             persona,
             page: null,
-            scenarios: scenariosForSlot,
             speeches: currentSpeeches,
             outfits,
             technicalSpecs,
@@ -332,8 +336,14 @@ export default function BulkGenerator() {
             prevPair,
             aiSessionSpeechIds: currentAiIds,
             allowRepeat: runAllowRepeat,
-          })
-          if (!result) continue
+          }
+          let result = generateSlotPrompt({ ...slotParams, scenarios: scenariosForSlot })
+          // WR-02: degradação graciosa — pool forçado vazio/incompatível com o archetype
+          // não pode dropar o slot silenciosamente; retenta com o pool completo.
+          if (!result && scenariosForSlot !== scenarios) {
+            result = generateSlotPrompt({ ...slotParams, scenarios })
+          }
+          if (!result) { dropped++; continue }
 
           const { speech, scenario, outfit, techSpec, prompt: finalPrompt } = result
 
@@ -422,10 +432,9 @@ export default function BulkGenerator() {
           if (mustForceNonSolo && nonSoloPool.length > 0) scenariosForSlot = nonSoloPool
           else if (mustForceSolo) scenariosForSlot = soloPool.length > 0 ? soloPool : scenarios.filter(() => false)
 
-          const result = generateSlotPrompt({
+          const slotParams = {
             persona,
             page,
-            scenarios: scenariosForSlot,
             speeches: currentSpeeches,
             outfits,
             technicalSpecs,
@@ -440,8 +449,14 @@ export default function BulkGenerator() {
             prevPair,
             aiSessionSpeechIds: currentAiIds,
             allowRepeat: runAllowRepeat,
-          })
-          if (!result) continue
+          }
+          let result = generateSlotPrompt({ ...slotParams, scenarios: scenariosForSlot })
+          // WR-02: degradação graciosa — pool forçado vazio/incompatível com o archetype
+          // não pode dropar o slot silenciosamente; retenta com o pool completo.
+          if (!result && scenariosForSlot !== scenarios) {
+            result = generateSlotPrompt({ ...slotParams, scenarios })
+          }
+          if (!result) { dropped++; continue }
 
           const { speech, scenario, outfit, techSpec, prompt: finalPrompt } = result
 
@@ -525,6 +540,12 @@ export default function BulkGenerator() {
       } catch (err) {
         setAiStatus(prev => prev + ' (legendas: erro, usando templates)')
       }
+    }
+
+    // WR-02: usuário pediu N prompts e recebeu menos — sinalizar em vez de falhar em silêncio.
+    if (dropped > 0) {
+      setDroppedSlots(dropped)
+      setAiStatus(prev => `${prev ? prev + ' ' : ''}⚠️ ${dropped} prompt(s) não gerados — pool de cenários/falas insuficiente.`)
     }
 
     setGenerated(results)
@@ -872,6 +893,11 @@ export default function BulkGenerator() {
                 {' · '}
                 <span className="text-gray-500">{totalDays} dia(s)</span>
               </div>
+              {droppedSlots > 0 && (
+                <span className="text-xs text-brand-yellow">
+                  ⚠️ {droppedSlots} prompt(s) não gerados — pool de cenários/falas insuficiente
+                </span>
+              )}
               {savedAll && !saveProgress && (
                 <span className="flex items-center gap-1 text-xs text-brand-green">
                   <CheckCircle className="w-3 h-3" /> Salvos no histórico
