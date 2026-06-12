@@ -40,9 +40,9 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 
 ### ENG — Motor unificado
 
-- [ ] **ENG-04**: `generateRandomPrompt` delega para `generateSlotPrompt` — coerência v2 completa no path manual/random; escolha manual conflitante gera AVISO (não bloqueia)
-- [ ] **ENG-05**: Random Generate usa `posting_slots` do PB (intensidade/emoção/formalidade do slot mais próximo) em vez da hora do relógio, reusando dados já carregados (sem 6 fetches por clique)
-- [ ] **ENG-06**: Legenda IA opcional no path manual (toggle; template como fallback)
+- [x] **ENG-04**: `generateRandomPrompt` delega para `generateSlotPrompt` — coerência v2 completa no path manual/random; escolha manual conflitante gera AVISO (não bloqueia)
+- [x] **ENG-05**: Random Generate usa `posting_slots` do PB (intensidade/emoção/formalidade do slot mais próximo) em vez da hora do relógio, reusando dados já carregados (sem 6 fetches por clique)
+- [x] **ENG-06**: Legenda IA opcional no path manual (toggle; template como fallback)
 
 ### REF — Referências de concorrentes
 
@@ -115,9 +115,9 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 | VAR-04 | 20 | Complete |
 | VAR-05 | 20 | Complete |
 | VAR-06 | 17 + 21 | Complete |
-| ENG-04 | 21 | Pending |
-| ENG-05 | 21 | Pending |
-| ENG-06 | 21 | Pending |
+| ENG-04 | 21 | Complete |
+| ENG-05 | 21 | Complete |
+| ENG-06 | 21 | Complete |
 | REF-01 | 22 | Pending |
 | REF-02 | 23 | Pending |
 | OPS-03 | 22 | Pending |

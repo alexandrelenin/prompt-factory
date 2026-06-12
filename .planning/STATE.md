@@ -3,19 +3,19 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
 status: executing
-last_updated: "2026-06-12T19:21:51.976Z"
-last_activity: 2026-06-12 -- Phase 21 planning complete
+last_updated: "2026-06-12T19:28:24.189Z"
+last_activity: 2026-06-12
 progress:
   total_phases: 8
   completed_phases: 4
   total_plans: 19
-  completed_plans: 17
+  completed_plans: 18
   percent: 50
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-12 — **Phase 20 COMPLETA.** Variação de geração: scenario_type, camera_type, quota non-solo (1–2 em 5), catálogo 456 cenários classificados, tudo verificado em prod. Próximo passo: Phase 21 (Motor Unificado — ENG-04..06 + legenda).
+**Last updated:** 2026-06-12 — **Phase 21 Plan 01 COMPLETO.** buildPrompt retorna {prompt,caption}; generateRandomPrompt delega para generateSlotPrompt via effectiveSlots; BulkGenerator adaptado (VAR-06/ENG-04/ENG-05). Próximo: Plan 02 (UI do PromptGenerator — dois textareas + toggle Legenda IA).
 
 ## Project Reference
 
@@ -23,14 +23,14 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 21 — motor unificado (eng 04..06 + legenda separada)
+**Current focus:** Phase 21 — motor-unificado-eng-04-06-legenda-separada
 
 ## Current Position
 
-Phase: 21
-Plan: Not started
+Phase: 21 (motor-unificado-eng-04-06-legenda-separada) — EXECUTING
+Plan: 2 of 2
 Status: Ready to execute
-Last activity: 2026-06-12 -- Phase 21 planning complete
+Last activity: 2026-06-12
 
 ## v3 Phase Map
 

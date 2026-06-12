@@ -30,7 +30,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 | 18. Fluxo de Produção | 4/4 | Complete    | 2026-06-12 |
 | 19. Falas: Tracking de Uso + CTA | 5/5 | Complete    | 2026-06-12 |
 | 20. Variação de Geração | 5/5 | Complete    | 2026-06-12 |
-| 21. Motor Unificado | 0/2 | Not started | - |
+| 21. Motor Unificado | 1/2 | In Progress|  |
 | 22. Infra + API Hardening | 0/TBD | Not started | - |
 | 23. Import Weuker | 0/TBD | Not started | - |
 | 24. Hardening Restante | 0/TBD | Not started | - |
@@ -185,7 +185,7 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 21-01-PLAN.md — Engine: buildPrompt retorna {prompt,caption} + generateRandomPrompt delega para generateSlotPrompt + checkAlerts warning + BulkGenerator adapta
+- [x] 21-01-PLAN.md — Engine: buildPrompt retorna {prompt,caption} + generateRandomPrompt delega para generateSlotPrompt + checkAlerts warning + BulkGenerator adapta
 
 **Wave 2** *(blocked on Wave 1)*
 
