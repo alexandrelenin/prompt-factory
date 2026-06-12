@@ -323,18 +323,21 @@ ${cappedTranscriptions.join('\n---\n')}`
     process.exit(1)
   }
 
-  // Wait briefly then verify health
+  // Wait briefly then verify container is running and has the new file
   log('Waiting 8s for container to come back up...')
   await new Promise(r => setTimeout(r, 8000))
 
   try {
-    const healthRes = await fetch(`${process.env.APP_URL ?? 'http://localhost:3050'}/api/health`, {
-      headers: { 'User-Agent': 'pf-refresh-style-guide/1.0' }
-    })
-    if (healthRes.ok) {
-      log('Health check: OK')
+    // Use docker exec to verify the container is up and the new guide is in place
+    const checkResult = execSync(
+      `docker exec ${CONTAINER_NAME} cat /app/competitor-style-guide.json`,
+      { encoding: 'utf8' }
+    )
+    const inside = JSON.parse(checkResult)
+    if (inside.generated_at === generatedAt) {
+      log(`Health check: OK — container running, generated_at=${inside.generated_at} confirmed inside container`)
     } else {
-      log(`WARNING: Health check returned ${healthRes.status}`)
+      log(`WARNING: generated_at mismatch — inside=${inside.generated_at}, expected=${generatedAt}`)
     }
   } catch (err) {
     log(`WARNING: Health check failed (container may still be starting): ${err.message}`)
