@@ -2,8 +2,8 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
-status: ready_to_plan
-last_updated: 2026-06-12T04:48:43.571Z
+status: planning
+last_updated: "2026-06-12T14:02:10.979Z"
 last_activity: 2026-06-12
 progress:
   total_phases: 8
@@ -11,7 +11,6 @@ progress:
   total_plans: 7
   completed_plans: 7
   percent: 25
-stopped_at: Phase 18 complete (4/4) — ready to discuss Phase 19
 ---
 
 # State: prompt-factory-db
