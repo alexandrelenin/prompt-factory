@@ -34,7 +34,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 - [x] **VAR-01**: Campo `scenario_type` (solo / situational_character / vehicle / movement) na collection `scenarios`, exposto no modal e no filtro da tela, consumido pelo engine
 - [ ] **VAR-02**: Engine garante quota leve de variação: 1–2 dos 5 prompts diários com cena não-solo, com fallback gracioso se o catálogo do arquétipo não tiver
 - [ ] **VAR-03**: Catálogo re-tageado (~330 cenas classificadas por scenario_type via IA + revisão do Alex) + ~20–30 cenas novas de movimento/veículo/situacional por arquétipo
-- [ ] **VAR-04**: Cenas situacionais suportam "quem fala" (main | companion) — a filha fala algo, a mãe dá conselho — e o prompt Veo3 atribui a fala ao personagem certo, com descrição mínima do secundário (anti identity-drift)
+- [x] **VAR-04**: Cenas situacionais suportam "quem fala" (main | companion) — a filha fala algo, a mãe dá conselho — e o prompt Veo3 atribui a fala ao personagem certo, com descrição mínima do secundário (anti identity-drift)
 - [x] **VAR-05**: Campo `camera_type` em `technical_specs` (standard/companion/dialogue/walk/vehicle) + engine seleciona a spec compatível com o scenario_type sorteado (elimina acoplamento por substring de nome; cameraStyle entra no prompt)
 - [x] **VAR-06**: Legenda separada do texto do prompt (campo `caption` no retorno do engine e em `generated_prompts`)
 
@@ -112,7 +112,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 | VAR-01 | 20 | Complete |
 | VAR-02 | 20 | Pending |
 | VAR-03 | 20 | Pending |
-| VAR-04 | 20 | Pending |
+| VAR-04 | 20 | Complete |
 | VAR-05 | 20 | Complete |
 | VAR-06 | 17 + 21 | Complete |
 | ENG-04 | 21 | Pending |

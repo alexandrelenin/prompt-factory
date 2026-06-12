@@ -29,7 +29,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 | 17. Schema v3 + Status Canônico | 3/3 | Complete    | 2026-06-11 |
 | 18. Fluxo de Produção | 4/4 | Complete    | 2026-06-12 |
 | 19. Falas: Tracking de Uso + CTA | 5/5 | Complete    | 2026-06-12 |
-| 20. Variação de Geração | 0/5 | Not started | - |
+| 20. Variação de Geração | 1/5 | In Progress|  |
 | 21. Motor Unificado | 0/TBD | Not started | - |
 | 22. Infra + API Hardening | 0/TBD | Not started | - |
 | 23. Import Weuker | 0/TBD | Not started | - |
@@ -150,7 +150,7 @@ Plans:
 Plans:
 **Wave 1** *(paralelo — sem dependências entre si)*
 
-- [ ] 20-01-PLAN.md — Migration PB speaker + canonizar camera_type + /api/generate-scenarios com scenario_type
+- [x] 20-01-PLAN.md — Migration PB speaker + canonizar camera_type + /api/generate-scenarios com scenario_type
 - [ ] 20-02-PLAN.md — UI: Scenarios (filtro/modal archetype+scenario_type/allSettled/EmptyState) + TechnicalSpecs (modal camera_type/EmptyState)
 
 **Wave 2** *(blocked on 20-01 e 20-02)*
