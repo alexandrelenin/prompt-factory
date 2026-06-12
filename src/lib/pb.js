@@ -18,16 +18,12 @@ const pb = new PocketBase(PB_URL)
 pb.autoCancellation(false)
 
 // 401 interceptor — when any SDK call hits an unauthorized response, clear the
-// local auth state and redirect to /login preserving the current path as ?next=.
-// Skip the redirect when already on /login to avoid a loop.
+// local auth state. RequireAuth.jsx subscribes to authStore.onChange and will
+// navigate to /login via React Router (<Navigate>), preserving the current
+// location in state.from. No hard reload — bulk-in-progress state is preserved.
 pb.afterSend = function (response, data) {
   if (response.status === 401) {
     pb.authStore.clear()
-    const onLoginPage = window.location.pathname.endsWith('/login')
-    if (!onLoginPage) {
-      const next = window.location.pathname + window.location.search
-      window.location.assign(`/prompt-factory/login?next=${encodeURIComponent(next)}`)
-    }
   }
   return data
 }
