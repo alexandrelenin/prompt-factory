@@ -3,19 +3,19 @@ gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
 status: executing
-last_updated: "2026-06-12T22:10:00.000Z"
-last_activity: 2026-06-12 -- Phase 24 plan 01 complete (ConfirmModal + useConfirm)
+last_updated: "2026-06-12T22:23:00.000Z"
+last_activity: 2026-06-12
 progress:
   total_phases: 8
   completed_phases: 5
   total_plans: 30
-  completed_plans: 20
+  completed_plans: 22
   percent: 67
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-12 — Phase 24 plan 01 completo. ConfirmModal + useConfirm criados em prompt-factory (9307c40). Fundacao de confirmacao compartilhada pronta para plans 24-03 e 24-04.
+**Last updated:** 2026-06-12 — Phase 24 plan 02 completo. Auth reativo: 401 sem hard reload (authStore.clear delega redirect ao RequireAuth), Sidebar com role/email reativos via authStore.onChange (0b33555, 965e0b2).
 
 ## Project Reference
 
@@ -28,10 +28,9 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 ## Current Position
 
 Phase: 24 (hardening-restante-fix-n-o-absorvidos) — EXECUTING
-Plan: 2 of 5
-Plan: 1 of 5
-Status: Executing Phase 22
-Last activity: 2026-06-12 -- Phase 22 execution started
+Plan: 3 of 5
+Status: Executing Phase 24
+Last activity: 2026-06-12 -- Phase 24 plan 02 complete (auth reativo: 401 sem reload + Sidebar reativa)
 
 ## v3 Phase Map
 

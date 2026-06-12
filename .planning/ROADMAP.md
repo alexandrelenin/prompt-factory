@@ -33,7 +33,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 | 21. Motor Unificado | 2/2 | Complete   | 2026-06-12 |
 | 22. Infra + API Hardening | 0/5 | Planned     | - |
 | 23. Import Weuker | 0/2 | Not started | - |
-| 24. Hardening Restante | 0/4 | Planned     | - |
+| 24. Hardening Restante | 2/4 | In Progress|  |
 
 ## Phase Details
 
@@ -273,8 +273,8 @@ Plans:
 Plans:
 **Wave 1** *(paralelo — fundação + auth, arquivos disjuntos)*
 
-- [ ] 24-01-PLAN.md — ConfirmModal + useConfirm (fundação D-01; substitui window.confirm)
-- [ ] 24-02-PLAN.md — Auth reativo: pb.js sem hard reload no 401 + Layout role reativo (FIX-09)
+- [x] 24-01-PLAN.md — ConfirmModal + useConfirm (fundação D-01; substitui window.confirm)
+- [x] 24-02-PLAN.md — Auth reativo: pb.js sem hard reload no 401 + Layout role reativo (FIX-09)
 
 **Wave 2** *(blocked on 24-01)*
 
