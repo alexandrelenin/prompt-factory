@@ -1,5 +1,5 @@
-export function copyToClipboard(text) {
-  navigator.clipboard.writeText(text)
+export async function copyToClipboard(text) {
+  await navigator.clipboard.writeText(text)
 }
 
 export function exportAsMarkdown(prompt, filename) {
