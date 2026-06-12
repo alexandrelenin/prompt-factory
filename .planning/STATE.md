@@ -2,8 +2,8 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
-status: verifying
-last_updated: "2026-06-12T04:10:11.856Z"
+status: ready_to_plan
+last_updated: 2026-06-12T04:48:43.571Z
 last_activity: 2026-06-12
 progress:
   total_phases: 8
@@ -11,6 +11,7 @@ progress:
   total_plans: 7
   completed_plans: 7
   percent: 25
+stopped_at: Phase 18 complete (4/4) — ready to discuss Phase 19
 ---
 
 # State: prompt-factory-db
@@ -23,13 +24,13 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 18 — Fluxo de Produção (Queue / Calendar / Dashboard)
+**Current focus:** Phase 19 — falas: tracking de uso + cta
 
 ## Current Position
 
-Phase: 18 (Fluxo de Produção (Queue / Calendar / Dashboard)) — EXECUTING
-Plan: 4 of 4
-Status: Phase complete — ready for verification
+Phase: 19
+Plan: Not started
+Status: Ready to plan
 Last activity: 2026-06-12
 
 ## v3 Phase Map
