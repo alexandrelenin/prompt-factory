@@ -1065,6 +1065,19 @@ export default function BulkGenerator() {
             <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono bg-dark-900 rounded-lg p-4">
               {viewPrompt.prompt}
             </pre>
+            {viewPrompt.caption && (
+              <div className="mt-4">
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-sm font-semibold text-gray-400">Legenda</h3>
+                  <button onClick={() => copyToClipboard(viewPrompt.caption)} className="p-1.5 hover:bg-dark-600 rounded text-gray-500 hover:text-white">
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono bg-dark-900 rounded-lg p-4 max-h-[200px] overflow-y-auto">
+                  {viewPrompt.caption}
+                </pre>
+              </div>
+            )}
             <div className="flex gap-3 mt-4">
               <button onClick={() => { copyOne(viewPrompt) }} className="btn-primary flex items-center gap-2">
                 <Copy className="w-4 h-4" /> Copiar
