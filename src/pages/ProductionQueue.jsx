@@ -350,8 +350,13 @@ export default function ProductionQueue() {
     return null
   }
 
+  // VAR-06/F1: read persisted caption first, fall back to legacy parse.
+  function getCaption(p) {
+    return p.caption || extractCaption(p.final_prompt) || ''
+  }
+
   async function copyCaption(p) {
-    const caption = extractCaption(p.final_prompt)
+    const caption = getCaption(p)
     if (!caption) return
     try {
       await copyToClipboard(caption)
@@ -416,7 +421,7 @@ export default function ProductionQueue() {
 
   // Título curto: primeiras 4 palavras da legenda extraída.
   function captionTitle(p) {
-    const caption = extractCaption(p.final_prompt) || ''
+    const caption = getCaption(p) || ''
     return caption.split(/\s+/).filter(Boolean).slice(0, 4).join(' ')
   }
 
@@ -431,7 +436,7 @@ export default function ProductionQueue() {
     const data = filtered.map(p => ({
       page: getPageName(p.page_id),
       title: captionTitle(p),
-      caption: extractCaption(p.final_prompt) || '',
+      caption: getCaption(p),
       datetime: formatDateTime(p),
     }))
     exportAsJson(JSON.stringify(data, null, 2), exportFilename('json'))
@@ -749,7 +754,7 @@ export default function ProductionQueue() {
                         >
                           {isCopied ? <CheckCircle className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                         </button>
-                        {extractCaption(p.final_prompt) && (
+                        {getCaption(p) && (
                           <button
                             onClick={() => copyCaption(p)}
                             className={`p-1.5 rounded transition ${copiedCaptionIds.has(p.id) ? 'bg-brand-yellow/20 text-brand-yellow' : 'hover:bg-dark-600 text-gray-500 hover:text-white'}`}
@@ -829,7 +834,7 @@ export default function ProductionQueue() {
               <button onClick={() => copyAndAdvance(viewPrompt)} className="btn-primary flex items-center gap-2">
                 <Copy className="w-4 h-4" /> Copiar Prompt
               </button>
-              {extractCaption(viewPrompt.final_prompt) && (
+              {getCaption(viewPrompt) && (
                 <button onClick={() => copyCaption(viewPrompt)} className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition ${copiedCaptionIds.has(viewPrompt.id) ? 'bg-brand-yellow/20 text-brand-yellow' : 'bg-dark-600 text-gray-300 hover:text-white'}`}>
                   {copiedCaptionIds.has(viewPrompt.id) ? <CheckCircle className="w-4 h-4" /> : <FileText className="w-4 h-4" />}
                   {copiedCaptionIds.has(viewPrompt.id) ? 'Copiada!' : 'Copiar Legenda'}
