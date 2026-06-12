@@ -345,6 +345,10 @@ export function generateSlotPrompt({
   usedOutfitCount = {},
   // COH-05: par (dressCode, bucket) do prompt anterior para evitar repetição consecutiva por categoria.
   prevPair = null,
+  // Phase 19 / D-08, D-09: IDs de falas salvas na sessão IA atual — têm prioridade (camada 0).
+  aiSessionSpeechIds = new Set(),
+  // Phase 19 / D-06: quando true, camada de repetidas entra se todas as demais retornarem vazio.
+  allowRepeat = false,
 }) {
   // 1. Filtro archetype+fallback (Phase 10 / D-02) — preservado em todos os pools.
   const matchScenarios = scenarios.filter(s => s.archetype === persona.archetype && s.status === 'active')
@@ -394,6 +398,9 @@ export function generateSlotPrompt({
 
   // 4. Pool de falas disponíveis com fallbacks em camadas (COH-03 + ladder de intensidade existente).
   //
+  // Camada 0 (Phase 19 / D-08, D-09, D-10): Falas IA da sessão que passam nos filtros de slot.
+  //   Se alguma fala IA elegível existe, é usada diretamente e a ladder abaixo é ignorada.
+  //
   // Quando emotionCategories tem itens, a ladder relaxa INTENSIDADE antes de EMOÇÃO (D-16-06):
   //   1. emoção ∩ intensidade ∩ !usedSpeechIds
   //   2. emoção ∩ intensidade (ignora dedup)
@@ -406,9 +413,27 @@ export function generateSlotPrompt({
   //   2. só intensidade (ignora dedup)
   //   3. só dedup (ignora intensidade)
   //   4. pool todo
+  //
+  // Camada de repetidas (Phase 19 / D-06): só quando allowRepeat=true e todas as camadas acima
+  //   retornaram vazio. Ordena por use_count crescente, empate por last_used_at crescente (vazio=0).
   const slotEmotions = Array.isArray(emotionCategories) ? emotionCategories : []
 
+  // [Camada 0 — D-08, D-09, D-10] Falas IA da sessão (prioridade máxima)
   let availableSpeeches
+  let speechLayerResolved = false
+  if (aiSessionSpeechIds.size > 0) {
+    const aiPool = poolSpeeches.filter(s => aiSessionSpeechIds.has(s.id) && !usedSpeechIds.has(s.id))
+    // D-10: respeita filtros de slot normais (emoção + intensidade)
+    const aiFiltered = slotEmotions.length > 0
+      ? aiPool.filter(s => slotEmotions.includes(s.emotion_category) && intensities.includes(s.intensity_level))
+      : aiPool.filter(s => intensities.includes(s.intensity_level))
+    if (aiFiltered.length > 0) {
+      availableSpeeches = aiFiltered
+      speechLayerResolved = true
+    }
+  }
+
+  if (!speechLayerResolved) {
   if (slotEmotions.length > 0) {
     // COH-03: ladder com eixo emoção
     // WR-01: clamp ao range válido [1,4] — evita incluir intensity_level 0/negativo/5 na camada 3
@@ -443,6 +468,15 @@ export function generateSlotPrompt({
     if (availableSpeeches.length === 0) availableSpeeches = poolSpeeches.filter(s => !usedSpeechIds.has(s.id))
     if (availableSpeeches.length === 0) availableSpeeches = poolSpeeches
   }
+
+  // [Camada de repetidas — D-06] Só ativa com allowRepeat=true quando ladder normal esgota.
+  if (availableSpeeches.length === 0 && allowRepeat) {
+    const dateOrMin = s => s.last_used_at ? new Date(s.last_used_at).getTime() : 0
+    availableSpeeches = poolSpeeches
+      .filter(s => usedSpeechIds.has(s.id))
+      .sort((a, b) => (a.use_count - b.use_count) || (dateOrMin(a) - dateOrMin(b)))
+  }
+  } // end !speechLayerResolved
 
   // 5. Sortear aleatoriamente dos pools disponíveis.
   const speech = availableSpeeches[Math.floor(Math.random() * availableSpeeches.length)]
