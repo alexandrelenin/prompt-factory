@@ -6,11 +6,11 @@ status: verifying
 last_updated: "2026-06-12T23:05:14.360Z"
 last_activity: 2026-06-12
 progress:
-  total_phases: 8
-  completed_phases: 7
+  total_phases: 9
+  completed_phases: 8
   total_plans: 30
-  completed_plans: 29
-  percent: 88
+  completed_plans: 30
+  percent: 89
 ---
 
 # State: prompt-factory-db
@@ -23,13 +23,13 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 24 — hardening-restante-fix-n-o-absorvidos
+**Current focus:** Phase 25 — fechar gaps da auditoria v3.0 (F1–F4) antes do complete-milestone
 
 ## Current Position
 
-Phase: 24 (hardening-restante-fix-n-o-absorvidos) — EXECUTING
-Plan: 5 of 5
-Status: Phase complete — ready for verification
+Phase: 25 (fechar-gaps-auditoria-v3-0) — NOT PLANNED
+Plan: — (run /gsd:plan-phase 25)
+Status: Phases 17–24 complete; milestone audit = gaps_found; Phase 25 inserida para fechar F1–F4
 Last activity: 2026-06-12
 
 ## v3 Phase Map
@@ -135,7 +135,11 @@ None.
 
 ## Session Continuity
 
-**Next action (2026-06-12):** **Phases 22, 23, 24 TODAS COMPLETAS.** Nada pendente da v3. 22-01 OPS-03 live (offsite backup → artur-1, cron 04:00, rsync testado). 22-02 RT-02 resolvido sem mudança Cloudflare (SSE "ao vivo" verificado em prod). 22-03 OPS-05 deployado+verificado. 22-04 REF-01 cron refresh ativo. 22-05/OPS-06 DEFERIDO v4. 23-01 CONTENT-DIFF + 23-02 gate (Alex rejeitou TODA a importação Weuker — zero deploy). 24-01..04 hardening deployado. Próximo: verificação/fechamento da v3 (milestone audit) quando o Alex quiser.
+**Next action (2026-06-12):** **Milestone audit v3.0 rodado → gaps_found.** Phases 17–24 completas, mas a auditoria (`.planning/v3.0-MILESTONE-AUDIT.md` + gsd-integration-checker) achou 2 features mortas na costura write/display: **F2/VAR-04** (`scenarios.speaker` lido pelo engine mas escrito por ninguém → companion speaker é código morto) e **F1/VAR-06** (caption salvo como campo separado mas nenhuma tela lê de volta — Queue ainda parseia `final_prompt`). Parciais: **F3/PROD-04** (status legado `used` em PromptGenerator+GeneratedPrompts) e **F4/FIX-04** (GeneratedPrompts ainda usa `confirm()` nativo). **Decisão Alex 2026-06-12: inserir Phase 25 para fechar F1–F4 antes do complete-milestone.** Próximo: `/gsd:plan-phase 25`.
+
+### Roadmap Evolution
+
+- Phase 25 added (2026-06-12): Fechar gaps auditoria v3.0 (F1–F4) — VAR-06 caption display, VAR-04 scenarios.speaker writer, PROD-04 status canônico restante, FIX-04 ConfirmModal no GeneratedPrompts. Files no repo irmão prompt-factory: ProductionQueue.jsx, GeneratedPrompts.jsx, PromptGenerator.jsx, Scenarios.jsx, api/server.js. Ref: v3.0-MILESTONE-AUDIT.md.
 
 **OPS-06 status:** Spike DONE (66d3923) — **DECISÃO ALEX 2026-06-12: DEFERIDO para v4** (D-13). Atrito ALTO (155 paths absolutos, SDK não resolve repos irmãos, MEMORY.md perderia contexto v3). Nenhum arquivo movido.
 
