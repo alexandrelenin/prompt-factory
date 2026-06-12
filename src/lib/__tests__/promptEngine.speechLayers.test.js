@@ -76,5 +76,23 @@ const e2BeforeE1 = sortedIds.indexOf('e2') < sortedIds.indexOf('e1');
 const noNaN = resultC.every(s => !isNaN(dateOrMin(s)));
 assert('(c) empty last_used_at produces value 0 (no NaN) and sorts before real date', e2BeforeE1 && noNaN);
 
+// Test (d): allowRepeat=false — used speech must NEVER be returned even when only used ones match
+const resultD = selectSpeechLayer({
+  poolSpeeches: [speechUsada, speechUsada2],
+  aiSessionSpeechIds: new Set(),
+  usedSpeechIds: new Set(['used-1', 'used-2']),
+  allowRepeat: false,
+});
+assert('(d) allowRepeat=false returns empty when only used speeches available (no repeat without confirmation)', resultD.length === 0);
+
+// Test (e): allowRepeat=false — does not return used speech when new + used exist
+const resultE = selectSpeechLayer({
+  poolSpeeches: [speechNova, speechUsada],
+  aiSessionSpeechIds: new Set(),
+  usedSpeechIds: new Set(['used-1']),
+  allowRepeat: false,
+});
+assert('(e) allowRepeat=false returns only unused speech when mix exists', resultE.length > 0 && resultE.every(s => s.id !== 'used-1'));
+
 console.log('\nResult:', pass, 'passed,', fail, 'failed');
 if (fail > 0) process.exit(1);

@@ -404,19 +404,18 @@ export function generateSlotPrompt({
   //
   // Quando emotionCategories tem itens, a ladder relaxa INTENSIDADE antes de EMOÇÃO (D-16-06):
   //   1. emoção ∩ intensidade ∩ !usedSpeechIds
-  //   2. emoção ∩ intensidade (ignora dedup)
-  //   3. emoção ∩ intensidade±1 ∩ !usedSpeechIds (afrouxa intensidade, mantém emoção+dedup)
-  //   4. emoção ∩ qualquer intensidade
-  //   5. pool todo (auto-desativação D-16-11 — garante retorno quando poolSpeeches.length>0)
+  //   2. emoção ∩ intensidade±1 ∩ !usedSpeechIds (afrouxa intensidade, mantém emoção+dedup)
+  //   3. emoção ∩ !usedSpeechIds (afrouxa intensidade completamente, mantém emoção+dedup)
+  //   4. !usedSpeechIds (pool todo com dedup — D-04/D-09: dedup SEMPRE exceto na camada de repetidas)
   //
   // Quando emotionCategories está vazio/ausente, a ladder de intensidade pura é preservada:
   //   1. intensidade ∩ !usedSpeechIds
-  //   2. só intensidade (ignora dedup)
-  //   3. só dedup (ignora intensidade)
-  //   4. pool todo
+  //   2. !usedSpeechIds (pool todo com dedup)
   //
   // Camada de repetidas (Phase 19 / D-06): só quando allowRepeat=true e todas as camadas acima
   //   retornaram vazio. Ordena por use_count crescente, empate por last_used_at crescente (vazio=0).
+  // Nota: se allowRepeat=false e o pool deduplicado esgotar, availableSpeeches ficará vazio
+  //   e generateSlotPrompt retorna null (D-07: gera só o que dá e para).
   const slotEmotions = Array.isArray(emotionCategories) ? emotionCategories : []
 
   // [Camada 0 — D-08, D-09, D-10] Falas IA da sessão (prioridade máxima)
@@ -436,41 +435,41 @@ export function generateSlotPrompt({
 
   if (!speechLayerResolved) {
   if (slotEmotions.length > 0) {
-    // COH-03: ladder com eixo emoção
-    // WR-01: clamp ao range válido [1,4] — evita incluir intensity_level 0/negativo/5 na camada 3
+    // COH-03: ladder com eixo emoção — dedup (D-04/D-09) mantido em TODAS as camadas
+    // WR-01: clamp ao range válido [1,4] — evita incluir intensity_level 0/negativo/5 na camada 2
     const intensitiesExpanded = [...new Set(intensities.flatMap(i => [i - 1, i, i + 1]).filter(v => v >= 1 && v <= 4))]
 
+    // Camada 1: emoção ∩ intensidade ∩ !used
     availableSpeeches = poolSpeeches.filter(s =>
       slotEmotions.includes(s.emotion_category) && intensities.includes(s.intensity_level) && !usedSpeechIds.has(s.id)
     )
-    if (availableSpeeches.length === 0) {
-      availableSpeeches = poolSpeeches.filter(s =>
-        slotEmotions.includes(s.emotion_category) && intensities.includes(s.intensity_level)
-      )
-    }
+    // Camada 2: emoção ∩ intensidade±1 ∩ !used (afrouxa intensidade)
     if (availableSpeeches.length === 0) {
       availableSpeeches = poolSpeeches.filter(s =>
         slotEmotions.includes(s.emotion_category) && intensitiesExpanded.includes(s.intensity_level) && !usedSpeechIds.has(s.id)
       )
     }
+    // Camada 3: emoção ∩ !used (afrouxa intensidade completamente)
     if (availableSpeeches.length === 0) {
       availableSpeeches = poolSpeeches.filter(s =>
-        slotEmotions.includes(s.emotion_category)
+        slotEmotions.includes(s.emotion_category) && !usedSpeechIds.has(s.id)
       )
     }
+    // Camada 4: pool todo ∩ !used (D-04/D-09: dedup mantido)
     if (availableSpeeches.length === 0) {
-      // Camada 5: auto-desativação — pool todo (D-16-11)
-      availableSpeeches = poolSpeeches
+      availableSpeeches = poolSpeeches.filter(s => !usedSpeechIds.has(s.id))
     }
   } else {
     // Ladder de intensidade pura (comportamento original, preservado quando emotionCategories=[])
+    // Dedup (D-04/D-09) mantido em TODAS as camadas
+    // Camada 1: intensidade ∩ !used
     availableSpeeches = poolSpeeches.filter(s => !usedSpeechIds.has(s.id) && intensities.includes(s.intensity_level))
-    if (availableSpeeches.length === 0) availableSpeeches = poolSpeeches.filter(s => intensities.includes(s.intensity_level))
+    // Camada 2: pool todo ∩ !used (afrouxa intensidade)
     if (availableSpeeches.length === 0) availableSpeeches = poolSpeeches.filter(s => !usedSpeechIds.has(s.id))
-    if (availableSpeeches.length === 0) availableSpeeches = poolSpeeches
   }
 
   // [Camada de repetidas — D-06] Só ativa com allowRepeat=true quando ladder normal esgota.
+  // Com allowRepeat=false e pool esgotado, availableSpeeches=[]: generateSlotPrompt retorna null (D-07).
   if (availableSpeeches.length === 0 && allowRepeat) {
     const dateOrMin = s => s.last_used_at ? new Date(s.last_used_at).getTime() : 0
     availableSpeeches = poolSpeeches
@@ -482,6 +481,9 @@ export function generateSlotPrompt({
   // 5. Sortear aleatoriamente dos pools disponíveis.
   const speech = availableSpeeches[Math.floor(Math.random() * availableSpeeches.length)]
   const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
+
+  // D-07: pool de falas esgotado sem allowRepeat → retornar null (gera só o que dá e para).
+  if (!speech) return null
 
   // 5b. Pipeline de seleção de outfit com fallback auto-desativável (COH-04 + COH-05 / D-16-11).
   //
