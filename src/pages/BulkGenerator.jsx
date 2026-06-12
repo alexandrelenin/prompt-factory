@@ -6,7 +6,7 @@ import { mapPbError } from '../lib/pbError'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec } from '../lib/promptEngine'
+import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec, isNonSolo } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2, Scissors, ClipboardList } from 'lucide-react'
 
@@ -293,11 +293,26 @@ export default function BulkGenerator() {
           return { ...base, slot: `${base.slot}#${i + 1}`, label: `Prompt ${i + 1}` }
         })
 
-        for (const slot of slotsToGenerate) {
+        let nonSoloCount = 0
+        const TARGET_NON_SOLO_MIN = 1
+        const TARGET_NON_SOLO_MAX = 2
+        const totalSlots = slotsToGenerate.length
+
+        for (let slotIdx = 0; slotIdx < slotsToGenerate.length; slotIdx++) {
+          const slot = slotsToGenerate[slotIdx]
+          const slotsRemaining = totalSlots - slotIdx
+          const nonSoloPool = scenarios.filter(s => isNonSolo(s))
+          const soloPool = scenarios.filter(s => !isNonSolo(s))
+          const mustForceNonSolo = nonSoloCount < TARGET_NON_SOLO_MIN && slotsRemaining <= (TARGET_NON_SOLO_MIN - nonSoloCount)
+          const mustForceSolo = nonSoloCount >= TARGET_NON_SOLO_MAX
+          let scenariosForSlot = scenarios
+          if (mustForceNonSolo && nonSoloPool.length > 0) scenariosForSlot = nonSoloPool
+          else if (mustForceSolo) scenariosForSlot = soloPool.length > 0 ? soloPool : scenarios.filter(() => false)
+
           const result = generateSlotPrompt({
             persona,
             page: null,
-            scenarios,
+            scenarios: scenariosForSlot,
             speeches: currentSpeeches,
             outfits,
             technicalSpecs,
@@ -317,6 +332,7 @@ export default function BulkGenerator() {
 
           const { speech, scenario, outfit, techSpec, prompt: finalPrompt } = result
 
+          if (isNonSolo(scenario)) nonSoloCount++
           usedSpeechIds.add(speech.id)
           usedScenarioCount[scenario.id] = (usedScenarioCount[scenario.id] || 0) + 1
           usedOutfitCount[outfit.id] = (usedOutfitCount[outfit.id] || 0) + 1
@@ -385,11 +401,26 @@ export default function BulkGenerator() {
           return { ...base, slot: `${base.slot}#${i + 1}`, label: `Prompt ${i + 1}` }
         })
 
-        for (const slot of slotsToGenerate) {
+        let nonSoloCount = 0
+        const TARGET_NON_SOLO_MIN = 1
+        const TARGET_NON_SOLO_MAX = 2
+        const totalSlots = slotsToGenerate.length
+
+        for (let slotIdx = 0; slotIdx < slotsToGenerate.length; slotIdx++) {
+          const slot = slotsToGenerate[slotIdx]
+          const slotsRemaining = totalSlots - slotIdx
+          const nonSoloPool = scenarios.filter(s => isNonSolo(s))
+          const soloPool = scenarios.filter(s => !isNonSolo(s))
+          const mustForceNonSolo = nonSoloCount < TARGET_NON_SOLO_MIN && slotsRemaining <= (TARGET_NON_SOLO_MIN - nonSoloCount)
+          const mustForceSolo = nonSoloCount >= TARGET_NON_SOLO_MAX
+          let scenariosForSlot = scenarios
+          if (mustForceNonSolo && nonSoloPool.length > 0) scenariosForSlot = nonSoloPool
+          else if (mustForceSolo) scenariosForSlot = soloPool.length > 0 ? soloPool : scenarios.filter(() => false)
+
           const result = generateSlotPrompt({
             persona,
             page,
-            scenarios,
+            scenarios: scenariosForSlot,
             speeches: currentSpeeches,
             outfits,
             technicalSpecs,
@@ -409,6 +440,7 @@ export default function BulkGenerator() {
 
           const { speech, scenario, outfit, techSpec, prompt: finalPrompt } = result
 
+          if (isNonSolo(scenario)) nonSoloCount++
           usedSpeechIds.add(speech.id)
           usedScenarioCount[scenario.id] = (usedScenarioCount[scenario.id] || 0) + 1
           usedOutfitCount[outfit.id] = (usedOutfitCount[outfit.id] || 0) + 1
