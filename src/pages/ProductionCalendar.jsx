@@ -1,15 +1,38 @@
 import { useState, useMemo } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useCollection } from '../lib/useCollection'
+import { useRealtimeCollection } from '../lib/realtime'
+import pb from '../lib/pb'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import { ChevronLeft, ChevronRight, CheckCircle, Clock } from 'lucide-react'
+
+function todayBR() {
+  const parts = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(new Date())
+  const p = Object.fromEntries(parts.map(({ type, value }) => [type, value]))
+  return `${p.year}-${p.month}-${p.day}`
+}
 
 export default function ProductionCalendar() {
   const [currentDate, setCurrentDate] = useState(new Date())
 
   const { data: prompts, loading: lPrompts, error: ePrompts, refetch: refetchPrompts } = useCollection('generated_prompts')
   const { data: pages, loading: lPages } = useCollection('pages')
+
+  const navigate = useNavigate()
+
+  const currentUserId = pb.authStore.record?.id
+  const ownerFilter = currentUserId ? `owner = "${currentUserId}"` : null
+
+  useRealtimeCollection('generated_prompts', {
+    filter: ownerFilter,
+    onEvent: refetchPrompts,
+    onConnect: refetchPrompts,
+  })
 
   if (lPrompts || lPages) return <LoadingState label="Carregando calendário…" />
   if (ePrompts) return <ErrorState message={ePrompts.message} onRetry={refetchPrompts} />
@@ -34,8 +57,8 @@ export default function ProductionCalendar() {
     return (prompts ?? []).filter(p => pbDateOnly(p.production_date) === dateStr)
   }
 
-  const today = new Date().toISOString().split('T')[0]
-  const totalGoal = (pages ?? []).reduce((sum, p) => sum + (p.daily_video_goal || 0), 0)
+  const today = todayBR()
+  const totalGoal = (pages ?? []).filter(p => p.status === 'active').reduce((sum, p) => sum + (p.daily_video_goal || 0), 0)
 
   const days = []
   for (let i = 0; i < firstDayOfWeek; i++) {
@@ -50,7 +73,7 @@ export default function ProductionCalendar() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold">Production Calendar</h1>
-          <p className="text-gray-500 text-sm">Meta diária: {totalGoal} prompts ({(pages ?? []).length} páginas)</p>
+          <p className="text-gray-500 text-sm">Meta diária: {totalGoal} prompts ({(pages ?? []).filter(p => p.status === 'active').length} páginas ativas)</p>
         </div>
       </div>
 
@@ -84,9 +107,10 @@ export default function ProductionCalendar() {
             return (
               <div
                 key={day}
-                className={`p-2 rounded-lg min-h-[80px] border ${
-                  isToday ? 'border-brand-primary bg-brand-primary/5' :
-                  'border-dark-600 hover:border-dark-500'
+                onClick={() => navigate(`/queue?date=${dateStr}`)}
+                className={`p-2 rounded-lg min-h-[80px] border cursor-pointer transition ${
+                  isToday ? 'border-brand-primary bg-brand-primary/5 hover:bg-brand-primary/10' :
+                  'border-dark-600 hover:border-brand-primary/50 hover:bg-dark-700'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
@@ -105,9 +129,9 @@ export default function ProductionCalendar() {
                       />
                     </div>
                     <div className="flex gap-0.5 flex-wrap mt-0.5">
-                      {dayPrompts.filter(p => p.status === 'used').length > 0 && (
+                      {dayPrompts.filter(p => p.status === 'posted').length > 0 && (
                         <span className="text-[9px] px-1 bg-brand-green/20 text-brand-green rounded">
-                          {dayPrompts.filter(p => p.status === 'used').length} used
+                          {dayPrompts.filter(p => p.status === 'posted').length} postados
                         </span>
                       )}
                     </div>
