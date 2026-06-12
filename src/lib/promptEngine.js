@@ -1,4 +1,5 @@
 import { getCollection } from './storage'
+import pb from './pb'
 
 // Bulk/auto paths usam SEMPRE a spec padrão (selfie) de forma determinística;
 // formatos alternativos (daughter/dialogue/walk) são escolhidos manualmente no PromptGenerator.
@@ -570,12 +571,15 @@ export async function generateRandomPrompt(pageId) {
   if (!pageScenarios.length || !pageSpeaches.length || !pageOutfits.length || !activeTechSpec) return null
 
   const now = new Date()
-  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
   const today = now.toISOString().split('T')[0]
 
-  const recentSpeechIds = prompts
-    .filter(p => p.page_id === pageId && new Date(p.production_date) >= sevenDaysAgo)
-    .map(p => p.speech_id)
+  // D-04: dedup global via use_count — substitui histórico de 7 dias.
+  const usedPbSpeeches = await pb.collection('speeches').getFullList({
+    filter: 'use_count > 0',
+    fields: 'id',
+    requestKey: 'random-used-speech-ids',
+  })
+  const globalUsedIds = new Set(usedPbSpeeches.map(s => s.id))
 
   const todayScenarioCounts = {}
   prompts
@@ -584,7 +588,7 @@ export async function generateRandomPrompt(pageId) {
       todayScenarioCounts[p.scenario_id] = (todayScenarioCounts[p.scenario_id] || 0) + 1
     })
 
-  let availableSpeeches = pageSpeaches.filter(s => !recentSpeechIds.includes(s.id))
+  let availableSpeeches = pageSpeaches.filter(s => !globalUsedIds.has(s.id))
   if (availableSpeeches.length === 0) availableSpeeches = pageSpeaches
 
   let availableScenarios = pageScenarios.filter(s => (todayScenarioCounts[s.id] || 0) < 2)
