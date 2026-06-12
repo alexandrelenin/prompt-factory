@@ -34,6 +34,27 @@ if (process.env.NODE_ENV === 'production') {
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
+const PB_URL = process.env.PB_URL || 'https://pb.institutosintonia.com.br'
+
+// Middleware: validate the PB JWT the user already has (D-08).
+// Calls PB auth-refresh with the raw token (no Bearer prefix — PB takes the cru token).
+// User-Agent is mandatory: Cloudflare WAF 403s default lib UAs (memory: prod_pb_api_cloudflare_ua).
+async function requireAuth(req, res, next) {
+  const auth = req.get('authorization') || ''
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : null
+  if (!token) return res.status(401).json({ error: 'unauthorized' })
+  try {
+    const r = await fetch(`${PB_URL}/api/collections/users/auth-refresh`, {
+      method: 'POST',
+      headers: { 'Authorization': token, 'User-Agent': 'prompt-factory-api/1.0' },
+    })
+    if (!r.ok) return res.status(401).json({ error: 'unauthorized' })
+    next()
+  } catch {
+    return res.status(401).json({ error: 'unauthorized' })
+  }
+}
+
 // Fonte de verdade dos emotion_category canônicos (D-16-01, D-16-04)
 const CANONICAL_EMOTIONS = [
   'conexão emocional',
@@ -200,7 +221,7 @@ Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
 }
 
 // Generate new speeches (handles large quantities via batching)
-app.post('/api/generate-speeches', async (req, res) => {
+app.post('/api/generate-speeches', requireAuth, async (req, res) => {
   try {
     const { quantity = 10, category, intensity, existingSpeeches = [], pegaMode = false } = req.body
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
@@ -253,7 +274,7 @@ REGLAS:
 - Varía el estilo: preguntas, confesiones, retos, reflexiones` + guideSection
 
 // Generate captions for Instagram Reels
-app.post('/api/generate-captions', async (req, res) => {
+app.post('/api/generate-captions', requireAuth, async (req, res) => {
   try {
     const { speeches } = req.body
     if (!speeches || !speeches.length) return res.status(400).json({ error: 'No speeches provided' })
@@ -264,17 +285,45 @@ app.post('/api/generate-captions', async (req, res) => {
       model: 'gpt-4o-mini',
       messages: [
         { role: 'system', content: CAPTION_SYSTEM_PROMPT },
-        { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels:\n\n${speechList}\n\nResponde SOLO con un JSON array con campos separados:\n[{"hook":"frase gancho con emoji","cta":"CTA o pregunta con emoji","hashtags":"#tag1 #tag2 #tag3 #tag4 #tag5"}]` }
+        { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels:\n\n${speechList}\n\nResponde con un objeto JSON { "captions": [...] } con campos separados:\n{"hook":"frase gancho con emoji","cta":"CTA o pregunta con emoji","hashtags":"#tag1 #tag2 #tag3 #tag4 #tag5"}` }
       ],
       temperature: 0.9,
       max_tokens: Math.min(speeches.length * 200, 4000),
+      response_format: {
+        type: 'json_schema',
+        json_schema: {
+          name: 'captions_batch',
+          strict: true,
+          schema: {
+            type: 'object',
+            properties: {
+              captions: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    hook: { type: 'string' },
+                    cta: { type: 'string' },
+                    hashtags: { type: 'string' },
+                  },
+                  required: ['hook', 'cta', 'hashtags'],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ['captions'],
+            additionalProperties: false,
+          },
+        },
+      },
     })
 
-    const content = completion.choices[0].message.content
-    const jsonMatch = content.match(/\[[\s\S]*\]/)
-    if (!jsonMatch) return res.status(500).json({ error: 'Failed to parse captions' })
-
-    const captions = JSON.parse(jsonMatch[0])
+    const choice = completion.choices[0]
+    if (choice.message.refusal || choice.finish_reason !== 'stop') {
+      throw new Error(`captions refused/truncated: refusal=${choice.message.refusal}, finish_reason=${choice.finish_reason}`)
+    }
+    const result = JSON.parse(choice.message.content)
+    const captions = result.captions
 
     res.json({
       captions,
@@ -314,7 +363,7 @@ CAMPO scenario_type: classifica o tipo de cena. Valores permitidos: solo (protag
 
 const VALID_SCENARIO_TYPES = ['solo', 'movement', 'vehicle', 'situational_character']
 
-app.post('/api/generate-scenarios', async (req, res) => {
+app.post('/api/generate-scenarios', requireAuth, async (req, res) => {
   try {
     const { quantity = 8, persona = {}, existingScenarios = [], archetype = '' } = req.body
     // WR-03: espelha a validação de /api/generate-speeches — quantity não-numérico
@@ -327,7 +376,7 @@ app.post('/api/generate-scenarios', async (req, res) => {
       ? `\n\nESCENARIOS QUE YA EXISTEN (NUNCA repitas ninguno):\n${existingScenarios.slice(-60).map(s => `- ${s}`).join('\n')}`
       : ''
 
-    const userPrompt = `Genera exactamente ${quantity} escenarios NUEVOS, únicos y coherentes con el personaje.\n${personaCtx}${existingList}\n\nResponde SOLO con un JSON array. Formato:\n[{"scenario_name":"nombre corto en inglés","scenario_description":"cinematic English description for the video model","environment_type":"indoor|outdoor","time_of_day":"sunset","visual_mood":"warm romantic","categoria_variedade":"tema","scenario_type":"solo|movement|vehicle|situational_character"}]`
+    const userPrompt = `Genera exactamente ${quantity} escenarios NUEVOS, únicos y coherentes con el personaje.\n${personaCtx}${existingList}`
 
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
@@ -337,15 +386,47 @@ app.post('/api/generate-scenarios', async (req, res) => {
       ],
       temperature: 0.9,
       max_tokens: Math.min(4000, quantity * 240),
+      response_format: {
+        type: 'json_schema',
+        json_schema: {
+          name: 'scenarios_batch',
+          strict: true,
+          schema: {
+            type: 'object',
+            properties: {
+              scenarios: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    scenario_name: { type: 'string' },
+                    scenario_description: { type: 'string' },
+                    environment_type: { type: 'string', enum: ['indoor', 'outdoor'] },
+                    time_of_day: { type: 'string', enum: ['sunrise', 'morning', 'midday', 'afternoon', 'sunset', 'dusk', 'golden hour', 'twilight', 'early evening', 'evening', 'night'] },
+                    visual_mood: { type: 'string' },
+                    categoria_variedade: { type: 'string' },
+                    scenario_type: { type: 'string', enum: VALID_SCENARIO_TYPES },
+                  },
+                  required: ['scenario_name', 'scenario_description', 'environment_type', 'time_of_day', 'visual_mood', 'categoria_variedade', 'scenario_type'],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ['scenarios'],
+            additionalProperties: false,
+          },
+        },
+      },
     })
 
-    const content = completion.choices[0].message.content
-    const jsonMatch = content.match(/\[[\s\S]*\]/)
-    if (!jsonMatch) return res.status(500).json({ error: 'Failed to parse scenarios' })
-
-    // WR-03: rede de segurança — scenario_type é instrução de prompt (sem json_schema strict);
-    // valores inventados pelo modelo viram '' (não classificado) em vez de 400 silencioso no PB.
-    const scenarios = JSON.parse(jsonMatch[0])
+    const choice = completion.choices[0]
+    if (choice.message.refusal || choice.finish_reason !== 'stop') {
+      throw new Error(`scenarios refused/truncated: refusal=${choice.message.refusal}, finish_reason=${choice.finish_reason}`)
+    }
+    // WR-03: json_schema strict garante scenario_type dentro do enum; rede de segurança mantida
+    // mas nunca mais acionada (strict rejeita valores fora do enum antes de chegar aqui).
+    const result = JSON.parse(choice.message.content)
+    const scenarios = result.scenarios
     for (const s of scenarios) {
       if (!VALID_SCENARIO_TYPES.includes(s.scenario_type)) s.scenario_type = ''
     }
@@ -366,14 +447,14 @@ app.post('/api/generate-scenarios', async (req, res) => {
 
 const OUTFIT_SYSTEM_PROMPT = `Você é um estilista especialista em looks masculinos para Reels de Instagram voltados para mulheres 40+. Crie descrições de vestuário ORIGINAIS, coerentes com o arquétipo, que transmitam status, autenticidade e apelo. NUNCA copie nem adapte conteúdo de terceiros. NUNCA use textos de outros conteúdos. IMPORTANTE: escreva o campo "outfit_description" SEMPRE em INGLÊS (descrição visual cinematográfica para o modelo de vídeo Veo3); os campos color_palette e style também em inglês. CAMPO dress_code: inclua em cada look o campo "dress_code" classificando a formalidade em EXATAMENTE um destes 4 valores: "casual" (camiseta/jeans/look de fazenda/esportivo), "smart-casual" (blazer informal/camisa social sem gravata/malha refinada), "formal" (terno completo/camisa e gravata), "black-tie" (smoking/traje de gala). Output: array JSON com os campos outfit_code (string), outfit_description (string), color_palette (string), style (string), dress_code (casual|smart-casual|formal|black-tie).` + guideSection
 
-app.post('/api/generate-outfits', async (req, res) => {
+app.post('/api/generate-outfits', requireAuth, async (req, res) => {
   try {
     const { quantity = 6, archetype = '', existingOutfits = [] } = req.body
     const existingList = existingOutfits.length > 0
       ? `\n\nOUTFITS QUE JÁ EXISTEM (NUNCA repita nenhum):\n${existingOutfits.slice(-20).map(o => `- ${o}`).join('\n')}`
       : ''
 
-    const userPrompt = `Arquétipo: ${archetype}. Gere exatamente ${quantity} looks distintos para esse personagem.${existingList}\n\nEvite repetir. Responda SOMENTE com um JSON array. Formato:\n[{"outfit_code":"código","outfit_description":"descrição do look","color_palette":"paleta de cores","style":"estilo","dress_code":"casual|smart-casual|formal|black-tie"}]`
+    const userPrompt = `Arquétipo: ${archetype}. Gere exatamente ${quantity} looks distintos para esse personagem.${existingList}`
 
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
@@ -383,14 +464,45 @@ app.post('/api/generate-outfits', async (req, res) => {
       ],
       temperature: 0.9,
       max_tokens: Math.min(4000, quantity * 240),
+      response_format: {
+        type: 'json_schema',
+        json_schema: {
+          name: 'outfits_batch',
+          strict: true,
+          schema: {
+            type: 'object',
+            properties: {
+              items: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    outfit_code: { type: 'string' },
+                    outfit_description: { type: 'string' },
+                    color_palette: { type: 'string' },
+                    style: { type: 'string' },
+                    dress_code: { type: 'string', enum: ['casual', 'smart-casual', 'formal', 'black-tie'] },
+                  },
+                  required: ['outfit_code', 'outfit_description', 'color_palette', 'style', 'dress_code'],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ['items'],
+            additionalProperties: false,
+          },
+        },
+      },
     })
 
-    const content = completion.choices[0].message.content
-    const jsonMatch = content.match(/\[[\s\S]*\]/)
-    if (!jsonMatch) return res.status(500).json({ error: 'Failed to parse outfits' })
+    const choice = completion.choices[0]
+    if (choice.message.refusal || choice.finish_reason !== 'stop') {
+      throw new Error(`outfits refused/truncated: refusal=${choice.message.refusal}, finish_reason=${choice.finish_reason}`)
+    }
+    const result = JSON.parse(choice.message.content)
 
     res.json({
-      items: JSON.parse(jsonMatch[0]),
+      items: result.items,
       usage: {
         prompt_tokens: completion.usage.prompt_tokens,
         completion_tokens: completion.usage.completion_tokens,
