@@ -32,7 +32,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 | 20. Variação de Geração | 5/5 | Complete    | 2026-06-12 |
 | 21. Motor Unificado | 2/2 | Complete   | 2026-06-12 |
 | 22. Infra + API Hardening | 0/TBD | Not started | - |
-| 23. Import Weuker | 0/TBD | Not started | - |
+| 23. Import Weuker | 0/2 | Not started | - |
 | 24. Hardening Restante | 0/TBD | Not started | - |
 
 ## Phase Details
@@ -230,7 +230,16 @@ Plans:
 **Parallel-safe with**: Todas as fases (opera em repo irmão, sem overlap de arquivo)
 **Conflicts with**: Nenhum
 **Files principais**: /home/alex/projects/prompt-factory/ (repo irmão, leitura), CONTENT-DIFF.md
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+**Wave 1**
+
+- [ ] 23-01-PLAN.md — Reconfirmar artefatos do Weuker + gerar CONTENT-DIFF.md (decisão por item)
+
+**Wave 2** *(blocked on 23-01 + gate de aprovação do Alex)*
+
+- [ ] 23-02-PLAN.md — Gate D-05 + deploy seletivo dos aprovados (PB/server.js) + verify browser + limpeza
+
 **UI hint**: no
 
 ---
