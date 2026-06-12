@@ -28,7 +28,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 |-------|----------------|--------|-----------|
 | 17. Schema v3 + Status Canônico | 3/3 | Complete    | 2026-06-11 |
 | 18. Fluxo de Produção | 4/4 | Complete    | 2026-06-12 |
-| 19. Falas: Tracking de Uso + CTA | 3/5 | In Progress|  |
+| 19. Falas: Tracking de Uso + CTA | 4/5 | In Progress|  |
 | 20. Variação de Geração | 0/TBD | Not started | - |
 | 21. Motor Unificado | 0/TBD | Not started | - |
 | 22. Infra + API Hardening | 0/TBD | Not started | - |
@@ -120,7 +120,7 @@ Plans:
 
 **Wave 2** *(blocked on 19-01)*
 
-- [ ] 19-04-PLAN.md — BulkGenerator: seed global + pool check + modal bloqueante + aiSessionSpeechIds
+- [x] 19-04-PLAN.md — BulkGenerator: seed global + pool check + modal bloqueante + aiSessionSpeechIds
 
 **Wave 3** *(blocked on 19-04)*
 

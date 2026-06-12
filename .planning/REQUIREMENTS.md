@@ -23,11 +23,11 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 
 - [x] **SPK-01**: Fala usada é marcada (`last_used_at` + `use_count` em `speeches`) e nunca mais é sorteada — dedup GLOBAL (qualquer página/persona), cross-session, em todos os paths de geração (bulk páginas, persona-only, manual/random)
 - [x] **SPK-02**: Histórico existente é backfilled a partir de `generated_prompts.speech_id` na migration
-- [ ] **SPK-03**: Antes de gerar, o sistema calcula o pool disponível; se insuficiente para a rodada, exibe aviso bloqueante com confirmação ("X falas únicas para Y prompts — repetir?")
+- [x] **SPK-03**: Antes de gerar, o sistema calcula o pool disponível; se insuficiente para a rodada, exibe aviso bloqueante com confirmação ("X falas únicas para Y prompts — repetir?")
 - [x] **SPK-04**: Falas IA geradas na rodada atual têm prioridade máxima de uso; o resto do pool segue "nunca usada primeiro, mais antiga primeiro"; sem dedup furado cross-página na mesma rodada
 - [x] **SPK-05**: Campo `cta_type` em `speeches` (pergunta_ab, opiniao_direta, experiencia, desafio) + SYSTEM_PROMPT gera falas com CTA embutido variado, peso menor em "desafio" (te atreves), sem keyword-CTAs
-- [ ] **SPK-06**: Tela Speeches mostra banner de pool disponível com atalho "Gerar mais com IA"; categoria "pega" aparece nos filtros
-- [ ] **SPK-07**: GeneratedPrompts exibe/filtra a fala usada (speech_id) para auditoria
+- [x] **SPK-06**: Tela Speeches mostra banner de pool disponível com atalho "Gerar mais com IA"; categoria "pega" aparece nos filtros
+- [x] **SPK-07**: GeneratedPrompts exibe/filtra a fala usada (speech_id) para auditoria
 
 ### VAR — Variação de geração (cenas, câmera, legenda)
 
@@ -62,7 +62,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 - [ ] **FIX-02**: Campo `archetype` presente nos formulários de Personas (CRÍTICO — edit hoje apaga o arquétipo), Scenarios e Outfits
 - [ ] **FIX-03**: Edits enviam payload limpo (só campos do form) e todos os saves/deletes têm guard de duplo-clique + loading state
 - [ ] **FIX-04**: Erros inline limpam (timeout/dismiss/reabertura) e confirmações usam modal estilizado (fim do window.confirm)
-- [ ] **FIX-05**: Saves de lote com chunking/allSettled + contagem "X de Y salvos" (Bulk, Speeches, Scenarios, Outfits — inclui código IA sem colisão)
+- [x] **FIX-05**: Saves de lote com chunking/allSettled + contagem "X de Y salvos" (Bulk, Speeches, Scenarios, Outfits — inclui código IA sem colisão)
 - [ ] **FIX-06**: Delete de página avisa dependências ("X prompts, Y na fila") antes de confirmar; órfãos preservados
 - [ ] **FIX-07**: Outfits com filtro/busca por arquétipo + badge de arquétipo no card
 - [ ] **FIX-08**: Slots: botão reativar, ordenação por horário, validação 1–4, alerta de emotion_categories vazio
@@ -104,11 +104,11 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 | PROD-09 | 18 | Complete |
 | SPK-01 | 19 | Complete |
 | SPK-02 | 17 | Complete |
-| SPK-03 | 19 | Pending |
+| SPK-03 | 19 | Complete |
 | SPK-04 | 19 | Complete |
 | SPK-05 | 19 | Complete |
-| SPK-06 | 19 | Pending |
-| SPK-07 | 19 | Pending |
+| SPK-06 | 19 | Complete |
+| SPK-07 | 19 | Complete |
 | VAR-01 | 20 | Complete |
 | VAR-02 | 20 | Pending |
 | VAR-03 | 20 | Pending |
@@ -128,7 +128,7 @@ Fontes: 3 demandas do Alex + varredura guiada tela-a-tela (15 dossiês + DECISIO
 | FIX-02 | 20 + 24 | Pending |
 | FIX-03 | 24 | Pending |
 | FIX-04 | 24 | Pending |
-| FIX-05 | 19 + 20 + 24 | Pending |
+| FIX-05 | 19 + 20 + 24 | Complete |
 | FIX-06 | 24 | Pending |
 | FIX-07 | 24 | Pending |
 | FIX-08 | 24 | Pending |
