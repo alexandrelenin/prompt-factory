@@ -16,11 +16,17 @@ export default function PromptGenerator() {
   const [selectedTechId, setSelectedTechId] = useState('')
   const [selectedSlot, setSelectedSlot] = useState('')
   const [generatedPrompt, setGeneratedPrompt] = useState('')
+  const [generatedCaption, setGeneratedCaption] = useState('')
+  const [useAiCaption, setUseAiCaption] = useState(false)
+  const [captionLoading, setCaptionLoading] = useState(false)
   const [alerts, setAlerts] = useState([])
   const [copied, setCopied] = useState(false)
+  const [copiedCaption, setCopiedCaption] = useState(false)
   const [saved, setSaved] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+
+  const API_URL = window.location.hostname === 'localhost' ? 'http://localhost:3050' : window.location.origin
 
   // 6 independent useCollection calls — D-02: primary drives loading guard, all equal here
   const { data: pagesRaw, loading: lPages, error: ePages, refetch: refetchPages } = useCollection('pages')
@@ -94,7 +100,7 @@ export default function PromptGenerator() {
   const filteredOutfits = matchOutfits.length > 0 ? matchOutfits : fallbackOutfits
   const filteredSpeeches = selectedPage ? speeches.filter(s => s.language === selectedPage.language) : speeches
 
-  function handleGenerate() {
+  async function handleGenerate() {
     const scenario = scenarios.find(s => s.id === selectedScenarioId)
     const speech = speeches.find(s => s.id === selectedSpeechId)
     const outfit = outfits.find(o => o.id === selectedOutfitId)
@@ -106,10 +112,34 @@ export default function PromptGenerator() {
       return
     }
 
-    const prompt = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec })
+    const { prompt, caption } = buildPrompt({ persona, scenario, speech, outfit, technicalSpec: techSpec })
     setGeneratedPrompt(prompt)
     setSaved(false)
     setCopied(false)
+    // Use template caption as immediate fallback (replaced by AI if toggle active)
+    setGeneratedCaption(caption)
+
+    if (useAiCaption) {
+      setCaptionLoading(true)
+      try {
+        const res = await fetch(`${API_URL}/api/generate-captions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ speeches: [{ speech_text: speech.speech_text, emotion_category: speech.emotion_category }] }),
+        })
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        const data = await res.json()
+        const c = data.captions?.[0]
+        if (c) {
+          setGeneratedCaption(`${c.hook}\n\n${c.cta}\n\n.\n.\n.\n${c.hashtags}`)
+        }
+      } catch {
+        setAlerts(prev => [...prev, { type: 'error', message: 'Legenda IA indisponível — usando template' }])
+        // caption template already set above — maintain it
+      } finally {
+        setCaptionLoading(false)
+      }
+    }
   }
 
   async function handleRandomGenerate() {
@@ -118,7 +148,7 @@ export default function PromptGenerator() {
       return
     }
 
-    const result = await generateRandomPrompt(selectedPageId)
+    const result = await generateRandomPrompt(selectedPageId, effectiveSlots)
     if (!result) {
       setAlerts([{ type: 'error', message: 'Não foi possível gerar — verifique os dados da página' }])
       return
@@ -129,8 +159,8 @@ export default function PromptGenerator() {
     setSelectedOutfitId(result.outfit.id)
     setSelectedTechId(result.technicalSpec.id)
 
-    const prompt = buildPrompt(result)
-    setGeneratedPrompt(prompt)
+    setGeneratedPrompt(result.prompt)
+    setGeneratedCaption(result.caption)
     setSaved(false)
     setCopied(false)
     setAlerts([{ type: 'success', message: '✨ Prompt aleatório gerado com sucesso!' }])
@@ -160,6 +190,7 @@ export default function PromptGenerator() {
         outfit_id: selectedOutfitId,
         technical_id: selectedTechId,
         final_prompt: generatedPrompt,
+        caption: generatedCaption,
         production_date: new Date().toISOString().split('T')[0],
         post_slot: selectedSlot || null,
         status: 'generated',
@@ -187,6 +218,7 @@ export default function PromptGenerator() {
         outfit_id: selectedOutfitId,
         technical_id: selectedTechId,
         final_prompt: generatedPrompt,
+        caption: generatedCaption,
         production_date: new Date().toISOString().split('T')[0],
         post_slot: selectedSlot || null,
         status: 'used',
