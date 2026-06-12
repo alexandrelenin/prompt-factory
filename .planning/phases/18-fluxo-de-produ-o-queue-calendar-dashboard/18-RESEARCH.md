@@ -643,22 +643,22 @@ filter: `owner = "${uid}" && production_date >= "${todayBR()} 00:00:00" && produ
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Speech pool "disponível" = `use_count = 0` ou `last_used_at = null`?**
    - O que sabemos: Phase 17 adicionou `use_count` e `last_used_at`; backfill aplicou 206 speeches de 2177 totais
-   - O que está incerto: qual dos dois campos o Badge D-10 deve usar como critério
-   - Recomendação: ler o plano `17-02-PLAN.md` antes de implementar o filter do Dashboard. Se não resolver, usar `use_count = 0` como critério primário (mais explícito)
+   - O que estava incerto: qual dos dois campos o Badge D-10 deve usar como critério
+   - **RESOLVED:** Usar `use_count = 0` — confirmado por `17-02-PLAN.md` (migration faz backfill de `use_count`; critério primário é `use_count = 0`)
 
 2. **FIX-01 partial na Queue: qual botão está faltando?**
    - O que sabemos: A Queue tem EmptyState em linha 364 com body text mas sem botão de ação
-   - O que está incerto: O EmptyState correto seria um link para `/bulk`? O FIX-01 para a Queue é apenas garantir que esse link apareça
-   - Recomendação: Adicionar `action={{ label: 'Gerar Prompts', to: '/bulk' }}` ao EmptyState da Queue
+   - O que estava incerto: O EmptyState correto seria um link para `/bulk`? O FIX-01 para a Queue é apenas garantir que esse link apareça
+   - **RESOLVED:** `action={{ label: 'Gerar Prompts', to: '/bulk' }}` — per UI-SPEC copywriting contract
 
 3. **`usePaginatedCollection` — variante no mesmo arquivo ou hook separado?**
    - O que sabemos: `useCollection.js` tem 80 linhas, é estável, muitos call sites
-   - O que está incerto: Se adicionar ao mesmo arquivo ou criar `usePaginatedCollection.js`
-   - Recomendação: Arquivo separado para não arriscar regressão nos call sites existentes
+   - O que estava incerto: Se adicionar ao mesmo arquivo ou criar `usePaginatedCollection.js`
+   - **RESOLVED:** Arquivo separado `src/lib/usePaginatedCollection.js` — decidido no plan 18-01
 
 ---
 

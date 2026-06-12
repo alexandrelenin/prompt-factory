@@ -38,58 +38,75 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 ## Phase Details
 
 ### Phase 17: Schema v3 + Status Canônico
+
 **Goal**: PocketBase tem as novas colunas e o enum de status canônico migrados — toda fase subsequente pode ler/gravar sem surpresa de schema
 **Depends on**: Phases 1–16 (PB já em prod)
 **Requirements**: PROD-04, SPK-01 (campos), SPK-02 (backfill), SPK-05 (cta_type), VAR-01 (scenario_type), VAR-05 (camera_type), VAR-06 (campo caption), PROD-02 (copied_for_flow_at)
 **Success Criteria** (o que deve ser VERDADE ao final):
+
   1. Admin UI do PB mostra: `speeches.last_used_at`, `speeches.use_count`, `speeches.cta_type`; `scenarios.scenario_type`; `technical_specs.camera_type`; `generated_prompts.copied_for_flow_at` e `generated_prompts.caption`
   2. `generated_prompts.status` só contém valores do enum canônico (generated / video_ready / posted / rejected) — valores legados (draft/approved/used) foram migrados
   3. `speeches.use_count` e `speeches.last_used_at` refletem o histórico real extraído de `generated_prompts.speech_id`
   4. Migrations são idempotentes e o app em prod não quebra ao ser deployado com o schema novo
+
 **Parallel-safe with**: Phase 22 (infra/server.js sem overlap), Phase 23 (repo diferente), Phase 24 (apenas lê schema existente)
 **Conflicts with**: Phase 18 (lê campos novos), Phase 19 (lê campos novos), Phase 20 (lê scenario_type/camera_type), Phase 21 (lê caption) — todas dependem da Phase 17 estar concluída
 **Plans**: 3 plans
 Plans:
+
 - [x] 17-01-PLAN.md — Schema v3: 7 campos aditivos em 4 collections
 - [x] 17-02-PLAN.md — Backfill use_count + last_used_at em speeches
 - [x] 17-03-PLAN.md — Deploy + verificação live da API prod
+
 **UI hint**: no
 
 ---
 
 ### Phase 18: Fluxo de Produção (Queue / Calendar / Dashboard)
+
 **Goal**: Alex consegue copiar os próximos 5 prompts com um clique, navegar o calendário por data, e ler o Dashboard com dados corretos — tudo em tempo real
 **Depends on**: Phase 17 (copied_for_flow_at + status canônico)
 **Requirements**: PROD-01, PROD-02, PROD-03, PROD-05, PROD-06, PROD-07, PROD-08, PROD-09
 **Success Criteria** (o que deve ser VERDADE ao final):
+
   1. Botão "Copiar próximos 5" na Production Queue copia o texto no formato Flow agent, exibe toast de sucesso e os 5 prompts recebem badge "Copiado" em todos os devices simultaneamente
   2. Se a cópia falhar (Safari/permissão), o status dos prompts NÃO avança e o toast exibe o erro
   3. Clicar num dia no ProductionCalendar abre a Queue filtrada naquele dia; meta do dia usa apenas páginas ativas e status canônico
   4. Dashboard mostra o bloco "próximos 5 a copiar", o badge do pool de falas, o bloco competitor_refs, e o indicador de slot usa posting_slots (não hora do relógio) — "hoje" calculado em fuso local
   5. Production Queue exibe ⚡ ao vivo quando WebSocket ativo e 🔴 offline com polling de fallback quando cai; lista usa paginação server-side com mutações otimistas
+
 **Parallel-safe with**: Phase 19 (arquivos disjuntos: Queue/Calendar/Dashboard vs Bulk/Speeches), Phase 20 (disjunto), Phase 21 (disjunto), Phase 22 (disjunto), Phase 23 (outro repo)
 **Conflicts with**: Phase 17 deve estar completa antes; FIX-10 (modal/preview da Queue) está absorvido nesta fase
 **Files principais**: ProductionQueue.jsx, ProductionCalendar.jsx, Dashboard.jsx, exportUtils.js
 **Plans**: 4 plans
 Plans:
+**Wave 1**
+
 - [ ] 18-01-PLAN.md — exportUtils async + usePaginatedCollection hook
+
+**Wave 2** *(blocked on Wave 1 completion)*
+
 - [ ] 18-02-PLAN.md — ProductionQueue: paginação, copiar-N, modal, realtime
 - [ ] 18-03-PLAN.md — ProductionCalendar: clique, realtime, fuso, páginas ativas
 - [ ] 18-04-PLAN.md — Dashboard: UTC fix, slots dinâmicos, 3 novos blocos
+
 **UI hint**: yes
 
 ---
 
 ### Phase 19: Falas: Tracking de Uso + CTA
+
 **Goal**: Falas nunca se repetem entre gerações; o pool de falas disponíveis é visível e verificável; CTAs são variados e sem o vício "te atreves"
 **Depends on**: Phase 17 (last_used_at, use_count, cta_type campos existem)
 **Requirements**: SPK-01, SPK-03, SPK-04, SPK-05, SPK-06, SPK-07, FIX-05 (batch speeches/bulk)
 **Success Criteria** (o que deve ser VERDADE ao final):
+
   1. Após gerar um lote de 5 prompts no BulkGenerator, nenhuma fala sorteada repete em qualquer geração futura — o dedup é global (qualquer página/persona) e persiste entre sessions
   2. Se o pool disponível for insuficiente para o lote solicitado, o BulkGenerator exibe um aviso bloqueante com contagem ("X falas únicas para Y prompts") antes de gerar; o usuário pode confirmar para permitir repetição
   3. Falas geradas por IA na rodada atual aparecem primeiro; as restantes são ordenadas por "nunca usada primeiro, mais antiga usada primeiro"
   4. Tela Speeches exibe banner com total de falas disponíveis, atalho "Gerar mais com IA", e a categoria "pega" aparece nos filtros
   5. Tela GeneratedPrompts exibe e filtra a fala usada (speech_id) de cada prompt para auditoria
+
 **Parallel-safe with**: Phase 18 (arquivos disjuntos), Phase 20 (ATENÇÃO — ambas tocam promptEngine.js e BulkGenerator.jsx — ver Conflicts), Phase 22 (disjunto), Phase 23 (outro repo)
 **Conflicts with**: Phase 20 (promptEngine.js + BulkGenerator.jsx em overlap — sequenciar 19 → 20); Phase 21 (promptEngine.js — sequenciar 19 → 20 → 21)
 **Files principais**: promptEngine.js, BulkGenerator.jsx, Speeches.jsx, GeneratedPrompts.jsx
@@ -99,15 +116,18 @@ Plans:
 ---
 
 ### Phase 20: Variação de Geração (scenario_type / camera_type / quota / catálogo)
+
 **Goal**: 1–2 dos 5 prompts diários têm cena não-solo (movimento, situacional, veículo), com camera spec compatível e atribuição correta de fala ao personagem secundário
 **Depends on**: Phase 17 (scenario_type e camera_type existem no schema), Phase 19 (promptEngine.js estável — sem conflito de merge)
 **Requirements**: VAR-01, VAR-02, VAR-03, VAR-04, VAR-05, FIX-05 (batch scenarios), FIX-02 (archetype no modal Scenarios)
 **Success Criteria** (o que deve ser VERDADE ao final):
+
   1. Tela Scenarios exibe e filtra por `scenario_type`; modal de criação/edição inclui o campo; os ~330 cenários existentes têm scenario_type preenchido (re-tag via IA)
   2. Tela TechnicalSpecs exibe e filtra por `camera_type`; modal inclui o campo; specs existentes têm camera_type preenchido
   3. BulkGenerator garante que ao menos 1 dos 5 prompts use cena não-solo (se o catálogo do arquétipo tiver); se não houver, degrada graciosamente sem erro
   4. Quando a cena tem `speaker=companion`, o prompt Veo3 gerado atribui a fala ao personagem secundário (ex.: "a filha diz...") com descrição mínima anti identity-drift
   5. A spec de câmera selecionada é compatível com o scenario_type sorteado (ex.: cena vehicle → spec vehicle; standard → standard) — sem acoplamento por substring de nome
+
 **Parallel-safe with**: Phase 18 (arquivos disjuntos), Phase 22 (disjunto), Phase 23 (outro repo), Phase 24 (não toca promptEngine)
 **Conflicts with**: Phase 19 (promptEngine.js + BulkGenerator.jsx — sequenciar após 19); Phase 21 (promptEngine.js — sequenciar 20 → 21)
 **Files principais**: promptEngine.js, BulkGenerator.jsx, Scenarios.jsx, TechnicalSpecs.jsx
@@ -117,14 +137,17 @@ Plans:
 ---
 
 ### Phase 21: Motor Unificado (ENG-04..06 + legenda separada)
+
 **Goal**: O caminho manual/random do PromptGenerator tem coerência v2 completa; legenda é campo independente; random usa slot real do PB sem fetches redundantes
 **Depends on**: Phase 17 (campo caption existe), Phase 20 (promptEngine.js estável após variação — sem conflito de merge)
 **Requirements**: ENG-04, ENG-05, ENG-06, VAR-06 (caption field in engine output)
 **Success Criteria** (o que deve ser VERDADE ao final):
+
   1. Clicar "Random Generate" no PromptGenerator usa o slot mais próximo do PB (intensidade/emoção/formalidade) sem disparar fetches extras — resultado é coerente com a hora atual
   2. Quando o usuário escolhe manualmente uma cena/roupa que conflita com o slot ativo, aparece um aviso amarelo (não bloqueia a geração)
   3. O campo legenda (caption) aparece separado do texto do prompt tanto no retorno do engine quanto em `generated_prompts` — os prompts novos têm os dois campos distintos
   4. O toggle "Legenda IA" no PromptGenerator funciona: ativado chama o endpoint de caption; desativado usa o template como fallback; sem toggle o fluxo Bulk não é afetado
+
 **Parallel-safe with**: Phase 18 (arquivos disjuntos), Phase 22 (server.js toca caption endpoint — coordenar, mas não há merge conflict no frontend), Phase 23 (outro repo), Phase 24 (não toca promptEngine)
 **Conflicts with**: Phase 19 (promptEngine.js — sequenciar após 19), Phase 20 (promptEngine.js — sequenciar após 20)
 **Files principais**: promptEngine.js, PromptGenerator.jsx, api/server.js (caption endpoint)
@@ -134,15 +157,18 @@ Plans:
 ---
 
 ### Phase 22: Infra + API Hardening (OPS-03/05/06, RT-02, REF-01)
+
 **Goal**: Backup roda off-host automaticamente; realtime funciona no browser em prod (CloudFlare fix); API Express tem Bearer token e Structured Outputs; .planning/ opcionalmente movido
 **Depends on**: Phase 17 (schema estável para o cron de refs)
 **Requirements**: OPS-03, RT-02, OPS-05, REF-01, OPS-06
 **Success Criteria** (o que deve ser VERDADE ao final):
+
   1. Um systemd timer no druska executa rsync do zip de backup para o artur sem senha (SSH key); o log do último run é verificável com `systemctl status`
   2. O indicador de realtime (⚡/🔴) na Production Queue funciona em prod no browser — WebSocket conecta sem buffering CloudFlare; se a solução for grey-cloud ou compression rule, a configuração está documentada
   3. Chamadas a `/api/generate-captions` e outros endpoints sem Bearer token retornam 401; chamadas com token válido passam
   4. O endpoint `/api/generate-captions` usa `json_schema` (Structured Outputs) — resposta é JSON estruturado sem regex parsing
   5. Um script cron no druska atualiza o `competitor-style-guide.json` a partir dos `competitor_refs` do PB pelo menos semanalmente; a data do último refresh é logada
+
 **Parallel-safe with**: Phase 18, Phase 19, Phase 20, Phase 21 (nenhuma delas toca server.js ou infra druska), Phase 23 (outro repo), Phase 24 (não toca server.js)
 **Conflicts with**: Phase 21 toca o frontend do caption endpoint mas não o middleware em server.js — sem conflito real de arquivo, mas coordenar o Bearer token antes de Phase 21 ser deployada em prod
 **Files principais**: api/server.js, druska systemd units, competitor-style-guide.json, .planning/ (OPS-06)
@@ -152,13 +178,16 @@ Plans:
 ---
 
 ### Phase 23: Import Weuker (REF-02)
+
 **Goal**: Novidades do gerador do Weuker relevantes para Alex foram avaliadas e as que fazem sentido foram importadas — incluindo o estudo de concorrentes dele
 **Depends on**: Nada (análise independente em repo irmão)
 **Requirements**: REF-02
 **Success Criteria** (o que deve ser VERDADE ao final):
+
   1. Um diff documentado entre o repo do Weuker e o do Alex identifica funcionalidades, prompts e dados novos desde o último import (quick 260610-jg5)
   2. Cada item do diff tem uma decisão: importar / adaptar / descartar — com justificativa registrada
   3. Os itens aprovados para importação estão deployados em prod e verificados (personas, scenarios, speeches, outfits, lógica de prompt — conforme aplicável)
+
 **Parallel-safe with**: Todas as fases (opera em repo irmão, sem overlap de arquivo)
 **Conflicts with**: Nenhum
 **Files principais**: /home/alex/projects/prompt-factory/ (repo irmão, leitura), CONTENT-DIFF.md
@@ -168,15 +197,18 @@ Plans:
 ---
 
 ### Phase 24: Hardening Restante (FIX não absorvidos)
+
 **Goal**: As telas de Outfits, Pages, Personas e Slots têm os fixes de UX/robustez que não foram absorvidos nas fases de feature; Auth tem comportamento reativo correto
 **Depends on**: Phase 17 (schema estável), Phase 18 em prod (status canônico nas telas de destino)
 **Requirements**: FIX-01 (EmptyState Slots, Pages, Personas, TechSpecs — os não cobertos por fases anteriores), FIX-02 (archetype em Personas, Outfits — Scenarios absorvido em Phase 20), FIX-03 (payload limpo + guard duplo-clique cross-tela), FIX-04 (erros inline + modais), FIX-05 (batch Outfits — Bulk/Speeches absorvidos em Phase 19), FIX-06 (delete página com dependências), FIX-07 (Outfits filtro/busca), FIX-08 (Slots melhorias), FIX-09 (Auth reativo), FIX-10 (misc: labels, dead code, Calendar segunda — Queue/Bulk absorvidos em fases anteriores)
 **Success Criteria** (o que deve ser VERDADE ao final):
+
   1. Em nenhuma tela o EmptyState esconde o botão de criação; em nenhum form o campo `archetype` é perdido no save
   2. Salvar/deletar em qualquer tela tem guard de duplo-clique e loading state; erros inline somem após dismiss ou reabrir o modal; nenhuma tela usa `window.confirm` — todos os confirms são modais estilizados
   3. Deletar uma página com prompts vinculados exibe o aviso de dependências ("X prompts, Y na fila") antes de confirmar; a exclusão não faz cascade nos prompts
   4. Tela Outfits tem filtro/busca por arquétipo e badge de arquétipo no card; Tela Slots tem botão reativar, ordenação por horário, validação de intensidade 1–4, e alerta quando emotion_categories está vazio
   5. Auth: expiração do token faz redirect imediato sem hard reload; role aparece reativo na sidebar; 401 navega via React Router (protege bulk em andamento)
+
 **Parallel-safe with**: Phase 22 (server.js sem overlap), Phase 23 (outro repo)
 **Conflicts with**: Phase 19 (Bulk/Speeches fixes já absorvidos — não duplicar), Phase 20 (Scenarios fixes já absorvidos — não duplicar); executa DEPOIS de Phase 18 para não colidir nos status canônicos
 **Files principais**: Outfits.jsx, Pages.jsx, Personas.jsx, Slots.jsx, auth.js, Sidebar.jsx — nenhum destes é tocado pelas Phases 19–21
