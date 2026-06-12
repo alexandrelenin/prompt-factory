@@ -101,6 +101,8 @@ export default function Scenarios() {
       if (!response.ok) throw new Error('API error')
       const data = await response.json()
 
+      // CR-03: o SYSTEM_PROMPT emite scenario_type — validar contra o enum antes de persistir
+      const VALID_SCENARIO_TYPES = ['solo', 'movement', 'vehicle', 'situational_character']
       const newScenarios = data.scenarios.map((s, i) => ({
         scenario_code: `${aiArchetype.toUpperCase().slice(0,3)}-S${sameArch.length + i + 1}`,
         scenario_name: s.scenario_name,
@@ -108,6 +110,8 @@ export default function Scenarios() {
         environment_type: s.environment_type || 'outdoor',
         time_of_day: s.time_of_day || 'sunset',
         visual_mood: s.visual_mood || '',
+        scenario_type: VALID_SCENARIO_TYPES.includes(s.scenario_type) ? s.scenario_type : '',
+        categoria_variedade: s.categoria_variedade || '',
         archetype: aiArchetype,
         status: 'active',
         // SEM persona_id — catálogo compartilhado D-02
