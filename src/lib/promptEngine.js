@@ -173,8 +173,8 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
 
   if (!leanMode) {
     sections.push(
-      `---\n\n**technical_specifications:**\n${technicalSpec.technical_text}`,
-      `---\n\n**negative_rules:** ${persona.negative_rules}`,
+      `---\n\n**technical_specifications:**\n${technicalSpec.technical_text ?? '(sem especificação técnica)'}`,
+      `---\n\n**negative_rules:** ${persona.negative_rules ?? ''}`,
     )
   }
 
