@@ -462,10 +462,12 @@ export function generateSlotPrompt({
   const fallbackOutfits = outfits.filter(o => !o.archetype && o.status === 'active')
   const poolOutfits = matchOutfits.length > 0 ? matchOutfits : fallbackOutfits
 
-  const techSpec = pickDefaultTechSpec(technicalSpecs)
+  // CR-01 / VAR-05: a spec técnica é escolhida APÓS o sorteio do cenário (etapa 5),
+  // via pickCompatibleTechSpec — aqui só validamos que existe ao menos uma spec ativa.
+  const hasActiveTechSpec = (technicalSpecs || []).some(t => t.status === 'active')
 
   // 2. Null-check: pool insuficiente → retornar null.
-  if (!poolScenarios.length || !poolSpeeches.length || !poolOutfits.length || !techSpec) return null
+  if (!poolScenarios.length || !poolSpeeches.length || !poolOutfits.length || !hasActiveTechSpec) return null
 
   // 3. Pool de cenários disponíveis: limitar repetição a 2 por dia.
   let availableScenarios = poolScenarios.filter(s => (usedScenarioCount[s.id] || 0) < 2)
@@ -584,6 +586,13 @@ export function generateSlotPrompt({
 
   // D-07: pool de falas esgotado sem allowRepeat → retornar null (gera só o que dá e para).
   if (!speech) return null
+
+  // CR-01 / VAR-05: spec compatível com o scenario_type do cenário sorteado.
+  // scenario_type vazio/desconhecido → pickCompatibleTechSpec cai para standard;
+  // pickDefaultTechSpec é o último fallback (paridade com o comportamento anterior).
+  const techSpec = pickCompatibleTechSpec(scenario?.scenario_type, technicalSpecs)
+    || pickDefaultTechSpec(technicalSpecs)
+  if (!techSpec) return null
 
   // 5b. Pipeline de seleção de outfit com fallback auto-desativável (COH-04 + COH-05 / D-16-11).
   //
