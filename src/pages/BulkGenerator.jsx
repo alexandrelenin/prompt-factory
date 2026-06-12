@@ -561,6 +561,10 @@ export default function BulkGenerator() {
     const CHUNK = 10
     const toSave = generated.filter(g => !g.saved)
     let savedCount = 0, failedCount = 0
+    // WR-04: agrega ocorrências por fala — com allowRepeat a mesma fala pode aparecer em
+    // N prompts do run; N updates paralelos liam o mesmo use_count stale do cache e
+    // colapsavam os incrementos em +1. Um único update por fala com base + ocorrências.
+    const speechUseCounts = new Map() // speech_id -> nº de prompts salvos com essa fala
     try {
       for (let i = 0; i < toSave.length; i += CHUNK) {
         const batch = toSave.slice(i, i + CHUNK)
@@ -573,12 +577,8 @@ export default function BulkGenerator() {
           if (r.status === 'fulfilled') {
             savedCount++
             // D-03: marca uso apenas das falas cujos prompts foram salvos com sucesso
-            // Nunca incluir owner no patch (gotcha PB — updateRule speeches rejeita owner)
             if (g.promptData.speech_id) {
-              updateItem('speeches', g.promptData.speech_id, {
-                use_count: (speechesRaw?.find(s => s.id === g.promptData.speech_id)?.use_count ?? 0) + 1,
-                last_used_at: new Date().toISOString(),
-              }).catch(() => {}) // não-fatal: falha no tracking não interrompe o save
+              speechUseCounts.set(g.promptData.speech_id, (speechUseCounts.get(g.promptData.speech_id) || 0) + 1)
             }
             setGenerated(prev => prev.map(item =>
               item === g ? { ...item, saved: true } : item
@@ -588,6 +588,15 @@ export default function BulkGenerator() {
           }
         }
         setSaveProgress(`Salvando ${savedCount} de ${toSave.length}...`)
+      }
+      // WR-04: um update por fala com o total de ocorrências do run.
+      // Nunca incluir owner no patch (gotcha PB — updateRule speeches rejeita owner)
+      const nowIso = new Date().toISOString()
+      for (const [speechId, occurrences] of speechUseCounts) {
+        updateItem('speeches', speechId, {
+          use_count: (speechesRaw?.find(s => s.id === speechId)?.use_count ?? 0) + occurrences,
+          last_used_at: nowIso,
+        }).catch(() => {}) // não-fatal: falha no tracking não interrompe o save
       }
       setSavedAll(savedCount > 0 && failedCount === 0)
       if (failedCount > 0) {
