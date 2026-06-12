@@ -272,6 +272,64 @@ export function getAdjacentBuckets(bucket) {
 
 export const FORMALITY_ORDER = ['casual', 'smart-casual', 'formal', 'black-tie']
 
+// ═══════════════════════════════════════════════════════════════
+// VARIAÇÃO DE CENA — SCENARIO_TYPE → CAMERA_TYPE (Phase 20 / VAR-05)
+// Mapeamento canônico: scenario_type enum → camera_type enum.
+// ═══════════════════════════════════════════════════════════════
+
+export const SCENARIO_TYPE_TO_CAMERA_TYPE = {
+  'solo': 'standard',
+  'situational_character': 'companion',
+  'vehicle': 'vehicle',
+  'movement': 'walk',
+}
+
+export const NON_SOLO_SCENARIO_TYPES = ['situational_character', 'vehicle', 'movement']
+
+export function isNonSolo(scenario) {
+  return NON_SOLO_SCENARIO_TYPES.includes(scenario?.scenario_type)
+}
+
+/**
+ * pickCompatibleTechSpec — seleciona a spec técnica compatível com o scenario_type.
+ *
+ * Passo 1: match direto por camera_type (pós-canonização).
+ * Passo 2: fallback substring por nome (transitório — specs com camera_type='').
+ * Passo 3: fallback para spec standard ou primeira ativa.
+ *
+ * @param {string} scenarioType — valor do enum scenario_type
+ * @param {Array} technicalSpecs — array de tech specs (todas as ativas + inativas)
+ * @returns {object|null}
+ */
+export function pickCompatibleTechSpec(scenarioType, technicalSpecs) {
+  const active = (technicalSpecs || []).filter(t => t.status === 'active')
+  const targetCamera = SCENARIO_TYPE_TO_CAMERA_TYPE[scenarioType] || 'standard'
+
+  // Passo 1: match por camera_type (forma canônica)
+  const byCamera = active.find(t => t.camera_type === targetCamera)
+  if (byCamera) return byCamera
+
+  // Passo 2: fallback substring transitório (specs com camera_type ainda vazio)
+  if (targetCamera === 'companion') {
+    const r = active.find(t => /daughter/i.test(t.name || ''))
+    if (r) return r
+  }
+  if (targetCamera === 'walk') {
+    const r = active.find(t => /walk|action/i.test(t.name || ''))
+    if (r) return r
+  }
+  if (targetCamera === 'dialogue') {
+    const r = active.find(t => /dialogue|mini scene/i.test(t.name || ''))
+    if (r) return r
+  }
+
+  // Passo 3: fallback para spec standard ou primeira ativa
+  return active.find(t => t.camera_type === 'standard')
+    || active.find(t => /standard/i.test(t.name || ''))
+    || active[0]
+    || null
+}
+
 export function getAdjacentFormality(level) {
   const normalized = typeof level === 'string' ? level.trim().toLowerCase() : ''
   const idx = FORMALITY_ORDER.indexOf(normalized)
