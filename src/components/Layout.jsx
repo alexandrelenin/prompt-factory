@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Globe, User, MapPin, MessageSquare,
@@ -26,6 +26,13 @@ const navItems = [
 
 export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  // Auth-tick forces re-render whenever authStore changes (login/logout/token expiry).
+  // Pattern mirrors RequireAuth.jsx — subscribe once, clean up on unmount.
+  const [, setAuthTick] = useState(0)
+  useEffect(() => {
+    const unsub = pb.authStore.onChange(() => setAuthTick(t => t + 1))
+    return () => unsub()
+  }, [])
   const navigate = useNavigate()
   const userEmail = pb.authStore.record?.email || ''
   const userRole = pb.authStore.record?.role  // 'admin' | 'funcionario' | undefined
