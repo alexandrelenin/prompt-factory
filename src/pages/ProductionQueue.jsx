@@ -155,7 +155,12 @@ export default function ProductionQueue() {
     const connectPromise = pb.realtime.subscribe('PB_CONNECT', () => setRtOnline(true))
     const interval = setInterval(() => {
       if (!pb.realtime.isConnected) {
-        fetch(`${import.meta.env.VITE_PB_URL}/api/health`).catch(() => {})
+        // WR-07: real polling fallback — while the SSE stream is down, a successful
+        // health check means the server is reachable, so refetch the data instead
+        // of letting the queue go stale (the SDK keeps retrying the EventSource).
+        fetch(`${import.meta.env.VITE_PB_URL}/api/health`)
+          .then(res => { if (res.ok) refetchPrompts() })
+          .catch(() => {})
       }
     }, 15000)
     return () => {
@@ -163,7 +168,7 @@ export default function ProductionQueue() {
       connectPromise.then(u => u()).catch(() => {})
       clearInterval(interval)
     }
-  }, [])
+  }, [refetchPrompts])
 
   const [copiedIds, setCopiedIds] = useState(() => {
     try { return new Set(JSON.parse(localStorage.getItem('pq_copied_prompts') || '[]')) } catch { return new Set() }
