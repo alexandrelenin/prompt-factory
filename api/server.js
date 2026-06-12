@@ -308,7 +308,9 @@ VOCABULARIO time_of_day (usa SOLO estos 11 valores, nada más):
 sunrise, morning, midday, afternoon, sunset, dusk, golden hour, twilight, early evening, evening, night.
 Distribuye los escenarios entre mañana (sunrise/morning), tarde (midday/afternoon), fin de tarde (sunset/dusk/golden hour) y noche (twilight/early evening/evening/night). Incluye SIEMPRE al menos uno de mañana.
 
-CAMPO categoria_variedade: en cada escenario incluye "categoria_variedade" con el tema corto de la lista de variedad (ej: "carro", "iate", "fazenda", "hotel", "esqui", "restaurante", "musica", "galeria").` + guideSection
+CAMPO categoria_variedade: en cada escenario incluye "categoria_variedade" con el tema corto de la lista de variedad (ej: "carro", "iate", "fazenda", "hotel", "esqui", "restaurante", "musica", "galeria").
+
+CAMPO scenario_type: classifica o tipo de cena. Valores permitidos: solo (protagonista sozinho), movement (protagonista em movimento — correndo, andando, a cavalo, pedalando), vehicle (cena interior de veículo — carro, jato, iate, helicóptero), situational_character (cena com outro personagem presente — família, amigo, colega). Escolha o valor mais adequado para cada cenário gerado.` + guideSection
 
 app.post('/api/generate-scenarios', async (req, res) => {
   try {
@@ -318,7 +320,7 @@ app.post('/api/generate-scenarios', async (req, res) => {
       ? `\n\nESCENARIOS QUE YA EXISTEN (NUNCA repitas ninguno):\n${existingScenarios.slice(-60).map(s => `- ${s}`).join('\n')}`
       : ''
 
-    const userPrompt = `Genera exactamente ${quantity} escenarios NUEVOS, únicos y coherentes con el personaje.\n${personaCtx}${existingList}\n\nResponde SOLO con un JSON array. Formato:\n[{"scenario_name":"nombre corto en inglés","scenario_description":"cinematic English description for the video model","environment_type":"indoor|outdoor","time_of_day":"sunset","visual_mood":"warm romantic","categoria_variedade":"tema"}]`
+    const userPrompt = `Genera exactamente ${quantity} escenarios NUEVOS, únicos y coherentes con el personaje.\n${personaCtx}${existingList}\n\nResponde SOLO con un JSON array. Formato:\n[{"scenario_name":"nombre corto en inglés","scenario_description":"cinematic English description for the video model","environment_type":"indoor|outdoor","time_of_day":"sunset","visual_mood":"warm romantic","categoria_variedade":"tema","scenario_type":"solo|movement|vehicle|situational_character"}]`
 
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
