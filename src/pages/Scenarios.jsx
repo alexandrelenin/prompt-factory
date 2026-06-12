@@ -16,7 +16,7 @@ const ARCHETYPES = [
 const emptyForm = {
   persona_id: '', scenario_code: '', scenario_name: '', scenario_description: '',
   environment_type: 'outdoor', time_of_day: 'sunset', visual_mood: '', categoria_variedade: '',
-  archetype: '', scenario_type: '', status: 'active'
+  archetype: '', scenario_type: '', speaker: 'main', status: 'active'
 }
 
 export default function Scenarios() {
@@ -112,6 +112,7 @@ export default function Scenarios() {
         time_of_day: s.time_of_day || 'sunset',
         visual_mood: s.visual_mood || '',
         scenario_type: VALID_SCENARIO_TYPES.includes(s.scenario_type) ? s.scenario_type : '',
+        speaker: ['main', 'companion'].includes(s.speaker) ? s.speaker : 'main',
         categoria_variedade: s.categoria_variedade || '',
         archetype: aiArchetype,
         status: 'active',
@@ -296,6 +297,13 @@ export default function Scenarios() {
                   <option value="situational_character">Com acompanhante</option>
                   <option value="vehicle">Em veículo</option>
                   <option value="movement">Movimento/Ação</option>
+                </select>
+              </div>
+              <div>
+                <label className="label">Quem fala</label>
+                <select className="select-field" value={form.speaker || 'main'} onChange={e => setForm({...form, speaker: e.target.value})}>
+                  <option value="main">Protagonista</option>
+                  <option value="companion">Acompanhante</option>
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">

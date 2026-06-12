@@ -359,7 +359,9 @@ Distribuye los escenarios entre mañana (sunrise/morning), tarde (midday/afterno
 
 CAMPO categoria_variedade: en cada escenario incluye "categoria_variedade" con el tema corto de la lista de variedad (ej: "carro", "iate", "fazenda", "hotel", "esqui", "restaurante", "musica", "galeria").
 
-CAMPO scenario_type: classifica o tipo de cena. Valores permitidos: solo (protagonista sozinho), movement (protagonista em movimento — correndo, andando, a cavalo, pedalando), vehicle (cena interior de veículo — carro, jato, iate, helicóptero), situational_character (cena com outro personagem presente — família, amigo, colega). Escolha o valor mais adequado para cada cenário gerado.` + guideSection
+CAMPO scenario_type: classifica o tipo de cena. Valores permitidos: solo (protagonista sozinho), movement (protagonista em movimento — correndo, andando, a cavalo, pedalando), vehicle (cena interior de veículo — carro, jato, iate, helicóptero), situational_character (cena com outro personagem presente — família, amigo, colega). Escolha o valor mais adequado para cada cenário gerado.
+
+CAMPO speaker: indica quem fala no vídeo. Valores permitidos: main (o protagonista fala — padrão para quase todos os cenários), companion (o acompanhante fala — usar SOMENTE quando scenario_type='situational_character' e o acompanhante é o foco da fala). Para todos os outros tipos de cena, use 'main'.` + guideSection
 
 const VALID_SCENARIO_TYPES = ['solo', 'movement', 'vehicle', 'situational_character']
 
@@ -406,8 +408,9 @@ app.post('/api/generate-scenarios', requireAuth, async (req, res) => {
                     visual_mood: { type: 'string' },
                     categoria_variedade: { type: 'string' },
                     scenario_type: { type: 'string', enum: VALID_SCENARIO_TYPES },
+                    speaker: { type: 'string', enum: ['main', 'companion'] },
                   },
-                  required: ['scenario_name', 'scenario_description', 'environment_type', 'time_of_day', 'visual_mood', 'categoria_variedade', 'scenario_type'],
+                  required: ['scenario_name', 'scenario_description', 'environment_type', 'time_of_day', 'visual_mood', 'categoria_variedade', 'scenario_type', 'speaker'],
                   additionalProperties: false,
                 },
               },
@@ -429,6 +432,7 @@ app.post('/api/generate-scenarios', requireAuth, async (req, res) => {
     const scenarios = result.scenarios
     for (const s of scenarios) {
       if (!VALID_SCENARIO_TYPES.includes(s.scenario_type)) s.scenario_type = ''
+      if (!['main', 'companion'].includes(s.speaker)) s.speaker = 'main'
     }
 
     res.json({
