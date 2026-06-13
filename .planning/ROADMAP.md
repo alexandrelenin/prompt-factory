@@ -21,7 +21,7 @@ Full details for v1/v2 archived in `.planning/milestones/`.
 - [x] **Phase 22: Infra + API Hardening (OPS-03/05/06, RT-02, REF-01)** — backup off-host, realtime CF fix, Bearer token, Structured Outputs, .planning move (OPS-06 deferido v4)
 - [x] **Phase 23: Import Weuker (REF-02)** — diff repo Weuker, análise, import seletivo (gate: nada importado)
 - [x] **Phase 24: Hardening Restante (FIX não absorvidos)** — fixes cross-tela: Outfits, Pages, Personas, Slots, Auth
-- [ ] **Phase 25: Fechar gaps auditoria v3.0 (F1–F4)** — caption display (VAR-06), scenarios.speaker writer (VAR-04), status canônico restante (PROD-04), ConfirmModal no GeneratedPrompts (FIX-04)
+- [x] **Phase 25: Fechar gaps auditoria v3.0 (F1–F4)** — caption display (VAR-06), scenarios.speaker writer (VAR-04), status canônico restante (PROD-04), ConfirmModal no GeneratedPrompts (FIX-04) — verificado em prod 2026-06-12
 
 ## Progress — v3.0
 

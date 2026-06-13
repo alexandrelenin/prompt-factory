@@ -23,14 +23,14 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 25 — fechar-gaps-auditoria-v3-0-f1-f4
+**Current focus:** v3.0 pronta para fechar — todos os gaps da auditoria (F1–F4) fechados e verificados em prod
 
 ## Current Position
 
-Phase: 25 (fechar-gaps-auditoria-v3-0-f1-f4) — EXECUTING
-Plan: 1 of 3
-Status: Executing Phase 25
-Last activity: 2026-06-12 -- Phase 25 execution started
+Phase: 25 (fechar-gaps-auditoria-v3-0-f1-f4) — COMPLETE + VERIFIED (prod)
+Plan: 3 of 3 complete
+Status: F1–F4 fechados, deployados (push→Coolify, container tag 04fedd4) e verificados ao vivo via chrome-devtools (smoke admin). 25-VERIFICATION = passed 4/4. Próximo: /gsd:complete-milestone v3.0.
+Last activity: 2026-06-12 -- Phase 25 verificada em prod
 
 ## v3 Phase Map
 
