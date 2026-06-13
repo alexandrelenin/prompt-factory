@@ -16,7 +16,7 @@ progress:
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-13 — Phase 26 Plan 01 complete: v4 schema foundation migration authored.
+**Last updated:** 2026-06-13 — Phase 28 Plan 02 complete: getActiveProvider() + dynamic routing + json_object degradation.
 
 ## Project Reference
 
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 ## Current Position
 
 Phase: 28 (gest-o-de-modelos) — EXECUTING
-Plan: 3 of 3
+Plan: 3 of 3 (28-02 complete; 28-03 spike remaining)
 Status: Ready to execute
 Last activity: 2026-06-13
 

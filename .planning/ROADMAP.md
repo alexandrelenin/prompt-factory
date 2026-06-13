@@ -71,7 +71,7 @@ Plans:
 **Plans**: 3 plans
 Plans:
 - [x] 28-01-PLAN.md — AIProviders.jsx: CRUD de providers sem campo de key + rota /ai-providers + nav (MODEL-01, MODEL-03)
-- [ ] 28-02-PLAN.md — getActiveProvider() + roteamento dinâmico por tipo + degradação json_object + validação pós-parse (MODEL-02, MODEL-04)
+- [x] 28-02-PLAN.md — getActiveProvider() + roteamento dinâmico por tipo + degradação json_object + validação pós-parse (MODEL-02, MODEL-04)
 - [x] 28-03-PLAN.md — Spike MODEL-05: documento GO/NO-GO para CLI via OAuth (MODEL-05)
 **UI hint**: yes
 
@@ -111,7 +111,7 @@ Plans:
 |-------|-----------|----------------|--------|-----------|
 | 26. Schema Foundation | v4.0 | 2/2 | Complete   | 2026-06-13 |
 | 27. Gestão de Prompts | v4.0 | 2/2 | Complete    | 2026-06-13 |
-| 28. Gestão de Modelos | v4.0 | 2/3 | In Progress|  |
+| 28. Gestão de Modelos | v4.0 | 2/3 (28-03 pending) | In Progress|  |
 | 29. Templates de Exportação | v4.0 | 0/3 | Planned | - |
 | 30. IA Revisora | v4.0 | 0/? | Not started | - |
 
