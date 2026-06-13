@@ -54,7 +54,7 @@ Plans:
   5. Se Alex salvar um prompt vazio ou deletar o conteúdo, a geração cai automaticamente no texto de fábrica hardcoded e não retorna erro nem dado corrompido
 **Plans**: 2 plans
 Plans:
-- [ ] 27-01-PLAN.md — Cache TTL + getSystemPrompt() no server.js (back-end, autonomous)
+- [x] 27-01-PLAN.md — Cache TTL + getSystemPrompt() no server.js (back-end, autonomous)
 - [ ] 27-02-PLAN.md — AIPrompts.jsx + rota /ai-prompts + nav (front-end + checkpoint visual)
 **UI hint**: yes
 
@@ -110,7 +110,7 @@ Plans:
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 26. Schema Foundation | v4.0 | 2/2 | Complete   | 2026-06-13 |
-| 27. Gestão de Prompts | v4.0 | 0/2 | Planned | - |
+| 27. Gestão de Prompts | v4.0 | 1/2 | In Progress|  |
 | 28. Gestão de Modelos | v4.0 | 0/3 | Planned | - |
 | 29. Templates de Exportação | v4.0 | 0/3 | Planned | - |
 | 30. IA Revisora | v4.0 | 0/? | Not started | - |
