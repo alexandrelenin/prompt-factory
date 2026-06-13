@@ -1,4 +1,6 @@
 ---
+
+> **Resolução (2026-06-13):** WR-01/WR-02/WR-03 corrigidos no app commit `778d784` e verificados ao vivo no staging (re-trigger: 20 itens, 0 com reason vazio, sem re-revisão dos anteriores). WR-04 + Info → `.planning/todos/pending/30-reviewer-followups.md`.
 phase: 30-ia-revisora
 reviewed: 2026-06-13T00:00:00Z
 depth: standard
@@ -18,7 +20,7 @@ findings:
   warning: 4
   info: 4
   total: 8
-status: issues_found
+status: resolved
 ---
 
 # Phase 30: Code Review Report
