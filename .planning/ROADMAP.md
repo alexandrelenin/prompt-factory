@@ -139,7 +139,7 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
-- [ ] 30-05-PLAN.md — Deploy migration PB + env vars Coolify + deploy app + smoke tests E2E (wave 3, checkpoint)
+- [x] 30-05-PLAN.md — Deploy migration PB + env vars Coolify + deploy app + smoke tests E2E (wave 3, checkpoint)
 
 **UI hint**: yes
 
@@ -151,7 +151,7 @@ Plans:
 | 27. Gestão de Prompts | v4.0 | 2/2 | Complete    | 2026-06-13 |
 | 28. Gestão de Modelos | v4.0 | 3/3 | Complete    | 2026-06-13 |
 | 29. Templates de Exportação | v4.0 | 3/3 | Complete    | 2026-06-13 |
-| 30. IA Revisora | v4.0 | 4/5 | In Progress|  |
+| 30. IA Revisora | v4.0 | 5/5 | Complete   | 2026-06-13 |
 
 ## Historical Phases
 
