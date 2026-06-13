@@ -1,6 +1,10 @@
 # Stage 1: build the React front-end with Vite
 FROM node:20-alpine AS frontend
 WORKDIR /build
+# PocketBase URL baked into the Vite bundle (per-environment). Falls back to the
+# hardcoded default in src/lib/pb.js when unset.
+ARG VITE_PB_URL
+ENV VITE_PB_URL=$VITE_PB_URL
 COPY package.json package-lock.json ./
 RUN npm install --no-audit --no-fund
 COPY index.html vite.config.js postcss.config.js tailwind.config.js ./
