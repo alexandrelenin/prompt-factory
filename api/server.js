@@ -856,12 +856,15 @@ CAPTION: "${captionText}"${jsonObjectHint}`
       { role: 'user', content: userPrompt },
     ],
     temperature: 0,      // D-10: máximo determinismo
-    max_tokens: 200,
+    max_tokens: 350,     // WR-03: 200 truncava JSON com reason longa; 350 cobre schema + 120-char reason com folga
     response_format: responseFormat,
   })
 
+  // WR-03: espelhar padrão dos siblings (speeches/captions/scenarios/outfits) — finish_reason !== 'stop' é erro
   const choice = completion.choices[0]
-  if (choice.message.refusal) throw new Error('reviewer refused')
+  if (choice.message.refusal || choice.finish_reason !== 'stop') {
+    throw new Error(`reviewer refused/truncated: refusal=${choice.message.refusal}, finish_reason=${choice.finish_reason}`)
+  }
 
   const raw = JSON.parse(choice.message.content)
   const score = typeof raw.score === 'number' ? Math.min(10, Math.max(0, Math.round(raw.score))) : null
@@ -1033,14 +1036,38 @@ app.post('/api/review-pending', requireAuth, async (req, res) => {
       const personaId = item.persona_id
 
       // Verificar se o tipo do item está habilitado em generation_types (D-01/P-NEW-4)
+      // WR-02: itens com tipo desabilitado NÃO são marcados permanentemente — eles devem
+      // tornar-se revisáveis se Alex habilitar o tipo depois. Permanecem pending e são
+      // re-buscados quando o tipo for re-habilitado.
       const hasSpeech = !!item.speech_id
       const hasCaption = !!captionText
       const typeEnabled = (hasSpeech && generationTypes.includes('speeches')) ||
                           (hasCaption && generationTypes.includes('captions'))
       if (!typeEnabled) continue
 
-      // P-NEW-2: se expand retornou null (speech deletada), pular item se não tem caption
-      if (!speechText && !captionText) continue
+      // WR-02: sem conteúdo revisável é condição permanente (speech deletada + sem caption).
+      // Marcar com sentinel para que o item saia do pending e não consuma slot de batch.
+      if (!speechText && !captionText) {
+        try {
+          await patchReviewerFields(item.id, {
+            reviewer_pass: false,
+            reviewer_reason: 'sem conteúdo para revisar',
+          }, adminToken)
+        } catch (patchErr) {
+          if (patchErr.status === 401) {
+            adminToken = await getPbAdminToken()
+            await patchReviewerFields(item.id, {
+              reviewer_pass: false,
+              reviewer_reason: 'sem conteúdo para revisar',
+            }, adminToken)
+          } else {
+            throw patchErr
+          }
+        }
+        rejected++
+        reviewed++
+        continue
+      }
 
       // D-06: forbidden-word double-check determinístico (defesa em profundidade)
       const forbiddenWords = Array.isArray(config.forbidden_words) ? config.forbidden_words : []
@@ -1077,17 +1104,44 @@ app.post('/api/review-pending', requireAuth, async (req, res) => {
         continue  // pula item se LLM falhou
       }
 
-      if (result.score === null) continue  // score inválido — pula item
+      // WR-02: score inválido não deixa reviewer_reason vazio (re-enfileiraria item indefinidamente)
+      if (result.score === null) {
+        try {
+          await patchReviewerFields(item.id, {
+            reviewer_pass: false,
+            reviewer_reason: 'revisão indisponível',
+          }, adminToken)
+        } catch (patchErr) {
+          if (patchErr.status === 401) {
+            adminToken = await getPbAdminToken()
+            await patchReviewerFields(item.id, {
+              reviewer_pass: false,
+              reviewer_reason: 'revisão indisponível',
+            }, adminToken)
+          } else {
+            throw patchErr
+          }
+        }
+        rejected++
+        reviewed++
+        continue
+      }
 
       // D-04: >= não > (score=7 com threshold=7 deve aprovar)
       const scoreThreshold = config.score_threshold ?? 7
       const reviewerPass = result.score >= scoreThreshold
 
+      // WR-01: garantir invariante do discriminador — reviewer_reason nunca pode ser vazio após decisão.
+      // Se o LLM devolveu reason vazia/whitespace, substituir por sentinel descritivo.
+      const reviewerReason = result.reason?.trim()
+        ? result.reason.slice(0, 120)
+        : (reviewerPass ? 'aprovado' : 'rejeitado pela IA')
+
       try {
         await patchReviewerFields(item.id, {
           reviewer_pass: reviewerPass,
           reviewer_score: result.score,
-          reviewer_reason: result.reason,
+          reviewer_reason: reviewerReason,
         }, adminToken)
       } catch (patchErr) {
         // P-NEW-3: retry em 401
@@ -1096,7 +1150,7 @@ app.post('/api/review-pending', requireAuth, async (req, res) => {
           await patchReviewerFields(item.id, {
             reviewer_pass: reviewerPass,
             reviewer_score: result.score,
-            reviewer_reason: result.reason,
+            reviewer_reason: reviewerReason,
           }, adminToken)
         } else {
           throw patchErr
