@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v4.0
 milestone_name: — Gestão de Inteligência Artificial
-status: ready_to_plan
-stopped_at: Phase 29 complete (3/3) — ready to discuss Phase 30
-last_updated: 2026-06-13T20:36:24.509Z
+status: planning
+stopped_at: Phase 30 context gathered
+last_updated: "2026-06-13T21:44:18.900Z"
 last_activity: 2026-06-13
 progress:
   total_phases: 5
@@ -96,7 +96,7 @@ Progress: [██████████] 100%
 
 ## Session Continuity
 
-Last session: 2026-06-13T20:25:18.775Z
-Stopped at: Phase 26 Plan 01 complete
-Resume file: None
+Last session: 2026-06-13T21:44:18.887Z
+Stopped at: Phase 30 context gathered
+Resume file: .planning/phases/30-ia-revisora/30-CONTEXT.md
 Next action: Execute Phase 26 Plan 02 (deploy migration to production)
