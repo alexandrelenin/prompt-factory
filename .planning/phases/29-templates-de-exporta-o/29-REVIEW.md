@@ -17,7 +17,15 @@ findings:
   warning: 5
   info: 4
   total: 10
-status: issues_found
+resolved:
+  - "CR-01 — fixed in app commit a93dafb (truncate inline caption marker before scanning; +3 regression tests)"
+  - "WR-01 — fixed in app commit a93dafb (ExportTemplates imports canonical EXPORT_PARTS)"
+deferred:
+  - "WR-02 setDefault non-atomic — follow-up todo"
+  - "WR-03 export_templates funcionario visibility — follow-up todo (verify PB list rule)"
+  - "WR-04 GeneratedPrompts handleCopy caption:'' + unawaited copy — follow-up todo"
+  - "WR-05 controlled <select value=''> React warning — follow-up todo"
+status: resolved
 ---
 
 # Phase 29: Code Review Report
@@ -25,7 +33,7 @@ status: issues_found
 **Reviewed:** 2026-06-13T20:30:00Z
 **Depth:** standard
 **Files Reviewed:** 8
-**Status:** issues_found
+**Status:** resolved (CR-01 + WR-01 fixed in app commit `a93dafb`; WR-02..05 deferred to follow-up todo)
 
 ## Summary
 
