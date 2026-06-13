@@ -41,7 +41,7 @@ import { copyToClipboard, exportAsMarkdown, exportAsJson, renderTemplate } from 
 import useExportTemplates from '../lib/useExportTemplates'
 import {
   CheckCircle, Copy, Download, Eye, X,
-  ArrowRight, Filter, Clipboard, Send, Video, FileText, ListChecks, Zap, WifiOff
+  ArrowRight, Filter, Clipboard, Send, Video, FileText, ListChecks, Zap, WifiOff, XCircle
 } from 'lucide-react'
 
 const STATUS_FLOW = [
@@ -49,6 +49,26 @@ const STATUS_FLOW = [
   { key: 'video_ready', label: 'Vídeo Pronto', icon: Video, color: 'text-brand-yellow', bg: 'bg-brand-yellow/10' },
   { key: 'posted', label: 'Postado', icon: Send, color: 'text-brand-green', bg: 'bg-brand-green/10' },
 ]
+
+/**
+ * getReviewerIcon — compact reviewer badge for the tight Queue row (D-07).
+ * Returns { icon, color, title } or null (no badge) for not-yet-reviewed items.
+ * Does NOT extend STATUS_FLOW — reviewer state is orthogonal to production status.
+ */
+function getReviewerIcon(p) {
+  if (p.reviewer_pass === false && (p.reviewer_score === null || p.reviewer_score === undefined) && p.reviewer_reason) {
+    // Palavra proibida — deterministic rejection
+    return { icon: XCircle, color: 'text-brand-red', title: p.reviewer_reason }
+  }
+  if (p.reviewer_score !== null && p.reviewer_score !== undefined && !p.reviewer_pass) {
+    return { icon: XCircle, color: 'text-brand-red', title: `${p.reviewer_reason || 'Rejeitado'} (${p.reviewer_score}/10)` }
+  }
+  if (p.reviewer_score !== null && p.reviewer_score !== undefined && p.reviewer_pass) {
+    return { icon: CheckCircle, color: 'text-brand-green', title: `Aprovado (${p.reviewer_score}/10)` }
+  }
+  // Not yet reviewed — no badge (don't pollute the tight Queue layout)
+  return null
+}
 
 // Instrução fixa no topo do "Export dia" — direciona o agente Veo3 a gerar e renomear os vídeos.
 const EXPORT_INSTRUCTION = "Aja como meu assistente de produção de vídeos. Vou te enviar uma lista de prompts. Para cada um: 1) Gere um vídeo usando o modelo Veo 3.1 - fast, na proporção 9:16 e duração de 8 segundos. 2) Renomeie o arquivo no grid para o formato '[Número Sequencial] - [4 primeiras palavras da fala]'. Processe todos os itens da lista em paralelo. Aqui estão os prompts:"
@@ -747,6 +767,8 @@ export default function ProductionQueue() {
                   const isCopied = copiedIds.has(p.id)
                   const isNext = nextPrompt?.id === p.id
 
+                  const reviewerIconInfo = getReviewerIcon(p)
+                  const ReviewerIcon = reviewerIconInfo?.icon
                   return (
                     <div key={p.id} className={`flex items-center gap-3 p-3 rounded-lg transition ${isNext ? 'bg-brand-primary/5 border border-brand-primary/30' : 'bg-dark-800 border border-dark-700'}`}>
                       {/* Status */}
@@ -760,6 +782,14 @@ export default function ProductionQueue() {
                         {statusInfo.label}
                         {displayStatus !== 'posted' && <ArrowRight className="w-3 h-3 ml-auto opacity-50" />}
                       </button>
+
+                      {/* D-07: Reviewer badge compacto — ícone com tooltip (ortogonal ao status) */}
+                      {ReviewerIcon && (
+                        <ReviewerIcon
+                          className={`w-3.5 h-3.5 flex-shrink-0 ${reviewerIconInfo.color}`}
+                          title={reviewerIconInfo.title}
+                        />
+                      )}
 
                       {/* Info */}
                       <div className="flex-1 min-w-0">
@@ -867,6 +897,15 @@ export default function ProductionQueue() {
             <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono bg-dark-900 rounded-lg p-4">
               {viewPrompt.final_prompt}
             </pre>
+            {/* D-07: reviewer detail in modal */}
+            {(viewPrompt.reviewer_score !== null && viewPrompt.reviewer_score !== undefined) || (viewPrompt.reviewer_pass === false && viewPrompt.reviewer_reason) ? (
+              <div className={`mt-3 px-3 py-2 rounded text-xs ${viewPrompt.reviewer_pass ? 'bg-brand-green/10 text-brand-green' : 'bg-brand-red/10 text-brand-red'}`}>
+                <span className="font-semibold">Revisão: </span>
+                {viewPrompt.reviewer_pass ? 'Aprovado' : 'Rejeitado'}
+                {viewPrompt.reviewer_score !== null && viewPrompt.reviewer_score !== undefined ? ` (${viewPrompt.reviewer_score}/10)` : ''}
+                {viewPrompt.reviewer_reason ? ` — ${viewPrompt.reviewer_reason}` : ''}
+              </div>
+            ) : null}
             <div className="flex gap-3 mt-4">
               <button onClick={() => copyAndAdvance(viewPrompt)} className="btn-primary flex items-center gap-2">
                 <Copy className="w-4 h-4" /> Copiar Prompt

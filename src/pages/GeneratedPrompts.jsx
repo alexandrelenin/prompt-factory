@@ -8,7 +8,7 @@ import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
 import { copyToClipboard, exportAsMarkdown, exportAllAsMarkdown, renderTemplate } from '../lib/exportUtils'
 import useExportTemplates from '../lib/useExportTemplates'
-import { Copy, Download, CheckCircle, Trash2, Eye, X, Sparkles } from 'lucide-react'
+import { Copy, Download, CheckCircle, Trash2, Eye, X, Sparkles, Clock } from 'lucide-react'
 
 const STATUS_COLORS = {
   generated: 'bg-brand-primary/10 text-brand-primary',
@@ -22,6 +22,39 @@ const STATUS_LABELS = {
   video_ready: 'Vídeo Pronto',
   posted: 'Postado',
   rejected: 'Rejeitado'
+}
+
+/**
+ * getReviewerBadge — derive reviewer badge props from a generated_prompt record (D-07).
+ * reviewer state is orthogonal to the production `status` field — do NOT extend STATUS_COLORS.
+ *
+ * States (P-NEW-1):
+ *  - palabra proibida: reviewer_pass===false && reviewer_score===null && reviewer_reason
+ *  - rejeitado por LLM: reviewer_pass===false && reviewer_score!==null
+ *  - aprovado: reviewer_pass===true
+ *  - não revisado: tudo o resto (reviewer_score===null, sem reprovação determinística)
+ */
+function getReviewerBadge(prompt) {
+  if (prompt.reviewer_pass === false && (prompt.reviewer_score === null || prompt.reviewer_score === undefined) && prompt.reviewer_reason) {
+    // Palavra proibida — reprovação determinística sem nota de LLM (D-06)
+    return { label: 'Proibida', color: 'bg-brand-red/10 text-brand-red', reason: prompt.reviewer_reason }
+  }
+  if (prompt.reviewer_score === null || prompt.reviewer_score === undefined) {
+    // Não revisado (nem palavra proibida, nem LLM rodou) — caller mostra indicador sutil
+    return null
+  }
+  if (!prompt.reviewer_pass) {
+    return {
+      label: `Rejeitado (${prompt.reviewer_score}/10)`,
+      color: 'bg-brand-red/10 text-brand-red',
+      reason: prompt.reviewer_reason,
+    }
+  }
+  return {
+    label: `Aprovado (${prompt.reviewer_score}/10)`,
+    color: 'bg-brand-green/10 text-brand-green',
+    reason: null,
+  }
 }
 
 // D-09-03: PB returns dates as "2026-05-27 00:00:00.000Z" (space-separated, not ISO T-format).
@@ -218,12 +251,27 @@ export default function GeneratedPrompts() {
             : speechRecord?.cta_type === 'experiencia' ? 'text-brand-green bg-brand-green/10'
             : speechRecord?.cta_type === 'desafio' ? 'text-brand-yellow bg-brand-yellow/10'
             : ''
+          const reviewerBadge = getReviewerBadge(prompt)
           return (
             <div key={prompt.id} className="card">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-3 mb-1">
                     <span className={`text-xs px-2 py-0.5 rounded ${STATUS_COLORS[prompt.status] ?? 'bg-dark-500 text-gray-300'}`}>{STATUS_LABELS[prompt.status] ?? prompt.status}</span>
+                    {/* D-07: reviewer badge — ortogonal ao status de produção */}
+                    {reviewerBadge ? (
+                      <span
+                        className={`text-xs px-2 py-0.5 rounded ${reviewerBadge.color}`}
+                        title={reviewerBadge.reason || ''}
+                      >
+                        {reviewerBadge.label}
+                      </span>
+                    ) : (prompt.reviewer_score === null || prompt.reviewer_score === undefined) && !(prompt.reviewer_pass === false && prompt.reviewer_reason) ? (
+                      <span className="text-xs text-gray-600 flex items-center gap-1" title="Aguardando revisão IA">
+                        <Clock className="w-3 h-3" />
+                        Não revisado
+                      </span>
+                    ) : null}
                     {pageName && <span className="text-xs text-gray-500">{pageName}</span>}
                     {personaName && <span className="text-xs text-gray-500">· {personaName}</span>}
                     {prompt.post_slot && <span className="text-xs text-brand-yellow">· Slot: {prompt.post_slot}</span>}
@@ -266,9 +314,21 @@ export default function GeneratedPrompts() {
               <div className="flex items-center gap-3">
                 <h2 className="text-lg font-bold">Prompt</h2>
                 <span className={`text-xs px-2 py-0.5 rounded ${STATUS_COLORS[viewPrompt.status] ?? 'bg-dark-500 text-gray-300'}`}>{STATUS_LABELS[viewPrompt.status] ?? viewPrompt.status}</span>
+                {/* D-07: reviewer detail in modal */}
+                {(() => {
+                  const b = getReviewerBadge(viewPrompt)
+                  if (b) return <span className={`text-xs px-2 py-0.5 rounded ${b.color}`} title={b.reason || ''}>{b.label}</span>
+                  return null
+                })()}
               </div>
               <button onClick={() => setViewPrompt(null)}><X className="w-5 h-5 text-gray-400" /></button>
             </div>
+            {/* Reviewer detail block in modal */}
+            {viewPrompt.reviewer_reason && (
+              <div className="mb-3 px-3 py-2 rounded bg-brand-red/10 text-brand-red text-xs">
+                <span className="font-semibold">Motivo da revisão:</span> {viewPrompt.reviewer_reason}
+              </div>
+            )}
             <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono bg-dark-900 rounded-lg p-4">
               {viewPrompt.final_prompt}
             </pre>
