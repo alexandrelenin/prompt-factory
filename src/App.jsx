@@ -17,6 +17,7 @@ import ProductionQueue from './pages/ProductionQueue'
 import Slots from './pages/Slots'
 import AIPrompts from './pages/AIPrompts'
 import AIProviders from './pages/AIProviders'
+import ExportTemplates from './pages/ExportTemplates'
 
 export default function App() {
   return (
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="/slots" element={<Slots />} />
           <Route path="/ai-prompts" element={<AIPrompts />} />
           <Route path="/ai-providers" element={<AIProviders />} />
+          <Route path="/export-templates" element={<ExportTemplates />} />
         </Route>
       </Route>
     </Routes>
