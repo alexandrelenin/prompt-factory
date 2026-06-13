@@ -439,7 +439,7 @@ Esta configuração espelha `scenarios`/`outfits` no prod atual. [VERIFIED: ARCH
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Conteúdo verbatim do `veo3_template`**
    - O que sabemos: D-07 diz "bloco de instrução estática" do promptEngine.js; `buildAgentInstructions()` combina `technicalSpec.technical_text` + `negativeRules`. Esse texto é dinâmico por persona/spec.
