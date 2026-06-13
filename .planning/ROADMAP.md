@@ -70,7 +70,7 @@ Plans:
   5. Existe um documento `MODEL-05-CLI-OAUTH.md` em `.planning/` com análise de viabilidade (fatos técnicos, riscos ToS/token, recomendação GO ou NO-GO)
 **Plans**: 3 plans
 Plans:
-- [ ] 28-01-PLAN.md — AIProviders.jsx: CRUD de providers sem campo de key + rota /ai-providers + nav (MODEL-01, MODEL-03)
+- [x] 28-01-PLAN.md — AIProviders.jsx: CRUD de providers sem campo de key + rota /ai-providers + nav (MODEL-01, MODEL-03)
 - [ ] 28-02-PLAN.md — getActiveProvider() + roteamento dinâmico por tipo + degradação json_object + validação pós-parse (MODEL-02, MODEL-04)
 - [ ] 28-03-PLAN.md — Spike MODEL-05: documento GO/NO-GO para CLI via OAuth (MODEL-05)
 **UI hint**: yes
@@ -111,7 +111,7 @@ Plans:
 |-------|-----------|----------------|--------|-----------|
 | 26. Schema Foundation | v4.0 | 2/2 | Complete   | 2026-06-13 |
 | 27. Gestão de Prompts | v4.0 | 2/2 | Complete    | 2026-06-13 |
-| 28. Gestão de Modelos | v4.0 | 0/3 | Planned | - |
+| 28. Gestão de Modelos | v4.0 | 1/3 | In Progress|  |
 | 29. Templates de Exportação | v4.0 | 0/3 | Planned | - |
 | 30. IA Revisora | v4.0 | 0/? | Not started | - |
 
