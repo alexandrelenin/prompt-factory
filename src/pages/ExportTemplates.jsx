@@ -7,17 +7,12 @@ import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
 import { Plus, Edit2, Trash2, X, FileOutput, Loader2, Star } from 'lucide-react'
+import { EXPORT_PARTS } from '../lib/exportUtils'
 
-const PART_KEYS = [
-  'page_name',
-  'slot',
-  'separator',
-  'scene',
-  'speech',
-  'caption',
-  'outfit',
-  'technical_spec',
-]
+// Canonical part order — single source of truth in exportUtils (WR-01).
+// Diverging from EXPORT_PARTS reorders speech/caption/outfit/technical_spec and
+// breaks the EXPORT-07 parity the default template is supposed to preserve.
+const PART_KEYS = EXPORT_PARTS
 
 const PART_LABELS = {
   page_name: 'Nome da Página',

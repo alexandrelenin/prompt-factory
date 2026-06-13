@@ -218,6 +218,41 @@ async function main() {
   assert(r1 === r2, 'renderTemplate is deterministic / pure')
 
   // ---------------------------------------------------------------------------
+  // 10. CR-01: inline legacy caption marker must NOT leak into the body
+  // ---------------------------------------------------------------------------
+  // Legacy records embed the caption inside final_prompt after a marker line.
+  // renderTemplate must truncate at the marker (like formatPromptForExport) so
+  // the marker + inline caption text never bleed into the technical_spec block.
+  const INLINE_LEAK_TEXT = 'Texto da legenda inline que NAO deve vazar no corpo'
+  const FIXTURE_WITH_INLINE_CAPTION = [
+    FIXTURE_FINAL_PROMPT,
+    '',
+    '**📱 LEGENDA PARA O REELS:**',
+    INLINE_LEAK_TEXT,
+  ].join('\n')
+  const inlineRecord = { final_prompt: FIXTURE_WITH_INLINE_CAPTION, caption: OPTS.caption }
+  const renderedInline = renderTemplate(inlineRecord, defaultTemplateRecord, OPTS)
+  assert(
+    !renderedInline.includes('**📱 LEGENDA PARA O REELS:**'),
+    'CR-01: inline caption marker does not leak into rendered output'
+  )
+  assert(
+    !renderedInline.includes(INLINE_LEAK_TEXT),
+    'CR-01: inline caption text does not leak into technical_spec block'
+  )
+  // Parity holds for inline-caption records too: body == formatPromptForExport (which
+  // truncates the inline caption) + the separate caption appended.
+  const legacyInline = formatPromptForExport(FIXTURE_WITH_INLINE_CAPTION, OPTS.seq, OPTS.slot)
+  assert(
+    renderedInline === legacyInline + '\n\n' + OPTS.caption,
+    'CR-01: inline-caption record keeps EXPORT-07 parity (marker truncated, caption appended)'
+  )
+  if (renderedInline !== legacyInline + '\n\n' + OPTS.caption) {
+    console.error('--- Expected ---'); console.error(JSON.stringify(legacyInline + '\n\n' + OPTS.caption))
+    console.error('--- Got ---'); console.error(JSON.stringify(renderedInline))
+  }
+
+  // ---------------------------------------------------------------------------
   // Summary
   // ---------------------------------------------------------------------------
   console.log(`\nResult: ${passed} passed, ${failed} failed`)

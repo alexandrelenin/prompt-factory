@@ -87,10 +87,22 @@ export function renderTemplate(promptRecord, templateRecord, opts = {}) {
   const finalPrompt = promptRecord.final_prompt || ''
   const caption = optsCaption !== undefined ? optsCaption : (promptRecord.caption || '')
 
+  // ── Strip any inline legacy caption block before scanning (CR-01) ─────────
+  // Legacy records embed the caption inside final_prompt after a marker line.
+  // formatPromptForExport truncates at these markers; renderTemplate must do the
+  // same, otherwise the marker + caption text leak into the technical_spec block.
+  // The caption is rendered separately via the `caption` part, so dropping the
+  // inline portion here is the correct, parity-preserving behavior.
+  let scanSource = finalPrompt
+  for (const marker of ['**📱 LEGENDA PARA O REELS:**', '**legenda_instagram:**']) {
+    const idx = scanSource.indexOf(marker)
+    if (idx !== -1) scanSource = scanSource.slice(0, idx)
+  }
+
   // ── Extract blocks from final_prompt by scanning line by line ────────────
   // Block detection: each block starts when its leading marker line is found.
   // Blocks are stored as arrays of lines (marker line + continuation lines).
-  const lines = finalPrompt.split('\n')
+  const lines = scanSource.split('\n')
 
   // Track which block we are currently collecting.
   // Possible block names: 'header', 'meta', 'separator', 'scene', 'outfit',
