@@ -43,6 +43,8 @@ const PB_URL = process.env.PB_URL || 'https://pb.institutosintonia.com.br'
 // Cache por tipo de geração, TTL 60s. Cada entrada: { data: record|null, ts: number }
 const PROVIDER_CACHE_TTL = 60_000
 const _providerCache = new Map()
+// Allow-list de tipos válidos — fecha injeção no filtro PB (CR-01) e evita 400 silencioso.
+const VALID_GENERATION_TYPES = ['speeches', 'captions', 'scenarios', 'outfits', 'review', 'all']
 
 const OPENAI_FALLBACK = {
   baseURL: 'https://api.openai.com/v1',
@@ -57,6 +59,11 @@ function inferStructuredOutputSupport(base_url) {
 }
 
 async function getActiveProvider(type) {
+  // CR-01: só aceita tipos conhecidos antes de interpolar no filtro PB.
+  if (!VALID_GENERATION_TYPES.includes(type)) {
+    console.warn(`[provider] invalid generation type '${type}' — using OpenAI fallback`)
+    return OPENAI_FALLBACK
+  }
   const cached = _providerCache.get(type)
   if (cached && Date.now() - cached.ts < PROVIDER_CACHE_TTL) {
     return cached.data
