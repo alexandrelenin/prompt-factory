@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v4.0
 milestone_name: — Gestão de Inteligência Artificial
-status: verifying
-stopped_at: Phase 26 Plan 01 complete
-last_updated: "2026-06-13T15:40:11.462Z"
+status: ready_to_plan
+stopped_at: Phase 27 complete (2/2) — ready to discuss Phase 28
+last_updated: 2026-06-13T16:15:26.821Z
 last_activity: 2026-06-13
 progress:
   total_phases: 5
@@ -24,13 +24,13 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** Phase 27 — gest-o-de-prompts
+**Current focus:** Phase 28 — gest o de modelos
 
 ## Current Position
 
-Phase: 27 (gest-o-de-prompts) — EXECUTING
-Plan: 2 of 2
-Status: Phase complete — ready for verification
+Phase: 28
+Plan: Not started
+Status: Ready to plan
 Last activity: 2026-06-13
 
 Progress: [████░░░░░░] 40%
