@@ -22,7 +22,7 @@ Requisitos desta milestone. Cada um mapeia para uma fase do roadmap.
 - [ ] **MODEL-02**: Alex pode escolher qual provedor/modelo roda cada tipo de geração (`speeches`/`captions`/`scenarios`/`outfits`); fallback para OpenAI se nenhum ativo
 - [x] **MODEL-03**: API keys ficam no env do servidor (o PB guarda apenas o nome da variável) — nunca expostas ao frontend
 - [ ] **MODEL-04**: Se o provedor selecionado não suportar `json_schema`, a geração degrada para `json_object` com validação pós-parse (nunca grava dado corrompido no PB)
-- [ ] **MODEL-05**: Estudo de viabilidade documentado (GO/NO-GO) de usar CLI de IA no servidor via OAuth — fatos técnicos, riscos (ToS / expiração de token / manutenção) e recomendação
+- [x] **MODEL-05**: Estudo de viabilidade documentado (GO/NO-GO) de usar CLI de IA no servidor via OAuth — fatos técnicos, riscos (ToS / expiração de token / manutenção) e recomendação
 
 ### IA Revisora (REVIEW)
 
@@ -93,7 +93,7 @@ Explicitamente excluído. Documentado para prevenir scope creep.
 | MODEL-02 | Phase 28 | Pending |
 | MODEL-03 | Phase 28 | Complete |
 | MODEL-04 | Phase 28 | Pending |
-| MODEL-05 | Phase 28 | Pending |
+| MODEL-05 | Phase 28 | Complete |
 | REVIEW-01 | Phase 30 | Pending |
 | REVIEW-02 | Phase 30 | Pending |
 | REVIEW-03 | Phase 30 | Pending |
