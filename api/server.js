@@ -100,7 +100,7 @@ GATILHOS: ${styleGuide.comment_triggers.join(' | ')}
 ARCO EMOCIONAL: ${styleGuide.emotional_arc[0]}
 REGRA DE IDIOMA: ${styleGuide.language_note}`
 
-const SYSTEM_PROMPT = `Eres un copywriter experto en engagement para Reels de Instagram. 
+const SPEECHES_FACTORY = `Eres un copywriter experto en engagement para Reels de Instagram.
 Tu trabajo es crear frases cortas y poderosas en español, diseñadas para que un hombre maduro (silver fox, 44 años) diga directamente a la cámara, dirigido a mujeres 40+.
 
 REGLAS ESTRICTAS:
@@ -136,7 +136,7 @@ Clasifica en una de las categorías abajo y retorna en el campo cta_type:
 - experiencia: invita a compartir experiencia personal ("¿Alguna vez sentiste...?")
 - desafio: reto gentil al espectador — usar con peso MENOR (máximo 20% de las frases del lote)
 
-NUNCA uses CTAs explícitos tipo "comenta abajo", "dale like", "sigue mi cuenta" — el CTA debe ser la emoción de la propia frase que invita a la respuesta.` + guideSection
+NUNCA uses CTAs explícitos tipo "comenta abajo", "dale like", "sigue mi cuenta" — el CTA debe ser la emoción de la propia frase que invita a la respuesta.`
 
 // Generate a batch of speeches (max 15 per call)
 async function generateBatch(qty, category, intensity, existingSpeeches, pegaMode = false) {
@@ -164,7 +164,7 @@ Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
   const completion = await openai.chat.completions.create({
     model: 'gpt-4o-mini',
     messages: [
-      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'system', content: getSystemPrompt('speeches', SPEECHES_FACTORY) + guideSection },
       { role: 'user', content: userPrompt }
     ],
     temperature: 0.95,
@@ -266,7 +266,7 @@ app.post('/api/generate-speeches', requireAuth, async (req, res) => {
   }
 })
 
-const CAPTION_SYSTEM_PROMPT = `Eres un experto en copywriting para Instagram Reels. Creas legendas/captions en español para Reels de un hombre maduro (44 años, silver fox) dirigido a mujeres 40+.
+const CAPTIONS_FACTORY = `Eres un experto en copywriting para Instagram Reels. Creas legendas/captions en español para Reels de un hombre maduro (44 años, silver fox) dirigido a mujeres 40+.
 
 REGLAS:
 - Hook emocional: máximo 1 línea, debe atrapar en 1 segundo, incluir emoji
@@ -274,7 +274,7 @@ REGLAS:
 - Hashtags: 5-8 hashtags relevantes separados por espacio
 - Tono: íntimo, cálido, provocador, auténtico
 - La legenda debe COMPLEMENTAR la frase del video, NO repetirla
-- Varía el estilo: preguntas, confesiones, retos, reflexiones` + guideSection
+- Varía el estilo: preguntas, confesiones, retos, reflexiones`
 
 // Generate captions for Instagram Reels
 app.post('/api/generate-captions', requireAuth, async (req, res) => {
@@ -287,7 +287,7 @@ app.post('/api/generate-captions', requireAuth, async (req, res) => {
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
-        { role: 'system', content: CAPTION_SYSTEM_PROMPT },
+        { role: 'system', content: getSystemPrompt('captions', CAPTIONS_FACTORY) + guideSection },
         { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels:\n\n${speechList}\n\nResponde con un objeto JSON { "captions": [...] } con campos separados:\n{"hook":"frase gancho con emoji","cta":"CTA o pregunta con emoji","hashtags":"#tag1 #tag2 #tag3 #tag4 #tag5"}` }
       ],
       temperature: 0.9,
@@ -343,7 +343,7 @@ app.post('/api/generate-captions', requireAuth, async (req, res) => {
 })
 
 // Generate scenarios coherent with a persona archetype
-const SCENARIO_SYSTEM_PROMPT = `Eres un director de arte y cinematógrafo experto en Reels verticales (9:16) para Instagram.
+const SCENARIOS_FACTORY = `Eres un director de arte y cinematógrafo experto en Reels verticales (9:16) para Instagram.
 Diseñas ESCENARIOS/ambientes donde un hombre maduro (silver fox, 45-57 años) graba un selfie-video íntimo hablando a cámara, dirigido a mujeres 40+.
 
 REGLAS ESTRICTAS:
@@ -364,7 +364,7 @@ CAMPO categoria_variedade: en cada escenario incluye "categoria_variedade" con e
 
 CAMPO scenario_type: classifica o tipo de cena. Valores permitidos: solo (protagonista sozinho), movement (protagonista em movimento — correndo, andando, a cavalo, pedalando), vehicle (cena interior de veículo — carro, jato, iate, helicóptero), situational_character (cena com outro personagem presente — família, amigo, colega). Escolha o valor mais adequado para cada cenário gerado.
 
-CAMPO speaker: indica quem fala no vídeo. Valores permitidos: main (o protagonista fala — padrão para quase todos os cenários), companion (o acompanhante fala — usar SOMENTE quando scenario_type='situational_character' e o acompanhante é o foco da fala). Para todos os outros tipos de cena, use 'main'.` + guideSection
+CAMPO speaker: indica quem fala no vídeo. Valores permitidos: main (o protagonista fala — padrão para quase todos os cenários), companion (o acompanhante fala — usar SOMENTE quando scenario_type='situational_character' e o acompanhante é o foco da fala). Para todos os outros tipos de cena, use 'main'.`
 
 const VALID_SCENARIO_TYPES = ['solo', 'movement', 'vehicle', 'situational_character']
 
@@ -386,7 +386,7 @@ app.post('/api/generate-scenarios', requireAuth, async (req, res) => {
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
-        { role: 'system', content: SCENARIO_SYSTEM_PROMPT },
+        { role: 'system', content: getSystemPrompt('scenarios', SCENARIOS_FACTORY) + guideSection },
         { role: 'user', content: userPrompt }
       ],
       temperature: 0.9,
@@ -452,7 +452,47 @@ app.post('/api/generate-scenarios', requireAuth, async (req, res) => {
   }
 })
 
-const OUTFIT_SYSTEM_PROMPT = `Você é um estilista especialista em looks masculinos para Reels de Instagram voltados para mulheres 40+. Crie descrições de vestuário ORIGINAIS, coerentes com o arquétipo, que transmitam status, autenticidade e apelo. NUNCA copie nem adapte conteúdo de terceiros. NUNCA use textos de outros conteúdos. IMPORTANTE: escreva o campo "outfit_description" SEMPRE em INGLÊS (descrição visual cinematográfica para o modelo de vídeo Veo3); os campos color_palette e style também em inglês. CAMPO dress_code: inclua em cada look o campo "dress_code" classificando a formalidade em EXATAMENTE um destes 4 valores: "casual" (camiseta/jeans/look de fazenda/esportivo), "smart-casual" (blazer informal/camisa social sem gravata/malha refinada), "formal" (terno completo/camisa e gravata), "black-tie" (smoking/traje de gala). Output: array JSON com os campos outfit_code (string), outfit_description (string), color_palette (string), style (string), dress_code (casual|smart-casual|formal|black-tie).` + guideSection
+const OUTFITS_FACTORY = `Você é um estilista especialista em looks masculinos para Reels de Instagram voltados para mulheres 40+. Crie descrições de vestuário ORIGINAIS, coerentes com o arquétipo, que transmitam status, autenticidade e apelo. NUNCA copie nem adapte conteúdo de terceiros. NUNCA use textos de outros conteúdos. IMPORTANTE: escreva o campo "outfit_description" SEMPRE em INGLÊS (descrição visual cinematográfica para o modelo de vídeo Veo3); os campos color_palette e style também em inglês. CAMPO dress_code: inclua em cada look o campo "dress_code" classificando a formalidade em EXATAMENTE um destes 4 valores: "casual" (camiseta/jeans/look de fazenda/esportivo), "smart-casual" (blazer informal/camisa social sem gravata/malha refinada), "formal" (terno completo/camisa e gravata), "black-tie" (smoking/traje de gala). Output: array JSON com os campos outfit_code (string), outfit_description (string), color_palette (string), style (string), dress_code (casual|smart-casual|formal|black-tie).`
+
+// === Prompt cache (Phase 27 / PROMPT-03) ===
+// TTL ~60s: Express relê ai_prompts do PB sem restart.
+// Fallback: se fetch falhar ou campo vazio, usa texto de fábrica (*_FACTORY).
+const PROMPT_CACHE_TTL_MS = 60_000
+let promptCacheData = null  // Map<prompt_key, string> | null
+let promptCacheTs = 0       // timestamp do último fetch bem-sucedido
+
+async function refreshPromptCache() {
+  try {
+    const url = `${PB_URL}/api/collections/ai_prompts/records?perPage=50`
+    const r = await fetch(url, {
+      headers: { 'User-Agent': 'prompt-factory-api/1.0' },
+    })
+    if (!r.ok) return  // mantém cache anterior ou null
+    const data = await r.json()
+    const map = new Map()
+    for (const rec of (data.items ?? [])) {
+      const text = (rec.content ?? '').trim()
+      // PROMPT-05: ignora registros com content vazio — fallback ao *_FACTORY
+      if (text) map.set(rec.prompt_key, text)
+    }
+    promptCacheData = map
+    promptCacheTs = Date.now()
+  } catch {
+    // falha silenciosa — próxima chamada tentará de novo
+  }
+}
+
+// Retorna o texto do prompt para uma dada key.
+// Se cache expirou (>60s) dispara refresh assíncrono em background sem await
+// (stale-while-revalidate: usa dado antigo enquanto refresca).
+// PROMPT-05: se cache vazio ou key ausente, retorna factory string.
+function getSystemPrompt(key, factory) {
+  const now = Date.now()
+  if (now - promptCacheTs > PROMPT_CACHE_TTL_MS) {
+    refreshPromptCache()  // fire-and-forget
+  }
+  return promptCacheData?.get(key) ?? factory
+}
 
 app.post('/api/generate-outfits', requireAuth, async (req, res) => {
   try {
@@ -466,7 +506,7 @@ app.post('/api/generate-outfits', requireAuth, async (req, res) => {
     const completion = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [
-        { role: 'system', content: OUTFIT_SYSTEM_PROMPT },
+        { role: 'system', content: getSystemPrompt('outfits', OUTFITS_FACTORY) + guideSection },
         { role: 'user', content: userPrompt }
       ],
       temperature: 0.9,
