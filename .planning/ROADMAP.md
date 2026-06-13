@@ -100,9 +100,15 @@ Plans:
   1. Alex acessa a página "Revisor IA", liga o toggle, e as gerações seguintes de speeches/captions incluem campos `reviewer_pass`, `reviewer_score` e `reviewer_reason` nos itens salvos no PocketBase
   2. Itens com `reviewer_pass=false` exibem um badge de rejeição (com justificativa) na ProductionQueue e em GeneratedPrompts — Alex pode ver o motivo e decidir manualmente
   3. Uma palavra da lista de proibidas configurada pelo Alex aparece numa fala gerada → `reviewer_pass=false` com justificativa clara; o match é determinístico (string/regex, sem LLM) — não falha por não-determinismo
-  4. Após salvar um prompt, o revisor LLM avalia em background: o item aparece salvo imediatamente na UI e o badge de revisão aparece depois, sem atrasar o loop de produção
+  4. Após salvar um prompt, o revisor LLM avalia em background: o item aparece salvo imediatamente na UI e o badge de revisão aparece depois, sem atrasar o loop de produção (D-01/D-02: disparo manual via botão "Revisar pendentes")
   5. Alex pode selecionar um provedor dedicado para a revisão (diferente do provedor de geração) na página do Revisor, e o revisor usa `temperature: 0` por padrão
-**Plans**: TBD
+**Plans**: 5 plans
+Plans:
+- [ ] 30-01-PLAN.md — Migration 1700000016: score_threshold field + ai_reviewer_config seed (wave 1, autonomous)
+- [ ] 30-02-PLAN.md — AIReviewer.jsx + rota /ai-reviewer + nav (wave 1, autonomous)
+- [ ] 30-03-PLAN.md — POST /api/review-pending: getReviewerConfig + getPbAdminToken + reviewItem no server.js (wave 2, autonomous)
+- [ ] 30-04-PLAN.md — reviewerUtils.js + checkForbiddenWords no save + badges GeneratedPrompts/ProductionQueue (wave 2, autonomous)
+- [ ] 30-05-PLAN.md — Deploy migration PB + env vars Coolify + deploy app + smoke tests E2E (wave 3, checkpoint)
 **UI hint**: yes
 
 ## Progress
@@ -113,7 +119,7 @@ Plans:
 | 27. Gestão de Prompts | v4.0 | 2/2 | Complete    | 2026-06-13 |
 | 28. Gestão de Modelos | v4.0 | 3/3 | Complete    | 2026-06-13 |
 | 29. Templates de Exportação | v4.0 | 3/3 | Complete    | 2026-06-13 |
-| 30. IA Revisora | v4.0 | 0/? | Not started | - |
+| 30. IA Revisora | v4.0 | 0/5 | Not started | - |
 
 ## Historical Phases
 
@@ -170,4 +176,4 @@ Archive: [v3.0-ROADMAP.md](./milestones/v3.0-ROADMAP.md) · [v3.0-REQUIREMENTS.m
 
 ---
 *Roadmap defined: 2026-05-24*
-*Last updated: 2026-06-13 — Phase 29 planned (3 plans: wave 1 ×2 + wave 2 ×1)*
+*Last updated: 2026-06-13 — Phase 30 planned (5 plans: wave 1 ×2, wave 2 ×2, wave 3 ×1 checkpoint)*
