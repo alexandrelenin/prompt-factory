@@ -52,7 +52,10 @@ Plans:
   3. Após editar e salvar um prompt, a próxima geração (speeches ou captions) usa o texto novo — sem restart do Express — em até 60s
   4. O campo VEO3 editável contém o bloco de instruções estáticas (estilo, regras negativas, labels); a estrutura de montagem do `buildPrompt` permanece no código
   5. Se Alex salvar um prompt vazio ou deletar o conteúdo, a geração cai automaticamente no texto de fábrica hardcoded e não retorna erro nem dado corrompido
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+- [ ] 27-01-PLAN.md — Cache TTL + getSystemPrompt() no server.js (back-end, autonomous)
+- [ ] 27-02-PLAN.md — AIPrompts.jsx + rota /ai-prompts + nav (front-end + checkpoint visual)
 **UI hint**: yes
 
 ### Phase 28: Gestão de Modelos
@@ -65,7 +68,11 @@ Plans:
   3. Inspecionar o Network tab do browser na página de listagem de provedores não revela nenhum campo de chave de API — apenas nome, base_url, model e status
   4. Ao usar um provider que não suporta `json_schema` strict, a geração degrada para `json_object` + validação pós-parse no Express: nenhum dado inválido é gravado no PocketBase
   5. Existe um documento `MODEL-05-CLI-OAUTH.md` em `.planning/` com análise de viabilidade (fatos técnicos, riscos ToS/token, recomendação GO ou NO-GO)
-**Plans**: TBD
+**Plans**: 3 plans
+Plans:
+- [ ] 28-01-PLAN.md — AIProviders.jsx: CRUD de providers sem campo de key + rota /ai-providers + nav (MODEL-01, MODEL-03)
+- [ ] 28-02-PLAN.md — getActiveProvider() + roteamento dinâmico por tipo + degradação json_object + validação pós-parse (MODEL-02, MODEL-04)
+- [ ] 28-03-PLAN.md — Spike MODEL-05: documento GO/NO-GO para CLI via OAuth (MODEL-05)
 **UI hint**: yes
 
 ### Phase 29: Templates de Exportação
@@ -78,7 +85,11 @@ Plans:
   3. Alex escolhe um template diferente no dropdown de export na ProductionQueue e o output muda conforme as partes configuradas — tanto para clipboard quanto para Markdown
   4. O template padrão de fábrica (semeado na Phase 26) gera output idêntico ao `buildPrompt()` atual com os mesmos inputs — verificado lado-a-lado antes do go-live
   5. Ao usar o template padrão de fábrica, o fluxo de "Copiar 5 prompts" para o Google Flow agent continua funcionando exatamente como na v3
-**Plans**: TBD
+**Plans**: 3 plans
+Plans:
+- [ ] 29-01-PLAN.md — renderTemplate() + useExportTemplates hook + paridade EXPORT-07
+- [ ] 29-02-PLAN.md — ExportTemplates.jsx CRUD + rota/nav
+- [ ] 29-03-PLAN.md — Dropdown de template em ProductionQueue e GeneratedPrompts
 **UI hint**: yes
 
 ### Phase 30: IA Revisora
@@ -99,9 +110,9 @@ Plans:
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
 | 26. Schema Foundation | v4.0 | 2/2 | Complete   | 2026-06-13 |
-| 27. Gestão de Prompts | v4.0 | 0/? | Not started | - |
-| 28. Gestão de Modelos | v4.0 | 0/? | Not started | - |
-| 29. Templates de Exportação | v4.0 | 0/? | Not started | - |
+| 27. Gestão de Prompts | v4.0 | 0/2 | Planned | - |
+| 28. Gestão de Modelos | v4.0 | 0/3 | Planned | - |
+| 29. Templates de Exportação | v4.0 | 0/3 | Planned | - |
 | 30. IA Revisora | v4.0 | 0/? | Not started | - |
 
 ## Historical Phases
@@ -159,4 +170,4 @@ Archive: [v3.0-ROADMAP.md](./milestones/v3.0-ROADMAP.md) · [v3.0-REQUIREMENTS.m
 
 ---
 *Roadmap defined: 2026-05-24*
-*Last updated: 2026-06-13 — Phase 26 planned (2 plans, wave 1+2)*
+*Last updated: 2026-06-13 — Phase 29 planned (3 plans: wave 1 ×2 + wave 2 ×1)*
