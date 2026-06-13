@@ -111,7 +111,7 @@ Plans:
 |-------|-----------|----------------|--------|-----------|
 | 26. Schema Foundation | v4.0 | 2/2 | Complete   | 2026-06-13 |
 | 27. Gestão de Prompts | v4.0 | 2/2 | Complete    | 2026-06-13 |
-| 28. Gestão de Modelos | v4.0 | 2/3 (28-03 pending) | In Progress|  |
+| 28. Gestão de Modelos | v4.0 | 3/3 | Complete    | 2026-06-13 |
 | 29. Templates de Exportação | v4.0 | 0/3 | Planned | - |
 | 30. IA Revisora | v4.0 | 0/? | Not started | - |
 
