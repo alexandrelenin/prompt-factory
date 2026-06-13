@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v3.0
 milestone_name: Fluxo de produção solo + variação de geração
-status: executing
-last_updated: "2026-06-12T23:43:35.807Z"
-last_activity: 2026-06-12 -- Phase 25 execution started
+status: Awaiting next milestone
+last_updated: "2026-06-13T00:43:17.162Z"
+last_activity: 2026-06-13 — Milestone v3.0 completed and archived
 progress:
   total_phases: 9
-  completed_phases: 8
+  completed_phases: 9
   total_plans: 33
-  completed_plans: 30
-  percent: 89
+  completed_plans: 33
+  percent: 100
 ---
 
 # State: prompt-factory-db
@@ -23,14 +23,14 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** v3.0 pronta para fechar — todos os gaps da auditoria (F1–F4) fechados e verificados em prod
+**Current focus:** v3.0 fechada e arquivada (2026-06-13). Planejando próxima milestone — rodar /gsd-new-milestone.
 
 ## Current Position
 
-Phase: 25 (fechar-gaps-auditoria-v3-0-f1-f4) — COMPLETE + VERIFIED (prod)
-Plan: 3 of 3 complete
-Status: F1–F4 fechados, deployados (push→Coolify, container tag 04fedd4) e verificados ao vivo via chrome-devtools (smoke admin). 25-VERIFICATION = passed 4/4. Próximo: /gsd:complete-milestone v3.0.
-Last activity: 2026-06-12 -- Phase 25 verificada em prod
+Phase: Milestone v3.0 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-06-13 — Milestone v3.0 completed and archived
 
 ## v3 Phase Map
 
@@ -61,6 +61,20 @@ Itens deferidos ao fechar v2.0 (2026-06-05) — todos reconciliados em 2026-06-0
 | quick_task | 260601-wrl-fix-caption-regression-restaurar-generat | RESOLVED — complete + pushed (eb3387d) |
 
 Tech debt da Phase 16 (WR-01..04) resolvido via quick 260608-jdw. Tech debt remanescente: PromptGenerator single-prompt path sem coerência v2 — resolvido em Phase 21 (ENG-04).
+
+Itens reconhecidos e deferidos ao fechar v3.0 (2026-06-13):
+
+| Category | Item | Status |
+|----------|------|--------|
+| requirement | OPS-06 (.planning move) | DEFERIDO v4 — spike atrito ALTO (D-13); nada bloqueado |
+| quick_task | 260529-jiv-fix-saveall-autocancel | RESOLVED — histórico; ver "Quick Tasks Completed" (a178219) |
+| quick_task | 260601-wrl-fix-caption-regression-restaurar-generat | RESOLVED — histórico; ver "Quick Tasks Completed" (eb3387d) |
+| quick_task | 260605-iuu-close-v2-0-audit-gap-coh-04-slot-formali | RESOLVED — histórico; ver "Quick Tasks Completed" (60ae79d) |
+| quick_task | 260608-jdw-phase16-tech-debt | RESOLVED — histórico; ver "Quick Tasks Completed" (ec91bc4+) |
+| quick_task | 260609-nsq-export-md-ordem-slot-instrucao | RESOLVED — histórico; ver "Quick Tasks Completed" (f6386cd+) |
+| quick_task | 260610-jg5-importar-melhorias-do-weuker-4-technical | RESOLVED — histórico; ver "Quick Tasks Completed" (ba9c279+) |
+
+Os 6 quick_tasks acima aparecem como "missing" no `audit-open` apenas porque o scanner não encontra o marker file — todos estão concluídos e listados na tabela "Quick Tasks Completed" abaixo. Os 3 UAT files flagados estão todos `passed`.
 
 ## Decisions Made
 
@@ -153,3 +167,7 @@ None.
 
 ---
 *State initialized: 2026-05-24 — last updated 2026-06-12 (22-01 executado: OPS-03 script+units prontos, pendente pubkey artur-1; OPS-06 deferido v4; 23-02 pendente aprovação Alex)*
+
+## Operator Next Steps
+
+- Start the next milestone with /gsd-new-milestone

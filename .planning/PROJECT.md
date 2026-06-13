@@ -10,43 +10,17 @@ Migração da camada de persistência do **prompt-factory** (app React+Vite + Ex
 
 ## Current State
 
-**Shipped:** v1.0 (Migração para banco real, Phases 1–10, 2026-06-03) + v2.0 (Motor de coerência + catálogo, Phases 11–16, 2026-06-05). Both milestones archived in `.planning/milestones/`.
+**Shipped:** v1.0 (Migração para banco real, Phases 1–10, 2026-06-03) + v2.0 (Motor de coerência + catálogo, Phases 11–16, 2026-06-05) + v3.0 (Fluxo de produção solo + variação de geração, Phases 17–25, 2026-06-13). All three milestones archived in `.planning/milestones/`.
 
-O app `prompt-factory` roda em produção (`prompt-factory.institutosintonia.com.br`, Coolify/druska) sobre PocketBase (`pb.institutosintonia.com.br`) — dados fora do browser, sync multi-device, login de funcionário role-gated. A geração é competitor-informed e coerente: slots configuráveis (`posting_slots` CRUD), coerência de horário/emoção/formalidade, catálogo de ~30 cenas / ~15 roupas por arquétipo, anti-repetição, e suporte ao modo Google Flow Character.
+O app `prompt-factory` roda em produção (`prompt-factory.institutosintonia.com.br`, Coolify/druska) sobre PocketBase (`pb.institutosintonia.com.br`) — dados fora do browser, sync multi-device, login de funcionário role-gated. A geração é competitor-informed, coerente e variada: slots configuráveis (`posting_slots` CRUD), coerência de horário/emoção/formalidade, catálogo de ~30 cenas / ~15 roupas por arquétipo, anti-repetição, suporte ao modo Google Flow Character, e (v3) cenas não-solo com `scenario_type`/`camera_type`, atribuição de fala ao acompanhante (`speaker=companion`), legenda como campo independente, e motor unificado no path manual/random.
 
-**v2.0 audit:** PASSED (25/25). O único gap encontrado (COH-04 — filtro de formalidade morto em prod) foi fechado pela quick task 260605-iuu antes do close. Ver `.planning/milestones/v2.0-MILESTONE-AUDIT.md`.
+O loop diário de produção do Alex (operando sozinho) tem copiar-próximos-5 no formato Flow agent, status canônico (`generated/video_ready/posted/rejected`), realtime ⚡/🔴 com fallback, Calendar navegável e Dashboard com slots dinâmicos. Falas têm dedup global cross-session e CTAs variados. Infra: backup off-host (druska→artur-1, cron 04:00), Bearer token + Structured Outputs na API Express, refresh semanal do competitor style-guide.
 
-## Current Milestone: v3.0 Fluxo de produção solo + variação de geração
+**v2.0 audit:** PASSED (25/25). O único gap (COH-04 — filtro de formalidade morto em prod) foi fechado pela quick task 260605-iuu antes do close.
 
-**Goal:** Acelerar o loop diário de produção do Alex (operando sozinho), diversificar a geração de prompts e fechar débitos de infra — com escopo final definido por uma varredura tela-a-tela conduzida com o Alex.
+**v3.0 audit:** PASSED. A auditoria foi `gaps_found` (F1–F4) point-in-time — VAR-04/VAR-06 quebrados na costura write/display, PROD-04/FIX-04 parciais. A **Phase 25** (inserida) fechou os quatro e foram verificados ao vivo em prod (chrome-devtools). Ver `.planning/milestones/v3.0-MILESTONE-AUDIT.md` (banner `✅ RESOLVED`).
 
-**Target features:**
-
-*Fluxo de produção:*
-- Copiar próximos 5 prompts — botão na Production Queue (filtro página+data) que copia os 5 próximos por ordem de horário no formato Flow agent (`[instrução] + [prompts]`, mesmo padrão do export MD) e marca como copiados
-- Controle de uso de falas — fala usada não repete; aviso + confirmação quando pool insuficiente; falas recém-geradas por IA têm prioridade (~2000 falas no pool)
-
-*Variação de geração:*
-- Cenas com personagens situacionais e movimento — filha falando, mãe dando conselho, cachorro, veículos (carro/avião/helicóptero), cenas caminhando/interagindo com pessoas e objetos (não são personagens fixos persistentes)
-- Falas interativas/CTA — perguntas diretas ao espectador, "deixe nos comentários", "escreve qual é"; reduzir o vício "te atreves a..."
-- Import de novidades do gerador de prompts do Weuker — nova rodada de análise/diff (como a quick 260610), incluindo o estudo de concorrentes dele
-- B-02 live refs — alimentar `competitor_refs` (373 reels) ao vivo na geração, em vez do style-guide estático
-- ENG-03 follow-up — coerência v2 no caminho single-prompt do PromptGenerator
-
-*Infra/débitos:*
-- B-04 — backup off-host (rsync druska → artur)
-- B-05 — realtime visual no browser (Cloudflare: compression rule no host `pb.` / HTTP/3 off)
-- B-03 — somente pesquisa de viabilidade de re-scrape próprio
-- Mover `.planning/` para o repo do app — se não acrescentar dificuldade importante; senão, defere para v4
-
-*Transversal:*
-- Varredura tela-a-tela: agentes pré-analisam cada página (dossiê por tela), depois sessão interativa Alex + Claude decide o que entra na v3; decisões viram requirements
-
-**Estrutura de trabalho:** roadmap com fases independentes para execução paralela em múltiplas sessões (worktrees); planos autossuficientes por fase; revisão cruzada de planos com Gemini/Codex (`/gsd-review`); Opus nas decisões, Sonnet na execução.
-
-**Fora desta milestone:** fluxo funcionário↔páginas (Alex opera sozinho na v3; carry-forward para v4).
-
-**Origem das milestones entregues:** SPEC §6 + auditoria do motor (`.planning/AUDIT-GERACAO.md`) + estratégia Flow (`.planning/FLOW-DOCS.md`).
+**Origem das milestones entregues:** SPEC §6 + auditoria do motor (`.planning/AUDIT-GERACAO.md`) + estratégia Flow (`.planning/FLOW-DOCS.md`) + varredura tela-a-tela v3 (15 dossiês + DECISIONS.md).
 
 ## Requirements
 
@@ -75,18 +49,29 @@ O app `prompt-factory` roda em produção (`prompt-factory.institutosintonia.com
 - [x] Expansão de catálogo (~30 cenas / ~15 roupas por arquétipo + `dress_code`) — Phase 15
 - [x] Coerência profunda (emotion 22→7 travada na IA, filtro emoção+intensidade, filtro formalidade, anti-repetição) — Phase 16
 
-**v3.0 — Fluxo de produção solo + variação de geração (Phases 17+, em andamento):**
-- [x] Schema v3 aditivo: 7 campos novos em 4 collections + enum `rejected` + backfill `use_count`/`last_used_at` — Phase 17 (2026-06-11)
-- [x] Fluxo de produção: copiar-5, status canônico, realtime, paginação, Dashboard com slots dinâmicos — Phase 18 (2026-06-12)
-- [x] Tracking de uso de falas: dedup global, prioridade IA, pool check, cta_type, banner, auditoria — Phase 19 (2026-06-12)
-- [x] Variação de geração: scenario_type/camera_type na UI e engine, quota non-solo 1–2/5, speaker=companion, spec compatível — Phase 20 (2026-06-12)
-- [x] Motor unificado: buildPrompt retorna {prompt,caption}, generateRandomPrompt delega para generateSlotPrompt, PromptGenerator com dois textareas + toggle Legenda IA, caption salvo como campo distinto em generated_prompts — Phase 21 (2026-06-12)
+**v3.0 — Fluxo de produção solo + variação de geração (Phases 17–25, 2026-06-13):**
+- [x] Schema v3 aditivo: 7 campos novos em 4 collections + enum `rejected` + backfill `use_count`/`last_used_at` (PROD-02/04, VAR-06 campo, SPK-01/02/05) — Phase 17
+- [x] Fluxo de produção: copiar-5 formato Flow + `copied_for_flow_at`, status canônico, realtime ⚡/🔴 + fallback, paginação server-side + otimista, Calendar navegável, Dashboard com slots dinâmicos e fuso BR (PROD-01/03/05/06/07/08/09) — Phase 18
+- [x] Tracking de uso de falas: dedup global cross-session, prioridade IA, pool check bloqueante, cta_type, banner, auditoria speech_id (SPK-01/03/04/05/06/07) — Phase 19
+- [x] Variação de geração: scenario_type/camera_type na UI e engine, quota non-solo 1–2/5, speaker=companion anti-drift, spec compatível, 456 cenas re-tageadas (VAR-01/02/03/04/05) — Phase 20
+- [x] Motor unificado: buildPrompt retorna {prompt,caption}, generateRandomPrompt delega para generateSlotPrompt, aviso de conflito, PromptGenerator com dois textareas + toggle Legenda IA (ENG-04/05/06, VAR-06 engine) — Phase 21
+- [x] Infra + API hardening: backup off-host druska→artur-1 (cron 04:00, rotação 7+4), realtime prod verificado, Bearer middleware + Structured Outputs, refresh semanal do style-guide (OPS-03, RT-02, OPS-05, REF-01) — Phase 22
+- [x] Import Weuker (REF-02): diff analisado, gate do Alex — nada importado (no-op válido); artefatos limpos — Phase 23
+- [x] Hardening cross-tela: ConfirmModal/useConfirm, auth reativo (sem hard reload no 401, role reativo), payloads limpos + guard duplo-clique, EmptyState não-bloqueante, delete-com-deps, Outfits/Slots (FIX-01..10) — Phase 24
+- [x] Fechamento de gaps de auditoria: caption legível/copiável (VAR-06 display), speaker writer (VAR-04), status legado removido (PROD-04), ConfirmModal no GeneratedPrompts (FIX-04) — Phase 25 (verificado em prod)
 
 ### Active
 
-_v3.0 em definição — requirements serão gerados após a varredura tela-a-tela + pesquisa. Ver "Current Milestone" acima e `.planning/REQUIREMENTS.md` quando criado._
+_Nenhum requirement ativo — v3.0 fechada. Próxima milestone a definir via `/gsd-new-milestone`._
 
-- [ ] **[Carry-forward — UAT Phase 5, 2026-06-02 — DEFERIDO p/ v4]** Funcionário obtém páginas de trabalho via admin atribuindo `owner` da página ao funcionário. Direção escolhida; falta detalhar o fluxo (UI de atribuição, bulk, reatribuição). NÃO tornar `pages` catálogo compartilhado. Liga-se a SPEC §6.4. Fora da v3 por decisão do Alex (2026-06-11): opera sozinho nesta milestone.
+### Deferred / Carry-forward
+
+- [→] **OPS-06**: mover `.planning/` para o repo do app — **DEFERIDO v4** (spike 2026-06-12 atrito ALTO: 155 paths absolutos, SDK não resolve repos irmãos, MEMORY.md perderia contexto; D-13 aplicado, nada bloqueado).
+- [ ] **FUNC-01** (carry-forward — UAT Phase 5, 2026-06-02 → v4): Funcionário obtém páginas de trabalho via admin atribuindo `owner` da página ao funcionário. Direção escolhida; falta detalhar o fluxo (UI de atribuição, bulk, reatribuição). NÃO tornar `pages` catálogo compartilhado. Liga-se a SPEC §6.4. Fora da v3 por decisão do Alex (2026-06-11): opera sozinho nesta milestone.
+- [ ] **REF-03** (v4+): re-scrape próprio via Apify — relatório GO-com-ressalvas em `.planning/research/RESCRAPE-VIABILITY.md`; validar campo transcript antes.
+- [ ] **PERF-01** (v4+): paginação server-side de `speeches` quando catálogo >5k.
+- [ ] **SLOT-05** (v4+): slots por página (horários próprios por página).
+- [ ] **AUTH-V3** (v4+): troca de senha no app / reset por email (SMTP).
 
 ### Out of Scope
 
@@ -139,6 +124,12 @@ _v3.0 em definição — requirements serão gerados após a varredura tela-a-te
 | Catálogo compartilhado por arquétipo + filtro | scenarios/outfits/speeches viram pool global tageado por `archetype`; geração filtra por persona; `persona_id` opcional | ✓ Good (Phase 10) — engine competitor-informed em prod |
 | COH-04 ativado por dado de slot, não só código | engine de formalidade estava correto mas slots sem valor + sem UI → filtro morto em prod | ✓ Fixed (quick 260605-iuu) — migration 1700000010 backfill + Slots formality select; prod-verified |
 | Cloudflare Access no app pós-auth | Remover ou manter como camada extra | ✓ Decided 2026-05-26 — REMOVED (D-01, Phase 8). Snapshots: .planning/phases/08-cloudflare-access-cleanup/snapshots/. Evidence: 08-CFA-REMOVAL-LOG.md (BEFORE chain hits sintonia.cloudflareaccess.com; AFTER chain bypasses it entirely, ≤3 redirects). |
+| Phase 17 concentra todas as migrations PB | Schema serializado evita conflitos de migration entre fases v3 paralelas | ✓ Good — 3 migrations idempotentes em prod; nenhuma colisão |
+| Sequência obrigatória 19→20→21 para promptEngine.js | As 3 fases tocam o mesmo arquivo; merge conflict em worktrees seria custoso | ✓ Good — engine evoluído sem retrabalho de merge |
+| Deploy sem remote: docker cp + docker restart | Repo prompt-factory-db não tem remote; mecanismo equivalente ao git push→Coolify | ✓ Good — todas as migrations v3 deployadas assim |
+| OPS-06 (.planning move) deferido v4 | Spike mostrou atrito ALTO: 155 paths absolutos, SDK não resolve repos irmãos, MEMORY.md perderia contexto | — Pending (D-13, Phase 22) — reavaliar em v4 |
+| REF-02 (import Weuker): nada importado | Alex rejeitou todo o conteúdo e ambas as lógicas no gate D-05 — no-op válido | ✓ Good — cta_type intocado; artefatos limpos do disco |
+| Phase 25 inserida para fechar gaps de auditoria pré-close | Audit achou VAR-04/VAR-06 mortos na costura write/display + PROD-04/FIX-04 parciais; melhor fechar que arrastar débito | ✓ Good — F1–F4 fechados e verificados em prod antes do milestone close |
 
 ## Evolution
 
@@ -158,4 +149,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-12 — Phase 21 complete (motor unificado: buildPrompt retorna objeto, generateRandomPrompt delega, PromptGenerator dois textareas + toggle Legenda IA, caption campo distinto no PB). Phases 17–21 complete. v3.0 milestone in progress (Phases 22–24 remaining). v1.0 e v2.0 arquivados em `.planning/milestones/`.*
+*Last updated: 2026-06-13 after v3.0 milestone — Phases 17–25 shipped (fluxo de produção solo, variação de geração, motor unificado, infra/API hardening, gaps de auditoria fechados). 35/35 requirements satisfeitos (OPS-06 deferido v4). v1.0, v2.0 e v3.0 arquivados em `.planning/milestones/`.*
