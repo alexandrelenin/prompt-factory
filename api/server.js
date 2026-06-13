@@ -975,9 +975,12 @@ app.post('/api/review-pending', requireAuth, async (req, res) => {
     // 2. Obter token admin para escrever no PB
     let adminToken = await getPbAdminToken()
 
-    // 3. Buscar itens pendentes (reviewer_score = null — P-NEW-1: BoolField sempre false, nunca null)
+    // 3. Buscar itens pendentes: discriminador é reviewer_reason vazio.
+    // Pre-existing records têm reviewer_score=0 (NumberField zero-value) e reviewer_pass=false
+    // (BoolField zero-value), portanto reviewer_score = null não retorna nada. Após revisão,
+    // reviewer_reason é sempre preenchido (razão LLM ou "palavra proibida: X").
     // perPage=20 — teto fixo por call (P-NEW-5: evita revisar histórico inteiro)
-    const filter = encodeURIComponent('reviewer_score = null')
+    const filter = encodeURIComponent('reviewer_reason = ""')
     const pendingUrl = `${PB_URL}/api/collections/generated_prompts/records?filter=${filter}&expand=speech_id,persona_id&perPage=20`
     const pendingR = await fetch(pendingUrl, {
       headers: { 'Authorization': `Bearer ${adminToken}`, 'User-Agent': 'prompt-factory-api/1.0' },

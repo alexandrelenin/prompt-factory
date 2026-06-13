@@ -54,20 +54,25 @@ const STATUS_FLOW = [
  * getReviewerIcon — compact reviewer badge for the tight Queue row (D-07).
  * Returns { icon, color, title } or null (no badge) for not-yet-reviewed items.
  * Does NOT extend STATUS_FLOW — reviewer state is orthogonal to production status.
+ *
+ * Discriminator: reviewer_reason emptiness (robust against PB zero-values).
+ * Pre-existing records have reviewer_score=0 and reviewer_pass=false as zero-values,
+ * so null checks on those fields are unreliable. reviewer_reason is always non-empty
+ * after any review run (LLM reason or "palavra proibida: X").
  */
 function getReviewerIcon(p) {
-  if (p.reviewer_pass === false && (p.reviewer_score === null || p.reviewer_score === undefined) && p.reviewer_reason) {
-    // Palavra proibida — deterministic rejection
+  if (!p.reviewer_reason) {
+    // Not yet reviewed — no badge (don't pollute the tight Queue layout)
+    return null
+  }
+  if (p.reviewer_pass === false && /^palavra proibida/i.test(p.reviewer_reason)) {
+    // Palavra proibida — deterministic rejection (no score display)
     return { icon: XCircle, color: 'text-brand-red', title: p.reviewer_reason }
   }
-  if (p.reviewer_score !== null && p.reviewer_score !== undefined && !p.reviewer_pass) {
-    return { icon: XCircle, color: 'text-brand-red', title: `${p.reviewer_reason || 'Rejeitado'} (${p.reviewer_score}/10)` }
-  }
-  if (p.reviewer_score !== null && p.reviewer_score !== undefined && p.reviewer_pass) {
+  if (p.reviewer_pass) {
     return { icon: CheckCircle, color: 'text-brand-green', title: `Aprovado (${p.reviewer_score}/10)` }
   }
-  // Not yet reviewed — no badge (don't pollute the tight Queue layout)
-  return null
+  return { icon: XCircle, color: 'text-brand-red', title: `${p.reviewer_reason} (${p.reviewer_score}/10)` }
 }
 
 // Instrução fixa no topo do "Export dia" — direciona o agente Veo3 a gerar e renomear os vídeos.
@@ -898,7 +903,7 @@ export default function ProductionQueue() {
               {viewPrompt.final_prompt}
             </pre>
             {/* D-07: reviewer detail in modal */}
-            {(viewPrompt.reviewer_score !== null && viewPrompt.reviewer_score !== undefined) || (viewPrompt.reviewer_pass === false && viewPrompt.reviewer_reason) ? (
+            {viewPrompt.reviewer_reason ? (
               <div className={`mt-3 px-3 py-2 rounded text-xs ${viewPrompt.reviewer_pass ? 'bg-brand-green/10 text-brand-green' : 'bg-brand-red/10 text-brand-red'}`}>
                 <span className="font-semibold">Revisão: </span>
                 {viewPrompt.reviewer_pass ? 'Aprovado' : 'Rejeitado'}

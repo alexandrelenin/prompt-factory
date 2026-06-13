@@ -28,32 +28,37 @@ const STATUS_LABELS = {
  * getReviewerBadge — derive reviewer badge props from a generated_prompt record (D-07).
  * reviewer state is orthogonal to the production `status` field — do NOT extend STATUS_COLORS.
  *
- * States (P-NEW-1):
- *  - palabra proibida: reviewer_pass===false && reviewer_score===null && reviewer_reason
- *  - rejeitado por LLM: reviewer_pass===false && reviewer_score!==null
- *  - aprovado: reviewer_pass===true
- *  - não revisado: tudo o resto (reviewer_score===null, sem reprovação determinística)
+ * Discriminator: reviewer_reason emptiness (robust against PB zero-values).
+ * Pre-existing records have reviewer_score=0 (NumberField zero-value) and reviewer_pass=false
+ * (BoolField zero-value), so null checks on those fields match nothing. After any review,
+ * reviewer_reason is always set: either the LLM reason or "palavra proibida: X".
+ *
+ * States:
+ *  - não revisado: reviewer_reason is empty/missing
+ *  - palavra proibida: reviewer_reason non-empty && reviewer_pass===false && /^palavra proibida/i
+ *  - aprovado: reviewer_pass===true (reviewer_reason non-empty)
+ *  - rejeitado por LLM: reviewer_reason non-empty && reviewer_pass===false && not forbidden
  */
 function getReviewerBadge(prompt) {
-  if (prompt.reviewer_pass === false && (prompt.reviewer_score === null || prompt.reviewer_score === undefined) && prompt.reviewer_reason) {
+  if (!prompt.reviewer_reason) {
+    // Não revisado — caller mostra indicador sutil
+    return null
+  }
+  if (prompt.reviewer_pass === false && /^palavra proibida/i.test(prompt.reviewer_reason)) {
     // Palavra proibida — reprovação determinística sem nota de LLM (D-06)
     return { label: 'Proibida', color: 'bg-brand-red/10 text-brand-red', reason: prompt.reviewer_reason }
   }
-  if (prompt.reviewer_score === null || prompt.reviewer_score === undefined) {
-    // Não revisado (nem palavra proibida, nem LLM rodou) — caller mostra indicador sutil
-    return null
-  }
-  if (!prompt.reviewer_pass) {
+  if (prompt.reviewer_pass) {
     return {
-      label: `Rejeitado (${prompt.reviewer_score}/10)`,
-      color: 'bg-brand-red/10 text-brand-red',
-      reason: prompt.reviewer_reason,
+      label: `Aprovado (${prompt.reviewer_score}/10)`,
+      color: 'bg-brand-green/10 text-brand-green',
+      reason: null,
     }
   }
   return {
-    label: `Aprovado (${prompt.reviewer_score}/10)`,
-    color: 'bg-brand-green/10 text-brand-green',
-    reason: null,
+    label: `Rejeitado (${prompt.reviewer_score}/10)`,
+    color: 'bg-brand-red/10 text-brand-red',
+    reason: prompt.reviewer_reason,
   }
 }
 
@@ -266,7 +271,7 @@ export default function GeneratedPrompts() {
                       >
                         {reviewerBadge.label}
                       </span>
-                    ) : (prompt.reviewer_score === null || prompt.reviewer_score === undefined) && !(prompt.reviewer_pass === false && prompt.reviewer_reason) ? (
+                    ) : !prompt.reviewer_reason ? (
                       <span className="text-xs text-gray-600 flex items-center gap-1" title="Aguardando revisão IA">
                         <Clock className="w-3 h-3" />
                         Não revisado
