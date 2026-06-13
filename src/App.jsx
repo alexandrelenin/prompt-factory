@@ -16,6 +16,7 @@ import ProductionCalendar from './pages/ProductionCalendar'
 import ProductionQueue from './pages/ProductionQueue'
 import Slots from './pages/Slots'
 import AIPrompts from './pages/AIPrompts'
+import AIProviders from './pages/AIProviders'
 
 export default function App() {
   return (
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="/queue" element={<ProductionQueue />} />
           <Route path="/slots" element={<Slots />} />
           <Route path="/ai-prompts" element={<AIPrompts />} />
+          <Route path="/ai-providers" element={<AIProviders />} />
         </Route>
       </Route>
     </Routes>
