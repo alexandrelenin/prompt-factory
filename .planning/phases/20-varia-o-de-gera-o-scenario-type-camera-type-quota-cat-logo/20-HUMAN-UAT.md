@@ -1,14 +1,14 @@
 ---
-status: partial
+status: passed
 phase: 20-varia-o-de-gera-o-scenario-type-camera-type-quota-cat-logo
 source: [20-VERIFICATION.md]
 started: 2026-06-12T18:30:00Z
-updated: 2026-06-12T18:30:00Z
+updated: 2026-06-13T00:45:00Z
 ---
 
 ## Current Test
 
-Aguardando teste humano do item 2 (speaker=companion com dado real).
+Resolvido 2026-06-13 — item 2 (speaker=companion) verificado ao vivo após a Phase 25 (F2) habilitar o writer.
 
 ## Tests
 
@@ -18,7 +18,7 @@ result: passed — verificado via browser automation (Playwright) em prod no dep
 
 ### 2. Fala atribuída ao acompanhante (speaker=companion)
 expected: Cenário com speaker=companion gera prompt com fala atribuída ao acompanhante e companionBlock com descrição mínima anti identity-drift
-result: [pending] — não existe cenário com speaker=companion no banco prod (campo novo; o re-tag dos 456 não preenche speaker). Para testar: criar/editar uma cena situacional com speaker=companion (ex.: cena com a filha) e gerar prompt no BulkGenerator ou PromptGenerator.
+result: passed (2026-06-13, após Phase 25/F2 habilitar o writer) — criei uma cena situational_character com speaker=companion (select "Quem fala" → Acompanhante), gerei prompt no PromptGenerator com a spec "Daughter Selfie" (camera_type=companion); o prompt Veo3 saiu com `**tipo:** cena com acompanhante`, `**fala (companion):** "..." *(o acompanhante fala; protagonista reage...)*` e o `**companion:** [personagem secundário genérico — sem identidade fixa...]`. Cena de teste deletada (0 sobras).
 
 ### 3. Badges de camera_type na tela TechnicalSpecs
 expected: Cards das 4 specs mostram badges (standard, companion, dialogue, walk)
@@ -27,9 +27,9 @@ result: passed — verificado via browser automation em prod: badges standard/co
 ## Summary
 
 total: 3
-passed: 2
+passed: 3
 issues: 0
-pending: 1
+pending: 0
 skipped: 0
 blocked: 0
 

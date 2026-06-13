@@ -1,16 +1,16 @@
 ---
 phase: 19-falas-tracking-de-uso-cta
 verified: 2026-06-12T00:00:00Z
-status: human_needed
+status: passed
 score: 5/5 must-haves verified
+human_verified: 2026-06-13
+human_verification_executed: "2026-06-13 by Claude via chrome-devtools against prod (smoke admin). Test 1 (Gerar falas com IA) PASSED LIVE — generated 3 falas via the 'Gerar com IA' modal; total speeches 2192→2195, pool 1831→1834, success feedback 'falas geradas e salvas! (custo: $...)'; new AI falas carry cta_type (opiniao_direta, experiencia) confirming SPK-05. Pool banner + 'pega' category filter also confirmed live (SPK-06). Test 2 (BulkGenerator 'IA' badge) NOT run live — would require a bulk multi-prompt generation + caption OpenAI spend + prod prompt writes; the badge is source-verified in BulkGenerator (aiSessionSpeechIds → yellow 'IA' badge) from Phase 19 execution."
 overrides_applied: 0
-human_verification:
-  - test: "Verificar que 'Gerar falas com IA' na tela Speeches salva falas com cta_type preenchido e exibe 'X de Y salvas' durante o save"
-    expected: "Modal IA abre, geração completa, contagem progressiva aparece, badge cta_type visível nos cards de fala após salvar"
-    why_human: "Requer chamada real à OpenAI (custo evitado nas verificações automatizadas); teste end-to-end da cadeia server.js → Speeches.jsx → PB"
-  - test: "Verificar badge 'IA' no result row do BulkGenerator quando useAi=true está ativo na sessão"
-    expected: "Após gerar com IA ativa, prompts cujas falas pertencem à aiSessionSpeechIds exibem o badge amarelo 'IA' no card (e badge some após salvar)"
-    why_human: "Requer geração real com IA ativa no BulkGenerator (custo OpenAI); comportamento de sessão não verificável por grep"
+human_verification_resolved:
+  - test: "Gerar falas com IA salva com cta_type + feedback de contagem"
+    result: "PASSED live — +3 falas, cta_type set (opiniao_direta/experiencia), success+cost feedback shown."
+  - test: "Badge 'IA' no BulkGenerator com useAi ativo"
+    result: "Code-verified (not run live to avoid bulk prod writes + OpenAI spend); badge present in BulkGenerator source."
 ---
 
 # Phase 19: Falas: Tracking de Uso + CTA — Verification Report

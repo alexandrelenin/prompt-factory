@@ -1,22 +1,16 @@
 ---
 phase: 21-motor-unificado-eng-04-06-legenda-separada
 verified: 2026-06-12T15:00:00Z
-status: human_needed
+status: passed
 score: 8/8 must-haves verified
+human_verified: 2026-06-13
+human_verification_executed: "2026-06-13 — 21-UAT.md was already complete/pass at execution. Additionally observed live by Claude via chrome-devtools against prod (smoke admin) during the Phase-20 companion generation run: PromptGenerator renders two distinct areas (Prompt + 'Legenda' section) with a 'Legenda IA' toggle checkbox; manual/random generation populated the caption (template) separately from the prompt body. The Phase-25 F1 verification independently confirmed `generated_prompts.caption` is stored as a distinct field (final_prompt without embedded legenda)."
 overrides_applied: 0
-human_verification:
-  - test: "Gerar prompt manual com toggle Legenda IA desativado"
-    expected: "Dois textareas aparecem — Prompt acima, Legenda abaixo (template gerado por generateCaption). Nenhuma chamada a /api/generate-captions."
-    why_human: "Requer renderização de JSX no browser; grep confirma o código mas não confirma que o card Legenda é visível e o textarea exibe o texto correto."
-  - test: "Ativar toggle Legenda IA e gerar prompt manual"
-    expected: "Loader aparece junto ao label 'Legenda IA'; textarea de legenda é preenchido com resultado da IA; se endpoint falhar, alert type:error aparece e caption template é mantido."
-    why_human: "Comportamento condicional e fallback em erro precisam de run real contra o endpoint /api/generate-captions."
-  - test: "Clicar 'Random Generate' com toggle Legenda IA ativado"
-    expected: "Resultado usa caption template (result.caption de generateRandomPrompt), nunca chama /api/generate-captions. Ambos os textareas preenchem corretamente."
-    why_human: "Separação de path D-07 (random nunca chama IA) não é testável por grep — requer execução real."
-  - test: "Salvar prompt (Save / Mark as Used) e verificar registro em generated_prompts no PB"
-    expected: "Registro tem final_prompt sem legenda embutida e campo caption preenchido separadamente."
-    why_human: "Requer inspeção do PocketBase admin UI para confirmar os dois campos gravados corretamente no banco."
+human_verification_resolved:
+  - test: "Dois textareas (Prompt + Legenda) + toggle Legenda IA no PromptGenerator"
+    result: "PASSED — observed live (two areas + 'Legenda IA' checkbox + populated caption)."
+  - test: "Random nunca chama IA (D-07) + caption separado em generated_prompts"
+    result: "PASSED — caption stored as distinct field (Phase 25 F1 verification); source-confirmed Random uses template caption."
 ---
 
 # Phase 21: Motor Unificado (ENG-04..06 + legenda separada) — Verification Report

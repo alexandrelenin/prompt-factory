@@ -1,19 +1,18 @@
 ---
 phase: 20-varia-o-de-gera-o-scenario-type-camera-type-quota-cat-logo
 verified: 2026-06-12T00:00:00Z
-status: human_needed
-score: 4/5 must-haves verified
+status: passed
+score: 5/5 must-haves verified
+human_verified: 2026-06-13
+human_verification_executed: "2026-06-13 by Claude via chrome-devtools against prod (smoke admin). Test 1 (non-solo quota 1–2/5) already passed at execution (Plan 05 smoke + Playwright). Test 2 (speaker=companion) PASSED LIVE — created a situational_character scenario with speaker=companion (now writable via Phase 25 F2), generated a prompt in PromptGenerator with the Daughter Selfie (camera_type=companion) spec; the generated Veo3 prompt contained `**tipo:** cena com acompanhante`, `**fala (companion):** \"...\" *(o acompanhante fala; protagonista reage...)*`, and the `**companion:** [personagem secundário genérico — sem identidade fixa...]` anti-drift block. Test 3 (camera_type badges) PASSED LIVE — TechnicalSpecs renders badges standard/companion/dialogue/walk on the 4 specs. Test scenario deleted afterward (0 leftover)."
 overrides_applied: 0
-human_verification:
-  - test: "Gerar 5 prompts no BulkGenerator para um arquétipo com cenários non-solo disponíveis e verificar que 1–2 dos 5 são non-solo"
-    expected: "Ao menos 1 prompt menciona cena de movement/vehicle/situational_character; spec de câmera compatível com o tipo (ex: movement → walk spec); nenhum erro de console"
-    why_human: "A evidência E2E do Plan 05 (Mateo, 5 prompts, 1/5 non-solo) é o smoke test do executor — não pode ser reproduzido programaticamente sem servidor; o verificador não pode disparar a geração"
-  - test: "Verificar que cenários com speaker=companion geram prompt com fala atribuída ao acompanhante"
-    expected: "O campo speechBlock do prompt contém 'o acompanhante fala' / 'companion fala' e o companionBlock aparece com descrição mínima anti identity-drift"
-    why_human: "Requer que exista um cenário com speaker=companion no banco prod e uma geração real — não há como verificar com grep"
-  - test: "Verificar badges de camera_type nos cards da tela TechnicalSpecs e que os 4 campos estão preenchidos"
-    expected: "Cards das 4 specs mostram badges (standard, companion, dialogue, walk) corretamente"
-    why_human: "UI visual — não verificável por grep; o PATCH direto foi feito via script mas a UI precisa renderizar o badge"
+human_verification_resolved:
+  - test: "Quota non-solo 1–2 de 5"
+    result: "PASSED (execution smoke + Playwright, Mateo 1/5 non-solo)."
+  - test: "speaker=companion atribui fala ao acompanhante + companionBlock"
+    result: "PASSED live — companion scenario + Daughter Selfie spec → fala (companion) + companionBlock in generated prompt."
+  - test: "Badges de camera_type na TechnicalSpecs"
+    result: "PASSED live — standard/companion/dialogue/walk badges render."
 ---
 
 # Phase 20: Variacao de Geracao — Verification Report
