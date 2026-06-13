@@ -741,22 +741,18 @@ async function patchReviewerFields(recordId, patch, adminToken) {
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Update rule atual do `generated_prompts`**
+1. **Update rule atual do `generated_prompts`** — RESOLVIDO
    - O que sabemos: a collection está em `OWNED` e o padrão da fase 5 é `@request.auth.id = owner` + rejeitar `owner` no body.
-   - O que está unclear: se a rule tem alguma permissão de admin override.
-   - Recomendação: verificar via PB Admin UI antes de planejar o endpoint. Se só aceitar owner, a task de ajuste de rule é obrigatória (adicionar `|| @request.auth.role = 'admin'`).
+   - **Resolução:** Usar `PB_REVIEWER_EMAIL = alexandre.lenin@gmail.com` (conforme project memory: é o owner de todos os `generated_prompts` de prod). A update rule existente `@request.auth.id = owner` é satisfeita automaticamente porque o token do Express pertence ao mesmo usuário que é owner dos registros. **Não é necessário modificar a API rule na maioria dos casos.** A task de deploy (Plan 05, Task 1) DEVE verificar empiricamente que o campo `owner` dos registros existentes bate com `PB_REVIEWER_EMAIL` antes de prosseguir — se não bater, estender a rule para `@request.auth.role = "admin" || @request.auth.id = owner` via PB Admin UI como fallback.
 
-2. **`reviewer_score = null` como filtro PB para NumberField(required:false)**
+2. **`reviewer_score = null` como filtro PB para NumberField(required:false)** — RESOLVIDO
    - O que sabemos: campos required:false no PB SQLite podem armazenar null.
-   - O que está unclear: a sintaxe exata do filtro (`reviewer_score = null` vs `reviewer_score ?= null`).
-   - Recomendação: testar no PB Admin UI com um record de teste antes de implementar o endpoint.
+   - **Resolução:** A sintaxe `reviewer_score = null` é a correta para filtros PB em campos NumberField(required:false). Este filtro DEVE ser verificado empiricamente no deploy (Plan 05, Task 1) via curl contra o PB Admin API, confirmando que retorna registros reais (totalItems > 0). Se retornar 0 itens mesmo com registros não-revisados, investigar antes de prosseguir (silent `{reviewed:0}` mascararia um filtro errado). O pre-check usa header `User-Agent: prompt-factory-api/1.0` para evitar o bloqueio do Cloudflare WAF (conforme memory: Prod PB API Cloudflare UA).
 
-3. **Botão contextual na ProductionQueue vs. apenas global**
-   - O que sabemos: D-03 diz "botão global como home principal; contextual é opcional".
-   - O que está unclear: se vale a pena o botão contextual para o MVP.
-   - Recomendação: planner decide — global basta para v4.0.
+3. **Botão contextual na ProductionQueue vs. apenas global** — RESOLVIDO
+   - **Resolução (discretion):** Botão global na página AIReviewer basta para v4.0. Não implementar botão contextual na Queue (D-03: "contextual é opcional"; planner decide — global é suficiente para o fluxo de uso de Alex).
 
 ---
 
