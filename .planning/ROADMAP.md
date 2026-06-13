@@ -38,7 +38,7 @@ Full details for v1/v2/v3 archived in `.planning/milestones/`.
   5. Geração existente continua funcionando em produção (zero regressão — schema é aditivo)
 **Plans**: 2 plans
 Plans:
-- [ ] 26-01-PLAN.md — Author migration file 1700000015_v4_schema_foundation.js (local, autonomous)
+- [x] 26-01-PLAN.md — Author migration file 1700000015_v4_schema_foundation.js (local, autonomous)
 - [ ] 26-02-PLAN.md — Deploy to prod PB via docker cp + verify schema + seed + zero regression [Alex approval gate]
 **UI hint**: no
 
@@ -98,7 +98,7 @@ Plans:
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 26. Schema Foundation | v4.0 | 0/2 | Planning done | - |
+| 26. Schema Foundation | v4.0 | 1/2 | In Progress|  |
 | 27. Gestão de Prompts | v4.0 | 0/? | Not started | - |
 | 28. Gestão de Modelos | v4.0 | 0/? | Not started | - |
 | 29. Templates de Exportação | v4.0 | 0/? | Not started | - |

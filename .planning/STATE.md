@@ -2,21 +2,21 @@
 gsd_state_version: 1.0
 milestone: v4.0
 milestone_name: Gestão de Inteligência Artificial
-status: planning
-stopped_at: Phase 26 context gathered
-last_updated: "2026-06-13T13:53:33.654Z"
-last_activity: "2026-06-13 — Roadmap v4.0 criado; próximo passo `/gsd:plan-phase 26`"
+status: executing
+stopped_at: Phase 26 Plan 01 complete
+last_updated: "2026-06-13T15:00:00.000Z"
+last_activity: 2026-06-13
 progress:
   total_phases: 5
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  total_plans: 2
+  completed_plans: 1
+  percent: 50
 ---
 
 # State: prompt-factory-db
 
-**Last updated:** 2026-06-13 — Roadmap v4.0 criado (Phases 26–30, 24 requirements mapeados).
+**Last updated:** 2026-06-13 — Phase 26 Plan 01 complete: v4 schema foundation migration authored.
 
 ## Project Reference
 
@@ -24,16 +24,16 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 
 **Core value:** Dados do Alex precisam viver fora do browser — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
-**Current focus:** v4.0 — Gestão de Inteligência Artificial (Phase 26 ready to plan)
+**Current focus:** Phase 26 — schema-foundation (Plan 02: deploy)
 
 ## Current Position
 
-Phase: 26 of 30 (Schema Foundation)
-Plan: — (not started)
-Status: Ready to plan
-Last activity: 2026-06-13 — Roadmap v4.0 criado; próximo passo `/gsd:plan-phase 26`
+Phase: 26 (schema-foundation) — EXECUTING
+Plan: 2 of 2
+Status: Plan 01 complete; Plan 02 (deploy) awaiting
+Last activity: 2026-06-13 — Plan 01 executed, migration file authored
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [█████░░░░░] 50%
 
 ## v4 Phase Map
 
@@ -59,6 +59,9 @@ Progress: [░░░░░░░░░░] 0%
 | API keys em env do Express; PB guarda só `env_key_name` | Chaves nunca cruzam a fronteira browser — padrão de segurança decidido na pesquisa |
 | Revisora assíncrona + não-bloqueante | Pitfall 5 da pesquisa: revisora síncrona cria dependência de LLM no path crítico de save |
 | Palavras proibidas via matching determinístico, não LLM | Pitfall 6: non-determinismo do LLM-as-judge corrói confiança do usuário |
+| Seed stores ONLY static SYSTEM_PROMPT* text, guideSection excluded | Phase 27 re-injects guideSection at runtime; keeps seed deterministic (26-01 A1) |
+| veo3_template seeded as empty string | D-07/A2: Alex fills via PB admin UI in Phase 27; static block ambiguous in current code |
+| reviewer_pass as BoolField(required:false) | D-12/A3: false = not-reviewed OR rejected; Phase 30 refines null semantics if needed |
 
 ## Accumulated Context
 
@@ -93,7 +96,7 @@ Progress: [░░░░░░░░░░] 0%
 
 ## Session Continuity
 
-Last session: 2026-06-13T13:53:33.642Z
-Stopped at: Phase 26 context gathered
-Resume file: .planning/phases/26-schema-foundation/26-CONTEXT.md
-Next action: `/gsd:plan-phase 26`
+Last session: 2026-06-13T15:00:00.000Z
+Stopped at: Phase 26 Plan 01 complete
+Resume file: .planning/phases/26-schema-foundation/26-01-SUMMARY.md
+Next action: Execute Phase 26 Plan 02 (deploy migration to production)
