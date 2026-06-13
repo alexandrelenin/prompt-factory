@@ -36,7 +36,10 @@ Full details for v1/v2/v3 archived in `.planning/milestones/`.
   3. `generated_prompts` tem 3 novos campos opcionais (`reviewer_pass`, `reviewer_score`, `reviewer_reason`) — registros existentes não afetados (null por padrão)
   4. Migrations são idempotentes: rodar duas vezes não gera erro nem duplicação
   5. Geração existente continua funcionando em produção (zero regressão — schema é aditivo)
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+- [ ] 26-01-PLAN.md — Author migration file 1700000015_v4_schema_foundation.js (local, autonomous)
+- [ ] 26-02-PLAN.md — Deploy to prod PB via docker cp + verify schema + seed + zero regression [Alex approval gate]
 **UI hint**: no
 
 ### Phase 27: Gestão de Prompts
@@ -95,7 +98,7 @@ Full details for v1/v2/v3 archived in `.planning/milestones/`.
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 26. Schema Foundation | v4.0 | 0/? | Not started | - |
+| 26. Schema Foundation | v4.0 | 0/2 | Planning done | - |
 | 27. Gestão de Prompts | v4.0 | 0/? | Not started | - |
 | 28. Gestão de Modelos | v4.0 | 0/? | Not started | - |
 | 29. Templates de Exportação | v4.0 | 0/? | Not started | - |
@@ -156,4 +159,4 @@ Archive: [v3.0-ROADMAP.md](./milestones/v3.0-ROADMAP.md) · [v3.0-REQUIREMENTS.m
 
 ---
 *Roadmap defined: 2026-05-24*
-*Last updated: 2026-06-13 — v4.0 roadmap created (Phases 26–30, 24 requirements, 100% coverage)*
+*Last updated: 2026-06-13 — Phase 26 planned (2 plans, wave 1+2)*
