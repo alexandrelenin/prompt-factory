@@ -76,7 +76,8 @@ O loop diário de produção do Alex (operando sozinho) tem copiar-próximos-5 n
 
 ### Deferred / Carry-forward
 
-- [→] **OPS-06**: mover `.planning/` para o repo do app — **DEFERIDO v4** (spike 2026-06-12 atrito ALTO: 155 paths absolutos, SDK não resolve repos irmãos, MEMORY.md perderia contexto; D-13 aplicado, nada bloqueado).
+- [→] **OPS-06**: mover `.planning/` para o repo do app — **DEFERIDO v5** (spike 2026-06-12 atrito ALTO: 155 paths absolutos, SDK não resolve repos irmãos, MEMORY.md perderia contexto; D-13 aplicado, nada bloqueado). Alex (2026-06-13) agrupou isso com a estrutura staging-prod como candidato da próxima milestone após a v4.
+- [→] **DEPLOY-V5** (carry-forward — Alex 2026-06-13): finalizar/limpar a estrutura staging→prod já criada — servir na raiz em vez de base path `/prompt-factory/` (ajustar `vite.config.js` + Express) e 301 do domínio antigo `prompt-factory.institutosintonia.com.br` (hoje 503, sem redirect). Candidato à próxima milestone junto com OPS-06.
 - [ ] **FUNC-01** (carry-forward — UAT Phase 5, 2026-06-02 → v4): Funcionário obtém páginas de trabalho via admin atribuindo `owner` da página ao funcionário. Direção escolhida; falta detalhar o fluxo (UI de atribuição, bulk, reatribuição). NÃO tornar `pages` catálogo compartilhado. Liga-se a SPEC §6.4. Fora da v3 por decisão do Alex (2026-06-11): opera sozinho nesta milestone.
 - [ ] **REF-03** (v4+): re-scrape próprio via Apify — relatório GO-com-ressalvas em `.planning/research/RESCRAPE-VIABILITY.md`; validar campo transcript antes.
 - [ ] **PERF-01** (v4+): paginação server-side de `speeches` quando catálogo >5k.
@@ -110,7 +111,7 @@ O loop diário de produção do Alex (operando sozinho) tem copiar-próximos-5 n
 ## Constraints
 
 - **Tech stack**: PocketBase (Go binário + SQLite + admin UI nativa). Decidido vs Supabase/Postgres custom/SQLite direto por simplicidade, auth/realtime/admin UI prontos, e R$0 de custo.
-- **Deploy**: Druska via Coolify, 1 container PocketBase + 1 volume persistente. Mesmo host do Express atual.
+- **Deploy** (atualizado 2026-06-13): fluxo staging→prod por git tag. `git push origin main` → **staging** na **druska** (`staging-prompt-factory.readclarito.com`); `git tag vX.Y.Z && git push --tags` → **produção** no **Contabo** (`prompt-factory.readclarito.com`) via `.github/workflows/release.yml`. PocketBase é serviço **separado por ambiente** (prod `prompt-factory-pb.readclarito.com` / staging `staging-prompt-factory-pb.readclarito.com`) — migrations/seed v4 rodam contra os dois bancos distintos. `VITE_PB_URL` é build-time (precisa de `ARG`/`ENV` no Dockerfile, commit `ddeceba`); `PB_URL`/`OPENAI_API_KEY` são runtime. App serve sob base path `/prompt-factory/`. Detalhes na memória `deploy-staging-prod-model`.
 - **Frontend wrapper**: o refactor da camada de dados deve manter a API pública de `storage.js` para minimizar diff nas ~15 páginas.
 - **Operação Alex apenas**: nada que mistura dados ou usuários com a operação do Weuker.
 - **Validação antes de envio externo**: qualquer ação no Coolify, criação de subdomain, mudança de Cloudflare Access ou exposição pública precisa de aprovação explícita do Alex antes.
@@ -140,6 +141,7 @@ O loop diário de produção do Alex (operando sozinho) tem copiar-próximos-5 n
 | OPS-06 (.planning move) deferido v4 | Spike mostrou atrito ALTO: 155 paths absolutos, SDK não resolve repos irmãos, MEMORY.md perderia contexto | — Pending (D-13, Phase 22) — reavaliar em v4 |
 | REF-02 (import Weuker): nada importado | Alex rejeitou todo o conteúdo e ambas as lógicas no gate D-05 — no-op válido | ✓ Good — cta_type intocado; artefatos limpos do disco |
 | Phase 25 inserida para fechar gaps de auditoria pré-close | Audit achou VAR-04/VAR-06 mortos na costura write/display + PROD-04/FIX-04 parciais; melhor fechar que arrastar débito | ✓ Good — F1–F4 fechados e verificados em prod antes do milestone close |
+| Fluxo staging→prod por git tag (app repo) | push main→staging(druska), tag `v*`→prod(Contabo) via GitHub Actions `release.yml`; PB separado por ambiente; substitui o docker-cp/single-env druska | ✓ Decided 2026-06-13 (Alex) — verificado: Dockerfile `ARG VITE_PB_URL` (ddeceba), `release.yml`, base `/prompt-factory/`, remote alexandrelenin/prompt-factory |
 
 ## Evolution
 
@@ -159,4 +161,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-13 after v3.0 milestone — Phases 17–25 shipped (fluxo de produção solo, variação de geração, motor unificado, infra/API hardening, gaps de auditoria fechados). 35/35 requirements satisfeitos (OPS-06 deferido v4). v1.0, v2.0 e v3.0 arquivados em `.planning/milestones/`. v4.0 (Gestão de IA) iniciada via `/gsd-new-milestone`.*
+*Last updated: 2026-06-13 after v3.0 milestone — Phases 17–25 shipped (fluxo de produção solo, variação de geração, motor unificado, infra/API hardening, gaps de auditoria fechados). 35/35 requirements satisfeitos (OPS-06 deferido v4). v1.0, v2.0 e v3.0 arquivados em `.planning/milestones/`. v4.0 (Gestão de IA) iniciada via `/gsd-new-milestone`. Deploy atualizado para o fluxo staging(druska)→prod(Contabo) por git tag (Alex, 2026-06-13); OPS-06 + cleanup de deploy movidos para v5.*
