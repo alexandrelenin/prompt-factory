@@ -30,6 +30,8 @@ O loop diário de produção do Alex (operando sozinho) tem copiar-próximos-5 n
 
 **v3.0 audit:** PASSED. A auditoria foi `gaps_found` (F1–F4) point-in-time — VAR-04/VAR-06 quebrados na costura write/display, PROD-04/FIX-04 parciais. A **Phase 25** (inserida) fechou os quatro e foram verificados ao vivo em prod (chrome-devtools). Ver `.planning/milestones/v3.0-MILESTONE-AUDIT.md` (banner `✅ RESOLVED`).
 
+**v4.0 (Gestão de IA) em progresso:** Phase 26 (schema foundation — collection `ai_prompts` em staging+prod) e **Phase 27 (Gestão de Prompts) completa (2026-06-13)** — página admin `/ai-prompts` no app permite ver/editar/restaurar os 5 prompts (incl. `veo3_template`) como texto livre; o Express lê de `ai_prompts` com cache TTL 60s e fallback de fábrica (`getSystemPrompt`/`*_FACTORY`). Verificado em staging (druska). Item de UAT humano pendente: teste E2E de geração (edita→60s→gera), deferido por custo OpenAI. PROMPT-01..05 satisfeitos.
+
 **Origem das milestones entregues:** SPEC §6 + auditoria do motor (`.planning/AUDIT-GERACAO.md`) + estratégia Flow (`.planning/FLOW-DOCS.md`) + varredura tela-a-tela v3 (15 dossiês + DECISIONS.md).
 
 ## Requirements
@@ -161,4 +163,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-13 after v3.0 milestone — Phases 17–25 shipped (fluxo de produção solo, variação de geração, motor unificado, infra/API hardening, gaps de auditoria fechados). 35/35 requirements satisfeitos (OPS-06 deferido v4). v1.0, v2.0 e v3.0 arquivados em `.planning/milestones/`. v4.0 (Gestão de IA) iniciada via `/gsd-new-milestone`. Deploy atualizado para o fluxo staging(druska)→prod(Contabo) por git tag (Alex, 2026-06-13); OPS-06 + cleanup de deploy movidos para v5.*
+*Last updated: 2026-06-13 after Phase 27 (Gestão de Prompts) complete. Previously: after v3.0 milestone — Phases 17–25 shipped (fluxo de produção solo, variação de geração, motor unificado, infra/API hardening, gaps de auditoria fechados). 35/35 requirements satisfeitos (OPS-06 deferido v4). v1.0, v2.0 e v3.0 arquivados em `.planning/milestones/`. v4.0 (Gestão de IA) iniciada via `/gsd-new-milestone`. Deploy atualizado para o fluxo staging(druska)→prod(Contabo) por git tag (Alex, 2026-06-13); OPS-06 + cleanup de deploy movidos para v5.*
