@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Globe, User, MapPin, MessageSquare,
   Shirt, Settings, Wand2, Zap, History, Calendar,
-  Menu, X, Factory, Play, LogOut, Clock
+  Menu, X, Factory, Play, LogOut, Clock, Bot
 } from 'lucide-react'
 import pb from '../lib/pb'
 import ErrorBoundary from './ErrorBoundary'
@@ -19,6 +19,7 @@ const navItems = [
   { path: '/outfits', icon: Shirt, label: 'Outfits', adminOnly: true },
   { path: '/technical', icon: Settings, label: 'Technical Specs', adminOnly: true },
   { path: '/slots', icon: Clock, label: 'Slots', adminOnly: true },
+  { path: '/ai-prompts', icon: Bot, label: 'Prompts IA', adminOnly: true },
   { path: '/history', icon: History, label: 'Prompts History' },
   { path: '/queue', icon: Play, label: 'Production Queue' },
   { path: '/calendar', icon: Calendar, label: 'Production Calendar' },
