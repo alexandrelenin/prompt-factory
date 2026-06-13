@@ -135,7 +135,7 @@ Plans:
 **Wave 2** *(blocked on Wave 1 completion)*
 
 - [x] 30-03-PLAN.md — POST /api/review-pending: getReviewerConfig + getPbAdminToken + reviewItem no server.js (wave 2, autonomous)
-- [ ] 30-04-PLAN.md — reviewerUtils.js + checkForbiddenWords no save + badges GeneratedPrompts/ProductionQueue (wave 2, autonomous)
+- [x] 30-04-PLAN.md — reviewerUtils.js + checkForbiddenWords no save + badges GeneratedPrompts/ProductionQueue (wave 2, autonomous)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 
@@ -151,7 +151,7 @@ Plans:
 | 27. Gestão de Prompts | v4.0 | 2/2 | Complete    | 2026-06-13 |
 | 28. Gestão de Modelos | v4.0 | 3/3 | Complete    | 2026-06-13 |
 | 29. Templates de Exportação | v4.0 | 3/3 | Complete    | 2026-06-13 |
-| 30. IA Revisora | v4.0 | 3/5 | In Progress|  |
+| 30. IA Revisora | v4.0 | 4/5 | In Progress|  |
 
 ## Historical Phases
 
