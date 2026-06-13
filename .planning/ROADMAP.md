@@ -39,7 +39,7 @@ Full details for v1/v2/v3 archived in `.planning/milestones/`.
 **Plans**: 2 plans
 Plans:
 - [x] 26-01-PLAN.md — Author migration file 1700000015_v4_schema_foundation.js (local, autonomous)
-- [ ] 26-02-PLAN.md — Deploy to prod PB via docker cp + verify schema + seed + zero regression [Alex approval gate]
+- [x] 26-02-PLAN.md — Deploy to prod PB via docker cp + verify schema + seed + zero regression [Alex approval gate]
 **UI hint**: no
 
 ### Phase 27: Gestão de Prompts
@@ -98,7 +98,7 @@ Plans:
 
 | Phase | Milestone | Plans Complete | Status | Completed |
 |-------|-----------|----------------|--------|-----------|
-| 26. Schema Foundation | v4.0 | 1/2 | In Progress|  |
+| 26. Schema Foundation | v4.0 | 2/2 | Complete   | 2026-06-13 |
 | 27. Gestão de Prompts | v4.0 | 0/? | Not started | - |
 | 28. Gestão de Modelos | v4.0 | 0/? | Not started | - |
 | 29. Templates de Exportação | v4.0 | 0/? | Not started | - |
