@@ -16,12 +16,15 @@ app.use(cors())
 app.use(express.json())
 
 // CSP — production only. Dev (vite, local proxy) skips it because HMR needs unsafe-eval.
+// PB origin must match the browser's VITE_PB_URL (build-time) per environment, else
+// the browser's CSP blocks the login fetch ("Failed to fetch"). Derive it from env.
+const PB_ORIGIN = process.env.VITE_PB_URL || process.env.PB_URL || 'https://pb.institutosintonia.com.br'
 if (process.env.NODE_ENV === 'production') {
   app.use(helmet({
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        connectSrc: ["'self'", 'https://pb.institutosintonia.com.br'],
+        connectSrc: ["'self'", PB_ORIGIN],
         scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", 'data:'],
