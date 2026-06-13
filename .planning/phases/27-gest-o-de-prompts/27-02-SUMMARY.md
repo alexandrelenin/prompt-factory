@@ -117,6 +117,28 @@ None. The page reads live data from PB collection `ai_prompts`. The `content` an
 - [x] Commit `7bf2042` exists in prompt-factory repo
 - [x] All verification checks passed (imports, references, content: '' in handleRestore)
 
+## Post-execution fix + staging verification (orchestrator, 2026-06-13)
+
+**Schema-field deviation (real bug, fixed):** Plans 27-01/27-02 assumed PB fields
+`prompt_key`/`prompt_label`, but the Phase 26 `ai_prompts` collection actually uses
+`key`/`label`. Without the fix the server-side cache Map was keyed by `undefined`
+(PB edits never applied — always fell back to `*_FACTORY`) and the UI rendered blank
+label/badge. Fixed `server.js` (`map.set(rec.key, …)`) and `AIPrompts.jsx`
+(`rec.label`/`rec.key`) — commit `1923a4e` in prompt-factory repo.
+
+**Staging URL:** correct host is `staging-prompt-factory.readclarito.com` (druska),
+not `prompt-factory.institutosintonia.com.br` (that is prod/Contabo).
+
+**Verified at staging (Claude-driven, admin login smoke@example.com):**
+- Nav "Prompts IA" visible for admin, hidden for funcionário (test-func@…) — role gate OK
+- 5 cards render with label + key badge + textarea + Salvar/Restaurar (schema fix confirmed)
+- Save round-trip: edited veo3_template → persisted to PB → reloaded → restored clean
+- No console errors; fresh bundle served post-deploy
+- Back-end `key`-cache + TTL 60s + factory fallback verified in code
+
+**Remaining (deferred, not blocking — Alex approved closing):** full E2E generation test
+(edit speeches → wait 60s → generate → confirm new text in output) costs an OpenAI call.
+
 ---
 *Phase: 27-gest-o-de-prompts*
-*Completed (partial — checkpoint pending): 2026-06-13*
+*Completed: 2026-06-13 (checkpoint approved by Alex)*
