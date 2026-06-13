@@ -11,7 +11,7 @@ Requisitos desta milestone. Cada um mapeia para uma fase do roadmap.
 ### Gestão de Prompts (PROMPT)
 
 - [x] **PROMPT-01**: Alex pode editar como texto livre cada um dos 4 system prompts (`speeches`, `captions`, `scenarios`, `outfits`) numa tela do app, e a geração passa a usar o texto salvo
-- [ ] **PROMPT-02**: Alex pode restaurar o valor padrão de fábrica de qualquer prompt com um clique
+- [x] **PROMPT-02**: Alex pode restaurar o valor padrão de fábrica de qualquer prompt com um clique
 - [x] **PROMPT-03**: Edições de prompt refletem na geração em até ~60s (Express lê do PB com cache TTL), sem restart do container
 - [x] **PROMPT-04**: Alex pode editar o conteúdo de instrução estática usado na montagem do prompt VEO3 (instruções do agente / regras negativas / labels); a estrutura de montagem do `buildPrompt` permanece no código
 - [x] **PROMPT-05**: Se o prompt salvo estiver vazio ou inválido, a geração cai automaticamente no padrão de fábrica (nunca quebra a produção)
@@ -85,7 +85,7 @@ Explicitamente excluído. Documentado para prevenir scope creep.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | PROMPT-01 | Phase 27 | Complete |
-| PROMPT-02 | Phase 27 | Pending |
+| PROMPT-02 | Phase 27 | Complete |
 | PROMPT-03 | Phase 27 | Complete |
 | PROMPT-04 | Phase 27 | Complete |
 | PROMPT-05 | Phase 27 | Complete |
