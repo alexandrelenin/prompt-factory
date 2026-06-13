@@ -458,7 +458,7 @@ const OUTFITS_FACTORY = `Você é um estilista especialista em looks masculinos 
 // TTL ~60s: Express relê ai_prompts do PB sem restart.
 // Fallback: se fetch falhar ou campo vazio, usa texto de fábrica (*_FACTORY).
 const PROMPT_CACHE_TTL_MS = 60_000
-let promptCacheData = null  // Map<prompt_key, string> | null
+let promptCacheData = null  // Map<key, string> | null
 let promptCacheTs = 0       // timestamp do último fetch bem-sucedido
 
 async function refreshPromptCache() {
@@ -473,7 +473,7 @@ async function refreshPromptCache() {
     for (const rec of (data.items ?? [])) {
       const text = (rec.content ?? '').trim()
       // PROMPT-05: ignora registros com content vazio — fallback ao *_FACTORY
-      if (text) map.set(rec.prompt_key, text)
+      if (text) map.set(rec.key, text)
     }
     promptCacheData = map
     promptCacheTs = Date.now()

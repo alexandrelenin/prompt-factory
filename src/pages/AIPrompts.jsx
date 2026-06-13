@@ -85,9 +85,9 @@ export default function AIPrompts() {
           {records.map(rec => (
             <div key={rec.id} className="card">
               <div className="flex items-center gap-2 mb-1">
-                <h3 className="font-semibold">{rec.prompt_label}</h3>
+                <h3 className="font-semibold">{rec.label}</h3>
                 <span className="font-mono text-xs text-brand-accent bg-dark-700 px-2 py-0.5 rounded">
-                  {rec.prompt_key}
+                  {rec.key}
                 </span>
               </div>
 
