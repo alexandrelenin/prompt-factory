@@ -82,40 +82,38 @@ Explicitamente excluído. Documentado para prevenir scope creep.
 
 ## Traceability
 
-Preenchido durante a criação do roadmap.
-
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| PROMPT-01 | TBD | Pending |
-| PROMPT-02 | TBD | Pending |
-| PROMPT-03 | TBD | Pending |
-| PROMPT-04 | TBD | Pending |
-| PROMPT-05 | TBD | Pending |
-| MODEL-01 | TBD | Pending |
-| MODEL-02 | TBD | Pending |
-| MODEL-03 | TBD | Pending |
-| MODEL-04 | TBD | Pending |
-| MODEL-05 | TBD | Pending |
-| REVIEW-01 | TBD | Pending |
-| REVIEW-02 | TBD | Pending |
-| REVIEW-03 | TBD | Pending |
-| REVIEW-04 | TBD | Pending |
-| REVIEW-05 | TBD | Pending |
-| REVIEW-06 | TBD | Pending |
-| REVIEW-07 | TBD | Pending |
-| EXPORT-01 | TBD | Pending |
-| EXPORT-02 | TBD | Pending |
-| EXPORT-03 | TBD | Pending |
-| EXPORT-04 | TBD | Pending |
-| EXPORT-05 | TBD | Pending |
-| EXPORT-06 | TBD | Pending |
-| EXPORT-07 | TBD | Pending |
+| PROMPT-01 | Phase 27 | Pending |
+| PROMPT-02 | Phase 27 | Pending |
+| PROMPT-03 | Phase 27 | Pending |
+| PROMPT-04 | Phase 27 | Pending |
+| PROMPT-05 | Phase 27 | Pending |
+| MODEL-01 | Phase 28 | Pending |
+| MODEL-02 | Phase 28 | Pending |
+| MODEL-03 | Phase 28 | Pending |
+| MODEL-04 | Phase 28 | Pending |
+| MODEL-05 | Phase 28 | Pending |
+| REVIEW-01 | Phase 30 | Pending |
+| REVIEW-02 | Phase 30 | Pending |
+| REVIEW-03 | Phase 30 | Pending |
+| REVIEW-04 | Phase 30 | Pending |
+| REVIEW-05 | Phase 30 | Pending |
+| REVIEW-06 | Phase 30 | Pending |
+| REVIEW-07 | Phase 30 | Pending |
+| EXPORT-01 | Phase 29 | Pending |
+| EXPORT-02 | Phase 29 | Pending |
+| EXPORT-03 | Phase 29 | Pending |
+| EXPORT-04 | Phase 29 | Pending |
+| EXPORT-05 | Phase 29 | Pending |
+| EXPORT-06 | Phase 29 | Pending |
+| EXPORT-07 | Phase 29 | Pending |
 
 **Coverage:**
 - v4 requirements: 24 total
-- Mapped to phases: 0 (preenchido pelo roadmap)
-- Unmapped: 24 ⚠️
+- Mapped to phases: 24
+- Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-06-13*
-*Last updated: 2026-06-13 after milestone v4.0 definition*
+*Last updated: 2026-06-13 — traceability preenchida pelo roadmap v4.0 (Phases 26–30)*
