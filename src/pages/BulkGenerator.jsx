@@ -3,6 +3,7 @@ import pb from '../lib/pb'
 import { addItem, updateItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
 import { mapPbError } from '../lib/pbError'
+import { checkForbiddenWords } from '../lib/reviewerUtils'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
@@ -63,6 +64,9 @@ export default function BulkGenerator() {
   // 7th hook for deduplication in generateBulk — non-blocking (no loading guard)
   const { data: existingPromptsData } = useCollection('generated_prompts')
   const { data: slotsRaw } = useCollection('posting_slots')
+  // Reviewer config — non-blocking; null = reviewer disabled (REVIEW-07 graceful degradation)
+  const { data: reviewerConfigsRaw } = useCollection('ai_reviewer_config')
+  const reviewerConfig = reviewerConfigsRaw?.[0] ?? null
 
   const allLoading = lPages || lPersonas || lScenarios || lSpeeches || lOutfits || lTechSpecs
   const anyError = ePages || ePersonas || eScenarios || eSpeeches || eOutfits || eTechSpecs
@@ -568,7 +572,20 @@ export default function BulkGenerator() {
       for (let i = 0; i < toSave.length; i += CHUNK) {
         const batch = toSave.slice(i, i + CHUNK)
         const results = await Promise.allSettled(
-          batch.map(g => addItem('generated_prompts', g.promptData))
+          batch.map(g => {
+            // D-06: forbidden-word check inline in save path (no LLM, no round-trip)
+            // REVIEW-07: only enriches payload when reviewer is enabled and has words configured
+            const payload = { ...g.promptData }
+            if (reviewerConfig?.enabled && reviewerConfig?.forbidden_words?.length) {
+              const textToCheck = [payload.final_prompt, payload.caption].filter(Boolean).join(' ')
+              const hit = checkForbiddenWords(textToCheck, reviewerConfig.forbidden_words)
+              if (hit) {
+                payload.reviewer_pass = false
+                payload.reviewer_reason = 'palavra proibida: ' + hit
+              }
+            }
+            return addItem('generated_prompts', payload)
+          })
         )
         for (let j = 0; j < results.length; j++) {
           const r = results[j]

@@ -3,6 +3,7 @@ import pb from '../lib/pb'
 import { addItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
 import { mapPbError } from '../lib/pbError'
+import { checkForbiddenWords } from '../lib/reviewerUtils'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import { buildPrompt, validatePromptSelection, checkAlerts, generateRandomPrompt, SLOT_DEFAULTS } from '../lib/promptEngine'
@@ -37,6 +38,9 @@ export default function PromptGenerator() {
   const { data: outfitsRaw, loading: lOutfits, error: eOutfits, refetch: refetchOutfits } = useCollection('outfits')
   const { data: technicalSpecsRaw, loading: lTechSpecs, error: eTechSpecs, refetch: refetchTechSpecs } = useCollection('technical_specs')
   const { data: slotsRaw } = useCollection('posting_slots')
+  // Reviewer config — non-blocking; null = reviewer disabled (REVIEW-07 graceful degradation)
+  const { data: reviewerConfigsRaw } = useCollection('ai_reviewer_config')
+  const reviewerConfig = reviewerConfigsRaw?.[0] ?? null
 
   const allLoading = lPages || lPersonas || lScenarios || lSpeeches || lOutfits || lTechSpecs
   const anyError = ePages || ePersonas || eScenarios || eSpeeches || eOutfits || eTechSpecs
@@ -185,11 +189,23 @@ export default function PromptGenerator() {
     exportAsMarkdown(generatedPrompt, filename)
   }
 
+  /**
+   * D-06: Enrich promptData with reviewer fields if forbidden-word check fires.
+   * REVIEW-07: no-op when reviewerConfig is null or enabled=false.
+   */
+  function applyForbiddenWordCheck(promptData) {
+    if (!reviewerConfig?.enabled || !reviewerConfig?.forbidden_words?.length) return promptData
+    const textToCheck = [promptData.final_prompt, promptData.caption].filter(Boolean).join(' ')
+    const hit = checkForbiddenWords(textToCheck, reviewerConfig.forbidden_words)
+    if (!hit) return promptData
+    return { ...promptData, reviewer_pass: false, reviewer_reason: 'palavra proibida: ' + hit }
+  }
+
   async function handleSave() {
     setError('')
     setSubmitting(true)
     try {
-      const promptData = {
+      const promptData = applyForbiddenWordCheck({
         page_id: selectedPageId,
         persona_id: persona?.id,
         scenario_id: selectedScenarioId,
@@ -203,7 +219,7 @@ export default function PromptGenerator() {
         status: 'generated',
         used_at: null,
         notes: '',
-      }
+      })
       await addItem('generated_prompts', promptData)
       setSaved(true)
     } catch (err) {
@@ -217,7 +233,7 @@ export default function PromptGenerator() {
     setError('')
     setSubmitting(true)
     try {
-      const promptData = {
+      const promptData = applyForbiddenWordCheck({
         page_id: selectedPageId,
         persona_id: persona?.id,
         scenario_id: selectedScenarioId,
@@ -231,7 +247,7 @@ export default function PromptGenerator() {
         status: 'posted',
         used_at: new Date().toISOString(),
         notes: '',
-      }
+      })
       await addItem('generated_prompts', promptData)
       setSaved(true)
     } catch (err) {
