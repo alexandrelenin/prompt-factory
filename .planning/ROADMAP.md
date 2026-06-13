@@ -88,7 +88,7 @@ Plans:
 **Plans**: 3 plans
 Plans:
 - [x] 29-01-PLAN.md — renderTemplate() + useExportTemplates hook + paridade EXPORT-07
-- [ ] 29-02-PLAN.md — ExportTemplates.jsx CRUD + rota/nav
+- [x] 29-02-PLAN.md — ExportTemplates.jsx CRUD + rota/nav
 - [ ] 29-03-PLAN.md — Dropdown de template em ProductionQueue e GeneratedPrompts
 **UI hint**: yes
 
@@ -112,7 +112,7 @@ Plans:
 | 26. Schema Foundation | v4.0 | 2/2 | Complete   | 2026-06-13 |
 | 27. Gestão de Prompts | v4.0 | 2/2 | Complete    | 2026-06-13 |
 | 28. Gestão de Modelos | v4.0 | 3/3 | Complete    | 2026-06-13 |
-| 29. Templates de Exportação | v4.0 | 1/3 | In Progress|  |
+| 29. Templates de Exportação | v4.0 | 2/3 | In Progress|  |
 | 30. IA Revisora | v4.0 | 0/? | Not started | - |
 
 ## Historical Phases

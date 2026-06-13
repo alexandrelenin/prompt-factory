@@ -38,10 +38,10 @@ Requisitos desta milestone. Cada um mapeia para uma fase do roadmap.
 
 ### Templates de Exportação (EXPORT)
 
-- [ ] **EXPORT-01**: Alex pode criar e nomear templates de exportação
+- [x] **EXPORT-01**: Alex pode criar e nomear templates de exportação
 - [x] **EXPORT-02**: Em cada template, Alex escolhe quais partes incluir/omitir (nome da página, slot, separador, cena, fala, legenda, roupa, technical_spec)
 - [x] **EXPORT-03**: Alex pode ordenar as partes do template
-- [ ] **EXPORT-04**: Alex pode marcar um template como padrão
+- [x] **EXPORT-04**: Alex pode marcar um template como padrão
 - [ ] **EXPORT-05**: Alex pode trocar de template no momento do export (dropdown), sem ir à página de config
 - [x] **EXPORT-06**: O template vale tanto para exportação Markdown quanto para cópia ao clipboard
 - [x] **EXPORT-07**: O template padrão preserva o formato atual usado com o Google Flow agent (não quebra o fluxo em produção)
@@ -101,10 +101,10 @@ Explicitamente excluído. Documentado para prevenir scope creep.
 | REVIEW-05 | Phase 30 | Pending |
 | REVIEW-06 | Phase 30 | Pending |
 | REVIEW-07 | Phase 30 | Pending |
-| EXPORT-01 | Phase 29 | Pending |
+| EXPORT-01 | Phase 29 | Complete |
 | EXPORT-02 | Phase 29 | Complete |
 | EXPORT-03 | Phase 29 | Complete |
-| EXPORT-04 | Phase 29 | Pending |
+| EXPORT-04 | Phase 29 | Complete |
 | EXPORT-05 | Phase 29 | Pending |
 | EXPORT-06 | Phase 29 | Complete |
 | EXPORT-07 | Phase 29 | Complete |
