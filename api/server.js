@@ -39,6 +39,62 @@ const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
 const PB_URL = process.env.PB_URL || 'https://pb.institutosintonia.com.br'
 
+// === Provider cache (Phase 28 / MODEL-02) ===
+// Cache por tipo de geração, TTL 60s. Cada entrada: { data: record|null, ts: number }
+const PROVIDER_CACHE_TTL = 60_000
+const _providerCache = new Map()
+
+const OPENAI_FALLBACK = {
+  baseURL: 'https://api.openai.com/v1',
+  apiKey: process.env.OPENAI_API_KEY,
+  model: 'gpt-4o-mini',
+  supportsStructuredOutput: true,
+}
+
+function inferStructuredOutputSupport(base_url) {
+  if (!base_url) return false
+  return base_url.includes('api.openai.com') || base_url.includes('azure.com')
+}
+
+async function getActiveProvider(type) {
+  const cached = _providerCache.get(type)
+  if (cached && Date.now() - cached.ts < PROVIDER_CACHE_TTL) {
+    return cached.data
+  }
+  try {
+    const filter = encodeURIComponent(`(is_active=true&&(generation_type='${type}'||generation_type='all'))`)
+    const url = `${PB_URL}/api/collections/ai_providers/records?filter=${filter}&perPage=1`
+    const r = await fetch(url, {
+      headers: { 'User-Agent': 'prompt-factory-api/1.0' },
+    })
+    if (!r.ok) throw new Error(`PB responded ${r.status}`)
+    const data = await r.json()
+    const record = (data.items ?? [])[0]
+    if (!record) {
+      console.log(`[provider] no active provider for type=${type} — using OpenAI fallback`)
+      _providerCache.set(type, { data: OPENAI_FALLBACK, ts: Date.now() })
+      return OPENAI_FALLBACK
+    }
+    const apiKey = process.env[record.env_key_name]
+    if (!apiKey) {
+      console.warn(`[provider] env var ${record.env_key_name} not set — falling back to OpenAI`)
+      _providerCache.set(type, { data: OPENAI_FALLBACK, ts: Date.now() })
+      return OPENAI_FALLBACK
+    }
+    const provider = {
+      baseURL: record.base_url,
+      apiKey,
+      model: record.model,
+      supportsStructuredOutput: inferStructuredOutputSupport(record.base_url),
+    }
+    _providerCache.set(type, { data: provider, ts: Date.now() })
+    return provider
+  } catch (err) {
+    console.warn(`[provider] fetch failed (${err.message}) — using OpenAI fallback`)
+    return OPENAI_FALLBACK
+  }
+}
+
 // Middleware: validate the PB JWT the user already has (D-08).
 // Calls PB auth-refresh with the raw token (no Bearer prefix — PB takes the cru token).
 // User-Agent is mandatory: Cloudflare WAF 403s default lib UAs (memory: prod_pb_api_cloudflare_ua).
@@ -56,6 +112,70 @@ async function requireAuth(req, res, next) {
   } catch {
     return res.status(401).json({ error: 'unauthorized' })
   }
+}
+
+// Cria um cliente OpenAI para o provider. Reusa o global quando for OpenAI padrão.
+function getProviderClient(provider) {
+  if (provider.baseURL === 'https://api.openai.com/v1') return openai
+  return new OpenAI({ baseURL: provider.baseURL, apiKey: provider.apiKey })
+}
+
+// Validação pós-parse para json_object fallback (MODEL-04)
+const VALID_CTA_TYPES = ['pergunta_ab', 'opiniao_direta', 'experiencia', 'desafio']
+const VALID_ENVIRONMENT_TYPES = ['indoor', 'outdoor']
+const VALID_SPEAKERS = ['main', 'companion']
+const VALID_DRESS_CODES = ['casual', 'smart-casual', 'formal', 'black-tie']
+const VALID_INTENSITY_LEVELS = [1, 2, 3, 4]
+
+function validateAndFilterSpeeches(items) {
+  return items.filter(item => {
+    if (typeof item.speech_text !== 'string' || !item.speech_text.trim()) return false
+    if (typeof item.engagement_goal !== 'string' || !item.engagement_goal.trim()) return false
+    if (!VALID_INTENSITY_LEVELS.includes(Number(item.intensity_level))) return false
+    if (!VALID_CTA_TYPES.includes(item.cta_type)) return false
+    const normalized = normalizeEmotion(item.emotion_category)
+    if (normalized === null) return false
+    item.emotion_category = normalized
+    return true
+  })
+}
+
+function validateAndFilterCaptions(items) {
+  return items.filter(item => {
+    return (
+      typeof item.hook === 'string' && item.hook.trim() &&
+      typeof item.cta === 'string' && item.cta.trim() &&
+      typeof item.hashtags === 'string' && item.hashtags.trim()
+    )
+  })
+}
+
+function validateAndFilterScenarios(items) {
+  const VALID_TIME_OF_DAY = ['sunrise', 'morning', 'midday', 'afternoon', 'sunset', 'dusk', 'golden hour', 'twilight', 'early evening', 'evening', 'night']
+  return items.filter(item => {
+    return (
+      typeof item.scenario_name === 'string' && item.scenario_name.trim() &&
+      typeof item.scenario_description === 'string' && item.scenario_description.trim() &&
+      VALID_ENVIRONMENT_TYPES.includes(item.environment_type) &&
+      VALID_TIME_OF_DAY.includes(item.time_of_day) &&
+      typeof item.visual_mood === 'string' && item.visual_mood.trim() &&
+      typeof item.categoria_variedade === 'string' && item.categoria_variedade.trim() &&
+      VALID_SCENARIO_TYPES.includes(item.scenario_type) &&
+      VALID_SPEAKERS.includes(item.speaker)
+    )
+  })
+}
+
+function validateAndFilterOutfits(items) {
+  return items.filter(item => {
+    return (
+      typeof item.outfit_code === 'string' && item.outfit_code.trim() &&
+      typeof item.outfit_description === 'string' && item.outfit_description.trim() &&
+      typeof item.color_palette === 'string' && item.color_palette.trim() &&
+      typeof item.style === 'string' && item.style.trim() &&
+      VALID_DRESS_CODES.includes(item.dress_code)
+    )
+  })
 }
 
 // Fonte de verdade dos emotion_category canônicos (D-16-01, D-16-04)
@@ -140,6 +260,9 @@ NUNCA uses CTAs explícitos tipo "comenta abajo", "dale like", "sigue mi cuenta"
 
 // Generate a batch of speeches (max 15 per call)
 async function generateBatch(qty, category, intensity, existingSpeeches, pegaMode = false) {
+  const provider = await getActiveProvider('speeches')
+  const client = getProviderClient(provider)
+
   const existingList = existingSpeeches.length > 0
     ? `\n\nFRASES QUE YA EXISTEN (NUNCA repitas ninguna):\n${existingSpeeches.slice(-50).map(s => `- "${s}"`).join('\n')}`
     : ''
@@ -156,48 +279,61 @@ async function generateBatch(qty, category, intensity, existingSpeeches, pegaMod
     ? `\n\n💬 MODO ESTILO PEGA (PRIORIDAD MÁXIMA):\nEl objetivo es una PREGUNTA EMOCIONAL que la haga PARARSE A PENSAR y dejar un comentario. Es una abordaje (cantada elegante) en forma de pregunta de opinión personal.\n\nESTRUCTURA:\n- (OPCIONAL) Empieza con un saludo afectuoso seguido de "…": "Hola, hermosa…", "Oye, princesa…", "Hola, guapa…", "Hola, mi amor…", "Dime la verdad…", "Sé sincera…", "Dime una cosa…". VARÍA el saludo y en MUCHAS frases NO uses saludo: ve directo a la pregunta.\n- Luego una PREGUNTA de opinión personal, corta y emocional, que SIEMPRE termina en "?".\n\nGATILLO TEMÁTICO (obligatorio):\n- Valora la MADUREZ y la EXPERIENCIA por encima de la juventud y la apariencia.\n- Mezcla deseo + atracción + opinión personal + fantasía.\n- Ángulos: experiencia vs juventud, qué cualidad de un hombre te hace suspirar, si la madurez vuelve más seductor a un hombre, qué hace inolvidable a un hombre.\n\nTONO:\n- Provocativo pero ELEGANTE. NUNCA vulgar ni sexual explícito.\n- Máximo ~16 palabras. Debe sonar natural dicho en voz alta a cámara.\n\nREGLAS (OBLIGATORIAS):\n- En este modo, "engagement_goal" SIEMPRE debe ser "comentário".\n- En este modo, "emotion_category" SIEMPRE debe ser "pega".\n- Cada frase TERMINA con "?".`
     : ''
 
-  const userPrompt = `Genera exactamente ${qty} frases nuevas y únicas.${categoryInstruction}${intensityInstruction}${pegaInstruction}${existingList}
+  const schemaExample = `{"speech_text":"frase","emotion_category":"categoría","intensity_level":1,"engagement_goal":"comentário","cta_type":"opiniao_direta"}`
+  const jsonObjectHint = provider.supportsStructuredOutput
+    ? ''
+    : `\nRESPONDA APENAS COM JSON VÁLIDO NO SEGUINTE FORMATO (sem texto extra, sem markdown):\n{"speeches":[${schemaExample}]}\n`
+
+  const userPrompt = `Genera exactamente ${qty} frases nuevas y únicas.${categoryInstruction}${intensityInstruction}${pegaInstruction}${existingList}${jsonObjectHint}
 
 Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
-{"speech_text":"frase","emotion_category":"categoría","intensity_level":1,"engagement_goal":"comentário"}`
+{"speech_text":"frase","emotion_category":"categoría","intensity_level":1,"engagement_goal":"comentário","cta_type":"opiniao_direta"}`
 
-  const completion = await openai.chat.completions.create({
-    model: 'gpt-4o-mini',
+  const responseFormat = provider.supportsStructuredOutput
+    ? {
+        type: 'json_schema',
+        json_schema: {
+          name: 'speeches_batch',
+          strict: true,
+          schema: {
+            type: 'object',
+            properties: {
+              speeches: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    speech_text: { type: 'string' },
+                    emotion_category: { type: 'string', enum: CANONICAL_EMOTIONS },
+                    intensity_level: { type: 'integer', enum: [1, 2, 3, 4] },
+                    engagement_goal: { type: 'string' },
+                    cta_type: { type: 'string', enum: ['pergunta_ab', 'opiniao_direta', 'experiencia', 'desafio'] },
+                  },
+                  required: ['speech_text', 'emotion_category', 'intensity_level', 'engagement_goal', 'cta_type'],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ['speeches'],
+            additionalProperties: false,
+          },
+        },
+      }
+    : { type: 'json_object' }
+
+  if (!provider.supportsStructuredOutput) {
+    console.log('[provider] json_schema not supported — using json_object fallback for speeches')
+  }
+
+  const completion = await client.chat.completions.create({
+    model: provider.model,
     messages: [
       { role: 'system', content: getSystemPrompt('speeches', SPEECHES_FACTORY) + guideSection },
       { role: 'user', content: userPrompt }
     ],
     temperature: 0.95,
     max_tokens: 4000,
-    response_format: {
-      type: 'json_schema',
-      json_schema: {
-        name: 'speeches_batch',
-        strict: true,
-        schema: {
-          type: 'object',
-          properties: {
-            speeches: {
-              type: 'array',
-              items: {
-                type: 'object',
-                properties: {
-                  speech_text: { type: 'string' },
-                  emotion_category: { type: 'string', enum: CANONICAL_EMOTIONS },
-                  intensity_level: { type: 'integer', enum: [1, 2, 3, 4] },
-                  engagement_goal: { type: 'string' },
-                  cta_type: { type: 'string', enum: ['pergunta_ab', 'opiniao_direta', 'experiencia', 'desafio'] },
-                },
-                required: ['speech_text', 'emotion_category', 'intensity_level', 'engagement_goal', 'cta_type'],
-                additionalProperties: false,
-              },
-            },
-          },
-          required: ['speeches'],
-          additionalProperties: false,
-        },
-      },
-    },
+    response_format: responseFormat,
   })
 
   const choice = completion.choices[0]
@@ -209,13 +345,15 @@ Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
   const result = JSON.parse(choice.message.content)
   const rawSpeeches = result.speeches ?? []
 
-  // Rede de segurança leve: descarta itens com emotion_category fora dos 7 após normalização de acento
-  const speeches = rawSpeeches.filter((item) => {
-    const normalized = normalizeEmotion(item.emotion_category)
-    if (normalized === null) return false
-    item.emotion_category = normalized
-    return true
-  })
+  // Para json_schema strict: rede de segurança leve de acento. Para json_object: validação completa.
+  const speeches = provider.supportsStructuredOutput
+    ? rawSpeeches.filter((item) => {
+        const normalized = normalizeEmotion(item.emotion_category)
+        if (normalized === null) return false
+        item.emotion_category = normalized
+        return true
+      })
+    : validateAndFilterSpeeches(rawSpeeches)
 
   return {
     speeches,
@@ -262,6 +400,11 @@ app.post('/api/generate-speeches', requireAuth, async (req, res) => {
     })
   } catch (error) {
     console.error('Error generating speeches:', error)
+    if (error.status === 429) return res.status(429).json({ error: 'provider rate limit — tente novamente em instantes' })
+    if (error.status === 401 || error.status === 403) {
+      console.error('[provider auth failed: speeches]')
+      return res.status(502).json({ error: 'provider authentication failed' })
+    }
     res.status(500).json({ error: error.message })
   }
 })
@@ -282,43 +425,58 @@ app.post('/api/generate-captions', requireAuth, async (req, res) => {
     const { speeches } = req.body
     if (!speeches || !speeches.length) return res.status(400).json({ error: 'No speeches provided' })
 
+    const provider = await getActiveProvider('captions')
+    const client = getProviderClient(provider)
+
     const speechList = speeches.map((s, i) => `${i + 1}. "${s.speech_text}" (${s.emotion_category})`).join('\n')
 
-    const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+    const schemaHint = provider.supportsStructuredOutput
+      ? ''
+      : `\nRESPONDA APENAS COM JSON VÁLIDO NO SEGUINTE FORMATO (sem texto extra, sem markdown):\n{"captions":[{"hook":"frase gancho com emoji","cta":"CTA ou pergunta com emoji","hashtags":"#tag1 #tag2 #tag3"}]}\n`
+
+    const responseFormat = provider.supportsStructuredOutput
+      ? {
+          type: 'json_schema',
+          json_schema: {
+            name: 'captions_batch',
+            strict: true,
+            schema: {
+              type: 'object',
+              properties: {
+                captions: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      hook: { type: 'string' },
+                      cta: { type: 'string' },
+                      hashtags: { type: 'string' },
+                    },
+                    required: ['hook', 'cta', 'hashtags'],
+                    additionalProperties: false,
+                  },
+                },
+              },
+              required: ['captions'],
+              additionalProperties: false,
+            },
+          },
+        }
+      : { type: 'json_object' }
+
+    if (!provider.supportsStructuredOutput) {
+      console.log('[provider] json_schema not supported — using json_object fallback for captions')
+    }
+
+    const completion = await client.chat.completions.create({
+      model: provider.model,
       messages: [
         { role: 'system', content: getSystemPrompt('captions', CAPTIONS_FACTORY) + guideSection },
-        { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels:\n\n${speechList}\n\nResponde con un objeto JSON { "captions": [...] } con campos separados:\n{"hook":"frase gancho con emoji","cta":"CTA o pregunta con emoji","hashtags":"#tag1 #tag2 #tag3 #tag4 #tag5"}` }
+        { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels:\n\n${speechList}${schemaHint}\n\nResponde con un objeto JSON { "captions": [...] } con campos separados:\n{"hook":"frase gancho con emoji","cta":"CTA o pregunta con emoji","hashtags":"#tag1 #tag2 #tag3 #tag4 #tag5"}` }
       ],
       temperature: 0.9,
       max_tokens: Math.min(speeches.length * 200, 4000),
-      response_format: {
-        type: 'json_schema',
-        json_schema: {
-          name: 'captions_batch',
-          strict: true,
-          schema: {
-            type: 'object',
-            properties: {
-              captions: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    hook: { type: 'string' },
-                    cta: { type: 'string' },
-                    hashtags: { type: 'string' },
-                  },
-                  required: ['hook', 'cta', 'hashtags'],
-                  additionalProperties: false,
-                },
-              },
-            },
-            required: ['captions'],
-            additionalProperties: false,
-          },
-        },
-      },
+      response_format: responseFormat,
     })
 
     const choice = completion.choices[0]
@@ -326,7 +484,10 @@ app.post('/api/generate-captions', requireAuth, async (req, res) => {
       throw new Error(`captions refused/truncated: refusal=${choice.message.refusal}, finish_reason=${choice.finish_reason}`)
     }
     const result = JSON.parse(choice.message.content)
-    const captions = result.captions
+    const rawCaptions = result.captions ?? []
+    const captions = provider.supportsStructuredOutput
+      ? rawCaptions
+      : validateAndFilterCaptions(rawCaptions)
 
     res.json({
       captions,
@@ -338,6 +499,11 @@ app.post('/api/generate-captions', requireAuth, async (req, res) => {
     })
   } catch (error) {
     console.error('Error generating captions:', error)
+    if (error.status === 429) return res.status(429).json({ error: 'provider rate limit — tente novamente em instantes' })
+    if (error.status === 401 || error.status === 403) {
+      console.error('[provider auth failed: captions]')
+      return res.status(502).json({ error: 'provider authentication failed' })
+    }
     res.status(500).json({ error: error.message })
   }
 })
@@ -376,66 +542,88 @@ app.post('/api/generate-scenarios', requireAuth, async (req, res) => {
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
       return res.status(400).json({ error: 'quantity must be an integer between 1 and 20' })
     }
+
+    const provider = await getActiveProvider('scenarios')
+    const client = getProviderClient(provider)
+
     const personaCtx = `PERSONAJE:\n- Nombre: ${persona.persona_name || '—'}\n- Arquetipo: ${archetype || persona.archetype || '—'}\n- Nacionalidad: ${persona.nationality || '—'}`
     const existingList = existingScenarios.length > 0
       ? `\n\nESCENARIOS QUE YA EXISTEN (NUNCA repitas ninguno):\n${existingScenarios.slice(-60).map(s => `- ${s}`).join('\n')}`
       : ''
 
-    const userPrompt = `Genera exactamente ${quantity} escenarios NUEVOS, únicos y coherentes con el personaje.\n${personaCtx}${existingList}`
+    const schemaHint = provider.supportsStructuredOutput
+      ? ''
+      : `\nRESPONDA APENAS COM JSON VÁLIDO NO SEGUINTE FORMATO (sem texto extra, sem markdown):\n{"scenarios":[{"scenario_name":"nome","scenario_description":"desc en inglés","environment_type":"indoor","time_of_day":"morning","visual_mood":"mood","categoria_variedade":"carro","scenario_type":"solo","speaker":"main"}]}\n`
 
-    const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+    const userPrompt = `Genera exactamente ${quantity} escenarios NUEVOS, únicos y coherentes con el personaje.\n${personaCtx}${existingList}${schemaHint}`
+
+    const responseFormat = provider.supportsStructuredOutput
+      ? {
+          type: 'json_schema',
+          json_schema: {
+            name: 'scenarios_batch',
+            strict: true,
+            schema: {
+              type: 'object',
+              properties: {
+                scenarios: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      scenario_name: { type: 'string' },
+                      scenario_description: { type: 'string' },
+                      environment_type: { type: 'string', enum: ['indoor', 'outdoor'] },
+                      time_of_day: { type: 'string', enum: ['sunrise', 'morning', 'midday', 'afternoon', 'sunset', 'dusk', 'golden hour', 'twilight', 'early evening', 'evening', 'night'] },
+                      visual_mood: { type: 'string' },
+                      categoria_variedade: { type: 'string' },
+                      scenario_type: { type: 'string', enum: VALID_SCENARIO_TYPES },
+                      speaker: { type: 'string', enum: ['main', 'companion'] },
+                    },
+                    required: ['scenario_name', 'scenario_description', 'environment_type', 'time_of_day', 'visual_mood', 'categoria_variedade', 'scenario_type', 'speaker'],
+                    additionalProperties: false,
+                  },
+                },
+              },
+              required: ['scenarios'],
+              additionalProperties: false,
+            },
+          },
+        }
+      : { type: 'json_object' }
+
+    if (!provider.supportsStructuredOutput) {
+      console.log('[provider] json_schema not supported — using json_object fallback for scenarios')
+    }
+
+    const completion = await client.chat.completions.create({
+      model: provider.model,
       messages: [
         { role: 'system', content: getSystemPrompt('scenarios', SCENARIOS_FACTORY) + guideSection },
         { role: 'user', content: userPrompt }
       ],
       temperature: 0.9,
       max_tokens: Math.min(4000, quantity * 240),
-      response_format: {
-        type: 'json_schema',
-        json_schema: {
-          name: 'scenarios_batch',
-          strict: true,
-          schema: {
-            type: 'object',
-            properties: {
-              scenarios: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    scenario_name: { type: 'string' },
-                    scenario_description: { type: 'string' },
-                    environment_type: { type: 'string', enum: ['indoor', 'outdoor'] },
-                    time_of_day: { type: 'string', enum: ['sunrise', 'morning', 'midday', 'afternoon', 'sunset', 'dusk', 'golden hour', 'twilight', 'early evening', 'evening', 'night'] },
-                    visual_mood: { type: 'string' },
-                    categoria_variedade: { type: 'string' },
-                    scenario_type: { type: 'string', enum: VALID_SCENARIO_TYPES },
-                    speaker: { type: 'string', enum: ['main', 'companion'] },
-                  },
-                  required: ['scenario_name', 'scenario_description', 'environment_type', 'time_of_day', 'visual_mood', 'categoria_variedade', 'scenario_type', 'speaker'],
-                  additionalProperties: false,
-                },
-              },
-            },
-            required: ['scenarios'],
-            additionalProperties: false,
-          },
-        },
-      },
+      response_format: responseFormat,
     })
 
     const choice = completion.choices[0]
     if (choice.message.refusal || choice.finish_reason !== 'stop') {
       throw new Error(`scenarios refused/truncated: refusal=${choice.message.refusal}, finish_reason=${choice.finish_reason}`)
     }
-    // WR-03: json_schema strict garante scenario_type dentro do enum; rede de segurança mantida
-    // mas nunca mais acionada (strict rejeita valores fora do enum antes de chegar aqui).
     const result = JSON.parse(choice.message.content)
-    const scenarios = result.scenarios
-    for (const s of scenarios) {
-      if (!VALID_SCENARIO_TYPES.includes(s.scenario_type)) s.scenario_type = ''
-      if (!['main', 'companion'].includes(s.speaker)) s.speaker = 'main'
+    const rawScenarios = result.scenarios ?? []
+
+    let scenarios
+    if (provider.supportsStructuredOutput) {
+      // WR-03: json_schema strict garante scenario_type dentro do enum; rede de segurança mantida
+      scenarios = rawScenarios
+      for (const s of scenarios) {
+        if (!VALID_SCENARIO_TYPES.includes(s.scenario_type)) s.scenario_type = ''
+        if (!['main', 'companion'].includes(s.speaker)) s.speaker = 'main'
+      }
+    } else {
+      scenarios = validateAndFilterScenarios(rawScenarios)
     }
 
     res.json({
@@ -448,6 +636,11 @@ app.post('/api/generate-scenarios', requireAuth, async (req, res) => {
     })
   } catch (error) {
     console.error('Error generating scenarios:', error)
+    if (error.status === 429) return res.status(429).json({ error: 'provider rate limit — tente novamente em instantes' })
+    if (error.status === 401 || error.status === 403) {
+      console.error('[provider auth failed: scenarios]')
+      return res.status(502).json({ error: 'provider authentication failed' })
+    }
     res.status(500).json({ error: error.message })
   }
 })
@@ -501,45 +694,60 @@ app.post('/api/generate-outfits', requireAuth, async (req, res) => {
       ? `\n\nOUTFITS QUE JÁ EXISTEM (NUNCA repita nenhum):\n${existingOutfits.slice(-20).map(o => `- ${o}`).join('\n')}`
       : ''
 
-    const userPrompt = `Arquétipo: ${archetype}. Gere exatamente ${quantity} looks distintos para esse personagem.${existingList}`
+    const provider = await getActiveProvider('outfits')
+    const client = getProviderClient(provider)
 
-    const completion = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+    const schemaHint = provider.supportsStructuredOutput
+      ? ''
+      : `\nRESPONDA APENAS COM JSON VÁLIDO NO SEGUINTE FORMATO (sem texto extra, sem markdown):\n{"items":[{"outfit_code":"code","outfit_description":"desc em inglês","color_palette":"palette","style":"style","dress_code":"casual"}]}\n`
+
+    const userPrompt = `Arquétipo: ${archetype}. Gere exatamente ${quantity} looks distintos para esse personagem.${existingList}${schemaHint}`
+
+    const responseFormat = provider.supportsStructuredOutput
+      ? {
+          type: 'json_schema',
+          json_schema: {
+            name: 'outfits_batch',
+            strict: true,
+            schema: {
+              type: 'object',
+              properties: {
+                items: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      outfit_code: { type: 'string' },
+                      outfit_description: { type: 'string' },
+                      color_palette: { type: 'string' },
+                      style: { type: 'string' },
+                      dress_code: { type: 'string', enum: ['casual', 'smart-casual', 'formal', 'black-tie'] },
+                    },
+                    required: ['outfit_code', 'outfit_description', 'color_palette', 'style', 'dress_code'],
+                    additionalProperties: false,
+                  },
+                },
+              },
+              required: ['items'],
+              additionalProperties: false,
+            },
+          },
+        }
+      : { type: 'json_object' }
+
+    if (!provider.supportsStructuredOutput) {
+      console.log('[provider] json_schema not supported — using json_object fallback for outfits')
+    }
+
+    const completion = await client.chat.completions.create({
+      model: provider.model,
       messages: [
         { role: 'system', content: getSystemPrompt('outfits', OUTFITS_FACTORY) + guideSection },
         { role: 'user', content: userPrompt }
       ],
       temperature: 0.9,
       max_tokens: Math.min(4000, quantity * 240),
-      response_format: {
-        type: 'json_schema',
-        json_schema: {
-          name: 'outfits_batch',
-          strict: true,
-          schema: {
-            type: 'object',
-            properties: {
-              items: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    outfit_code: { type: 'string' },
-                    outfit_description: { type: 'string' },
-                    color_palette: { type: 'string' },
-                    style: { type: 'string' },
-                    dress_code: { type: 'string', enum: ['casual', 'smart-casual', 'formal', 'black-tie'] },
-                  },
-                  required: ['outfit_code', 'outfit_description', 'color_palette', 'style', 'dress_code'],
-                  additionalProperties: false,
-                },
-              },
-            },
-            required: ['items'],
-            additionalProperties: false,
-          },
-        },
-      },
+      response_format: responseFormat,
     })
 
     const choice = completion.choices[0]
@@ -547,9 +755,13 @@ app.post('/api/generate-outfits', requireAuth, async (req, res) => {
       throw new Error(`outfits refused/truncated: refusal=${choice.message.refusal}, finish_reason=${choice.finish_reason}`)
     }
     const result = JSON.parse(choice.message.content)
+    const rawItems = result.items ?? []
+    const items = provider.supportsStructuredOutput
+      ? rawItems
+      : validateAndFilterOutfits(rawItems)
 
     res.json({
-      items: result.items,
+      items,
       usage: {
         prompt_tokens: completion.usage.prompt_tokens,
         completion_tokens: completion.usage.completion_tokens,
@@ -558,6 +770,11 @@ app.post('/api/generate-outfits', requireAuth, async (req, res) => {
     })
   } catch (error) {
     console.error('Error generating outfits:', error)
+    if (error.status === 429) return res.status(429).json({ error: 'provider rate limit — tente novamente em instantes' })
+    if (error.status === 401 || error.status === 403) {
+      console.error('[provider auth failed: outfits]')
+      return res.status(502).json({ error: 'provider authentication failed' })
+    }
     res.status(500).json({ error: error.message })
   }
 })
