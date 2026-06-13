@@ -1,0 +1,17 @@
+name: Release to production (Contabo)
+
+# Push a tag (git tag v1.2.3 && git push --tags) to deploy main HEAD to production.
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Coolify deploy (prompt-factory)
+        run: |
+          curl -fsSL -X GET \
+            -H "Authorization: Bearer ${{ secrets.COOLIFY_CONTABO_TOKEN }}" \
+            "${{ secrets.COOLIFY_CONTABO_URL }}/api/v1/deploy?uuid=${{ secrets.COOLIFY_PROMPTFACTORY_UUID }}&force=false"
