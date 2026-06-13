@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { updateItem, deleteItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
 import { useConfirm } from '../lib/useConfirm'
@@ -6,7 +6,8 @@ import { mapPbError } from '../lib/pbError'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
-import { copyToClipboard, exportAsMarkdown, exportAllAsMarkdown } from '../lib/exportUtils'
+import { copyToClipboard, exportAsMarkdown, exportAllAsMarkdown, renderTemplate } from '../lib/exportUtils'
+import useExportTemplates from '../lib/useExportTemplates'
 import { Copy, Download, CheckCircle, Trash2, Eye, X, Sparkles } from 'lucide-react'
 
 const STATUS_COLORS = {
@@ -41,6 +42,25 @@ export default function GeneratedPrompts() {
   const { data: personas } = useCollection('personas')
   const { data: speeches } = useCollection('speeches')
   const { confirm, modal } = useConfirm()
+
+  // Phase 29: export templates
+  const { templates: exportTemplates, defaultTemplate } = useExportTemplates()
+  const [selectedTemplateId, setSelectedTemplateId] = useState(null)
+
+  // Pre-select defaultTemplate on first load (when user hasn't made a choice yet)
+  useEffect(() => {
+    if (defaultTemplate && selectedTemplateId === null) {
+      setSelectedTemplateId(defaultTemplate.id)
+    }
+  }, [defaultTemplate, selectedTemplateId])
+
+  // Derive the active template: explicit selection → defaultTemplate → null (fallback)
+  const selectedTemplate = useMemo(() => {
+    if (selectedTemplateId) {
+      return exportTemplates.find(t => t.id === selectedTemplateId) ?? defaultTemplate
+    }
+    return defaultTemplate
+  }, [selectedTemplateId, exportTemplates, defaultTemplate])
 
   const [viewPrompt, setViewPrompt] = useState(null)
   const [copied, setCopied] = useState('')
@@ -92,13 +112,39 @@ export default function GeneratedPrompts() {
   }
 
   function handleCopy(prompt) {
-    copyToClipboard(prompt.final_prompt)
+    const text = selectedTemplate
+      ? renderTemplate(prompt, selectedTemplate, {
+          seq: 1,
+          slot: (prompt.post_slot || '').split('#')[0],
+          pageName: pages?.find(p => p.id === prompt.page_id)?.page_name || '',
+          caption: prompt.caption || '',
+        })
+      : prompt.final_prompt
+    copyToClipboard(text)
     setCopied(prompt.id)
     setTimeout(() => setCopied(''), 2000)
   }
 
   function handleExportOne(prompt) {
     exportAsMarkdown(prompt.final_prompt, `prompt-${prompt.id}.md`)
+  }
+
+  // Phase 29: export all filtered prompts using the selected template (or legacy fallback)
+  function exportFiltered() {
+    if (filtered.length === 0) return
+    if (selectedTemplate) {
+      const combined = filtered.map((p, i) =>
+        renderTemplate(p, selectedTemplate, {
+          seq: i + 1,
+          slot: (p.post_slot || '').split('#')[0],
+          pageName: pages?.find(pg => pg.id === p.page_id)?.page_name || '',
+          caption: p.caption || '',
+        })
+      ).join('\n\n---\n\n')
+      exportAsMarkdown(combined, `prompts-${new Date().toISOString().split('T')[0]}.md`)
+    } else {
+      exportAllAsMarkdown(filtered)
+    }
   }
 
   return (
@@ -109,9 +155,25 @@ export default function GeneratedPrompts() {
           <p className="text-gray-500 text-sm">{prompts.length} prompts no histórico</p>
         </div>
         {filtered.length > 0 && (
-          <button onClick={() => exportAllAsMarkdown(filtered)} className="btn-secondary flex items-center gap-2">
-            <Download className="w-4 h-4" /> Exportar Todos (.md)
-          </button>
+          <div className="flex items-center gap-3">
+            {exportTemplates.length > 0 && (
+              <select
+                className="select-field w-44 text-xs"
+                value={selectedTemplateId ?? ''}
+                onChange={e => setSelectedTemplateId(e.target.value || null)}
+                title="Template de exportação"
+              >
+                {exportTemplates.map(t => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}{t.is_default ? ' (padrão)' : ''}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button onClick={exportFiltered} className="btn-secondary flex items-center gap-2">
+              <Download className="w-4 h-4" /> Exportar Todos (.md)
+            </button>
+          </div>
         )}
       </div>
 
