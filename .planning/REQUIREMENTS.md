@@ -29,7 +29,7 @@ Requisitos desta milestone. Cada um mapeia para uma fase do roadmap.
 > Escopo: revisão sobre **falas e captions** (itens gerados em volume). Cenários e roupas ficam fora (pool curado manualmente — ver Out of Scope).
 
 - [x] **REVIEW-01**: Alex pode ligar/desligar a revisão IA globalmente (toggle)
-- [ ] **REVIEW-02**: A revisão produz, por item, nota (0–10) + flag aprovar/rejeitar + justificativa
+- [x] **REVIEW-02**: A revisão produz, por item, nota (0–10) + flag aprovar/rejeitar + justificativa
 - [x] **REVIEW-03**: Checagem de palavras proibidas via lista configurável, com match determinístico (sem LLM)
 - [ ] **REVIEW-04**: Checagem semântica de repetição de fala (paráfrases/sinônimos) sobre as falas recentes
 - [x] **REVIEW-05**: Checagem de coerência de contexto (item condiz com arquétipo / slot / intensidade esperada)
@@ -95,7 +95,7 @@ Explicitamente excluído. Documentado para prevenir scope creep.
 | MODEL-04 | Phase 28 | Complete |
 | MODEL-05 | Phase 28 | Complete |
 | REVIEW-01 | Phase 30 | Complete |
-| REVIEW-02 | Phase 30 | Pending |
+| REVIEW-02 | Phase 30 | Complete |
 | REVIEW-03 | Phase 30 | Complete |
 | REVIEW-04 | Phase 30 | Pending |
 | REVIEW-05 | Phase 30 | Complete |
