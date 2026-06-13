@@ -1,305 +1,256 @@
-# Feature Research — v3.0: Fluxo de Producao Solo + Variacao de Geracao
+# Feature Research — v4.0: Gestão de Inteligência Artificial
 
-**Domain:** Content-ops tool — gerador de prompts Veo3 + legendas para Reels de Instagram
-**Researched:** 2026-06-11
-**Confidence:** HIGH (Veo3/Flow prompting), HIGH (CTA Instagram), MEDIUM (pool-depletion UX — baseado em padroes de ferramentas analogas, nao literatura especifica de speech pools)
+**Domain:** Ferramenta de gestão de IA para um gerador de prompts Veo3 + legendas Instagram (single-tenant, operador único + funcionários)
+**Researched:** 2026-06-12
+**Confidence:** HIGH (análise direta do código existente e dos quatro domínios de features), MEDIUM (LLM-as-judge — padrão relativamente maduro mas nenhuma fonte canônica cobre exatamente este caso de uso)
+
+---
+
+## Contexto do Sistema Existente
+
+O app tem quatro tipos de geração, todos em `api/server.js` com system prompts hardcoded como constantes JS:
+
+| Constante | Endpoint | Tamanho aprox. |
+|-----------|----------|---------------|
+| `SYSTEM_PROMPT` | `/api/generate-speeches` | ~1.8 KB (+ `guideSection` dinâmico) |
+| `CAPTION_SYSTEM_PROMPT` | `/api/generate-captions` | ~0.4 KB |
+| `SCENARIO_SYSTEM_PROMPT` | `/api/generate-scenarios` | ~0.9 KB |
+| `OUTFIT_SYSTEM_PROMPT` | `/api/generate-outfits` | ~0.5 KB |
+
+A montagem do prompt Veo3 é local (sem LLM) via `buildPrompt()` em `promptEngine.js`. O dedup de falas é feito no Express (lista de existingSpeeches passada ao LLM) e no `generateSlotPrompt` (camadas de `usedSpeechIds`).
 
 ---
 
 ## Feature Landscape
 
-### Table Stakes — O que o Alex espera que funcione
+### Categoria A: Gestão de Prompts
 
-Features que, se faltarem, o fluxo diario quebra.
+#### Table Stakes (Alex espera que funcione)
 
-| Feature | Por que e esperado | Complexidade | Notas |
-|---------|--------------------|--------------|-------|
-| Copiar proximos 5 prompts como bloco para clipboard | O loop diario e: abrir Flow, colar o bloco. Sem isso, cada prompt e copiado manualmente — 5 cliques viram 1 | MEDIUM | Depende do campo `status` em `generated_prompts` + ordenacao por slot; o formato "Flow agent" ja existe no export MD — reusar a mesma funcao de serializacao |
-| Feedback visual imediato apos copiar ("Copiado!") | Toda acao de clipboard sem feedback parece quebrada | LOW | `navigator.clipboard.writeText` retorna Promise; mostrar estado `copied` por 2s depois do `.then()` — nao depende de resposta do servidor |
-| Marcar prompts como "copiados" (estado persistente) | Sem estado persistido, o Alex nao sabe o que ja foi para o Flow quando reabre a aba | MEDIUM | Campo `status` em `generated_prompts` (ex: `draft` → `copied`); PocketBase update direto; rollback em caso de erro de clipboard e necessario |
-| Aviso quando pool de falas esta baixo antes de gerar | Gerar e descobrir que nao ha falas disponíveis no meio do processo e pior que ser avisado antes | MEDIUM | Contar registros `available` na collection `speeches` antes de iniciar geracao; threshold sugerido: < 20 falas = warning, < 5 = bloquear com confirmacao |
-| Fala usada nao volta ao pool na mesma rodada | Repetir a mesma fala em 2 prompts do dia destroi a ilusao de variedade | LOW | Coluna `used_at` (timestamp) ou campo booleano `used` em `speeches`; a query de geracao filtra `used = false` |
+| Feature | Por que é esperado | Complexidade | Notas |
+|---------|-------------------|--------------|-------|
+| Editar qualquer um dos 4 system prompts como texto livre | Os prompts são a "receita" da geração; sem edição no app, Alex precisa de acesso SSH/código para qualquer ajuste | MEDIUM | PB collection `ai_prompts` com campos `key` (enum: speeches/captions/scenarios/outfits), `content` (text), `updated_at`. Express lê em startup ou por request; leitura lazy + cache em memória é suficiente |
+| Editar o template de montagem do prompt Veo3 (`buildPrompt`) | O template Veo3 é tão estratégico quanto os system prompts — controla ordem das seções, labels, modo lean | HIGH | Diferente dos system prompts (string injetada no LLM), `buildPrompt` é código JS que interpola variáveis. Para tornar editável: extrair como template string com placeholders ({persona}, {scenario}, etc.) persistido no PB; Express/frontend interpola na hora. Maior risco de quebra se Alex deletar um placeholder |
+| Botão "Restaurar padrão" por prompt | Segurança para o Alex experimento e estrague o prompt | LOW | Armazenar o valor padrão hardcoded no Express como fallback; ao restaurar, overwrite o registro PB com o valor original |
+| Preview do prompt renderizado antes de salvar | Feedback imediato de que a edição não quebrou o formato | MEDIUM | Para system prompts: sem preview real útil (o output depende do LLM). Para o template Veo3: preview com dados fake/fixture é possível e valioso — mostra o output do buildPrompt com persona/cenário/fala de exemplo |
 
-### Differentiators — O que separa esta v3 das anteriores
-
-Features que entregam valor real alem do funcionamento basico.
+#### Differentiators (valor extra, não obrigatório para v4)
 
 | Feature | Valor | Complexidade | Notas |
 |---------|-------|--------------|-------|
-| Personagens situacionais descartaveis (filha, mae, cachorro, estranhos) | Veo3 performa bem com 1-2 personagens principais + 1 personagem secundario solto; cenas com relacao familiar criam narrativa mais rica e retencao no Reel | MEDIUM | Tratar como fragmento de cenario, nao como personagem persistente — sem `@handle`, sem wardrobe fixo. Adicionar como variante de `scenario_type` ou campo extra no catalogo de cenarios |
-| Cenas com veiculo (carro, aviao, helicoptero) | Distingue o conteudo de cenarios caseiros; Veo3 suporta descricao de interiores de veiculo como ancora de ambiente (cor do interior, textura do banco, janela) | MEDIUM | O modelo de prompt de veiculo e: tratar o veiculo como ancora de ambiente + descritor de movimento de camera (ex: "shaky POV shot inside car", "aerial tracking shot following helicopter") — adicionar como categoria de cenario com template proprio |
-| Cenas em movimento com o sujeito principal (caminhando, interagindo) | Reels com sujeito estatico fatiguem; movimento de camera + sujeito aumenta retencao | LOW | Veo3 aceita descritores de acao diretos: "tracking shot following [subject] walking down a street", "POV walking through market". Adicionar como dimensao de variacao no catalogo de cenarios |
-| CTAs de pergunta direta ao espectador (nao "te atreves a") | Perguntas A/B e de opinioes direta geram mais comentarios organicos que desafios genericos; reduz vicio do "te atreves a" que o Alex quer eliminar | LOW | Adicionar como categoria de fala com subtipo `cta_question`; templates especificos (ver secao de CTAs abaixo) |
-| Live refs de concorrentes na geracao (B-02) | Alimentar `competitor_refs` dinamicamente em vez do style-guide estatico fecha o gap entre o que os concorrentes fazem hoje e o que o prompt sugere | HIGH | Requer: (a) coleta de novos refs periodicamente, (b) embedding/filtro por relevancia ou (c) amostragem por score. Alta complexidade — ver PITFALLS |
+| Variáveis/placeholders no system prompt (`{{archetype}}`, `{{guide_section}}`) | Permite que o prompt se adapte ao arquétipo da persona sem duplicar prompts por arquétipo | HIGH | Requer parser de template no Express; aumenta superfície de erro; útil só se Alex realmente quiser prompts por arquétipo. Adiar para v5+ |
+| Histórico de versões do prompt (diff entre versões) | Capacidade de voltar para uma versão anterior sem restaurar o padrão fábrica | HIGH | ANTI-FEATURE para este contexto (ver abaixo) |
+| Testar o prompt com uma chamada de LLM real dentro da tela de edição | Validação real antes de salvar — mais confiável que preview com fixtures | HIGH | Custo extra de tokens; fluxo de UX complexo (loading, resultado, cancelar); adiável para v5 |
 
-### Anti-Features — Nao construir
+#### Anti-Features (parecem boas, criam problemas)
 
-| Feature | Por que parece boa | Por que evitar | Alternativa |
-|---------|--------------------|----------------|-------------|
-| Personagens situacionais com identidade persistente (nome, wardrobe fixo, `@handle`) | Parece mais "rico" | Veo3 nao garante consistencia cross-session sem reference images; gerenciar identidade de personagens secundarios e mais overhead que valor — e o requisito diz explicitamente "nao sao personagens fixos persistentes" | Descrever inline no prompt: "a woman in her 50s, warm smile, casual clothes" — suficiente para o modelo |
-| Pool de falas com requeue automatico (ciclar apos esgotamento) | Evita deplecao total | Rotacao silenciosa esconde o problema real: o pool precisa ser expandido. Reusar falas sem o Alex saber destroi o valor do tracking | Aviso explicito + acao manual: "Pool esgotado — gerar novas falas ou confirmar reutilizacao" |
-| CTA "comenta [palavra-chave]" para automacao ManyChat | Automation via keyword comment tem apelo operacional | Instagram penaliza engagement bait direto (single-word/keyword CTAs). A propria plataforma clarificou que esses formatos podem reduzir alcance | Perguntas de opiniao ou A/B que geram comentarios genuinos |
-| Copiar lote de > 5 prompts de uma vez | Parece economizar tempo | Flow tem limite pratico de processamento por sessao; colar 10+ prompts numa sessao nao acelera a producao, apenas complica o rastreamento do que foi processado | Manter o limite de 5 — coincide com o bulk existente (5/dia) |
+| Feature | Por que evitar | Alternativa |
+|---------|---------------|-------------|
+| Versionamento completo com histórico, branches e diff | Para um operador único editando 4-5 prompts, isso é Git reimplementado dentro do app. Complexidade de implementação alta, utilidade diária perto de zero | "Restaurar padrão" cobre 95% do caso de uso de "voltei atrás". Se quiser histórico, o próprio Git do repo tem a versão hardcoded anterior |
+| Prompts por persona/arquétipo (ex: prompt diferente para Rancheiro vs Médico) | Multiplica o número de registros que Alex precisa manter. O system prompt atual já instrui o LLM a ser coerente com o arquétipo via contexto injetado | Injetar o arquétipo como variável na instrução do usuário (já é feito em generateScenarios e generateOutfits) |
+| Editor de código (Monaco/CodeMirror) para o template buildPrompt | Over-engineering para um template string que muda raramente | Textarea grande com monospace; se Alex quebrar o template, "Restaurar padrão" conserta |
 
 ---
 
-## Detalhamento por Topico
+### Categoria B: Gestão de Modelos
 
-### (a) Pool de Falas — Tracking de Uso e Deplecao
+#### Table Stakes
 
-**Padrao recomendado: timestamp de uso com filtro de janela de tempo**
+| Feature | Por que é esperado | Complexidade | Notas |
+|---------|-------------------|--------------|-------|
+| Configurar base_url + API key + model name por provedor (OpenAI-compat) | Google, OpenRouter e Minimax todos expõem API OpenAI-compat. Trocar modelo hoje exige editar `.env` no servidor | MEDIUM | PB collection `ai_providers` com campos `name`, `base_url`, `api_key` (criptografado ou enviado só via HTTPS), `model`, `enabled`. Express lê o provedor ativo no startup (ou por request para ser hot-reloadável) |
+| Escolher qual modelo/provedor roda cada tipo de geração | Alex pode querer Google Gemini para cenários e gpt-4o para speeches | MEDIUM | PB collection `ai_generation_config` com campos `generation_type` (enum: speeches/captions/scenarios/outfits), `provider_id` (FK para ai_providers). Express consulta na hora de executar o endpoint |
+| Ativar/desativar um provedor sem apagar suas credenciais | Testar um novo provedor temporariamente sem perder o config do atual | LOW | Campo `enabled` (boolean) em ai_providers; geração usa o provedor ativo do tipo correspondente; se nenhum ativo, fallback para OpenAI hardcoded |
 
-O padrao estabelecido em ferramentas de content-ops (SmarterQueue evergreen, sistemas de rotacao de content) e:
-- Cada item do pool tem um estado de disponibilidade (`available` / `used`)
-- Ao usar um item, registrar `used_at` (timestamp) e marcar `used = true`
-- Query de geracao filtra `used = false` (ou `used_at < NOW() - intervalo de cooldown` se quiser ciclar)
-- Para este projeto: cooldown infinito (fala usada nunca volta sem acao manual) e a escolha correta para um pool de ~2000 — evita surpresas
+#### Differentiators
 
-**Deplecao — threshold e UX:**
-- Contar antes de gerar, nao durante
-- Threshold conservador: warning em < 20 disponíveis, bloqueio suave em < 5
-- Bloqueio suave = modal de confirmacao ("Apenas X falas disponíveis. Continuar?"), nao hard block
-- Ao atingir 0: mostrar mensagem com CTA para gerar novas falas via IA (feature existente)
+| Feature | Valor | Complexidade | Notas |
+|---------|-------|--------------|-------|
+| Exibir custo estimado da última geração por tipo | Alex já vê `estimated_cost` na resposta atual (calculado no Express). Mostrar isso na UI de configuração cria consciência de custo por modelo | LOW | O Express já calcula e retorna `estimated_cost`. Só falta a UI exibir e talvez persistir o histórico de custo no PB |
+| Testar conectividade do provedor (ping/health) na tela de config | Feedback imediato se a key ou a base_url estão corretas antes de usar em produção | MEDIUM | Fazer uma chamada mínima (ex: `models` endpoint ou uma completion de 1 token) ao salvar ou via botão "Testar conexão"; exibir sucesso/erro |
+| Fallback automático de modelo (se provedor A falha, usa B) | Resiliência sem intervenção manual quando um provedor tem instabilidade | HIGH | Lógica de retry + fallback no Express; requer definir ordem de prioridade dos provedores. Adiar — a instabilidade de um único provedor é rara e o Alex pode trocar manualmente |
 
-**Falas IA tem prioridade:**
-- Campo `source` em `speeches` (ex: `ai_generated` vs `manual`)
-- Query ordena: `source = 'ai_generated'` primeiro, depois `manual`, ambos filtrados por `used = false`
-- Alternativa mais simples: campo `priority` (inteiro) — falas IA geradas recentemente recebem priority maior
+#### Anti-Features
 
-**Dependencia existente:** `speeches` collection ja existe em producao. A migracao adiciona colunas `used` (bool) e `used_at` (datetime) via PocketBase migration.
-
----
-
-### (b) Prompts Veo3/Flow — Cenas Multi-Personagem, Veiculos e Movimento
-
-**Fonte:** Google DeepMind oficial (prompt-guide), Google Cloud Blog (Veo 3.1 ultimate guide). Confianca: HIGH.
-
-**Estrutura de prompt para cena com personagem situacional:**
-```
-[Shot type] of [main subject, full description]. [Action verb + object/interaction].
-[Secondary character]: [minimal description, 3-5 words] [action/reaction].
-[Camera movement]. [Lighting/atmosphere]. [Audio: dialogue or ambient].
-```
-
-Exemplo aplicado (filha dando conselho):
-```
-Medium shot of [persona description]. She sits at a kitchen table, 
-reviewing her phone thoughtfully. A teenage girl, casual clothes, leans 
-over her shoulder and points at the screen. Slow dolly forward. 
-Warm morning light through window blinds. [Dialogue cue].
-```
-
-**Regra de ouro para personagens secundarios (HIGH confidence):**
-- 1-2 personagens principais = qualidade alta
-- Personagem secundario deve ter descricao MINIMA (3-5 adjetivos) para nao competir com o sujeito principal
-- Nao usar `@handle` nem wardrobe detalhado para personagens descartaveis
-- Acoes do personagem secundario devem ser reactivas, nao protagonistas
-
-**Templates de veiculo (HIGH confidence — baseado em guias oficiais):**
-
-| Tipo | Template de Camera | Elementos de Ancora |
-|------|--------------------|---------------------|
-| Carro (interior) | `shaky POV shot inside car`, `handheld tracking shot from passenger seat` | cor do painel, textura do banco, luz pela janela |
-| Carro (exterior) | `tracking shot following car on highway`, `low-angle shot of car passing` | modelo nao-identificavel, cor, condicao da estrada |
-| Aviao | `aerial wide shot from plane window`, `POV shot looking out oval window` | nuvens, asa visivel, luz de portalA |
-| Helicoptero | `aerial tracking shot from helicopter`, `wide crane shot descending` | rotores visíveis ou nao, perspectiva urbana |
-
-**Movimento do sujeito — descritores validados (HIGH confidence):**
-- Caminhando: `tracking shot following [subject] walking through [location]`
-- Interagindo com objeto: `close-up of [subject] running her hand over [object]`
-- Interagindo com pessoa: `two-shot, [subject] turns to face [other person]`
-- POV do sujeito: `POV shot walking through [location], [subject]'s hand visible reaching for [object]`
-
-**Nota sobre Flow Character format (existente no app):**
-- Personagens situacionais NAO devem ser Flow Characters (`@handle`)
-- Flow Character = persona principal recorrente com wardrobe fixo
-- Personagem situacional = descricao inline, descartavel por cena
-- Esta distincao ja esta modelada na v2 — a v3 apenas adiciona templates de cena
+| Feature | Por que evitar | Alternativa |
+|---------|---------------|-------------|
+| Comparação side-by-side de outputs de dois modelos | Útil para benchmarking de modelos em geral; inútil no ritmo diário de operação — Alex não quer fazer avaliação A/B no meio do fluxo | Testar um modelo por vez, observar qualidade subjetiva por alguns dias, decidir |
+| Exibir latência e tokens em tempo real durante a geração | Nice-to-have que distrai; as gerações já são rápidas o suficiente | `estimated_cost` na resposta já cobre a percepção de custo |
+| Roteamento dinâmico por custo (cheapest-first) | Otimização prematura; o volume desta operação não justifica nem $5/mês de diferença entre modelos | Escolha manual pelo Alex |
 
 ---
 
-### (c) CTAs de Engajamento — Perguntas que Geram Comentarios
+### Categoria C: IA Revisora (LLM-as-judge)
 
-**Fonte:** Literatura de Instagram marketing em espanhol + guias em ingles de 2025-2026. Confianca: MEDIUM-HIGH.
+#### Contexto: relação com o sistema de dedup/anti-repetição existente
 
-**O problema com "te atreves a...":**
-- Formula challenge cria expectativa de participacao que poucos cumprem
-- Cansa o algoritmo de visualizadores recorrentes
-- Instagram clarificou (2024) que CTAs muito explicitos de engagement (single-word, keyword comment) podem reduzir alcance
+O sistema já tem dedup em múltiplas camadas:
+- **Dedup de falas no Express**: lista `existingSpeeches` passada ao LLM antes de gerar
+- **Dedup cross-session no engine**: `usedSpeechIds` em `generateSlotPrompt` (ladder de camadas 0-4)
+- **Anti-repetição de cenário**: cap de 2 usos por dia por cenário em `usedScenarioCount`
+- **Anti-repetição de roupa**: `OUTFIT_DAILY_CAP = 2` por dia
 
-**Formatos de alta performance para comentarios (em ordem de eficacia):**
+**Conclusão de design**: a IA revisora NÃO deve substituir o dedup do engine — o dedup determinístico é barato, rápido e não consome tokens. A IA revisora funciona como uma camada de auditoria qualitativa sobre o que já passou pelo dedup. Relação: **augmentar, não substituir**.
 
-1. **Pergunta A/B de escolha binaria** — maxima friccao zero
-   - `"¿Cuál de las dos harías primero: A o B? Comenta abajo"`
-   - `"¿A favor o en contra? Deja tu respuesta"`
-   - `"¿Lo harías o no lo harías? Comenta"`
+#### Table Stakes
 
-2. **Pergunta de experiencia pessoal** — gera historias, nao apenas respostas
-   - `"¿Te ha pasado algo así? Cuéntame en los comentarios"`
-   - `"¿Conoces a alguien así? Comenta el nombre si te parece"`
-   - `"¿Cuándo fue la última vez que hiciste esto?"`
+| Feature | Por que é esperado | Complexidade | Notas |
+|---------|-------------------|--------------|-------|
+| Toggle global on/off da revisão IA | Desativar em sprint de volume alto sem recompilar o app | LOW | Campo `enabled` em PB collection `ai_reviewer_config`; Express respeita antes de fazer a chamada de revisão |
+| Checagem de palavras proibidas (lista configurável) | Garantia mínima de que nenhuma fala gerada contém termos que o Alex listou como inaceitáveis | MEDIUM | Checagem pode ser puramente determinística (string match / regex) sem chamar LLM; mais rápida e mais barata. Lista configurável via PB. Gasta tokens de LLM só para as outras checagens |
+| Flag aprovar/rejeitar + score + justificativa por item | Output estruturado para que o Alex possa ver por que um item foi rejeitado | MEDIUM | Usar Structured Outputs (já é o padrão do app) para garantir schema `{approved: bool, score: 0-10, reason: string}` |
+| Checagem de repetição de fala (semântica) | O dedup determinístico bloqueia repetição literal, mas não sinônimos/paráfrases; a IA revisora pode pegar "Eres especial" e "Eres única" como repetição semântica | MEDIUM | Passar as últimas N falas aprovadas como contexto; instrução ao revisor: "verifique se a nova fala é semanticamente muito similar a qualquer uma da lista" |
+| Checagem de coerência de contexto (fala condiz com arquétipo/slot) | Evitar, por exemplo, uma fala extremamente vulgar num slot das 08:00 ou uma fala de "sedução leve" com intensidade 1 num slot das 20:00 | MEDIUM | Passar arquétipo, slot, intensidade esperada e categoria como contexto; o revisor julga se o item é coerente |
 
-3. **Pergunta de opiniao com convite explicito**
-   - `"¿Qué opinas tú? Déjame en comentarios"`
-   - `"Dime si conocías esto — comenta"`
-   - `"¿Estás de acuerdo? Escríbelo abajo"`
+#### Differentiators
 
-4. **Completar a frase** (engagement medio, pouca friccao)
-   - `"Completa la frase: cuando me siento así, yo..."`
-   - `"¿Cuál es tu [X]? Escríbelo abajo"`
+| Feature | Valor | Complexidade | Notas |
+|---------|-------|--------------|-------|
+| Revisão inline (antes de salvar no PB) vs revisão batch (sobre items já salvos) | Inline = barreira de qualidade no fluxo. Batch = auditoria retroativa. Inline é o modo padrão em ferramentas LLM-as-judge | MEDIUM | Para este app: revisão inline faz mais sentido (o Alex vê o resultado antes de aceitar). Batch como modo complementar para auditar o que já está no banco |
+| Painel de itens rejeitados com opção de aceitar mesmo assim (override) | Alex pode não concordar com o revisor; override manual com justificativa preserva o controle | MEDIUM | Campo `reviewer_status` (pending/approved/rejected/override) + `reviewer_reason` em `generated_prompts`; botão "Aceitar mesmo assim" grava `override` |
+| Limiar de score configurável (ex: rejeitar se score < 7) | Alex ajusta o nível de exigência do revisor | LOW | Campo `rejection_threshold` em `ai_reviewer_config` |
 
-**O que EVITAR (baseado em guidance do Instagram + literatura):**
-- `"Comenta [palavra especifica] para receber [algo]"` — keyword engagement bait
-- `"¿Te atreves a [X]?"` — formula gasta, baixa taxa de resposta real
-- CTAs genéricos: `"Deja un comentario"` sem especificar o que comentar
+#### Anti-Features
 
-**Implicacao para o gerador:**
-- Adicionar `cta_type` como campo na collection `speeches` (ou como tag/subtipo)
-- Valores: `question_ab`, `question_experience`, `question_opinion`, `sentence_completion`, `challenge` (para manter compatibilidade com falas existentes)
-- Template de geracao IA para novas falas deve instrucionar o modelo a variar entre tipos, com peso menor em `challenge`
+| Feature | Por que evitar | Alternativa |
+|---------|---------------|-------------|
+| Revisar cenários e roupas com IA | O pool de cenários/roupas é curado manualmente pelo Alex e não muda no fluxo diário — revisão seria redundante e cara | Revisão focada em falas e captions, que são gerados em volume e mudam toda sessão |
+| Substituir dedup determinístico por IA | O engine de dedup é O(N) sem custo de tokens e cobre 100% dos casos de repetição literal. LLM como juiz de dedup primário adiciona latência e custo sem ganho proporcional | Manter dedup determinístico; IA revisora como camada semântica adicional |
+| Revisão automática de todo o histórico no banco | Chamar LLM sobre centenas de falas existentes = custo alto de tokens para ganho pontual | Revisão ativa só sobre itens gerados na sessão atual |
+| Score numérico granular (0-100) | Falsa precisão. Um score de 73 vs 74 não significa nada para um LLM não calibrado | Score em escala 0-10 com faixas semânticas (ex: <4 = rejeitar, 4-7 = revisar, >7 = aprovar) |
+
+#### Onde no fluxo o revisor roda
+
+O padrão LLM-as-judge inline tem três posicionamentos possíveis:
+
+1. **Imediatamente após a geração, antes de salvar**: Alex vê o resultado do revisor junto com o item gerado. Pode aceitar, rejeitar ou fazer override antes de persistir. Custo: +1 chamada de LLM por geração. Latência: ~1-2s adicionais.
+2. **Em batch ao final da sessão de geração**: Alex gera N itens, todos são salvos, e então o revisor roda em batch. Mais eficiente em tokens (1 chamada de contexto maior), mas itens ruins já estão no banco.
+3. **On-demand (botão "Revisar" por item)**: Alex escolhe quando chamar o revisor. Controle máximo, sem latência automática.
+
+**Recomendação para v4**: posicionamento 1 (inline, antes de salvar) para falas geradas pela IA; posicionamento 3 (on-demand) como opção complementar. O posicionamento 2 pode ser adicionado como modo "revisão em lote" no painel de Falas.
 
 ---
 
-### (d) UX de "Copiar Lote para Clipboard + Marcar como Copiado"
+### Categoria D: Templates de Exportação
 
-**Fonte:** Web.dev clipboard patterns, PatternFly, Cloudscape, flaming.codes UX study. Confianca: HIGH.
+#### Table Stakes
 
-**Padrao consolidado na industria:**
+| Feature | Por que é esperado | Complexidade | Notas |
+|---------|-------------------|--------------|-------|
+| Criar e nomear templates de exportação | Alex tem formatos diferentes para Flow, para notas pessoais, para passar para funcionário | LOW-MEDIUM | PB collection `export_templates` com campos `name`, `parts` (JSON array ordenado), `is_default`, `owner` |
+| Escolher quais partes incluir/omitir (nome da página, slot, separador, cena, fala, legenda, roupa, wardrobe, technical_spec) | Controle granular do output sem editar código | MEDIUM | `parts` como array de objetos `{key, label, enabled, order}` onde `key` é um enum canônico das seções disponíveis |
+| Ordenar as partes (drag-and-drop ou setas up/down) | A ordem importa — o Flow agent lê o prompt de cima para baixo | MEDIUM | Drag-and-drop com `@dnd-kit/sortable` (já é padrão React) ou setas up/down (mais simples, suficiente para 8-10 partes) |
+| Marcar um template como padrão | O Alex usa 90% do tempo um único formato — não quer selecionar manualmente toda vez | LOW | Campo `is_default` booleano; ao exportar, usa o template padrão se nenhum selecionado |
+| Trocar de template no momento do export (sem ir à página de config) | Troca rápida de formato sem sair do fluxo de produção | LOW | Dropdown de seleção de template no botão/menu de export. Exibe os templates disponíveis |
+| O template vale para Markdown export E cópia para clipboard | Um mesmo template cobre ambos os casos de uso | LOW | `exportAsMarkdown` e `copyToClipboard` em `exportUtils.js` recebem o texto serializado pelo template — a serialização é independente do destino |
+
+#### Differentiators
+
+| Feature | Valor | Complexidade | Notas |
+|---------|-------|--------------|-------|
+| Separador configurável entre seções | Alex pode querer `---`, linha em branco, `\n\n`, ou nada entre partes | LOW | Campo `separator` por template ou por parte; default `\n\n` |
+| Preview do template com dados reais | Alex vê exatamente como vai ficar antes de exportar | MEDIUM | Renderizar o template com o último prompt gerado; sem chamada de API — só serialização local |
+| Modo "somente fala + legenda" (mobile-first clipboard) | Para copiar rapidamente só a fala e a legenda no celular sem o bloco VEO3 completo | LOW | É um template pré-configurado com 2 partes ativas; não precisa de feature especial — só criar o template e marcar como favorito |
+
+#### Anti-Features
+
+| Feature | Por que evitar | Alternativa |
+|---------|---------------|-------------|
+| Editor de template Markdown com variáveis Handlebars/Mustache | Poder de expressão desnecessário para 8-10 campos fixos; cria nova linguagem de template que Alex precisa aprender | Array ordenado de partes toggle-on/off é suficiente para 100% dos casos de uso conhecidos |
+| Templates compartilhados entre usuários (Alex + funcionários) | Funcionários não exportam — só operam a fila. Templates são pessoais de quem usa o export | Sem compartilhamento; `owner` = alex; funcionários não veem a tela de templates |
+| Exportar para Google Docs / Notion / Airtable via integração | Scope explodido; o fluxo atual de "copiar → colar no Flow" funciona bem | Clipboard é o destino correto; integrações podem vir em v5 se houver demanda real |
+
+---
+
+## Dependências entre Features
 
 ```
-Estado inicial:   [ Copiar 5 prompts ]  (botao CTA)
-Durante copia:    [ Copiando... ]        (disabled + spinner, < 100ms na pratica)
-Apos sucesso:     [ Copiado! (checkmark) ]  (por 2-3s, depois volta ao estado inicial OU muda para "Copiado em [hora]")
-Apos erro:        [ Erro ao copiar. Tente novamente ] (estado de erro com retry)
+[Gestão de Prompts — editar system prompt]
+    └──requires──> [PB collection ai_prompts]
+                       └──requires──> [Express lê do PB em vez de constante hardcoded]
+
+[Gestão de Modelos — configurar provedor]
+    └──requires──> [PB collection ai_providers + ai_generation_config]
+                       └──requires──> [Express instancia OpenAI com base_url dinâmica]
+
+[IA Revisora — revisão inline]
+    └──requires──> [Gestão de Modelos] (precisa de um provedor configurado para o revisor)
+    └──depends-on-but-does-NOT-replace──> [Dedup determinístico existente]
+    └──augments──> [Anti-repetição do generateSlotPrompt]
+
+[Templates de Exportação]
+    └──requires──> [PB collection export_templates]
+    └──replaces──> [exportUtils.js hardcoded] (exportAsMarkdown + copyToClipboard passam a usar template)
+    └──independent-of──> [Gestão de Prompts, Gestão de Modelos, IA Revisora]
+
+[Preview do template Veo3 buildPrompt]
+    └──requires──> [Edição do template buildPrompt habilitada]
+    └──requires──> [fixture de dados para persona/cenário/fala/roupa]
 ```
 
-**Estado persistido (diferenca critica para este app):**
-- O feedback temporario ("Copiado!") e UX — some em 2s
-- O estado persistido ("copiado em 14:32") e dado — salvo no PocketBase
-- Separar os dois: UI state local para o feedback imediato, PocketBase update para o registro permanente
-- Se o PocketBase update falhar, mostrar aviso separado — o clipboard ja foi preenchido, nao desfazer
+### Notas de dependência
 
-**Visibilidade do estado na fila:**
-- Prompts marcados como `copied` devem ter indicador visual na Production Queue (ex: icone de check, cor diferente ou badge)
-- Nao esconder os prompts copiados por padrao — o Alex pode querer revisar o que foi para o Flow
-- Opcao de filtro: "Mostrar apenas nao-copiados" (toggle simples)
-
-**Formato do texto copiado:**
-- Reusar exatamente a serializacao do export MD existente (formato Flow agent)
-- Adicionar cabecalho com data/hora e quantidade: `// 5 prompts — 11 jun 2026, 14:32`
-- Separador entre prompts: linha em branco dupla ou `---`
-- O usuario (Alex) cola direto no Flow sem precisar editar
-
-**Ordem de selecao dos 5:**
-- Proximos por ordem de horario de slot (campo `posting_time` do slot associado)
-- Filtrar apenas status `draft` ou `approved` — nao `copied`, nao `published`
-- Se menos de 5 disponiveis: copiar os que existem e mostrar contagem real ("Copiados 3 de 5")
+- **Templates de exportação são independentes**: podem ser implementados em paralelo com as outras três categorias; não bloqueiam nem são bloqueados.
+- **IA Revisora depende de Gestão de Modelos**: o revisor precisa de um provedor configurado (pode ser o mesmo da geração ou um modelo mais barato dedicado para revisão). Se Gestão de Modelos for adiada, o revisor pode usar o OpenAI hardcoded como fallback temporário.
+- **Gestão de Prompts + Express hot-reload**: hoje o Express carece `server.js` com as constantes hardcoded. Para que a edição de prompts reflita sem restart, o Express precisa ler do PB a cada request (ou ter um mecanismo de invalidação de cache). Restart do container é aceitável para v4 se hot-reload for complexo.
+- **buildPrompt como template editável é a feature mais arriscada**: `buildPrompt` é código JS que interpola variáveis com lógica condicional (leanMode, speakerIsCompanion, etc.). Torná-lo um template de texto com placeholders requer definir quais condicionais são preservadas como lógica fixa e quais viram partes toggle-on/off. Não é impossível, mas é o item de maior risco de regressão.
 
 ---
 
-## Feature Dependencies
+## MVP Recommendation (v4.0)
 
-```
-Copiar 5 prompts para clipboard
-    requer ──> generated_prompts com campo status
-    requer ──> serializacao Flow agent (ja existe no export MD)
-    requer ──> posting_slots com horario (ja existe — Phase 13)
+### Lançar com (v4.0 core)
 
-Marcar como copiado (status persistido)
-    requer ──> campo status em generated_prompts
-    melhora ──> filtro "nao-copiados" na Production Queue
+- [ ] **Gestão de Prompts — system prompts (4 tipos)** — editar + restaurar padrão; sem versionamento, sem preview LLM real
+- [ ] **Gestão de Modelos — provedor por tipo de geração** — base_url + key + model por tipo; toggle enable/disable
+- [ ] **IA Revisora — palavras proibidas + semântica de fala** — inline antes de salvar; score 0-10 + aprovado/rejeitado + justificativa; toggle on/off
+- [ ] **Templates de exportação** — criar/nomear/ordenar partes/padrão; dropdown no export
 
-Tracking de uso de falas
-    requer ──> campos used + used_at em speeches
-    requer ──> query de geracao filtrar por used = false
-    melhora ──> aviso de deplecao pre-geracao
+### Adicionar após validação (v4.1)
 
-Aviso de pool baixo
-    requer ──> tracking de uso de falas (count de available)
-    melhora ──> CTA para gerar novas falas (feature existente)
+- [ ] **Teste de conectividade de provedor** — botão "Testar conexão" na tela de config de modelos
+- [ ] **Preview do template de exportação** — renderizar com último prompt antes de exportar
+- [ ] **Override manual de rejeição do revisor** — aceitar item mesmo com score baixo
+- [ ] **Revisão em batch (on-demand)** — revisar N falas já salvas no banco
 
-Falas IA com prioridade
-    requer ──> tracking de uso de falas
-    requer ──> campo source ou priority em speeches
+### Deferir para v5+
 
-Personagens situacionais em cenas
-    requer ──> catalogo de cenarios (ja existe — Phase 15)
-    adiciona ──> novos scenario_type ou variantes com secondary_character
-
-CTAs de pergunta (nao "te atreves a")
-    requer ──> speeches com cta_type ou tag de subtipo
-    adiciona ──> templates de geracao IA com instrucao de variacao
-
-Live refs concorrentes (B-02)
-    requer ──> competitor_refs existente (Phase 9)
-    requer ──> logica de selecao dinamica na geracao (NEW — alta complexidade)
-```
+- [ ] **buildPrompt como template editável** — alto risco de regressão; baixa frequência de edição
+- [ ] **Variáveis/placeholders por arquétipo nos system prompts** — só se Alex realmente quiser
+- [ ] **Fallback automático de modelo** — instabilidade de provedor é rara
+- [ ] **Teste de output com chamada real de LLM na tela de edição de prompts**
 
 ---
 
-## Priorizacao
+## Feature Prioritization Matrix
 
-| Feature | Valor para Alex | Custo de Implementacao | Prioridade |
-|---------|----------------|------------------------|------------|
-| Copiar 5 prompts + feedback visual | ALTO — loop diario | MEDIO | P1 |
-| Marcar como copiado (status persistido) | ALTO — rastreabilidade | MEDIO | P1 |
-| Tracking de uso de falas (used/used_at) | ALTO — qualidade do output | BAIXO (migracao de schema) | P1 |
-| Aviso de deplecao antes de gerar | MEDIO — previne surpresa | BAIXO | P1 |
-| Falas IA com prioridade | MEDIO | BAIXO | P2 |
-| CTAs de pergunta direta (cta_type) | MEDIO — diversidade de falas | BAIXO-MEDIO | P2 |
-| Personagens situacionais (filha, mae, cachorro) | MEDIO — diversidade visual | MEDIO | P2 |
-| Cenas com veiculo | MEDIO — diferenciacao | MEDIO | P2 |
-| Cenas em movimento (tracking shot) | MEDIO | BAIXO (templates) | P2 |
-| Live refs concorrentes ao vivo (B-02) | ALTO potencial | ALTO (nova logica de selecao) | P3 |
-
----
-
-## MVP desta Milestone (v3.0)
-
-**Entregar junto (interdependentes):**
-- [ ] Campo `status` em `generated_prompts` (draft/copied/published)
-- [ ] Botao "Copiar proximos 5" na Production Queue com feedback + persistencia
-- [ ] Campos `used` / `used_at` em `speeches` + query de geracao filtrada
-- [ ] Aviso de deplecao pre-geracao
-
-**Entregar separado (independentes):**
-- [ ] Templates de cena para personagens situacionais + veiculos no catalogo
-- [ ] Subtipo `cta_type` em speeches + novos templates de CTA pergunta
-- [ ] Movimento de camera como dimensao de variacao de cenario
-
-**Defer para v3.x ou v4:**
-- [ ] Live refs de concorrentes ao vivo (B-02) — alta complexidade, pesquisa de viabilidade separada
-- [ ] Requeue automatico do pool de falas — anti-feature por design
+| Feature | Valor para Alex | Custo de implementação | Prioridade |
+|---------|----------------|----------------------|------------|
+| Editar system prompts (4 tipos) | HIGH | MEDIUM | P1 |
+| Configurar provedor/modelo por tipo | HIGH | MEDIUM | P1 |
+| Toggle on/off IA revisora | HIGH | LOW | P1 |
+| Checagem de palavras proibidas (determinística) | HIGH | LOW | P1 |
+| Revisão semântica de falas (LLM) | HIGH | MEDIUM | P1 |
+| Templates de exportação (criar/ordenar/padrão) | HIGH | MEDIUM | P1 |
+| Restaurar padrão por prompt | MEDIUM | LOW | P1 |
+| Exibir custo estimado por geração na UI | MEDIUM | LOW | P2 |
+| Teste de conectividade de provedor | MEDIUM | MEDIUM | P2 |
+| Preview do template de exportação | MEDIUM | MEDIUM | P2 |
+| Override manual de rejeição | MEDIUM | MEDIUM | P2 |
+| Revisão batch retroativa | LOW | MEDIUM | P3 |
+| buildPrompt como template editável | LOW | HIGH | P3 |
+| Fallback automático de modelo | LOW | HIGH | P3 |
 
 ---
 
-## Dependencias de Features Existentes
+## Fontes
 
-| Feature Nova v3 | Depende de (ja em prod) |
-|-----------------|------------------------|
-| Copiar 5 prompts | `generated_prompts` collection, `posting_slots`, export MD format |
-| Status persistido | `generated_prompts` collection + PocketBase SDK update |
-| Tracking de falas | `speeches` collection (schema extension) |
-| Deplecao warning | `speeches` collection count query |
-| Personagens situacionais | `scenarios` catalogo (Phase 15), `scenario_type` field |
-| CTAs de pergunta | `speeches` collection (schema extension) |
-| Cenas em movimento | `scenarios` catalogo — novos registros de cenario |
+- Análise direta de `api/server.js` (4 system prompts hardcoded, modelo gpt-4o-mini fixo) — HIGH confidence
+- Análise direta de `src/lib/promptEngine.js` (`buildPrompt`, `generateSlotPrompt`, dedup multicamada) — HIGH confidence
+- Análise direta de `src/lib/exportUtils.js` (exportAsMarkdown, copyToClipboard, exportAllAsMarkdown) — HIGH confidence
+- Padrão LLM-as-judge / constitutional AI — OpenAI evals, Anthropic "model grading" docs, padrão amplamente documentado em literatura de MLOps — MEDIUM confidence (nenhuma fonte cobre exatamente este caso single-tenant)
+- Padrão OpenAI-compatible endpoint (base_url + api_key + model) — documentação oficial OpenAI, Google Gemini API, OpenRouter — HIGH confidence
 
 ---
-
-## Sources
-
-- [Google DeepMind — Veo 3 Prompt Guide](https://deepmind.google/models/veo/prompt-guide/) — HIGH confidence
-- [Google Cloud Blog — Ultimate Prompting Guide for Veo 3.1](https://cloud.google.com/blog/products/ai-machine-learning/ultimate-prompting-guide-for-veo-3-1) — HIGH confidence
-- [Skywork — Multi-Prompt Consistency Veo 3.1](https://skywork.ai/blog/multi-prompt-multi-shot-consistency-veo-3-1-best-practices/) — MEDIUM confidence
-- [Automateed — Call to Action Ideas for Reels (2026)](https://www.automateed.com/call-to-action-ideas-for-reels) — MEDIUM confidence
-- [Solvetic — Mejores llamadas a la accion en Instagram Reels](https://www.solvetic.com/tutoriales/article/12281-mejores-llamadas-a-la-accion-en-instagram-reels/) — MEDIUM confidence
-- [Social Media Today — Instagram clarifies single word CTAs](https://www.socialmediatoday.com/news/instagram-clarifies-advice-single-word-ctas-longer-reels/718151/) — HIGH confidence
-- [Web.dev — How to copy text (Clipboard API)](https://web.dev/patterns/clipboard/copy-text) — HIGH confidence
-- [Flaming.codes — UX study copy to clipboard](https://flaming.codes/posts/ux-study-copy-to-clipboard-action-web-api/) — MEDIUM confidence
-- [PatternFly — Clipboard copy component](https://www.patternfly.org/components/clipboard-copy/) — HIGH confidence
-- [SmarterQueue — Evergreen post recycling](https://help.smarterqueue.com/article/190-how-does-evergreen-post-recycling-work) — MEDIUM confidence (analogia de pool rotation)
-
----
-*Feature research para: prompt-factory v3.0*
-*Researched: 2026-06-11*
+*Feature research para: v4.0 Gestão de Inteligência Artificial*
+*Pesquisado: 2026-06-12*
