@@ -151,7 +151,7 @@ Plans:
 | 27. Gestão de Prompts | v4.0 | 2/2 | Complete    | 2026-06-13 |
 | 28. Gestão de Modelos | v4.0 | 3/3 | Complete    | 2026-06-13 |
 | 29. Templates de Exportação | v4.0 | 3/3 | Complete    | 2026-06-13 |
-| 30. IA Revisora | v4.0 | 5/5 | Complete   | 2026-06-13 |
+| 30. IA Revisora | v4.0 | 5/5 | Complete    | 2026-06-13 |
 
 ## Historical Phases
 
