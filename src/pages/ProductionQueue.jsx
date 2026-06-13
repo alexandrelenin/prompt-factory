@@ -37,7 +37,8 @@ import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
-import { copyToClipboard, exportAsMarkdown, exportAsJson } from '../lib/exportUtils'
+import { copyToClipboard, exportAsMarkdown, exportAsJson, renderTemplate } from '../lib/exportUtils'
+import useExportTemplates from '../lib/useExportTemplates'
 import {
   CheckCircle, Copy, Download, Eye, X,
   ArrowRight, Filter, Clipboard, Send, Video, FileText, ListChecks, Zap, WifiOff
@@ -148,6 +149,25 @@ export default function ProductionQueue() {
   const { data: personas } = useCollection('personas')
   const { data: pages } = useCollection('pages')
   const { data: scenarios } = useCollection('scenarios')
+
+  // Phase 29: export templates
+  const { templates: exportTemplates, defaultTemplate } = useExportTemplates()
+  const [selectedTemplateId, setSelectedTemplateId] = useState(null)
+
+  // Pre-select defaultTemplate on first load (when user hasn't made a choice yet)
+  useEffect(() => {
+    if (defaultTemplate && selectedTemplateId === null) {
+      setSelectedTemplateId(defaultTemplate.id)
+    }
+  }, [defaultTemplate, selectedTemplateId])
+
+  // Derive the active template: explicit selection → defaultTemplate → null (fallback)
+  const selectedTemplate = useMemo(() => {
+    if (selectedTemplateId) {
+      return exportTemplates.find(t => t.id === selectedTemplateId) ?? defaultTemplate
+    }
+    return defaultTemplate
+  }, [selectedTemplateId, exportTemplates, defaultTemplate])
 
   useRealtimeCollection('generated_prompts', {
     filter: ownerFilter,
@@ -397,7 +417,10 @@ export default function ProductionQueue() {
       })
       const blocks = ordered.map((p, i) => {
         const slot = (p.post_slot || '').split('#')[0]
-        const formatted = formatPromptForExport(p.final_prompt, i + 1, slot)
+        // Phase 29: use renderTemplate when a template is selected; fall back to legacy
+        const formatted = selectedTemplate
+          ? renderTemplate(p, selectedTemplate, { seq: i + 1, slot, pageName, caption: p.caption || '' })
+          : formatPromptForExport(p.final_prompt, i + 1, slot)
         return i % 5 === 0 ? `${EXPORT_INSTRUCTION}\n${formatted}` : formatted
       })
       return `${marker}\n${blocks.join('\n---\n')}`
@@ -625,6 +648,20 @@ export default function ProductionQueue() {
             </span>
           </span>
           <span className="text-xs text-gray-500">{filtered.length} prompts</span>
+          {exportTemplates.length > 0 && (
+            <select
+              className="select-field text-xs w-44"
+              value={selectedTemplateId ?? ''}
+              onChange={e => setSelectedTemplateId(e.target.value || null)}
+              title="Template de exportação"
+            >
+              {exportTemplates.map(t => (
+                <option key={t.id} value={t.id}>
+                  {t.name}{t.is_default ? ' (padrão)' : ''}
+                </option>
+              ))}
+            </select>
+          )}
           <button
             onClick={exportMd}
             disabled={filtered.length === 0}
