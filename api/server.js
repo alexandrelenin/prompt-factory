@@ -694,6 +694,181 @@ function getSystemPrompt(key, factory) {
   return promptCacheData?.get(key) ?? factory
 }
 
+// === Reviewer (Phase 30 / REVIEW-*) ===
+
+// Cache da config do revisor (TTL 60s — mesmo padrão do prompt cache)
+const REVIEWER_CACHE_TTL = 60_000
+let _reviewerConfig = null
+let _reviewerConfigTs = 0
+
+async function getReviewerConfig() {
+  if (_reviewerConfig && Date.now() - _reviewerConfigTs < REVIEWER_CACHE_TTL) {
+    return _reviewerConfig
+  }
+  try {
+    const r = await fetch(`${PB_URL}/api/collections/ai_reviewer_config/records?perPage=1`, {
+      headers: { 'User-Agent': 'prompt-factory-api/1.0' },
+    })
+    if (!r.ok) return null
+    const data = await r.json()
+    const rec = (data.items ?? [])[0]
+    if (!rec) return null
+    _reviewerConfig = rec
+    _reviewerConfigTs = Date.now()
+    return rec
+  } catch {
+    return null
+  }
+}
+
+// Cache do token admin PB (TTL 30min) — usa users collection, não _superusers
+// (exercita as mesmas API rules que a UI, satisfazendo @request.auth.id = owner)
+const PB_ADMIN_TOKEN_TTL = 30 * 60 * 1000
+let _pbAdminToken = null
+let _pbAdminTokenTs = 0
+
+async function getPbAdminToken() {
+  if (_pbAdminToken && Date.now() - _pbAdminTokenTs < PB_ADMIN_TOKEN_TTL) {
+    return _pbAdminToken
+  }
+  const r = await fetch(`${PB_URL}/api/collections/users/auth-with-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'User-Agent': 'prompt-factory-api/1.0' },
+    body: JSON.stringify({
+      identity: process.env.PB_REVIEWER_EMAIL,
+      password: process.env.PB_REVIEWER_PASSWORD,
+    }),
+  })
+  if (!r.ok) throw new Error(`PB admin auth failed: ${r.status}`)
+  const data = await r.json()
+  _pbAdminToken = data.token
+  _pbAdminTokenTs = Date.now()
+  return _pbAdminToken
+}
+
+// PATCH dos campos reviewer_* no PB via fetch com Bearer token admin
+// Se 401: invalida cache do token (caller deve renovar e retry)
+async function patchReviewerFields(recordId, patch, adminToken) {
+  const r = await fetch(`${PB_URL}/api/collections/generated_prompts/records/${recordId}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${adminToken}`,
+      'User-Agent': 'prompt-factory-api/1.0',
+    },
+    body: JSON.stringify(patch),
+  })
+  if (r.status === 401) {
+    _pbAdminToken = null  // invalida cache
+    throw Object.assign(new Error('token expired'), { status: 401 })
+  }
+  if (!r.ok) throw new Error(`PB PATCH failed: ${r.status}`)
+  return r.json()
+}
+
+// Checagem determinística de palavras proibidas (D-08)
+// Accent-insensitive (NFD+strip) + word-boundary + case-insensitive
+// Reusa o mesmo pattern de normalizeEmotion() (WR-02: \p{Diacritic} unicode property)
+function stripDiacriticsReviewer(str) {
+  return str.normalize('NFD').replace(/\p{Diacritic}/gu, '')
+}
+
+function checkForbiddenWordsServer(text, forbiddenWords) {
+  if (!text || !Array.isArray(forbiddenWords) || !forbiddenWords.length) return null
+  const normalizedText = stripDiacriticsReviewer(text.toLowerCase())
+  for (const word of forbiddenWords) {
+    if (!word?.trim()) continue
+    const escaped = stripDiacriticsReviewer(word.trim().toLowerCase())
+      .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const regex = new RegExp(`\\b${escaped}\\b`, 'i')
+    if (regex.test(normalizedText)) return word.trim()
+  }
+  return null
+}
+
+// Revisão LLM de um item via structured output (D-10: temperatura 0, 1 call por item)
+// Cobre repetição (REVIEW-04) e coerência (REVIEW-05) numa única chamada
+async function reviewItem(item, config, provider, recentSpeeches) {
+  const client = getProviderClient(provider)
+
+  const speechText = item.expand?.speech_id?.speech_text ?? ''
+  const captionText = item.caption ?? ''
+  const archetype = item.expand?.persona_id?.archetype ?? 'desconhecido'
+  const slotIntensity = item.expand?.speech_id?.intensity_level ?? ''
+  const recentList = (recentSpeeches ?? []).slice(0, 20).map(s => `- "${s}"`).join('\n')
+
+  const systemPrompt = `Eres un revisor de calidad de contenido para Reels de Instagram en español.
+Evalúa el contenido según estos criterios:
+
+COHERENCIA DE CONTEXTO (0-4 puntos):
+- El texto condice con el arquetipo/perfil del personaje (${archetype})
+- El tono y la intensidad (nivel ${slotIntensity}) son apropiados para el slot
+- El contenido es genuino, no forzado
+
+ORIGINALIDAD / NO REPETICIÓN (0-3 puntos):
+- La frase NO es paráfrasis/sinónimo de las falas recientes (lista abajo)
+- El ángulo emocional es distinto de los usados recientemente
+
+CALIDAD LINGÜÍSTICA (0-3 puntos):
+- Español correcto y natural
+- Impacto emocional claro en las primeras palabras
+- Longitud apropiada (máximo ~25 palabras para fala, ~2 líneas para caption)
+
+FALAS RECIENTES (para checagem de repetición):
+${recentList || '(sin falas recientes)'}
+
+Responde SOLO con JSON: {"score": <número 0-10>, "reason": "<justificativa curta en português, máx 120 chars>"}`
+
+  const jsonObjectHint = provider.supportsStructuredOutput
+    ? ''
+    : '\nRESPONDA APENAS COM JSON VÁLIDO: {"score": <0-10>, "reason": "<texto>"}\n'
+
+  const userPrompt = `FALA: "${speechText}"
+CAPTION: "${captionText}"${jsonObjectHint}`
+
+  const responseFormat = provider.supportsStructuredOutput
+    ? {
+        type: 'json_schema',
+        json_schema: {
+          name: 'review_result',
+          strict: true,
+          schema: {
+            type: 'object',
+            properties: {
+              score: { type: 'integer', minimum: 0, maximum: 10 },
+              reason: { type: 'string' },
+            },
+            required: ['score', 'reason'],
+            additionalProperties: false,
+          },
+        },
+      }
+    : { type: 'json_object' }
+
+  if (!provider.supportsStructuredOutput) {
+    console.log('[reviewer] json_schema not supported — using json_object fallback')
+  }
+
+  const completion = await client.chat.completions.create({
+    model: provider.model,
+    messages: [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt },
+    ],
+    temperature: 0,      // D-10: máximo determinismo
+    max_tokens: 200,
+    response_format: responseFormat,
+  })
+
+  const choice = completion.choices[0]
+  if (choice.message.refusal) throw new Error('reviewer refused')
+
+  const raw = JSON.parse(choice.message.content)
+  const score = typeof raw.score === 'number' ? Math.min(10, Math.max(0, Math.round(raw.score))) : null
+  const reason = typeof raw.reason === 'string' ? raw.reason.slice(0, 120) : ''
+  return { score, reason, usage: completion.usage }
+}
+
 app.post('/api/generate-outfits', requireAuth, async (req, res) => {
   try {
     const { quantity = 6, archetype = '', existingOutfits = [] } = req.body
@@ -780,6 +955,166 @@ app.post('/api/generate-outfits', requireAuth, async (req, res) => {
     if (error.status === 429) return res.status(429).json({ error: 'provider rate limit — tente novamente em instantes' })
     if (error.status === 401 || error.status === 403) {
       console.error('[provider auth failed: outfits]')
+      return res.status(502).json({ error: 'provider authentication failed' })
+    }
+    res.status(500).json({ error: error.message })
+  }
+})
+
+// Revisa generated_prompts pendentes (reviewer_score = null) via LLM + check determinístico
+// Retorna { reviewed, approved, rejected, estimated_cost }
+// REVIEW-07: nunca bloqueia o save — endpoint manual acionado pelo botão "Revisar pendentes"
+app.post('/api/review-pending', requireAuth, async (req, res) => {
+  try {
+    // 1. Carregar config do revisor
+    const config = await getReviewerConfig()
+    if (!config || !config.enabled) {
+      return res.json({ reviewed: 0, approved: 0, rejected: 0, skipped: 'reviewer disabled', estimated_cost: '0' })
+    }
+
+    // 2. Obter token admin para escrever no PB
+    let adminToken = await getPbAdminToken()
+
+    // 3. Buscar itens pendentes (reviewer_score = null — P-NEW-1: BoolField sempre false, nunca null)
+    // perPage=20 — teto fixo por call (P-NEW-5: evita revisar histórico inteiro)
+    const filter = encodeURIComponent('reviewer_score = null')
+    const pendingUrl = `${PB_URL}/api/collections/generated_prompts/records?filter=${filter}&expand=speech_id,persona_id&perPage=20`
+    const pendingR = await fetch(pendingUrl, {
+      headers: { 'Authorization': `Bearer ${adminToken}`, 'User-Agent': 'prompt-factory-api/1.0' },
+    })
+    if (!pendingR.ok) throw new Error(`PB fetch pending failed: ${pendingR.status}`)
+    const pendingData = await pendingR.json()
+    const items = pendingData.items ?? []
+
+    if (!items.length) {
+      return res.json({ reviewed: 0, approved: 0, rejected: 0, estimated_cost: '0' })
+    }
+
+    // 4. Carregar provider de revisão
+    const provider = await getActiveProvider('review')
+
+    // 5. Buscar falas recentes por persona_id para checagem de repetição (D-11)
+    const generationTypes = Array.isArray(config.generation_types) ? config.generation_types : ['speeches', 'captions']
+    const maxRepetitionDays = config.max_repetition_days ?? 7
+    const cutoffDate = new Date(Date.now() - maxRepetitionDays * 86400000).toISOString().split('T')[0]
+
+    // Coletar persona_ids distintos dos itens a revisar
+    const personaIds = [...new Set(items.map(i => i.persona_id).filter(Boolean))]
+    const recentSpeechesByPersona = {}
+
+    for (const personaId of personaIds) {
+      try {
+        const recentFilter = encodeURIComponent(`persona_id = '${personaId}' && created >= '${cutoffDate}'`)
+        const recentUrl = `${PB_URL}/api/collections/generated_prompts/records?filter=${recentFilter}&expand=speech_id&perPage=50`
+        const recentR = await fetch(recentUrl, {
+          headers: { 'Authorization': `Bearer ${adminToken}`, 'User-Agent': 'prompt-factory-api/1.0' },
+        })
+        if (recentR.ok) {
+          const recentData = await recentR.json()
+          recentSpeechesByPersona[personaId] = (recentData.items ?? [])
+            .map(r => r.expand?.speech_id?.speech_text)
+            .filter(Boolean)
+        }
+      } catch {
+        recentSpeechesByPersona[personaId] = []
+      }
+    }
+
+    // 6. Loop de revisão
+    let reviewed = 0, approved = 0, rejected = 0
+    let totalPromptTokens = 0, totalCompletionTokens = 0
+
+    for (const item of items) {
+      const speechText = item.expand?.speech_id?.speech_text ?? ''
+      const captionText = item.caption ?? ''
+      const personaId = item.persona_id
+
+      // Verificar se o tipo do item está habilitado em generation_types (D-01/P-NEW-4)
+      const hasSpeech = !!item.speech_id
+      const hasCaption = !!captionText
+      const typeEnabled = (hasSpeech && generationTypes.includes('speeches')) ||
+                          (hasCaption && generationTypes.includes('captions'))
+      if (!typeEnabled) continue
+
+      // P-NEW-2: se expand retornou null (speech deletada), pular item se não tem caption
+      if (!speechText && !captionText) continue
+
+      // D-06: forbidden-word double-check determinístico (defesa em profundidade)
+      const forbiddenWords = Array.isArray(config.forbidden_words) ? config.forbidden_words : []
+      const hit = checkForbiddenWordsServer(speechText + ' ' + captionText, forbiddenWords)
+      if (hit) {
+        try {
+          await patchReviewerFields(item.id, {
+            reviewer_pass: false,
+            reviewer_reason: `palavra proibida: ${hit}`,
+          }, adminToken)
+        } catch (patchErr) {
+          // P-NEW-3: retry em 401 (token expirado)
+          if (patchErr.status === 401) {
+            adminToken = await getPbAdminToken()
+            await patchReviewerFields(item.id, {
+              reviewer_pass: false,
+              reviewer_reason: `palavra proibida: ${hit}`,
+            }, adminToken)
+          } else {
+            throw patchErr
+          }
+        }
+        rejected++
+        reviewed++
+        continue
+      }
+
+      // D-10: chamada LLM estruturada (temperatura 0, 1 call por item)
+      let result
+      try {
+        result = await reviewItem(item, config, provider, recentSpeechesByPersona[personaId] ?? [])
+      } catch (llmErr) {
+        console.warn(`[reviewer] reviewItem failed for ${item.id}: ${llmErr.message}`)
+        continue  // pula item se LLM falhou
+      }
+
+      if (result.score === null) continue  // score inválido — pula item
+
+      // D-04: >= não > (score=7 com threshold=7 deve aprovar)
+      const scoreThreshold = config.score_threshold ?? 7
+      const reviewerPass = result.score >= scoreThreshold
+
+      try {
+        await patchReviewerFields(item.id, {
+          reviewer_pass: reviewerPass,
+          reviewer_score: result.score,
+          reviewer_reason: result.reason,
+        }, adminToken)
+      } catch (patchErr) {
+        // P-NEW-3: retry em 401
+        if (patchErr.status === 401) {
+          adminToken = await getPbAdminToken()
+          await patchReviewerFields(item.id, {
+            reviewer_pass: reviewerPass,
+            reviewer_score: result.score,
+            reviewer_reason: result.reason,
+          }, adminToken)
+        } else {
+          throw patchErr
+        }
+      }
+
+      totalPromptTokens += result.usage?.prompt_tokens ?? 0
+      totalCompletionTokens += result.usage?.completion_tokens ?? 0
+      reviewed++
+      if (reviewerPass) approved++
+      else rejected++
+    }
+
+    const estimatedCost = ((totalPromptTokens * 0.15 + totalCompletionTokens * 0.6) / 1000000).toFixed(6)
+    res.json({ reviewed, approved, rejected, estimated_cost: estimatedCost })
+
+  } catch (error) {
+    console.error('Error in review-pending:', error)
+    if (error.status === 429) return res.status(429).json({ error: 'provider rate limit — tente novamente em instantes' })
+    if (error.status === 401 || error.status === 403) {
+      console.error('[provider auth failed: reviewer]')
       return res.status(502).json({ error: 'provider authentication failed' })
     }
     res.status(500).json({ error: error.message })
