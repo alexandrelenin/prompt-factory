@@ -129,7 +129,7 @@ Plans:
 Plans:
 **Wave 1**
 
-- [ ] 30-01-PLAN.md — Migration 1700000016: score_threshold field + ai_reviewer_config seed (wave 1, autonomous)
+- [x] 30-01-PLAN.md — Migration 1700000016: score_threshold field + ai_reviewer_config seed (wave 1, autonomous)
 - [ ] 30-02-PLAN.md — AIReviewer.jsx + rota /ai-reviewer + nav (wave 1, autonomous)
 
 **Wave 2** *(blocked on Wave 1 completion)*
@@ -151,7 +151,7 @@ Plans:
 | 27. Gestão de Prompts | v4.0 | 2/2 | Complete    | 2026-06-13 |
 | 28. Gestão de Modelos | v4.0 | 3/3 | Complete    | 2026-06-13 |
 | 29. Templates de Exportação | v4.0 | 3/3 | Complete    | 2026-06-13 |
-| 30. IA Revisora | v4.0 | 0/5 | Not started | - |
+| 30. IA Revisora | v4.0 | 1/5 | In Progress|  |
 
 ## Historical Phases
 

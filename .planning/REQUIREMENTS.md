@@ -28,12 +28,12 @@ Requisitos desta milestone. Cada um mapeia para uma fase do roadmap.
 
 > Escopo: revisão sobre **falas e captions** (itens gerados em volume). Cenários e roupas ficam fora (pool curado manualmente — ver Out of Scope).
 
-- [ ] **REVIEW-01**: Alex pode ligar/desligar a revisão IA globalmente (toggle)
+- [x] **REVIEW-01**: Alex pode ligar/desligar a revisão IA globalmente (toggle)
 - [ ] **REVIEW-02**: A revisão produz, por item, nota (0–10) + flag aprovar/rejeitar + justificativa
-- [ ] **REVIEW-03**: Checagem de palavras proibidas via lista configurável, com match determinístico (sem LLM)
+- [x] **REVIEW-03**: Checagem de palavras proibidas via lista configurável, com match determinístico (sem LLM)
 - [ ] **REVIEW-04**: Checagem semântica de repetição de fala (paráfrases/sinônimos) sobre as falas recentes
-- [ ] **REVIEW-05**: Checagem de coerência de contexto (item condiz com arquétipo / slot / intensidade esperada)
-- [ ] **REVIEW-06**: A revisão usa um modelo dedicado configurável (slot próprio no roteamento, independente do modelo de geração)
+- [x] **REVIEW-05**: Checagem de coerência de contexto (item condiz com arquétipo / slot / intensidade esperada)
+- [x] **REVIEW-06**: A revisão usa um modelo dedicado configurável (slot próprio no roteamento, independente do modelo de geração)
 - [ ] **REVIEW-07**: A revisão roda de forma assíncrona e nunca bloqueia o salvamento do item
 
 ### Templates de Exportação (EXPORT)
@@ -94,12 +94,12 @@ Explicitamente excluído. Documentado para prevenir scope creep.
 | MODEL-03 | Phase 28 | Complete |
 | MODEL-04 | Phase 28 | Complete |
 | MODEL-05 | Phase 28 | Complete |
-| REVIEW-01 | Phase 30 | Pending |
+| REVIEW-01 | Phase 30 | Complete |
 | REVIEW-02 | Phase 30 | Pending |
-| REVIEW-03 | Phase 30 | Pending |
+| REVIEW-03 | Phase 30 | Complete |
 | REVIEW-04 | Phase 30 | Pending |
-| REVIEW-05 | Phase 30 | Pending |
-| REVIEW-06 | Phase 30 | Pending |
+| REVIEW-05 | Phase 30 | Complete |
+| REVIEW-06 | Phase 30 | Complete |
 | REVIEW-07 | Phase 30 | Pending |
 | EXPORT-01 | Phase 29 | Complete |
 | EXPORT-02 | Phase 29 | Complete |
