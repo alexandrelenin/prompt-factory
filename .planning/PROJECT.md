@@ -8,6 +8,16 @@ Migração da camada de persistência do **prompt-factory** (app React+Vite + Ex
 
 **Dados do Alex precisam viver fora do browser** — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
 
+## Current Milestone: v4.0 Gestão de Inteligência Artificial
+
+**Goal:** Dar ao Alex controle sobre a camada de IA do app — editar os prompts internos, trocar de modelo/provedor, revisar automaticamente itens gerados, e configurar templates de exportação.
+
+**Target features:**
+- **Gestão de Prompts** — editar como texto livre os 4 system prompts (`speeches`, `captions`, `scenarios`, `outfits`) + o template de montagem VEO3 local (`buildPrompt`), persistidos no PB, com restaurar-padrão.
+- **Gestão de Modelos** — configurar provedores via endpoints OpenAI-compat (`base_url` + `key` + `model`) no PB; escolher modelo por tipo de geração (Google/OpenAI/OpenRouter/Minimax). + Estudo de viabilidade (spike GO/NO-GO) de CLI de IA no servidor via OAuth.
+- **IA Revisora (on/off configurável)** — 2º agente que valida itens gerados (falas repetidas, cenários repetidos, palavras proibidas configuráveis, contexto condizente) produzindo nota + flag (aprovar/rejeitar) com justificativa.
+- **Templates de Exportação** — criar/nomear templates escolhendo partes (nome da pág, slot, separador, cena, fala…), ordenar/incluir/omitir, marcar padrão, trocar por export; vale para export MD e cópia clipboard.
+
 ## Current State
 
 **Shipped:** v1.0 (Migração para banco real, Phases 1–10, 2026-06-03) + v2.0 (Motor de coerência + catálogo, Phases 11–16, 2026-06-05) + v3.0 (Fluxo de produção solo + variação de geração, Phases 17–25, 2026-06-13). All three milestones archived in `.planning/milestones/`.
@@ -62,7 +72,7 @@ O loop diário de produção do Alex (operando sozinho) tem copiar-próximos-5 n
 
 ### Active
 
-_Nenhum requirement ativo — v3.0 fechada. Próxima milestone a definir via `/gsd-new-milestone`._
+**v4.0 — Gestão de Inteligência Artificial:** requisitos sendo definidos em `.planning/REQUIREMENTS.md` (4 frentes: gestão de prompts, gestão de modelos, IA revisora, templates de exportação).
 
 ### Deferred / Carry-forward
 
@@ -149,4 +159,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-06-13 after v3.0 milestone — Phases 17–25 shipped (fluxo de produção solo, variação de geração, motor unificado, infra/API hardening, gaps de auditoria fechados). 35/35 requirements satisfeitos (OPS-06 deferido v4). v1.0, v2.0 e v3.0 arquivados em `.planning/milestones/`.*
+*Last updated: 2026-06-13 after v3.0 milestone — Phases 17–25 shipped (fluxo de produção solo, variação de geração, motor unificado, infra/API hardening, gaps de auditoria fechados). 35/35 requirements satisfeitos (OPS-06 deferido v4). v1.0, v2.0 e v3.0 arquivados em `.planning/milestones/`. v4.0 (Gestão de IA) iniciada via `/gsd-new-milestone`.*

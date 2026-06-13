@@ -1,16 +1,16 @@
 ---
 gsd_state_version: 1.0
-milestone: v3.0
-milestone_name: Fluxo de produção solo + variação de geração
-status: Awaiting next milestone
-last_updated: "2026-06-13T00:43:17.162Z"
-last_activity: 2026-06-13 — Milestone v3.0 completed and archived
+milestone: v4.0
+milestone_name: Gestão de Inteligência Artificial
+status: planning
+last_updated: "2026-06-13T03:14:26.183Z"
+last_activity: 2026-06-13
 progress:
-  total_phases: 9
-  completed_phases: 9
-  total_plans: 33
-  completed_plans: 33
-  percent: 100
+  total_phases: 0
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
+  percent: 0
 ---
 
 # State: prompt-factory-db
@@ -27,10 +27,10 @@ See: .planning/PROJECT.md (updated 2026-06-11)
 
 ## Current Position
 
-Phase: Milestone v3.0 complete
+Phase: Not started (defining requirements)
 Plan: —
-Status: Awaiting next milestone
-Last activity: 2026-06-13 — Milestone v3.0 completed and archived
+Status: Defining requirements
+Last activity: 2026-06-13 — Milestone v4.0 started
 
 ## v3 Phase Map
 
