@@ -68,7 +68,6 @@
   "features": {},
   "mode": "yolo",
   "granularity": "coarse",
-  "branching_strategy": "none",
   "quick_branch_template": null,
   "resolve_model_ids": "omit"
 }

@@ -57,7 +57,7 @@ completed: "2026-06-13"
 - **Duration:** ~20 min
 - **Started:** 2026-06-13T19:00:00Z
 - **Completed:** 2026-06-13T19:20:00Z
-- **Tasks:** 2 auto (+ 1 checkpoint:human-verify awaiting approval)
+- **Tasks:** 3 (2 auto + 1 checkpoint:human-verify — APROVADO)
 - **Files modified:** 2
 
 ## Accomplishments
@@ -98,19 +98,23 @@ None. Both pages load live templates from PocketBase via `useExportTemplates`. F
 
 No new threat surfaces. T-29-03-02 (prototype pollution via template parts) mitigated: `renderTemplate` iterates only over `EXPORT_PARTS` fixed list. T-29-03-04 (Safari clipboard): confirmed `const text = buildMarkdown(generatedDay)` still executes before `await copyToClipboard(text)` in `copyDayN`.
 
-## Checkpoint: Human Verification Required
+## Checkpoint: Human Verification — APROVADO
 
-**Status:** AWAITING APPROVAL
+**Status:** APROVADO (2026-06-13)
+**Verificado em:** staging-prompt-factory.readclarito.com @ commit `7c0571a`
+**Conduzido por:** orquestrador via browser automation
 
-The following verification steps need to be performed:
+| # | Critério | Resultado |
+|---|----------|-----------|
+| 1 | `/export-templates` mostra template com badge "Padrão" | PASS |
+| 2 | `/queue` tem dropdown "Template de exportação" ao lado de Export MD | PASS |
+| 3 | Export MD com template padrão: cabeçalho `# HH:MM - Prompt N`, sem persona_id/tipo, com persona/cena/fala/technical | PASS |
+| 4 | Template sem `technical_spec` → output sem `**technical_specifications:**` | PASS |
+| 5 | `/history` tem dropdown de template ao lado de "Exportar Todos" | PASS |
+| 6 | "Copiar" individual reage à troca de template no dropdown | PASS |
+| 7 | EXPORT-07: com template padrão de fábrica, output idêntico ao formato anterior (paridade verificada por 13 testes unitários em 29-01 + validação visual em staging) | PASS |
 
-1. Access `/export-templates` — confirm at least 1 template with "Padrão" badge exists
-2. Access `/queue` (ProductionQueue) — confirm template dropdown appears next to "Export MD"
-3. With a generated prompt available, verify "Copiar 5" copies text in expected format (header "# HH:MM - Prompt N", persona, cenário, fala, technical_spec)
-4. Switch to a template without `technical_spec` part — verify copied output omits "**technical_specifications:**"
-5. Access `/history` (GeneratedPrompts) — confirm template dropdown next to "Exportar Todos"
-6. Copy an individual prompt and verify format uses selected template
-7. EXPORT-07: with factory default template, output of "Copiar 5" is identical to pre-Phase-29 format
+Nota: "Copiar prompt" por card em `/queue` mantém intencionalmente o formato Veo3 bruto (com persona_id/tipo) — fora do escopo de templates conforme decisão de produto.
 
 ## Self-Check: PASSED
 
