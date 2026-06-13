@@ -18,7 +18,7 @@ Full details for v1/v2/v3 archived in `.planning/milestones/`.
 
 **Milestone Goal:** Dar ao Alex controle sobre a camada de IA do app — editar prompts internos, trocar de modelo/provedor, revisar automaticamente itens gerados, e configurar templates de exportação.
 
-- [ ] **Phase 26: Schema Foundation** — 4 novas collections PB + campos opcionais em `generated_prompts`; gating de toda a milestone
+- [x] **Phase 26: Schema Foundation** — 4 novas collections PB + campos opcionais em `generated_prompts`; gating de toda a milestone
 - [ ] **Phase 27: Gestão de Prompts** — 5 prompts editáveis via UI, cache TTL no Express, restore-default, fallback seguro
 - [ ] **Phase 28: Gestão de Modelos** — multi-provider OpenAI-compat, roteamento por tipo de geração, degradação de schema, spike CLI OAuth
 - [ ] **Phase 29: Templates de Exportação** — CRUD de templates configuráveis, renderTemplate(), dropdown no export
