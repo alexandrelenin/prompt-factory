@@ -96,7 +96,10 @@ async function main() {
   // ---------------------------------------------------------------------------
   // 1. EXPORT_PARTS has exactly 8 canonical keys
   // ---------------------------------------------------------------------------
-  const CANONICAL_KEYS = ['page_name', 'slot', 'separator', 'scene', 'speech', 'caption', 'outfit', 'technical_spec']
+  // Order follows the natural final_prompt structure (buildPrompt output):
+  // page_name, slot, separator (persona), scene (cenario), outfit (wardrobe),
+  // speech (idioma+fala), technical_spec, caption
+  const CANONICAL_KEYS = ['page_name', 'slot', 'separator', 'scene', 'outfit', 'speech', 'technical_spec', 'caption']
   assert(
     Array.isArray(EXPORT_PARTS) && EXPORT_PARTS.length === 8,
     'EXPORT_PARTS is array of 8 items'
@@ -165,13 +168,19 @@ async function main() {
   // ---------------------------------------------------------------------------
   // 6. Reordering parts changes output order
   // ---------------------------------------------------------------------------
-  // Put scene before separator — cenario should appear before persona block
-  const reordered = DEFAULT_TEMPLATE_PARTS
-    .filter(p => !['slot', 'separator', 'scene', 'speech', 'caption', 'outfit', 'technical_spec'].includes(p.key))
-    .concat(
-      { key: 'scene', enabled: true },
-      { key: 'separator', enabled: true },
-    )
+  // Put scene before separator — cenario should appear before persona block.
+  // In default order, separator (persona) comes first, then scene (cenario).
+  // After reordering, cenario should appear before persona.
+  const reordered = [
+    { key: 'page_name', enabled: true },
+    { key: 'slot', enabled: true },
+    { key: 'scene', enabled: true },     // scene first
+    { key: 'separator', enabled: true }, // separator second (swapped)
+    { key: 'outfit', enabled: true },
+    { key: 'speech', enabled: true },
+    { key: 'technical_spec', enabled: true },
+    { key: 'caption', enabled: true },
+  ]
   const renderedReordered = renderTemplate(PROMPT_RECORD, { parts: reordered }, OPTS)
   const posScene = renderedReordered.indexOf('cenario:')
   const posSep = renderedReordered.indexOf('persona:')
