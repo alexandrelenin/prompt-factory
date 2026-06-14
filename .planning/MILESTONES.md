@@ -1,5 +1,27 @@
 # Milestones — prompt-factory-db
 
+## v4.0 Gestão de Inteligência Artificial (Shipped: 2026-06-14)
+
+**Phases completed:** 5 phases, 15 plans, 17 tasks
+**Requirements:** 24/24 satisfied (PROMPT-01..05, MODEL-01..05, EXPORT-01..07, REVIEW-01..07)
+**Delivered:** Alex passou a controlar toda a camada de IA do app — editar os 5 prompts internos, cadastrar provedores/modelos OpenAI-compat sem expor keys, configurar templates de exportação, e ligar um revisor LLM assíncrono. Publicado em staging + produção.
+
+**Key accomplishments:**
+
+- **Schema enabler (Phase 26):** 4 collections de config no PocketBase (`ai_prompts`, `ai_providers`, `ai_reviewer_config`, `export_templates`) + 3 campos reviewer em `generated_prompts`, via migrations idempotentes, zero regressão.
+- **Prompts editáveis (Phase 27):** `/ai-prompts` edita os 5 prompts; Express lê via `getSystemPrompt` (cache 60s stale-while-revalidate, fallback `*_FACTORY`, restore-default).
+- **Multi-provider (Phase 28):** `/ai-providers` cadastra provedores OpenAI-compat com a key só no env (`env_key_name`, nunca no browser — MODEL-03); `getActiveProvider(type)` roteia por tipo com degradação `json_schema`→`json_object` + validação pós-parse. Spike CLI-OAuth = NO-GO.
+- **Templates de exportação (Phase 29):** `/export-templates` CRUD (partes on/off + ordem, marcar padrão); `renderTemplate()` com paridade bit-a-bit (EXPORT-07); dropdown template-aware em `/queue` e `/history`.
+- **IA Revisora (Phase 30):** `/ai-reviewer` (toggle global, palavras proibidas determinísticas, threshold, provider dedicado); `POST /api/review-pending` inaugurou a 1ª escrita Express→PB (token admin), revisão LLM `temperature:0` estruturada {score,reason}, palavra-proibida = reprovação terminal; badges de rejeição/pendente.
+- **Operação:** 2 bugs pegos verificando dados reais antes de publicar (discriminador zero-value do PB; loop de custo de LLM). Revisor publicado e ligado em prod com 18 palavras proibidas.
+
+**Known deferred items at close (acknowledged 2026-06-14, see STATE.md Deferred Items):**
+- MODEL-04 (degradação `json_object` com provider real não-OpenAI) — BLOCKED, espera 2ª API key.
+- Code-review follow-ups: `29-export-review-followups` (WR-02..05 export), `30-reviewer-followups` (WR-04 + Info revisor).
+- 6 quick_tasks stale de v1–v3 (status `missing`, ruído de milestones antigos).
+
+---
+
 ## v3.0 — Fluxo de produção solo + variação de geração
 
 **Shipped:** 2026-06-13

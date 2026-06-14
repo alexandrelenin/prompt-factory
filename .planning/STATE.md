@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v4.0
 milestone_name: — Gestão de Inteligência Artificial
-status: milestone_complete
-stopped_at: Milestone complete (Phase 30 was final phase)
-last_updated: 2026-06-13T23:15:18.894Z
-last_activity: 2026-06-13
+status: Awaiting next milestone
+stopped_at: Phase 30 context gathered
+last_updated: "2026-06-14T04:40:51.303Z"
+last_activity: 2026-06-14 — Milestone v4.0 completed and archived
 progress:
   total_phases: 5
-  completed_phases: 4
+  completed_phases: 5
   total_plans: 15
   completed_plans: 15
-  percent: 80
+  percent: 100
 ---
 
 # State: prompt-factory-db
@@ -28,12 +28,10 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 
 ## Current Position
 
-Phase: 30
-Plan: Not started
-Status: Milestone complete
-Last activity: 2026-06-13
-
-Progress: [█████████░] 93%
+Phase: Milestone v4.0 complete
+Plan: —
+Status: Awaiting next milestone
+Last activity: 2026-06-14 — Milestone v4.0 completed and archived
 
 ## v4 Phase Map
 
@@ -93,6 +91,10 @@ Progress: [█████████░] 93%
 |----------|------|--------|
 | requirement | OPS-06 (.planning move) | DEFERIDO v4 — spike atrito ALTO (D-13); nada bloqueado |
 | carry-forward | FUNC-01 (atribuição páginas→funcionário) | Fora de v4 por decisão Alex 2026-06-11 |
+| uat | MODEL-04 (degradação json_object com provider real não-OpenAI) | BLOCKED — espera 2ª API key não-OpenAI (acknowledged no fecho v4.0) |
+| todo | 29-export-review-followups (WR-02..05 export) | deferred — code-review follow-up |
+| todo | 30-reviewer-followups (WR-04 + Info revisor) | deferred — code-review follow-up |
+| stale | 6 quick_tasks v1–v3 (260529.../260601.../260605.../260608...) | status `missing` — ruído de milestones antigos; acknowledged no fecho v4.0 |
 
 ## Session Continuity
 
@@ -100,3 +102,7 @@ Last session: 2026-06-13T22:44:08.789Z
 Stopped at: Phase 30 context gathered
 Resume file: None
 Next action: Execute Phase 26 Plan 02 (deploy migration to production)
+
+## Operator Next Steps
+
+- Start the next milestone with /gsd-new-milestone
