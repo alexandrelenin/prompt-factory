@@ -3,8 +3,10 @@ status: partial
 phase: 28-gest-o-de-modelos
 source: [28-VERIFICATION.md]
 started: 2026-06-13
-updated: 2026-06-13
+updated: 2026-06-14
 ---
+<!-- 3/4 verified (Claude-driven, staging); 1 blocked on a 2nd non-OpenAI API key (item 4 / MODEL-04). -->
+
 
 ## Current Test
 
@@ -22,19 +24,19 @@ result: PASSED (Claude-driven 2026-06-13) — payload PB retorna apenas name/bas
 
 ### 3. Roteamento dinâmico sem restart (MODEL-02, E2E)
 expected: Trocar o provider ativo no PB → próxima geração (≤60s) usa o novo provider sem restart do Express. Custa chamada ao provider.
-result: PARTIAL (2026-06-13) — verificado que geração funciona via fallback OpenAI sem provider ativo E com provider ativo mal-configurado (env var não setada → degrada, HTTP 200, log "[provider] ... using OpenAI fallback"). Roteamento para um provider real DIFERENTE do OpenAI não testado: requer uma 2ª key real no env do Express (ex.: OPENROUTER_API_KEY). [pending — real provider]
+result: PASSED (Claude-driven 2026-06-14, staging) — criei um provider ativo (type=speeches, model=gpt-4o-mini, env_key_name=OPENAI_API_KEY) e gerei speeches: `getActiveProvider('speeches')` pegou o registro SEM restart do Express (ausência do log "no active provider for type=speeches — using OpenAI fallback", que aparece quando não há provider; geração 200 via gpt-4o-mini). Roteamento dinâmico por registro do PB confirmado. Provider de teste deletado depois. Caveat: testado com provider OpenAI-compatível (mesma base, model diferente); um provider de outro vendor cai no item 4 (precisa 2ª key).
 
 ### 4. Degradação json_object E2E (MODEL-04)
 expected: Com provider real não-OpenAI (supportsStructuredOutput=false), geração degrada para json_object + validação pós-parse; nenhum dado inválido gravado no PB. Requer provider + key reais.
-result: [pending — requer provider real não-OpenAI + key; código verificado estaticamente (inferStructuredOutputSupport + validateAndFilter*)]
+result: BLOCKED — requer provider real não-OpenAI + 2ª API key no env do Express (ex.: OPENROUTER_API_KEY). Código verificado estaticamente (inferStructuredOutputSupport por base_url + validateAndFilter* pós-parse). Reabrir quando houver a 2ª key.
 
 ## Summary
 
 total: 4
-passed: 2
+passed: 3
 issues: 0
-pending: 2
+pending: 0
 skipped: 0
-blocked: 0
+blocked: 1
 
 ## Gaps
