@@ -45,6 +45,35 @@
 
 ---
 
+## Milestone: v4.0 — Gestão de Inteligência Artificial
+
+**Shipped:** 2026-06-14
+**Phases:** 5 (26–30) | **Plans:** 15 | **Tasks:** 17 | **Requirements:** 24/24
+
+### What Was Built
+Camada de gestão de IA: prompts editáveis (`/ai-prompts`), multi-provider OpenAI-compat sem expor keys (`/ai-providers`), templates de exportação (`/export-templates`), e revisor LLM assíncrono (`/ai-reviewer` + `POST /api/review-pending`, 1ª escrita Express→PB). Publicado em staging + produção.
+
+### What Worked
+- **Verificar contra dados reais antes de publicar** pegou 2 bugs que grep/build/review não pegaram: discriminador `reviewer_score===null` (o PB guarda zero-values 0/false/"" em colunas opcionais de registros pré-existentes) e o loop de custo de LLM (itens saíam do pending com reason vazio → re-revisão infinita). Ambos corrigidos antes do deploy.
+- **Dirigir a verificação eu mesmo** (chrome-devtools + API + SSH/docker) fechou 4/5 itens de UAT sem depender do Alex clicar.
+- Fluxo de subagentes no plan-phase (researcher→pattern-mapper→planner→plan-checker, 2 iterações) entregou planos que o checker aprovou com correções pontuais.
+
+### What Was Inefficient
+- Desperdicei ~3 gerações OpenAI no UAT 27-1 por não saber que `getSystemPrompt` é **stale-while-revalidate** (a 1ª request após expiry retorna o valor velho). Macete salvo na memória `prompt-cache-stale-while-revalidate`: warm-up + 2ª request.
+- A API do Coolify da druska é inacessível deste host (Cloudflare 000); env vars precisaram ir via `php artisan tinker`. A do Contabo funciona direto por IP:8000.
+
+### Patterns Established
+- Discriminador "estado decidido" em colunas opcionais do PB: usar a **vacuidade de um TextField** (`reviewer_reason = ""`), não null em Number/Bool.
+- Deploy de prod (Contabo) = trigger manual via Coolify API (webhook do GitHub só atinge staging/druska); migration = docker cp + restart; env vars via tinker.
+
+### Key Lessons
+- Colunas opcionais novas em tabelas com dados legados = zero-values, não null. Sempre conferir o valor real armazenado.
+- Features que fazem chamadas pagas precisam de invariante "todo item sai do loop com estado terminal" pra não re-processar.
+
+### Cost Observations
+- Modelo: orquestração Opus; executores/researcher/planner/checker em Sonnet.
+- UAT + smoke gastaram ~$0.005 de OpenAI em staging (gerações pequenas + 40 reviews).
+
 ## Cross-Milestone Trends
 
 ### Process Evolution
