@@ -63,7 +63,10 @@ export default function AIPrompts() {
     }
   }
 
-  const records = data ?? []
+  // veo3_template is a manual-reference placeholder — nothing in the app reads it
+  // (server.js only consumes speeches/captions/scenarios/outfits; the real Flow
+  // Agent Instructions come from the BulkGenerator button). Hide it from the editor.
+  const records = (data ?? []).filter(rec => rec.key !== 'veo3_template')
 
   return (
     <div>
