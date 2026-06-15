@@ -5,7 +5,7 @@ milestone_name: — Gestão de Inteligência Artificial
 status: Awaiting next milestone
 stopped_at: Phase 30 context gathered
 last_updated: "2026-06-14T04:40:51.303Z"
-last_activity: 2026-06-14 — Milestone v4.0 completed and archived
+last_activity: 2026-06-15 — Quick task 260615-r6n: ProductionQueue + AIPrompts fixes
 progress:
   total_phases: 5
   completed_phases: 5
@@ -31,7 +31,13 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 Phase: Milestone v4.0 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-06-14 — Milestone v4.0 completed and archived
+Last activity: 2026-06-15 — Quick task 260615-r6n: ProductionQueue + AIPrompts fixes
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 260615-r6n | ProductionQueue + AIPrompts fixes pós-uso (combo página, reset template, contagem redundante, card VEO3 morto) | 2026-06-15 | 32a46e7, 024ed60 | [260615-r6n-productionqueue-aiprompts-fixes-pos-uso-](./quick/260615-r6n-productionqueue-aiprompts-fixes-pos-uso-/) |
 
 ## v4 Phase Map
 
