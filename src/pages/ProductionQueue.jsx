@@ -194,6 +194,10 @@ export default function ProductionQueue() {
     return defaultTemplate
   }, [selectedTemplateId, exportTemplates, defaultTemplate])
 
+  // True when the user picked a template other than the default — surfaces the
+  // "Limpar filtros" affordance so the export template can be reset to default.
+  const templateChanged = !!defaultTemplate && selectedTemplateId != null && selectedTemplateId !== defaultTemplate.id
+
   useRealtimeCollection('generated_prompts', {
     filter: ownerFilter,
     onEvent: refetchPrompts,   // every record change → full refetch (D-02)
@@ -275,11 +279,15 @@ export default function ProductionQueue() {
     return [...set].sort()
   }, [dateOptions, prompts, filterDate])
 
-  // Unique pages used in prompts
+  // Page filter options — derived from the full `pages` collection, NOT from
+  // the server-filtered `prompts`. Deriving from `prompts` collapsed the dropdown
+  // to "Todas + a página selecionada" (same class as the date-dropdown WR-08 bug),
+  // forcing a round-trip through "Todas" to switch pages.
   const usedPages = useMemo(() => {
-    const ids = [...new Set((prompts ?? []).map(p => p.page_id).filter(Boolean))]
-    return ids.map(id => ({ id, name: pages?.find(p => p.id === id)?.page_name || id })).sort((a, b) => a.name.localeCompare(b.name))
-  }, [prompts, pages])
+    return (pages ?? [])
+      .map(p => ({ id: p.id, name: p.page_name || p.id }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+  }, [pages])
 
   // Filtered prompts — filterStatus is client-side (low cardinality, already on current page)
   const filtered = useMemo(() => {
@@ -653,8 +661,8 @@ export default function ProductionQueue() {
             <option key={d} value={d}>{formatDateLabel(d)}</option>
           ))}
         </select>
-        {(filterStatus || filterDate || filterPage) && (
-          <button onClick={() => { setFilterStatus(''); setFilterDate(''); setFilterPage('') }} className="text-xs text-gray-500 hover:text-white">
+        {(filterStatus || filterDate || filterPage || templateChanged) && (
+          <button onClick={() => { setFilterStatus(''); setFilterDate(''); setFilterPage(''); setSelectedTemplateId(defaultTemplate?.id ?? null) }} className="text-xs text-gray-500 hover:text-white">
             Limpar filtros
           </button>
         )}
@@ -672,7 +680,6 @@ export default function ProductionQueue() {
               {rtOnline ? 'ao vivo' : 'offline'}
             </span>
           </span>
-          <span className="text-xs text-gray-500">{filtered.length} prompts</span>
           {exportTemplates.length > 0 && (
             <select
               className="select-field text-xs w-44"
