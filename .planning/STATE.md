@@ -37,7 +37,7 @@ Last activity: 2026-06-15 — Quick task 260615-r6n: ProductionQueue + AIPrompts
 
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
-| 260615-r6n | ProductionQueue + AIPrompts fixes pós-uso (combo página, reset template, contagem redundante, card VEO3 morto) | 2026-06-15 | 32a46e7, 024ed60 | [260615-r6n-productionqueue-aiprompts-fixes-pos-uso-](./quick/260615-r6n-productionqueue-aiprompts-fixes-pos-uso-/) |
+| 260615-r6n | ProductionQueue + AIPrompts fixes pós-uso (combo página, reset template, contagem redundante, card VEO3 morto) | 2026-06-15 | 32a46e7, 024ed60, 34bca75 | [260615-r6n-productionqueue-aiprompts-fixes-pos-uso-](./quick/260615-r6n-productionqueue-aiprompts-fixes-pos-uso-/) |
 
 ## v4 Phase Map
 
