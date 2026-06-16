@@ -135,14 +135,15 @@ export default function BulkGenerator() {
       const persona = personas.find(p => p.id === page.persona_id)
       if (!persona) continue
 
-      // Mirror engine archetype-priority pool (promptEngine.js lines ~361-369):
-      // if ANY archetype-matching speech exists (ignoring use_count), generic (!archetype)
-      // speeches are excluded — same as the engine's matchSpeeches/fallbackSpeeches logic.
+      // Mirror engine speech pool: specific (archetype) + generic (!archetype) speeches
+      // BOTH count toward eligibility — generics now top-up when the archetype-specific
+      // ones are exhausted by dedup (mirrors generateSlotPrompt's pickLadder specific-first
+      // then generic-top-up; see promptEngine.js poolSpeeches union).
       const allActive = (speechesRaw ?? []).filter(s =>
         s.status === 'active' && s.language === page.language
       )
       const matchPool = allActive.filter(s => s.archetype === persona.archetype)
-      const pool = matchPool.length > 0 ? matchPool : allActive.filter(s => !s.archetype)
+      const pool = [...matchPool, ...allActive.filter(s => !s.archetype)]
 
       // Eligible = speeches in the engine pool that have not been used yet.
       // Use fresh PB seed when available (same source of truth as the engine) to avoid
