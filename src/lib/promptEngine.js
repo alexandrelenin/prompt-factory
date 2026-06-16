@@ -457,7 +457,11 @@ export function generateSlotPrompt({
     matchSpeeches = speeches.filter(s => s.archetype === persona.archetype && s.status === 'active')
     fallbackSpeeches = speeches.filter(s => !s.archetype && s.status === 'active')
   }
-  const poolSpeeches = matchSpeeches.length > 0 ? matchSpeeches : fallbackSpeeches
+  // poolSpeeches é a UNIÃO (específicas + genéricas; pools disjuntos, concat = união sem dups).
+  // Usada SÓ pelo null-check, pela camada 0 IA e pela camada de repetidas. A ladder de seleção
+  // roda via pickLadder(matchSpeeches) primeiro e só cai em pickLadder(fallbackSpeeches) quando
+  // as específicas esgotam por dedup (específica-primeiro, genérica-top-up).
+  const poolSpeeches = [...matchSpeeches, ...fallbackSpeeches]
 
   const matchOutfits = outfits.filter(o => o.archetype === persona.archetype && o.status === 'active')
   const fallbackOutfits = outfits.filter(o => !o.archetype && o.status === 'active')
@@ -528,39 +532,51 @@ export function generateSlotPrompt({
   }
 
   if (!speechLayerResolved) {
-  if (slotEmotions.length > 0) {
-    // COH-03: ladder com eixo emoção — dedup (D-04/D-09) mantido em TODAS as camadas
-    // WR-01: clamp ao range válido [1,4] — evita incluir intensity_level 0/negativo/5 na camada 2
-    const intensitiesExpanded = [...new Set(intensities.flatMap(i => [i - 1, i, i + 1]).filter(v => v >= 1 && v <= 4))]
+  // pickLadder(pool): roda a ladder de camadas SOBRE o pool recebido (em vez de poolSpeeches)
+  // e retorna o array candidato. Closures slotEmotions/intensities/usedSpeechIds vêm do escopo.
+  // Lógica preservada EXATAMENTE; só o pool de entrada é parametrizado (específica-primeiro).
+  const pickLadder = (pool) => {
+    let avail
+    if (slotEmotions.length > 0) {
+      // COH-03: ladder com eixo emoção — dedup (D-04/D-09) mantido em TODAS as camadas
+      // WR-01: clamp ao range válido [1,4] — evita incluir intensity_level 0/negativo/5 na camada 2
+      const intensitiesExpanded = [...new Set(intensities.flatMap(i => [i - 1, i, i + 1]).filter(v => v >= 1 && v <= 4))]
 
-    // Camada 1: emoção ∩ intensidade ∩ !used
-    availableSpeeches = poolSpeeches.filter(s =>
-      slotEmotions.includes(s.emotion_category) && intensities.includes(s.intensity_level) && !usedSpeechIds.has(s.id)
-    )
-    // Camada 2: emoção ∩ intensidade±1 ∩ !used (afrouxa intensidade)
-    if (availableSpeeches.length === 0) {
-      availableSpeeches = poolSpeeches.filter(s =>
-        slotEmotions.includes(s.emotion_category) && intensitiesExpanded.includes(s.intensity_level) && !usedSpeechIds.has(s.id)
+      // Camada 1: emoção ∩ intensidade ∩ !used
+      avail = pool.filter(s =>
+        slotEmotions.includes(s.emotion_category) && intensities.includes(s.intensity_level) && !usedSpeechIds.has(s.id)
       )
+      // Camada 2: emoção ∩ intensidade±1 ∩ !used (afrouxa intensidade)
+      if (avail.length === 0) {
+        avail = pool.filter(s =>
+          slotEmotions.includes(s.emotion_category) && intensitiesExpanded.includes(s.intensity_level) && !usedSpeechIds.has(s.id)
+        )
+      }
+      // Camada 3: emoção ∩ !used (afrouxa intensidade completamente)
+      if (avail.length === 0) {
+        avail = pool.filter(s =>
+          slotEmotions.includes(s.emotion_category) && !usedSpeechIds.has(s.id)
+        )
+      }
+      // Camada 4: pool todo ∩ !used (D-04/D-09: dedup mantido)
+      if (avail.length === 0) {
+        avail = pool.filter(s => !usedSpeechIds.has(s.id))
+      }
+    } else {
+      // Ladder de intensidade pura (comportamento original, preservado quando emotionCategories=[])
+      // Dedup (D-04/D-09) mantido em TODAS as camadas
+      // Camada 1: intensidade ∩ !used
+      avail = pool.filter(s => !usedSpeechIds.has(s.id) && intensities.includes(s.intensity_level))
+      // Camada 2: pool todo ∩ !used (afrouxa intensidade)
+      if (avail.length === 0) avail = pool.filter(s => !usedSpeechIds.has(s.id))
     }
-    // Camada 3: emoção ∩ !used (afrouxa intensidade completamente)
-    if (availableSpeeches.length === 0) {
-      availableSpeeches = poolSpeeches.filter(s =>
-        slotEmotions.includes(s.emotion_category) && !usedSpeechIds.has(s.id)
-      )
-    }
-    // Camada 4: pool todo ∩ !used (D-04/D-09: dedup mantido)
-    if (availableSpeeches.length === 0) {
-      availableSpeeches = poolSpeeches.filter(s => !usedSpeechIds.has(s.id))
-    }
-  } else {
-    // Ladder de intensidade pura (comportamento original, preservado quando emotionCategories=[])
-    // Dedup (D-04/D-09) mantido em TODAS as camadas
-    // Camada 1: intensidade ∩ !used
-    availableSpeeches = poolSpeeches.filter(s => !usedSpeechIds.has(s.id) && intensities.includes(s.intensity_level))
-    // Camada 2: pool todo ∩ !used (afrouxa intensidade)
-    if (availableSpeeches.length === 0) availableSpeeches = poolSpeeches.filter(s => !usedSpeechIds.has(s.id))
+    return avail
   }
+
+  // Específica-primeiro: roda a ladder no pool ESPECÍFICO (archetype). Se esgotou por dedup
+  // (ou matchSpeeches vazio desde o início), roda a MESMA ladder no pool GENÉRICO (top-up).
+  availableSpeeches = pickLadder(matchSpeeches)
+  if (availableSpeeches.length === 0) availableSpeeches = pickLadder(fallbackSpeeches)
 
   // [Camada de repetidas — D-06] Só ativa com allowRepeat=true quando ladder normal esgota.
   // Com allowRepeat=false e pool esgotado, availableSpeeches=[]: generateSlotPrompt retorna null (D-07).
