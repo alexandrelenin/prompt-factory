@@ -581,8 +581,12 @@ export default function ProductionQueue() {
     })
   }
 
-  // Empty state (after all guards passed; `prompts` is guaranteed to be an array here)
-  if (prompts.length === 0 && !hasMore) {
+  // Empty state — only when NO filter is active. With an active filter that yields
+  // zero rows we must keep the filter bar visible; otherwise the empty-state replaces
+  // the whole page and the user is stuck (can't switch or clear the filter — the
+  // original "travamento" bug). Filtered-but-empty is handled inline below.
+  const hasActiveFilter = !!(filterStatus || filterDate || filterPage)
+  if (prompts.length === 0 && !hasMore && !hasActiveFilter) {
     return (
       <div>
         <div className="flex items-center justify-between mb-6">
@@ -720,6 +724,11 @@ export default function ProductionQueue() {
 
       {/* Queue by Date */}
       <div className="space-y-6">
+        {filtered.length === 0 && (
+          <p className="text-gray-500 text-sm py-8 text-center">
+            Nenhum prompt para este filtro. Ajuste os filtros ou use "Limpar filtros".
+          </p>
+        )}
         {groupedByDate.map(([date, dayPrompts]) => {
           const dayStats = {
             generated: dayPrompts.filter(p => effectiveStatus(p) === 'generated').length,
