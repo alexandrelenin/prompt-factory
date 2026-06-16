@@ -31,13 +31,14 @@ See: .planning/PROJECT.md (updated 2026-06-13)
 Phase: Milestone v4.0 complete
 Plan: —
 Status: Awaiting next milestone
-Last activity: 2026-06-15 — Quick task 260615-r6n: ProductionQueue + AIPrompts fixes
+Last activity: 2026-06-16 — Quick task 260616-fxb: falas pool específicas-primeiro + genéricas top-up
 
 ### Quick Tasks Completed
 
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 260615-r6n | ProductionQueue + AIPrompts fixes pós-uso (combo página, reset template, contagem redundante, card VEO3 morto) | 2026-06-15 | 32a46e7, 024ed60, 34bca75 | [260615-r6n-productionqueue-aiprompts-fixes-pos-uso-](./quick/260615-r6n-productionqueue-aiprompts-fixes-pos-uso-/) |
+| 260616-fxb | Falas: pool específicas-primeiro com genéricas como top-up (parar de descartar ~1770 falas genéricas) | 2026-06-16 | 6f0fb32, 37ac678, f36043d | [260616-fxb-falas-pool-especificas-primeiro-com-gene](./quick/260616-fxb-falas-pool-especificas-primeiro-com-gene/) |
 
 ## v4 Phase Map
 
