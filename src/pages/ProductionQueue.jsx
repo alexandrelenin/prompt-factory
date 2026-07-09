@@ -76,7 +76,9 @@ function getReviewerIcon(p) {
 }
 
 // Instrução fixa no topo do "Export dia" — direciona o agente Veo3 a gerar e renomear os vídeos.
-const EXPORT_INSTRUCTION = "Aja como meu assistente de produção de vídeos. Vou te enviar uma lista de prompts. Para cada um: 1) Gere um vídeo usando o modelo Veo 3.1 - fast, na proporção 9:16 e duração de 8 segundos. 2) Renomeie o arquivo no grid para o formato '[Número Sequencial] - [4 primeiras palavras da fala]'. Processe todos os itens da lista em paralelo. Aqui estão os prompts:"
+// O rename usa o CÓDIGO ÚNICO da cena (linha "código:" de cada prompt) como prefixo do nome do MP4;
+// é esse código que o yesbot casa com o manifest (join), independente de ordem/título/horário.
+const EXPORT_INSTRUCTION = "Aja como meu assistente de produção de vídeos. Vou te enviar uma lista de prompts. Para cada um: 1) Gere um vídeo usando o modelo Veo 3.1 - fast, na proporção 9:16 e duração de 8 segundos. 2) Renomeie o arquivo no grid usando o código único indicado na linha 'código:' de cada prompt como prefixo, no formato '[código único] - [4 primeiras palavras da fala]'. Processe todos os itens da lista em paralelo. Aqui estão os prompts:"
 
 // Marcador de separação de página no export (20 traços).
 const PAGE_MARKER_PREFIX = '-'.repeat(20)
@@ -113,6 +115,14 @@ function formatPromptForExport(finalPrompt, seq, slot) {
   }
   if (!headerDone) out.unshift(header)
   return out.join('\n')
+}
+
+// Código único da cena — o "join" do pipeline (manifest ↔ MP4 ↔ registro interno).
+// Reutiliza o id interno estável do PocketBase (`[a-z0-9]{15}`, global e imutável) com
+// prefixo `c_`, ficando URL/arquivo-safe (`[a-z0-9_]`). Estável por cena, NÃO sequencial
+// por lote — dois lotes nunca colidem. Não precisa persistir campo novo: o id já existe.
+function sceneCode(p) {
+  return `c_${p.id}`
 }
 
 // Horário do slot em minutos do dia, a partir de post_slot ("HH:MM#seq").
@@ -454,7 +464,9 @@ export default function ProductionQueue() {
         const formatted = selectedTemplate
           ? renderTemplate(p, selectedTemplate, { seq: i + 1, slot, pageName, caption: p.caption || '' })
           : formatPromptForExport(p.final_prompt, i + 1, slot)
-        return i % 5 === 0 ? `${EXPORT_INSTRUCTION}\n${formatted}` : formatted
+        // Carimba o código único no topo do bloco → prefixo do nome do MP4 (ver EXPORT_INSTRUCTION).
+        const withCode = `código: ${sceneCode(p)}\n${formatted}`
+        return i % 5 === 0 ? `${EXPORT_INSTRUCTION}\n${withCode}` : withCode
       })
       return `${marker}\n${blocks.join('\n---\n')}`
     })
@@ -467,18 +479,30 @@ export default function ProductionQueue() {
     return `prompts-${filterDate || 'todos'}.${ext}`
   }
 
-  // "DD/MM/YYYY HH:MM" a partir de production_date + post_slot ("HH:MM#seq").
-  function formatDateTime(p) {
-    const [y, m, day] = pbDateOnly(p.production_date).split('-')
-    const date = `${day}/${m}/${y}`
+  // ISO wall-clock "YYYY-MM-DDTHH:MM" a partir de production_date + post_slot ("HH:MM#seq").
+  // Sem timezone/offset — o fuso é resolvido no yesbot pelo `timezone` da página (yb_pages).
+  function formatDatetimeIso(p) {
+    const date = pbDateOnly(p.production_date) // já vem "YYYY-MM-DD"
     const time = (p.post_slot || '').split('#')[0]
-    return time ? `${date} ${time}` : date
+    return time ? `${date}T${time}` : date
   }
 
-  // Título curto: primeiras 4 palavras da legenda extraída.
+  // Título curto: primeiras 4 palavras da legenda extraída (fallback do gancho).
   function captionTitle(p) {
     const caption = getCaption(p) || ''
     return caption.split(/\s+/).filter(Boolean).slice(0, 4).join(' ')
+  }
+
+  // Gancho/pergunta que puxa reação → vira o `title` do Reel (campo separado da legenda).
+  // Reaproveita a pergunta que já mora na legenda: prefere o span invertido "¿…?" (espanhol),
+  // depois qualquer frase terminada em "?". Sem pergunta clara, cai nas 4 primeiras palavras.
+  function titleHook(p) {
+    const caption = getCaption(p) || ''
+    const inverted = caption.match(/¿[^?]*\?/)
+    if (inverted) return inverted[0].trim()
+    const question = caption.match(/[^.?!¿¡\n]*\?/)
+    if (question && question[0].trim()) return question[0].trim()
+    return captionTitle(p)
   }
 
   // Export MD/JSON do conjunto filtrado ativo (página/data/status).
@@ -490,10 +514,13 @@ export default function ProductionQueue() {
   function exportJson() {
     if (filtered.length === 0) return
     const data = filtered.map(p => ({
+      code: sceneCode(p),
       page: getPageName(p.page_id),
-      title: captionTitle(p),
+      title: titleHook(p),
       caption: getCaption(p),
-      datetime: formatDateTime(p),
+      datetime: formatDatetimeIso(p),
+      type: 'reel',
+      ai: 1,
     }))
     exportAsJson(JSON.stringify(data, null, 2), exportFilename('json'))
   }
