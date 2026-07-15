@@ -1,0 +1,15 @@
+{
+  "type": "module",
+  "name": "migrate",
+  "version": "1.0.0",
+  "description": "One-shot localStorage → PocketBase migration script",
+  "scripts": {
+    "dry-run": "node migrate.js --dry-run",
+    "migrate": "node migrate.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "openai": "^4.52.0",
+    "pocketbase": "^0.27.0"
+  }
+}

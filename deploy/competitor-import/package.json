@@ -1,0 +1,13 @@
+{
+  "name": "competitor-import",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "One-shot import script for competitor_refs collection",
+  "scripts": {
+    "dry-run": "node import-competitor-refs.js --dry-run",
+    "import": "node import-competitor-refs.js"
+  },
+  "dependencies": {
+    "pocketbase": "^0.27.0"
+  }
+}

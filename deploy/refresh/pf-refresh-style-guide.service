@@ -1,0 +1,19 @@
+[Unit]
+Description=Refresh competitor-style-guide.json from PocketBase competitor_refs (REF-01)
+Documentation=file:/home/alex/pb-promptfactory/refresh/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/home/alex/pb-promptfactory/refresh
+ExecStart=/usr/bin/node /home/alex/pb-promptfactory/refresh/refresh-style-guide.js
+EnvironmentFile=/home/alex/pb-promptfactory/refresh/.env
+
+# Log via journald (available via: journalctl -u pf-refresh-style-guide)
+StandardOutput=journal
+StandardError=journal
+
+# Ensure full PATH for docker
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

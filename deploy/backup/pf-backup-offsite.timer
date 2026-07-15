@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily off-host backup timer — druska → artur-1 (04:00 UTC, after cron-backup 03:30)
+
+[Timer]
+# Fires at 04:00 UTC every day — 30 min after cron-backup.sh so the zip already exists.
+OnCalendar=*-*-* 04:00:00
+# Covers missed runs (host was down during scheduled time).
+Persistent=true
+
+[Install]
+WantedBy=timers.target

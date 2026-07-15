@@ -1,0 +1,16 @@
+{
+  "name": "catalog-triage",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Triage scripts for inactive scenarios and outfits in PocketBase prod",
+  "scripts": {
+    "fetch-scenarios": "node classify-inactive-scenarios.js",
+    "fetch-outfits": "node classify-inactive-outfits.js",
+    "apply-scenarios": "node apply-triage-scenarios.js",
+    "apply-outfits": "node apply-triage-outfits.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.0.0",
+    "pocketbase": "^0.27.0"
+  }
+}

@@ -1,0 +1,602 @@
+[
+  {
+    "id": "t0jp5clh45aq647",
+    "outfit_code": "O01",
+    "archetype": "",
+    "outfit_description": "Light blue chambray button-down shirt, sleeves rolled to elbows, smart weekend casual, masculine relaxed ranch style."
+  },
+  {
+    "id": "ynrq5e6mdor20eg",
+    "outfit_code": "O02",
+    "archetype": "",
+    "outfit_description": "White henley t-shirt with three buttons open, fitted, showing natural chest definition, effortless masculine style."
+  },
+  {
+    "id": "zponj0dalmijinh",
+    "outfit_code": "O03",
+    "archetype": "",
+    "outfit_description": "Dark navy blue crew-neck sweater, fitted, classic and elegant, sleeves pushed slightly above wrists, mature refined look."
+  },
+  {
+    "id": "mnh9mnjpf89o26c",
+    "outfit_code": "O04",
+    "archetype": "",
+    "outfit_description": "Olive green flannel shirt, unbuttoned over plain gray t-shirt, rugged outdoorsy aesthetic, layered masculine ranch look."
+  },
+  {
+    "id": "tq9ki3kbpfyv9aa",
+    "outfit_code": "O05",
+    "archetype": "",
+    "outfit_description": "Black fitted v-neck t-shirt, simple and clean, showing athletic build, minimal and masculine, evening date style."
+  },
+  {
+    "id": "8y4b7iaktd2g7xs",
+    "outfit_code": "O06",
+    "archetype": "",
+    "outfit_description": "Tailored navy linen blazer over crisp white shirt, top two buttons open, sophisticated summer elegance, premium American style."
+  },
+  {
+    "id": "69652nfhwjts51s",
+    "outfit_code": "O07",
+    "archetype": "",
+    "outfit_description": "Fitted gray cashmere polo sweater, subtle texture, sleeves pushed to forearms, refined weekend casual."
+  },
+  {
+    "id": "u8czjnbsdbzj4au",
+    "outfit_code": "O08",
+    "archetype": "",
+    "outfit_description": "Classic cream cable-knit sweater, rounded collar, subtle warmth, intellectual weekend elegance."
+  },
+  {
+    "id": "zrivacfzly86wph",
+    "outfit_code": "O09",
+    "archetype": "",
+    "outfit_description": "Dark charcoal fitted suit jacket over black turtleneck, sophisticated evening look, intellectual elegance."
+  },
+  {
+    "id": "h3r4oidgx3eybe2",
+    "outfit_code": "O10",
+    "archetype": "",
+    "outfit_description": "Slim-fit black leather jacket over plain white t-shirt, rebellious masculine cool, effortless American style."
+  },
+  {
+    "id": "u7j6pih899q6pjf",
+    "outfit_code": "O11",
+    "archetype": "",
+    "outfit_description": "Deep burgundy v-neck sweater, fitted, warm emotional tone, passionate masculine aesthetic."
+  },
+  {
+    "id": "rkeps9i2funo4la",
+    "outfit_code": "O12",
+    "archetype": "",
+    "outfit_description": "Light blue tailored dress shirt, no tie, sleeves rolled once, executive weekend relaxed, powerful yet approachable."
+  },
+  {
+    "id": "6zj2cwjl3dmbgub",
+    "outfit_code": "O13",
+    "archetype": "",
+    "outfit_description": "Open linen shirt in sandy beige, relaxed fit, top buttons undone, natural masculine outdoor style, warm Americana aesthetic."
+  },
+  {
+    "id": "k2rtvyn8xq5cxw0",
+    "outfit_code": "O14",
+    "archetype": "",
+    "outfit_description": "Slate gray slim-fit turtleneck, minimalist aesthetic, strong shoulders visible, understated masculine power."
+  },
+  {
+    "id": "7punlwydcq9k5dp",
+    "outfit_code": "O15",
+    "archetype": "",
+    "outfit_description": "Warm brown corduroy shirt jacket over cream henley, earthy tones, masculine comfort, weekend ranch style."
+  },
+  {
+    "id": "d45hmw992pp405o",
+    "outfit_code": "O16",
+    "archetype": "",
+    "outfit_description": "Faded blue fitted t-shirt, sun-bleached casual, natural athletic build visible, relaxed American outdoors style."
+  },
+  {
+    "id": "w6wgietmnpyu9np",
+    "outfit_code": "O17",
+    "archetype": "",
+    "outfit_description": "Black slim-fit button shirt with rolled sleeves, sophisticated evening look, two buttons open, effortless seductive elegance."
+  },
+  {
+    "id": "1mepzbsd2xvv9ej",
+    "outfit_code": "O18",
+    "archetype": "",
+    "outfit_description": "Crisp white linen shirt, unbuttoned at top, sleeves rolled, relaxed luxury summer style, premium masculine elegance."
+  },
+  {
+    "id": "qioyqh2ainemgmn",
+    "outfit_code": "O19",
+    "archetype": "",
+    "outfit_description": "Tailored dark gray polo shirt, fitted, premium fabric visible, country club casual elegance, refined masculine simplicity."
+  },
+  {
+    "id": "q14u460ekocbmhz",
+    "outfit_code": "O20",
+    "archetype": "",
+    "outfit_description": "Light tan linen blazer over white v-neck t-shirt, no tie, beach club summer sophistication, wealthy relaxed style."
+  },
+  {
+    "id": "35p7usuzit8zirx",
+    "outfit_code": "O21",
+    "archetype": "",
+    "outfit_description": "Dark navy fitted t-shirt, premium cotton, minimal and clean, showing athletic build naturally, understated wealthy casual."
+  },
+  {
+    "id": "h90n6o2yccagbiz",
+    "outfit_code": "O22",
+    "archetype": "",
+    "outfit_description": "Charcoal cashmere sweater, crew neck, fitted, warm soft texture visible, sophisticated winter masculine elegance."
+  },
+  {
+    "id": "22qxeqy2eyy3oes",
+    "outfit_code": "O23",
+    "archetype": "",
+    "outfit_description": "Light blue oxford button-down, top two buttons open, untucked, Hamptons weekend casual, effortless American wealth style."
+  },
+  {
+    "id": "tqzp13i5sahv4ru",
+    "outfit_code": "O24",
+    "archetype": "",
+    "outfit_description": "Black fitted henley long-sleeve, pushed to elbows, showing forearms, evening masculine casual, intimate dinner style."
+  },
+  {
+    "id": "aotnlyd1sdtqfop",
+    "outfit_code": "O25",
+    "archetype": "",
+    "outfit_description": "Sage green linen shirt, relaxed fit, natural earth tone, outdoor luxury masculine style, ranch-to-dinner versatility."
+  },
+  {
+    "id": "vx1ahapssg6bhan",
+    "outfit_code": "O26",
+    "archetype": "",
+    "outfit_description": "Shirtless, athletic silver fox physique naturally visible, tanned skin, confident masculine energy, no accessories, raw natural appeal."
+  },
+  {
+    "id": "9rzqagn3s2b8tsn",
+    "outfit_code": "O27",
+    "archetype": "",
+    "outfit_description": "Dark navy swim trunks, shirtless, athletic mature build, water droplets on skin, wet hair pushed back, confident beach masculine energy."
+  },
+  {
+    "id": "0k2kp6vcoe2aqqd",
+    "outfit_code": "O28",
+    "archetype": "",
+    "outfit_description": "White linen shirt completely open over bare chest, loose flowing in breeze, beach luxury walking style, effortless seductive."
+  },
+  {
+    "id": "n2zhu4qic9b1r7c",
+    "outfit_code": "O29",
+    "archetype": "",
+    "outfit_description": "Black swim shorts, shirtless, towel draped over one shoulder, post-swim relaxed energy, athletic confident silver fox body."
+  },
+  {
+    "id": "hli4bycf6dlk30o",
+    "outfit_code": "O30",
+    "archetype": "",
+    "outfit_description": "Light gray linen shirt half-unbuttoned, sleeves rolled, bare chest glimpse, relaxed poolside luxury, no shoes."
+  },
+  {
+    "id": "vbljaf8efeciv79",
+    "outfit_code": "O31",
+    "archetype": "",
+    "outfit_description": "White towel wrapped low around waist, shirtless, fresh from pool or shower, intimate masculine vulnerability, natural confidence."
+  },
+  {
+    "id": "451pi4lrnhxjb0d",
+    "outfit_code": "O32",
+    "archetype": "",
+    "outfit_description": "Fitted rash guard in dark blue, athletic aquatic style, showing strong upper body shape, active beach lifestyle, modern sporty."
+  },
+  {
+    "id": "io9yplwve6w7qxm",
+    "outfit_code": "O33",
+    "archetype": "",
+    "outfit_description": "Tailored black suit jacket, no tie, white shirt open at collar, sophisticated evening luxury, powerful masculine silhouette."
+  },
+  {
+    "id": "uukfns0uu58xyff",
+    "outfit_code": "O34",
+    "archetype": "",
+    "outfit_description": "Deep navy turtleneck under fitted gray blazer, intellectual sophistication, modern wealthy European influence, sharp clean lines."
+  },
+  {
+    "id": "xmteu49pywxlrjb",
+    "outfit_code": "O35",
+    "archetype": "",
+    "outfit_description": "All black ensemble — fitted black shirt tucked into black trousers, sleeves rolled, mysterious seductive evening energy, powerful."
+  },
+  {
+    "id": "l0rg18vjw84lq33",
+    "outfit_code": "O36",
+    "archetype": "",
+    "outfit_description": "Worn denim shirt, sleeves rolled to elbows, slightly faded, authentic ranch working-man style with premium fit, masculine rugged."
+  },
+  {
+    "id": "usfbeafy9w4b5bi",
+    "outfit_code": "O37",
+    "archetype": "",
+    "outfit_description": "Cream thermal henley, fitted, showing natural physique, rugged outdoor comfort, ranch morning casual, earthy masculine warmth."
+  },
+  {
+    "id": "yec3kp5u9vqtpf6",
+    "outfit_code": "O38",
+    "archetype": "",
+    "outfit_description": "Flannel shirt in red and black plaid, slightly open, rugged American classic, outdoor masculine energy, ranch heritage style."
+  },
+  {
+    "id": "ay3mjf8niat3yra",
+    "outfit_code": "O39",
+    "archetype": "",
+    "outfit_description": "Brown leather vest over plain white t-shirt, rugged cowboy refinement, ranch luxury crossover, strong masculine shoulders visible."
+  },
+  {
+    "id": "8s3o5ziyr3av2fl",
+    "outfit_code": "O40",
+    "archetype": "",
+    "outfit_description": "Fitted athletic tank top in heather gray, showing strong arms and shoulders, post-workout energy, masculine athletic confidence."
+  },
+  {
+    "id": "zcnwrm1f20f1kzk",
+    "outfit_code": "O41",
+    "archetype": "",
+    "outfit_description": "Premium white tennis polo, fitted, classic athletic elegance, country club sporty, clean masculine lines, collar popped slightly."
+  },
+  {
+    "id": "sclt7xautl0tc3i",
+    "outfit_code": "O42",
+    "archetype": "",
+    "outfit_description": "Zip-up athletic jacket in navy, half-zipped showing chest, sporty luxury activewear, modern wealthy athletic masculine."
+  },
+  {
+    "id": "21uxt4un4da0iex",
+    "outfit_code": "O43",
+    "archetype": "",
+    "outfit_description": "Silk robe in dark navy, loosely tied, bare chest visible underneath, luxury morning or night intimate energy, wealthy domestic."
+  },
+  {
+    "id": "7509hmfl3qzy8i8",
+    "outfit_code": "O44",
+    "archetype": "",
+    "outfit_description": "Gray cashmere joggers with fitted white t-shirt, barefoot, luxury loungewear, intimate domestic masculine, relaxed wealthy at-home."
+  },
+  {
+    "id": "lopbd70t243vwol",
+    "outfit_code": "O45",
+    "archetype": "",
+    "outfit_description": "Shirtless with luxury sweatpants in black, just-woken or pre-bed energy, natural masculine vulnerability, intimate private moment."
+  },
+  {
+    "id": "mwulw5fbb5d4xwn",
+    "outfit_code": "RAN001",
+    "archetype": "rancheiro",
+    "outfit_description": "Uma camisa de flanela xadrez em tons terrosos, combinada com uma jaqueta de couro envelhecido que exala autenticidade. Calças jeans desgastadas e um par de botas de couro completam o look rústico, pronto para a estrada."
+  },
+  {
+    "id": "z4zayq9y3ayd54v",
+    "outfit_code": "RAN002",
+    "archetype": "rancheiro",
+    "outfit_description": "Uma camiseta branca básica sob um colete de denim, acompanhado por calças cargo em verde-oliva e um cinto de couro robusto. O toque final são as botas de trabalho, perfeitas para um passeio no campo."
+  },
+  {
+    "id": "4blbi5bxtzec2iz",
+    "outfit_code": "RAN003",
+    "archetype": "rancheiro",
+    "outfit_description": "Uma sobrecamisa de camurça em tom rustico, combinada com uma camiseta de gola alta em marrom escuro. A calça jeans reta e um chapéu de cowboy trazem a energia do rancho para o dia a dia."
+  },
+  {
+    "id": "s9ai68cg4yhck85",
+    "outfit_code": "RAN004",
+    "archetype": "rancheiro",
+    "outfit_description": "Um macacão de algodão em tom mostarda com detalhes de costura em contraste, aliado a uma camisa de flanela amarrada na cintura. Um par de tênis brancos traz um toque moderno ao visual rancheiro."
+  },
+  {
+    "id": "ch4xl4ozmqnymy0",
+    "outfit_code": "RAN005",
+    "archetype": "rancheiro",
+    "outfit_description": "Uma jaqueta jeans oversized sobre uma camisa de manga longa em tom de terracota, unida a calças de sarja em tom creme. As botas de camurça completam o visual despojado e elegante, perfeito para a vida no campo."
+  },
+  {
+    "id": "uvgkxy1nw005pu8",
+    "outfit_code": "MAG1",
+    "archetype": "magnata",
+    "outfit_description": "Um terno ajustado de lã em tom de cinza escuro, com uma camisa branca crisp e uma gravata de seda burgundy. Completo com um relógio de pulso elegante e sapatos de couro brilhante, este look exala poder e sofisticação."
+  },
+  {
+    "id": "l9j7abxenyrf1ps",
+    "outfit_code": "MAG2",
+    "archetype": "magnata",
+    "outfit_description": "Um blazer de veludo azul marinho sobre uma camiseta branca de gola redonda, combinado com calças de chino khaki. Esta combinação confortável, mas refinada, é perfeita para encontros informais, mantendo a aura de autoridade."
+  },
+  {
+    "id": "322cfd4hrju8097",
+    "outfit_code": "MAG3",
+    "archetype": "magnata",
+    "outfit_description": "Um paletó de tweed em padrão xadrez com uma camisa de linho bege e calças de alfaiataria escuras. Acessórios, como um lenço de bolso de seda e sapatos brogue, adicionam um toque distinto e refinado."
+  },
+  {
+    "id": "wexfbrl7mn5u94v",
+    "outfit_code": "MAG4",
+    "archetype": "magnata",
+    "outfit_description": "Uma jaqueta de couro preta sobre uma camisa de algodão branca e jeans escuros. Este look moderno e ousado é complementado com botas de couro, trazendo uma sensação de liberdade sem perder a elegância."
+  },
+  {
+    "id": "allv15f7nccky1c",
+    "outfit_code": "MAG5",
+    "archetype": "magnata",
+    "outfit_description": "Um cardigan de cashmere cinza claro sobre uma camisa de colarinho estruturado azul celeste e calças de tecido. Com um toque de luxo e conforto, este visual é ideal para uma reunião descontraída sem perder a classe."
+  },
+  {
+    "id": "d4uo2d2jhanbe1c",
+    "outfit_code": "CAPT01",
+    "archetype": "capitao",
+    "outfit_description": "Uma jaqueta estruturada em couro escuro, combinada com uma camiseta de algodão branca e calças de sarja em tom cáqui. O toque final fica por conta de botas de combate em couro polido, que exalam uma aura de força e liderança."
+  },
+  {
+    "id": "cmqyd8b3ktn4ird",
+    "outfit_code": "CAPT02",
+    "archetype": "capitao",
+    "outfit_description": "Blazer de lã cinza, camisa de botão leve e calças de alfaiataria azul marinho. Complemente com um relógio de pulso elegante e sapatos oxford, criando uma combinação que reflete confiança e determinação."
+  },
+  {
+    "id": "qaztgmwkac19wz6",
+    "outfit_code": "CAPT03",
+    "archetype": "capitao",
+    "outfit_description": "Um colete de lã escura sobre uma camisa xadrez de cores vibrantes, acompanhado de jeans escuros e tênis de couro escovado. Este look une casualidade e dinamismo, ideal para um dia de exploração."
+  },
+  {
+    "id": "ajxidwkwh7h06gl",
+    "outfit_code": "CAPT04",
+    "archetype": "capitao",
+    "outfit_description": "Camiseta de manga longa em tom terracota, combinada com um cardigan de lã marinho e calças de alfaiataria em xadrez. Finalize com botinas de couro marrom escuro, garantindo um toque elegante sem abrir mão da praticidade."
+  },
+  {
+    "id": "3f8rxx51oxydd2x",
+    "outfit_code": "CAPT05",
+    "archetype": "capitao",
+    "outfit_description": "Jaqueta de piloto em camurça, com uma camiseta gráfica em preto básico e jeans rasgados. O look é arrematado com sapatos de camurça, transmitindo um ar de rebeldia e autenticidade."
+  },
+  {
+    "id": "r77dfhi3a4ob5aq",
+    "outfit_code": "MD001",
+    "archetype": "medico",
+    "outfit_description": "Um jaleco clássico de algodão, com um corte ajustado que transmite profissionalismo. Combine com uma camisa de botão em tom azul claro e uma gravata discreta. Os sapatos são de couro negro com um acabamento polido, adicionando um toque de sofisticação."
+  },
+  {
+    "id": "ia53hnyv6f7w6mo",
+    "outfit_code": "MD002",
+    "archetype": "medico",
+    "outfit_description": "Look semi-formal com uma blazer cinza escuro, uma camisa branca por baixo e uma calça de linho beige. Os acessórios incluem um relógio clássico e sapatos oxford marrons, oferecendo um ar de modernidade e elegância."
+  },
+  {
+    "id": "x1cd16jcp60s34e",
+    "outfit_code": "MD003",
+    "archetype": "medico",
+    "outfit_description": "Terninho em tom esverdeado, com uma camisa de gola alta em branco por baixo e sapatos de couro de um tom mais escuro. Este visual transmite uma aura de autoridade, ideal para momentos importantes, como uma apresentação ou reunião."
+  },
+  {
+    "id": "bj96f7cm2m4ou9j",
+    "outfit_code": "MD004",
+    "archetype": "medico",
+    "outfit_description": "Uma combinação casual-chic com um suéter de cashmere na cor vinho sobre uma camisa de botão branca e jeans escuros. Finalize o look com tênis de couro brancos, perfeito para um dia fora do consultório, mas mantendo um ar elegante."
+  },
+  {
+    "id": "ftjh48vt6szka4f",
+    "outfit_code": "MD005",
+    "archetype": "medico",
+    "outfit_description": "Um macaquinho médico estilizado na cor azul-marinho, complementado por um cinto de couro e sneakers confortáveis. Um visual prático que destaca a funcionalidade, mas que também é cheio de estilo, ideal para um dia dinâmico no hospital."
+  },
+  {
+    "id": "e6p34jy2jc4ck7y",
+    "outfit_code": "VINH001",
+    "archetype": "vinhateiro",
+    "outfit_description": "Um blazer de linho cru, combinado com uma camisa de algodão bordô, calças de sarja marrom escuro e sapatos de couro caramelo. Este look é ideal para um brinde ao pôr do sol, refletindo a autenticidade e o charme de um vinhateiro."
+  },
+  {
+    "id": "z4nui78cym14dzv",
+    "outfit_code": "VINH002",
+    "archetype": "vinhateiro",
+    "outfit_description": "Uma camisa de flanela xadrez em tons de verde e azul, usada com um colete de lã cinza e jeans escuros, completando com botas de couro. Perfeito para um dia na vinha, expressando conexão com a natureza."
+  },
+  {
+    "id": "eh1at4ydfkiq369",
+    "outfit_code": "VINH003",
+    "archetype": "vinhateiro",
+    "outfit_description": "Um suéter de cashmere vinho, por cima de uma camisa branca, combinações com calças de alfaiataria pretas e sapatos oxford pretos. Este visual traz um toque de sofisticação, ideal para um evento de degustação."
+  },
+  {
+    "id": "vyhouxypr19z4u6",
+    "outfit_code": "VINH004",
+    "archetype": "vinhateiro",
+    "outfit_description": "Uma jaqueta de couro escura, sobre uma camiseta gráfica leve, com calças cargo verde oliva e tênis brancos. Um look descomplicado que expressa atitude e conforto, ideal para um passeio pela vinícola."
+  },
+  {
+    "id": "2mg1buzlq698hqq",
+    "outfit_code": "VINH005",
+    "archetype": "vinhateiro",
+    "outfit_description": "Um cardigan longo de lã em tom terracota, junto com uma camisa de botão azul claro, calças de linho brancas e mocassins marrons. Esse visual é ideal para um jantar ao ar livre, evocando um sentimento aconchegante e autêntico."
+  },
+  {
+    "id": "mydmyy0tt2zss3s",
+    "outfit_code": "writer_look_001",
+    "archetype": "escritor",
+    "outfit_description": "Um suéter de lã cinza claro, soft e aconchegante, combinado com uma camiseta branca de gola redonda, jeans escuros e botas de couro marrom. Este look é perfeito para as manhãs de escrita em um café, onde o conforto não abre mão do estilo."
+  },
+  {
+    "id": "3ul5dwtmrsg9wkr",
+    "outfit_code": "writer_look_002",
+    "archetype": "escritor",
+    "outfit_description": "Uma camisa de linho de tom terracota, sobreposta a uma jaqueta de couro preta, calças de sarja escuras e um cinto de couro artesanal. Este visual é ideal para encontros literários, onde a sofisticação se encontra com a ousadia."
+  },
+  {
+    "id": "9zlcy1ndl728zvb",
+    "outfit_code": "writer_look_003",
+    "archetype": "escritor",
+    "outfit_description": "Um cardigã oversized em tom de azul marinho, uma camiseta de algodão cinza, calças de moletom confortáveis e tênis brancos. Um look relaxado, perfeito para longas horas de escrita em casa, que transmite autenticidade sem esforço."
+  },
+  {
+    "id": "92h8o7cdslw9whl",
+    "outfit_code": "writer_look_004",
+    "archetype": "escritor",
+    "outfit_description": "Uma blusa de seda preta com detalhes em renda, combinada com um blazer estruturado e calças de alfaiataria. Finalizado com sapatos Oxford brilhantes, este look é perfeito para apresentações de livros e eventos culturais, exalando sofisticação."
+  },
+  {
+    "id": "zsnji3onbtjm3np",
+    "outfit_code": "writer_look_005",
+    "archetype": "escritor",
+    "outfit_description": "Uma camiseta gráfica divertida, um colete de lã leve, jeans rasgados e botas de camurça. Este visual expressa criatividade e atitude, ideal para eventos literários mais informais, onde a originalidade brilha."
+  },
+  {
+    "id": "y28igmfx23bzwrj",
+    "outfit_code": "BF01",
+    "archetype": "bombeiro",
+    "outfit_description": "Uma jaqueta bomber de nylon com detalhes reflexivos, perfeita para um look urbano. Combine com uma camiseta branca básica, calças cargo em tom caqui e botas de couro, para um toque de ousadia e praticidade. Ideal para um homem que está sempre pronto para a ação."
+  },
+  {
+    "id": "b0gvaxgjqvmkjnd",
+    "outfit_code": "BF02",
+    "archetype": "bombeiro",
+    "outfit_description": "Camiseta de malha em algodão com estampa gráfica de chama, vestida sob um colete utilitário. Acompanha calças jeans escuras e tênis de lona, trazendo um ar descontraído mas com uma pegada robusta."
+  },
+  {
+    "id": "5t3t7vs4t2jxpy4",
+    "outfit_code": "BF03",
+    "archetype": "bombeiro",
+    "outfit_description": "Um conjunto de sobreposição com uma blusa térmica de manga longa e um suéter leve. Calças de sarja escuras e sapatos estilosos completam o visual. Perfeito para quem busca conforto, sem abrir mão da elegância."
+  },
+  {
+    "id": "gwhxeqrrgkorawq",
+    "outfit_code": "BF04",
+    "archetype": "bombeiro",
+    "outfit_description": "Um look dinâmico com uma camisa de flanela de xadrez sobre uma camiseta básica, combinada com calças de alfaiataria ajustadas e botinas de combate. Uma fusão entre o clássico e o contemporâneo que transmite confiança."
+  },
+  {
+    "id": "ht69pd986q1fe3e",
+    "outfit_code": "BF05",
+    "archetype": "bombeiro",
+    "outfit_description": "Casaco impermeável de corte reto sobre uma camiseta de gola alta, calças jogger e tênis de performance. Um visual que mescla aventura e estilo, sendo ideal para um dia ao ar livre ou uma saída casual."
+  },
+  {
+    "id": "fzeo7l78btpmkhd",
+    "outfit_code": "CHEF01",
+    "archetype": "chef",
+    "outfit_description": "Um elegante avental de linho sobre uma camisa branca de mangas longas, proporcionando um toque clássico. A calça de tecido leve em tom cinza escuro completa o look. Um chapéu de chef moderno adiciona um toque de autenticidade, enquanto um relógio de pulso refinado agrega status."
+  },
+  {
+    "id": "qcspqujg73au2ya",
+    "outfit_code": "CHEF02",
+    "archetype": "chef",
+    "outfit_description": "Um camisa de botões em tom de azul royal com detalhes em bordado, combinada com um avental preto estilizado. As calças de sarja em tom caqui oferecem conforto e um toque contemporâneo. Um lenço no pescoço traz uma pitada de charme e criatividade ao look."
+  },
+  {
+    "id": "3c04ds93bb6faiq",
+    "outfit_code": "CHEF03",
+    "archetype": "chef",
+    "outfit_description": "Um conjunto de blazer ajustado em tom vinho sobre uma camiseta branca básica, complementado por uma calça de alfaiataria preta. O avental marrom de couro traz rusticidade e estilo, enquanto um bracelete em aço inoxidável adiciona um toque de requinte."
+  },
+  {
+    "id": "owk37dd68s9hnf5",
+    "outfit_code": "CHEF04",
+    "archetype": "chef",
+    "outfit_description": "Uma camiseta de algodão orgânico em verde musgo, combinada com um avental de algodão cru. As calças de moletom cinza escuro garantem conforto, enquanto um chapéu de palha moderna traz um ar despojado. Um colar de contas de madeira completa o visual rústico e autêntico."
+  },
+  {
+    "id": "hn2yxutinw1rnu6",
+    "outfit_code": "CHEF05",
+    "archetype": "chef",
+    "outfit_description": "Um colete de chef em tom preto, com uma camisa de manga curta branca, combinado com uma calça cargo em verde oliva. O avental com bolsos estratégicos oferece praticidade e estilo, enquanto um cinto de couro escuro confere sofisticação ao look."
+  },
+  {
+    "id": "b1pgllvk5l8r61d",
+    "outfit_code": "MUS001",
+    "archetype": "musico",
+    "outfit_description": "Uma jaqueta de couro vintage com um toque desgastado, combinada com uma camiseta de malha orgânica em tom claro. Calças de sarja preta e botas de couro polido para conferir um ar rebelde e autêntico. Perfeito para uma noite de apresentação ou um ensaio com amigos."
+  },
+  {
+    "id": "qihqwj7pocugoqw",
+    "outfit_code": "MUS002",
+    "archetype": "musico",
+    "outfit_description": "Camisa de flanela xadrez em cores quentes, usada aberta sobre uma camiseta básica branca. Jeans rasgado e tênis vintage completam o look, trazendo um equilíbrio entre conforto e estilo, ideal para um passeio casual ou um encontro com a galera."
+  },
+  {
+    "id": "epguzy1b7yknyfs",
+    "outfit_code": "MUS003",
+    "archetype": "musico",
+    "outfit_description": "Um blazer leve em linho, sobre uma t-shirt estampada com arte original. Calças alfaiataria em tom claro e sapatos de camurça para um encontro despojado que ainda mantém a sofisticação. Uma escolha perfeita para eventos sociais ou celebrações."
+  },
+  {
+    "id": "f3zinvu1nno24v7",
+    "outfit_code": "MUS004",
+    "archetype": "musico",
+    "outfit_description": "Suéter oversized de tricô com textura, em um tom terroso, acompanhado de calças de moletom escuras. Um visual confortável e aconchegante, ideal para sessões de gravação em estúdios ou tardes criativas em casa - perfeito para expressar o lado mais introspectivo do artista."
+  },
+  {
+    "id": "ttf2f1o3rut78kn",
+    "outfit_code": "MUS005",
+    "archetype": "musico",
+    "outfit_description": "Camisa de botão de algodão com estampas florais, calças em tom escuro e sapatos de couro semi-formais. Um look que mistura a elegância com uma pitada de ousadia, ótimo para festivais ou eventos culturais onde a presença marcante é essencial."
+  },
+  {
+    "id": "722l7icuowd9y4e",
+    "outfit_code": "C1",
+    "archetype": "carpinteiro",
+    "outfit_description": "Uma camisa de flanela xadrez em tons de vermelho e azul combinada com uma camiseta básica cinza. O look é complementado por um par de jeans escuros e botas de couro marrom, trazendo uma aura de rusticidade e conforto."
+  },
+  {
+    "id": "92jmuhfw3snrqyg",
+    "outfit_code": "C2",
+    "archetype": "carpinteiro",
+    "outfit_description": "Uma jaqueta de couro envelhecido sobre uma camisa de botão branca e calças de sarja verdes, ideal para quem gosta de um toque mais ousado. O visual é finalizado com um cinto de couro e tênis brancos, mesclando tradição e modernidade."
+  },
+  {
+    "id": "yo70sxhh3e0m3de",
+    "outfit_code": "C3",
+    "archetype": "carpinteiro",
+    "outfit_description": "Um macacão de trabalho em algodão, leve e prático, na cor caqui. A camisa de manga longa preta por baixo e um chapéu de feltro marcam presença, perfeitos para um dia de trabalho ou lazer no campo."
+  },
+  {
+    "id": "wfi3i28t6lnqmy4",
+    "outfit_code": "C4",
+    "archetype": "carpinteiro",
+    "outfit_description": "Camiseta de algodão cru com um colete de suede marrom e calças cargo escuras. As botas de camurça completam o visual rústico e masculino, perfeito para quem aprecia o trabalho manual e a autenticidade."
+  },
+  {
+    "id": "ncv02s54pvitmdi",
+    "outfit_code": "C5",
+    "archetype": "carpinteiro",
+    "outfit_description": "Uma camiseta com estampa vintage, usada sob uma jaqueta jeans e acompanhada de calças de linho leves e sandálias de couro. Este look é ideal para um dia relaxante, refletindo a habilidade de equilibrar estilo e conforto."
+  },
+  {
+    "id": "yo06yz28bm2xji7",
+    "outfit_code": "ARC001",
+    "archetype": "arquiteto",
+    "outfit_description": "Um blazer estruturado em lã cinza claro, combinado com uma camisa branca de algodão e calças de sarja azul marinho. Complemente com um cinto de couro em tom escuro e sapatos brogue, criando um equilíbrio entre sofisticação e conforto."
+  },
+  {
+    "id": "npyshxdnsgjx9m7",
+    "outfit_code": "ARC002",
+    "archetype": "arquiteto",
+    "outfit_description": "Camisa de linho bege de manga longa, usada com calças de chino escuras. Adicione um colete de algodão em tom terroso, finalizando com tênis casuais brancos, ideal para um encontro no café ou uma reunião descontraída."
+  },
+  {
+    "id": "dpvs5yxkxrjdugq",
+    "outfit_code": "ARC003",
+    "archetype": "arquiteto",
+    "outfit_description": "Uma camiseta de gola alta preta sob um suéter cinza escuro, acompanhada de calças de alfaiataria em xadrez. Complete o visual com botas de couro pretas, combinando formalidade e um toque contemporâneo."
+  },
+  {
+    "id": "rpw1mem2eltkk7u",
+    "outfit_code": "ARC004",
+    "archetype": "arquiteto",
+    "outfit_description": "Um trench coat camel de algodão sobre uma camisa de flanela xadrez e jeans escuros. Use com botas de camurça, proporcionando um look elegante e prático, perfeito para aqueles dias chuvosos."
+  },
+  {
+    "id": "q7gibs12ffmzkfl",
+    "outfit_code": "ARC005",
+    "archetype": "arquiteto",
+    "outfit_description": "Uma jaqueta bomber de nylon em tom verde musgo, combinada com uma camiseta branca e calças de jogger escuras. Um tênis de corrida finaliza o look, ideal para um dia ativo e descontraído na cidade."
+  }
+]

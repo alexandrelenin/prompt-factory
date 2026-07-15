@@ -5,3 +5,18 @@ dist/
 api/.env
 *.log
 .DS_Store
+
+# deploy/ tooling (from former prompt-factory-db)
+deploy/migration/node_modules/
+deploy/migration/migration-log-*.json
+deploy/migration/cleanup-log-*.json
+deploy/migration/.env
+deploy/pocketbase/catalog-triage/.env
+deploy/competitor-import/import-log-*.json
+
+# Playwright CLI artifacts (snapshots/console logs)
+.playwright-cli/
+output/playwright/
+
+# graphify generated visualization output
+graphify-out/

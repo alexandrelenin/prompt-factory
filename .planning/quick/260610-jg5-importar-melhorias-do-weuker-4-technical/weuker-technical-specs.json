@@ -1,0 +1,26 @@
+[
+  {
+    "id": "tech-1",
+    "name": "Standard Veo3 Selfie",
+    "technical_text": "Aspect ratio: 9:16. Duration: 7 seconds. Camera style: Natural lo-fi authentic handheld selfie — realistic iPhone 17 Pro Max or Samsung Galaxy S26 Ultra, 4K UHD. The person holds the device with ONE arm fully extended in front at a slightly elevated angle, classic selfie pose. The other hand rests naturally at the side, on a surface, in a pocket, on a fence, saddle or truck — NEVER gesticulating, NEVER waving, NEVER pointing, NEVER raised. The person speaks directly to camera at close range with warm direct eye contact. Realistic human skin with natural pores and imperfections. Natural subtle micro-movements: slight head tilts, genuine blinks, breathing rhythm. NEVER show any phone or device in frame. NEVER add text, subtitles, captions or overlay. NEVER add rings, bands, watches or accessories on fingers or wrists. NEVER show both hands gesturing or moving. NEVER add background music, soundtrack or audio overlay. Speech must sound like real human conversation — natural pacing, warm tone, authentic emotion — NEVER robotic, NEVER synthesized, NEVER monotone.",
+    "status": "active"
+  },
+  {
+    "id": "tech-2",
+    "name": "Daughter Selfie",
+    "technical_text": "Aspect ratio: 9:16. Duration: 8 seconds. Camera style: Couple selfie filmed by the DAUGHTER — a beautiful young woman (25-32 years old, elegant, long dark hair, natural makeup, radiant smile) holds the phone in classic selfie angle showing BOTH herself and her FATHER (the protagonist) together in frame. The daughter is positioned slightly in front/to the side, the father is beside/behind her. She speaks to camera with an excited, proud, affectionate tone — presenting her father to the audience. The father does NOT speak — he simply looks handsome, smiles warmly, may gently put his arm around her shoulder or stand close. Both look happy and natural together. Realistic iPhone selfie quality, natural ambient light, authentic environment sounds. Father and daughter body language: warm, protective, proud family bond — NEVER romantic, NEVER couple energy, purely father-daughter affection. The daughter's voice is the ONLY voice — young, warm, enthusiastic, speaking in Spanish. NEVER show any phone or device in the shot. NEVER add text, subtitles, captions or overlay. NEVER add rings, bands, watches or accessories on the father's fingers or wrists. NEVER add background music or soundtrack.",
+    "status": "active"
+  },
+  {
+    "id": "tech-3",
+    "name": "Mini Scene Dialogue",
+    "technical_text": "Aspect ratio: 9:16. Duration: 8 seconds. Camera style: Cinematic close-up two-person dialogue scene — mini sketch format. Camera frames the PROTAGONIST in his environment (hospital room, cockpit, hotel, office). A SECOND VOICE speaks off-camera asking a question or making a comment (1-2 seconds). The protagonist reacts naturally (slight smile, head turn, thoughtful expression) then responds directly to camera with his romantic line, breaking the fourth wall with warm intimate eye contact. Two distinct voices: off-camera voice (colleague/friend, casual tone) and protagonist (deep warm romantic). Shot feels like a scene from a premium TV series — shallow depth of field, natural environment lighting, ambient sound. The protagonist is naturally positioned in his work/life environment, NOT posing. NEVER show the second person on screen. NEVER show any phone or device. NEVER add text, subtitles, captions or overlay. NEVER add rings, bands, watches or accessories. NEVER add background music. Speech must sound like natural spontaneous conversation.",
+    "status": "active"
+  },
+  {
+    "id": "tech-4",
+    "name": "Cinematic Walk / Action",
+    "technical_text": "Aspect ratio: 9:16. Duration: 8 seconds. Camera style: Cinematic tracking shot — camera follows or faces the protagonist as he walks/moves through his environment. Three possible angles: (A) Walking toward camera on a path/corridor/tarmac, (B) Camera tracking alongside as he walks, (C) Wide establishing shot that slowly zooms to close-up. The protagonist walks naturally with confident relaxed stride, then pauses or slows down to deliver his line directly to camera with warm eye contact in the final 3-4 seconds. Shallow depth of field with blurred background. Natural environment sounds (footsteps on concrete, wind, distant ambient noise). Cinematic color grading — warm golden tones for outdoor, cool blue-green for hospital/night. Movement must feel smooth and professional but NOT drone or gimbal-perfect — slightly handheld human feel. The protagonist uses natural hand gestures minimally (one hand only, never both). NEVER show any phone or device. NEVER add text, subtitles, captions or overlay. NEVER add rings, bands, watches or accessories. NEVER add background music or soundtrack. Voice is warm, natural pacing, authentic emotion.",
+    "status": "active"
+  }
+]

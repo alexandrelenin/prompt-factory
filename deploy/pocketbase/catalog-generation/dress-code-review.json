@@ -1,0 +1,149 @@
+[
+  {
+    "id": "u8czjnbsdbzj4au",
+    "outfit_code": "O08",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Cable-knit sweater with 'intellectual weekend elegance' — leans smart-casual; could be casual depending on bottom half (not described), marking medium."
+  },
+  {
+    "id": "u7j6pih899q6pjf",
+    "outfit_code": "O11",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Fitted v-neck sweater, 'warm emotional' style — a single knitwear piece; leans smart-casual but bottom half unspecified. Medium confidence."
+  },
+  {
+    "id": "k2rtvyn8xq5cxw0",
+    "outfit_code": "O14",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Slim-fit turtleneck, minimalist aesthetic — a turtleneck alone sits at the smart-casual/casual boundary; 'minimal power' style suggests smart-casual intent. Medium because bottom half unspecified."
+  },
+  {
+    "id": "w6wgietmnpyu9np",
+    "outfit_code": "O17",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Slim-fit button shirt, rolled sleeves, 'sophisticated evening look' — button shirt with open collar edges toward smart-casual; 'seductive elegance' adds refinement. Medium as it could read as elevated casual."
+  },
+  {
+    "id": "1mepzbsd2xvv9ej",
+    "outfit_code": "O18",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Crisp linen shirt, 'relaxed luxury summer style, premium masculine elegance' — linen shirt unbuttoned at top sits between casual and smart-casual; 'premium elegance' tips it to smart-casual. Medium."
+  },
+  {
+    "id": "h90n6o2yccagbiz",
+    "outfit_code": "O22",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Cashmere crew-neck sweater, 'sophisticated winter masculine elegance' — fine knitwear leans smart-casual, but no context on bottoms. Medium."
+  },
+  {
+    "id": "22qxeqy2eyy3oes",
+    "outfit_code": "O23",
+    "dress_code": "casual",
+    "confidence": "medium",
+    "reason": "Oxford button-down untucked, top buttons open, 'Hamptons weekend casual' — explicitly casual in description; the 'effortless wealth' vibe could push to smart-casual, but untucked + open collar keeps it casual. Medium."
+  },
+  {
+    "id": "io9yplwve6w7qxm",
+    "outfit_code": "O33",
+    "dress_code": "formal",
+    "confidence": "medium",
+    "reason": "Tailored black suit jacket with white shirt open at collar, 'sophisticated evening luxury' — suit jacket present pushes toward formal; open collar without tie creates ambiguity between formal and smart-casual. Suit jacket tips it to formal. Medium."
+  },
+  {
+    "id": "xmteu49pywxlrjb",
+    "outfit_code": "O35",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "All-black fitted shirt tucked into black trousers, 'mysterious seductive evening' — dressed shirt + trousers without jacket sits at smart-casual; the 'powerful' evening context keeps it there. Medium as no jacket mentioned."
+  },
+  {
+    "id": "ch4xl4ozmqnymy0",
+    "outfit_code": "RAN005",
+    "dress_code": "casual",
+    "confidence": "medium",
+    "reason": "Oversized denim jacket over terracotta long-sleeve, cream chinos, suede boots, 'rustic elegance' — the 'elegance' note edges it toward smart-casual but the oversized denim and rugged context keep it casual. Medium."
+  },
+  {
+    "id": "322cfd4hrju8097",
+    "outfit_code": "MAG3",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Tweed plaid jacket + linen shirt + dark tailored trousers + silk pocket square + brogue shoes — refined but no tie; the linen shirt (not dress shirt) and pocket square suggest elevated smart-casual rather than formal. Medium."
+  },
+  {
+    "id": "ajxidwkwh7h06gl",
+    "outfit_code": "CAPT04",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Terracotta long-sleeve + navy wool cardigan + plaid tailored trousers + dark leather ankle boots, 'confortável e sofisticado' — tailored trousers with layered knitwear leans smart-casual; cardigan (not blazer) keeps some ambiguity. Medium."
+  },
+  {
+    "id": "2mg1buzlq698hqq",
+    "outfit_code": "VINH005",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Long terracotta wool cardigan + light blue button shirt + white linen trousers + brown loafers, 'boho chique' — button shirt + linen trousers + loafers edges into smart-casual; long cardigan adds bohemian softness that could read casual. Medium."
+  },
+  {
+    "id": "3ul5dwtmrsg9wkr",
+    "outfit_code": "writer_look_002",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Terracotta linen shirt + black leather jacket + dark twill trousers + artisanal leather belt — linen shirt + tailored trousers could qualify as smart-casual, but the leather jacket and 'ousadia' tone push it toward casual. Medium."
+  },
+  {
+    "id": "5t3t7vs4t2jxpy4",
+    "outfit_code": "BF03",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Thermal layered top + light sweater + dark twill trousers + stylish shoes, 'smart casual' tag — layered knit without blazer sits between casual and smart-casual; the tailored trousers and stylish shoes tip it to smart-casual. Medium."
+  },
+  {
+    "id": "gwhxeqrrgkorawq",
+    "outfit_code": "BF04",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Plaid flannel over basic t-shirt + fitted tailored trousers + combat boots, 'eclético' — the tailored trousers elevate above pure casual; flannel + combat boots pull it back down. Medium, leaning smart-casual."
+  },
+  {
+    "id": "fzeo7l78btpmkhd",
+    "outfit_code": "CHEF01",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Linen apron over white long-sleeve shirt + light gray fabric trousers + modern chef hat + refined watch — professional culinary attire; the dress shirt + tailored trousers base qualifies as smart-casual. The apron is a functional overlay not a dress-code item. Medium."
+  },
+  {
+    "id": "qcspqujg73au2ya",
+    "outfit_code": "CHEF02",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Royal blue embroidered button shirt + stylized black apron + khaki chinos + neck scarf — button shirt with chinos is smart-casual; the stylized apron is functional. Medium."
+  },
+  {
+    "id": "ttf2f1o3rut78kn",
+    "outfit_code": "MUS005",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Floral cotton button shirt + dark trousers + semi-formal leather shoes — button shirt with tailored trousers and leather shoes at cultural events is smart-casual; floral print introduces some informality. Medium."
+  },
+  {
+    "id": "dpvs5yxkxrjdugq",
+    "outfit_code": "ARC003",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Black turtleneck + dark gray sweater + plaid tailored trousers + black leather boots — layered knitwear with tailored trousers and leather boots is smart-casual; the sweater-over-turtleneck combination is slightly ambiguous. Medium."
+  },
+  {
+    "id": "rpw1mem2eltkk7u",
+    "outfit_code": "ARC004",
+    "dress_code": "smart-casual",
+    "confidence": "medium",
+    "reason": "Camel trench coat + plaid flannel shirt + dark jeans + suede boots — trench coat elevates the look toward smart-casual; dark jeans + flannel pull it toward casual. The trench coat tips it to smart-casual. Medium."
+  }
+]

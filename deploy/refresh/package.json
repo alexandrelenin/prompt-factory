@@ -1,0 +1,15 @@
+{
+  "type": "module",
+  "name": "pf-refresh",
+  "version": "1.0.0",
+  "description": "Weekly cron to refresh competitor-style-guide.json from PocketBase competitor_refs (REF-01)",
+  "scripts": {
+    "dry-run": "node refresh-style-guide.js --dry-run",
+    "run": "node refresh-style-guide.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "openai": "^4.52.0",
+    "pocketbase": "^0.27.0"
+  }
+}
