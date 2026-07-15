@@ -1,3 +1,5 @@
+import { personaAppearance } from './personaText.js'
+
 export async function copyToClipboard(text) {
   await navigator.clipboard.writeText(text)
 }
@@ -207,4 +209,103 @@ export function renderTemplate(promptRecord, templateRecord, opts = {}) {
 
   // Append caption separated by double newline when present
   return captionContent ? body + '\n\n' + captionContent : body
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// JSON-vídeos export (structured JSON of the same per-prompt data the MD emits)
+// ─────────────────────────────────────────────────────────────────────────────
+
+function stripWrappingQuotes(s) {
+  const t = (s || '').trim()
+  if (t.length >= 2 && t.startsWith('"') && t.endsWith('"')) return t.slice(1, -1)
+  return t
+}
+
+/**
+ * parsePromptBlocks(finalPrompt) — pure.
+ *
+ * Slices a buildPrompt() `final_prompt` string into its labeled blocks. Faithful
+ * to the MD export: the values are the frozen text as generated (no drift from
+ * the current relation records). Missing blocks (e.g. lean-mode drops
+ * technical_specifications + negative_rules) come back as ''.
+ *
+ * @param {string} finalPrompt
+ * @returns {{persona:string, cenario:string, wardrobe:string, speech:string, technical:string, negative:string}}
+ */
+export function parsePromptBlocks(finalPrompt) {
+  let text = finalPrompt || ''
+  // Drop any inline legacy caption block first (same markers as renderTemplate).
+  for (const marker of ['**📱 LEGENDA PARA O REELS:**', '**legenda_instagram:**']) {
+    const idx = text.indexOf(marker)
+    if (idx !== -1) text = text.slice(0, idx)
+  }
+
+  // A block starts at a **label:** line; its value is any inline remainder plus
+  // the following non-blank, non-'---' lines until the next **label:** marker.
+  const markerRe = /^\*\*([^*:]+):\*\*\s?(.*)$/
+  const raw = {}
+  let current = null
+  for (const line of text.split('\n')) {
+    const t = line.trim()
+    if (t === '' || t === '---') continue
+    const m = t.match(markerRe)
+    if (m) {
+      current = m[1].trim()
+      raw[current] = []
+      if (m[2] && m[2].trim() !== '') raw[current].push(m[2].trim())
+      continue
+    }
+    if (current !== null) raw[current].push(t)
+  }
+
+  const get = (label) => (raw[label] ? raw[label].join('\n').trim() : '')
+
+  // speech: **fala:** or **fala (companion):**; drop the italic *(...)* stage note,
+  // then strip the wrapping quotes around the line.
+  const falaLines = raw['fala'] || raw['fala (companion)'] || []
+  const speech = stripWrappingQuotes(
+    falaLines.filter(l => !/^\*\(.*\)\*$/.test(l)).join('\n').trim()
+  )
+
+  return {
+    persona: get('persona'),
+    cenario: get('cenario'),
+    wardrobe: get('wardrobe'),
+    speech,
+    technical: get('technical_specifications'),
+    negative: get('negative_rules'),
+  }
+}
+
+/**
+ * buildPersonaField(persona) — pure.
+ * The persona representation for JSON-vídeos: `@handle` + newline + appearance
+ * description. With no handle, just the description. With a handle but no
+ * description fields, just `@handle`.
+ */
+export function buildPersonaField(persona) {
+  const handle = (persona.flow_character_handle || '').trim()
+  const desc = personaAppearance(persona)
+  if (handle) return desc ? `@${handle}\n${desc}` : `@${handle}`
+  return desc
+}
+
+/**
+ * buildVideosJson(rows) — pure.
+ * Sorts by page → date → slot-time (tie-break by codigo) and projects exactly the
+ * 8 canonical fields, dropping the `_page`/`_date`/`_slotMin` sort keys.
+ *
+ * @param {Array<Object>} rows - each { codigo, titulo, persona, cenario, wardrobe,
+ *   speech, technical, negative, _page, _date, _slotMin }
+ */
+export function buildVideosJson(rows) {
+  const sorted = (rows || []).slice().sort((a, b) =>
+    (a._page || '').localeCompare(b._page || '') ||
+    (a._date || '').localeCompare(b._date || '') ||
+    ((a._slotMin || 0) - (b._slotMin || 0)) ||
+    (a.codigo || '').localeCompare(b.codigo || '')
+  )
+  return sorted.map(({ codigo, titulo, persona, cenario, wardrobe, speech, technical, negative }) => (
+    { codigo, titulo, persona, cenario, wardrobe, speech, technical, negative }
+  ))
 }

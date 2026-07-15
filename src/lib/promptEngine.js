@@ -1,5 +1,6 @@
 import { getCollection } from './storage'
 import pb from './pb'
+import { personaAppearance } from './personaText.js'
 
 // Bulk/auto paths usam SEMPRE a spec padrão (selfie) de forma determinística;
 // formatos alternativos (daughter/dialogue/walk) são escolhidos manualmente no PromptGenerator.
@@ -93,14 +94,7 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
   // Modo @character: se a persona tem um Character cadastrado no Flow, referencia
   // por @nome (o Flow injeta o rosto consistente) em vez de redescrever a aparência.
   // Sem handle → modo "prompt completo" com a descrição textual de sempre.
-  const personaDescription = [
-    persona.appearance,
-    persona.hair,
-    persona.beard,
-    persona.eyes,
-    persona.body,
-    persona.skin_texture
-  ].filter(Boolean).join(' ')
+  const personaDescription = personaAppearance(persona)
 
   const handle = (persona.flow_character_handle || '').trim()
   const personaBlock = handle ? `@${handle}` : personaDescription

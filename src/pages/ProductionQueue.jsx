@@ -37,7 +37,7 @@ import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
-import { copyToClipboard, exportAsMarkdown, exportAsJson, renderTemplate } from '../lib/exportUtils'
+import { copyToClipboard, exportAsMarkdown, exportAsJson, renderTemplate, parsePromptBlocks, buildPersonaField, buildVideosJson } from '../lib/exportUtils'
 import useExportTemplates from '../lib/useExportTemplates'
 import {
   CheckCircle, Copy, Download, Eye, X,
@@ -474,9 +474,9 @@ export default function ProductionQueue() {
     return `${sections.join('\n')}\n`
   }
 
-  // Nome do arquivo conforme o filtro de data ativo.
-  function exportFilename(ext) {
-    return `prompts-${filterDate || 'todos'}.${ext}`
+  // Nome do arquivo conforme o filtro de data ativo (base varia por tipo de export).
+  function exportFilename(ext, base = 'prompts') {
+    return `${base}-${filterDate || 'todos'}.${ext}`
   }
 
   // ISO wall-clock "YYYY-MM-DDTHH:MM" a partir de production_date + post_slot ("HH:MM#seq").
@@ -505,12 +505,15 @@ export default function ProductionQueue() {
     return captionTitle(p)
   }
 
-  // Export MD/JSON do conjunto filtrado ativo (página/data/status).
+  // Exports do conjunto filtrado ativo (página/data/status).
+
+  // MD-vídeos: roteiro de produção Veo3 (o texto que se cola no Flow).
   function exportMd() {
     if (filtered.length === 0) return
-    exportAsMarkdown(buildMarkdown(filtered), exportFilename('md'))
+    exportAsMarkdown(buildMarkdown(filtered), exportFilename('md', 'videos'))
   }
 
+  // JSON-legenda: manifest de autopost (uma linha por reel — code/page/title/caption/datetime).
   function exportJson() {
     if (filtered.length === 0) return
     const data = filtered.map(p => ({
@@ -522,7 +525,32 @@ export default function ProductionQueue() {
       type: 'reel',
       ai: 1,
     }))
-    exportAsJson(JSON.stringify(data, null, 2), exportFilename('json'))
+    exportAsJson(JSON.stringify(data, null, 2), exportFilename('json', 'legenda'))
+  }
+
+  // JSON-vídeos: versão estruturada dos mesmos dados que saem no MD, um objeto por prompt.
+  // persona = @handle + descrição (re-derivada da persona); demais blocos vêm do final_prompt.
+  // Sempre ordenado por página → data → horário.
+  function exportVideosJson() {
+    if (filtered.length === 0) return
+    const rows = filtered.map(p => {
+      const personaRec = personas?.find(x => x.id === p.persona_id)
+      const blocks = parsePromptBlocks(p.final_prompt)
+      return {
+        codigo: sceneCode(p),
+        titulo: titleHook(p),
+        persona: personaRec ? buildPersonaField(personaRec) : blocks.persona,
+        cenario: blocks.cenario,
+        wardrobe: blocks.wardrobe,
+        speech: blocks.speech,
+        technical: blocks.technical,
+        negative: blocks.negative,
+        _page: getPageName(p.page_id),
+        _date: pbDateOnly(p.production_date),
+        _slotMin: slotMinutes(p),
+      }
+    })
+    exportAsJson(JSON.stringify(buildVideosJson(rows), null, 2), exportFilename('json', 'videos'))
   }
 
   // D-09 #4 bulk variant — Promise.all of per-record updateItem; reconcile via refetch.
@@ -729,17 +757,25 @@ export default function ProductionQueue() {
             onClick={exportMd}
             disabled={filtered.length === 0}
             className="text-xs text-gray-400 hover:text-white flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
-            title="Exportar o filtro atual em Markdown"
+            title="Roteiro de produção Veo3 (Markdown) do filtro atual"
           >
-            <Download className="w-3 h-3" /> Export MD
+            <Download className="w-3 h-3" /> MD-vídeos
           </button>
           <button
             onClick={exportJson}
             disabled={filtered.length === 0}
             className="text-xs text-gray-400 hover:text-white flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
-            title="Exportar o filtro atual em JSON"
+            title="Manifest de autopost (JSON) do filtro atual — legenda por reel"
           >
-            <FileText className="w-3 h-3" /> Export JSON
+            <FileText className="w-3 h-3" /> JSON-legenda
+          </button>
+          <button
+            onClick={exportVideosJson}
+            disabled={filtered.length === 0}
+            className="text-xs text-gray-400 hover:text-white flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+            title="Dados de vídeo (JSON estruturado) do filtro atual — ordenado por página e horário"
+          >
+            <FileText className="w-3 h-3" /> JSON-vídeos
           </button>
         </div>
       </div>
