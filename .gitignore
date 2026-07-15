@@ -10,3 +10,6 @@ deploy/competitor-import/import-log-*.json
 # Playwright CLI artifacts (snapshots/console logs)
 .playwright-cli/
 output/playwright/
+
+# graphify generated visualization output
+graphify-out/
