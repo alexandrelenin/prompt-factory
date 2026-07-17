@@ -125,7 +125,11 @@ export default function ExportTemplates() {
     if (settingDefaultId) return
     setSettingDefaultId(template.id)
     try {
-      // Step 1: clear is_default on all other templates that currently have it
+      // WR-02: set the new default FIRST, then clear the others. A failure between
+      // the two steps then leaves TWO defaults (recoverable — the -is_default,name
+      // sort still resolves one) instead of ZERO, which the old clear-then-set
+      // order produced whenever step 2 failed.
+      await updateItem('export_templates', template.id, { is_default: true })
       const othersWithDefault = (templates ?? []).filter(
         t => t.id !== template.id && t.is_default
       )
@@ -136,11 +140,10 @@ export default function ExportTemplates() {
           )
         )
       }
-      // Step 2: set is_default on the target template
-      await updateItem('export_templates', template.id, { is_default: true })
       refetch()
     } catch (err) {
       setInlineError(mapPbError(err).message)
+      refetch()  // WR-02: resync the UI with actual server state after a partial failure
     } finally {
       setSettingDefaultId(null)
     }
