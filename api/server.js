@@ -1010,7 +1010,11 @@ app.post('/api/review-pending', requireAuth, async (req, res) => {
 
     for (const personaId of personaIds) {
       try {
-        const recentFilter = encodeURIComponent(`persona_id = '${personaId}' && created >= '${cutoffDate}'`)
+        // WR-04: exclude items still being reviewed (pending → reviewer_pass=false)
+        // and rejected history — count only APPROVED falas as "recent". This kills
+        // the self-reference (the current batch is pending, so it no longer compares
+        // an item against itself) and makes the window reflect content in circulation.
+        const recentFilter = encodeURIComponent(`persona_id = '${personaId}' && created >= '${cutoffDate}' && reviewer_pass = true`)
         const recentUrl = `${PB_URL}/api/collections/generated_prompts/records?filter=${recentFilter}&expand=speech_id&perPage=50`
         const recentR = await fetch(recentUrl, {
           headers: { 'Authorization': `Bearer ${adminToken}`, 'User-Agent': 'prompt-factory-api/1.0' },
