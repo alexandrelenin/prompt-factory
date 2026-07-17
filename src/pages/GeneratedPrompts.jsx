@@ -149,18 +149,24 @@ export default function GeneratedPrompts() {
     }
   }
 
-  function handleCopy(prompt) {
+  async function handleCopy(prompt) {
     const text = selectedTemplate
       ? renderTemplate(prompt, selectedTemplate, {
           seq: 1,
           slot: (prompt.post_slot || '').split('#')[0],
           pageName: pages?.find(p => p.id === prompt.page_id)?.page_name || '',
-          caption: prompt.caption || '',
+          // WR-04: no caption opt — renderTemplate derives it from the record
+          // (promptRecord.caption fallback); passing it here duplicated that logic.
         })
       : prompt.final_prompt
-    copyToClipboard(text)
-    setCopied(prompt.id)
-    setTimeout(() => setCopied(''), 2000)
+    try {
+      await copyToClipboard(text)
+      setCopied(prompt.id)
+      setTimeout(() => setCopied(''), 2000)
+    } catch {
+      // WR-04: don't flash "copiado!" when the clipboard write actually failed
+      setInlineError('Não foi possível copiar para a área de transferência.')
+    }
   }
 
   function handleExportOne(prompt) {
@@ -176,7 +182,7 @@ export default function GeneratedPrompts() {
           seq: i + 1,
           slot: (p.post_slot || '').split('#')[0],
           pageName: pages?.find(pg => pg.id === p.page_id)?.page_name || '',
-          caption: p.caption || '',
+          // WR-04: caption comes from the record via renderTemplate's fallback.
         })
       ).join('\n\n---\n\n')
       exportAsMarkdown(combined, `prompts-${new Date().toISOString().split('T')[0]}.md`)
@@ -197,7 +203,7 @@ export default function GeneratedPrompts() {
             {exportTemplates.length > 0 && (
               <select
                 className="select-field w-44 text-xs"
-                value={selectedTemplateId ?? ''}
+                value={selectedTemplateId ?? defaultTemplate?.id ?? ''}
                 onChange={e => setSelectedTemplateId(e.target.value || null)}
                 title="Template de exportação"
               >
