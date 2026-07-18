@@ -38,7 +38,7 @@ _Última atualização: 2026-07-17. Leia isto primeiro ao retomar. Fatos duráve
 |---|---|---|
 | **Tag-gating da prod** | Desenhado, parqueado. **Blocker do token resolvido → L2 viável.** | `docs/plans/001-tag-gating-prod.md` |
 | **1º uso real do JSON-vídeos em prod** | Observar; ajuste de formato é rápido | — |
-| **Cenários de família ("+pessoas")** | Rascunho de **33** pronto p/ revisão → importar (precisa aprovação; escreve na prod). Parear geração com spec companion "Daughter Selfie". | `docs/plans/002-family-scenarios.md` (+`.draft.json`) |
+| **Cenários de família ("+pessoas")** | ✅ **33 IMPORTADOS em prod 2026-07-18** (`situational_character` 2→35, todos active). Pareamento com spec companion é **automático** (não manual — Phase 20/VAR-05). Falta: Alex gerar lote de teste no app + re-medir variedade. | `docs/plans/002-family-scenarios.md` (+`.draft.json`, `scripts/import-scenarios.py`) |
 | **Lacunas de variedade do catálogo** | Revisão 17/07 (1.756 prompts): +pessoas ~1%, **black-tie 0**, 75 cenários sem `scenario_type`, 219 nunca usados. | memória `prompt-catalog-variety-gaps` |
 | **Promover follow-ups pra prod** | ✅ **Feito 2026-07-17** — prod em `8a102bb` (deploy API, 200). Rollback: `d564a61`. | HANDOFF §Deploy |
 | **Desligar auto-deploy do webhook (staging)** | **RESOLVIDO 2026-07-17: manter + observar.** Só desativar (hook `629427703` → `active=false`) se a corrida 503 recorrer. Push de 17/07 = 1 entrega/1 deploy (limpo). | CLAUDE.md (armadilha) |
