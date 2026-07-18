@@ -1,0 +1,309 @@
+[
+  {
+    "scenario_code": "FAM-ESC-01", "_relation": "filha", "archetype": "escritor",
+    "scenario_name": "Reading Nook with Daughter",
+    "scenario_description": "In a sunlit home library, a distinguished silver-haired writer sits in a worn leather armchair while his teenage daughter curls up beside him with a book of her own. He lowers his reading glasses, smiles warmly at the camera, and shares a quiet reflection about passing on a love of stories.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "indoor", "time_of_day": "morning",
+    "visual_mood": "warm literary intimacy", "categoria_variedade": "biblioteca",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-ESC-02", "_relation": "filho", "archetype": "escritor",
+    "scenario_name": "Café Writing Lesson",
+    "scenario_description": "At a cozy corner café in the afternoon light, a mature writer leans over a notebook guiding his young son's hand as the boy writes his first short story. He glances up at the phone with an easy grin, speaking about the patience it takes to raise a curious mind.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "indoor", "time_of_day": "afternoon",
+    "visual_mood": "gentle mentorship warmth", "categoria_variedade": "restaurante",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-ESC-03", "_relation": "mãe", "archetype": "escritor",
+    "scenario_name": "Reading to Mother",
+    "scenario_description": "In a golden-hour parlor with soft linen curtains, a handsome writer reads aloud from his newly published book to his elderly mother, who listens with proud, glistening eyes. He pauses, takes her hand, and tells the camera that every word was written for her.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "indoor", "time_of_day": "golden hour",
+    "visual_mood": "tender devoted nostalgia", "categoria_variedade": "biblioteca",
+    "persona_id": "", "status": "active"
+  },
+
+  {
+    "scenario_code": "FAM-MAG-01", "_relation": "filha", "archetype": "magnata",
+    "scenario_name": "Private Jet Send-Off",
+    "scenario_description": "On a sunlit tarmac at midday, a commanding silver-fox magnate walks his adult daughter up the steps of a private jet, one hand resting proudly on her shoulder. He turns to the camera with a confident, warm smile and speaks about building a legacy worth inheriting.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "outdoor", "time_of_day": "midday",
+    "visual_mood": "aspirational family pride", "categoria_variedade": "jet privado",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-MAG-02", "_relation": "filho", "archetype": "magnata",
+    "scenario_name": "Penthouse Skyline",
+    "scenario_description": "At dusk on a glass penthouse balcony, a distinguished tycoon stands beside his young son overlooking the glittering city, pointing toward the horizon. He crouches to eye level, smiles at the phone, and shares a heartfelt thought about the difference between wealth and worth.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "outdoor", "time_of_day": "dusk",
+    "visual_mood": "cinematic legacy warmth", "categoria_variedade": "hotel",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-MAG-03", "_relation": "neto", "archetype": "magnata",
+    "scenario_name": "Suite Bedtime Story",
+    "scenario_description": "In a plush luxury hotel suite lit by warm evening lamps, a silver-haired grandfather in an open dress shirt reads a picture book to his small grandchild nestled against him. The child looks up at the phone and says the line with a giggle while the grandfather beams.",
+    "scenario_type": "situational_character", "speaker": "companion",
+    "environment_type": "indoor", "time_of_day": "evening",
+    "visual_mood": "cozy generational tenderness", "categoria_variedade": "hotel",
+    "persona_id": "", "status": "active"
+  },
+
+  {
+    "scenario_code": "FAM-MUS-01", "_relation": "filho", "archetype": "musico",
+    "scenario_name": "First Chord",
+    "scenario_description": "In a warm morning-lit living room, a charismatic silver-fox musician guides his young son's fingers onto the frets of an acoustic guitar. He laughs softly at the first clumsy chord, looks to the camera, and speaks about the joy of handing down a passion.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "indoor", "time_of_day": "morning",
+    "visual_mood": "joyful musical warmth", "categoria_variedade": "musica",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-MUS-02", "_relation": "filha", "archetype": "musico",
+    "scenario_name": "Duet at Sunset",
+    "scenario_description": "At sunset by a grand piano, a handsome musician plays softly while his teenage daughter sings beside him, both bathed in amber light. She leans into the phone and delivers the line as a lyric, and he answers with a proud, knowing smile.",
+    "scenario_type": "situational_character", "speaker": "companion",
+    "environment_type": "indoor", "time_of_day": "sunset",
+    "visual_mood": "intimate golden harmony", "categoria_variedade": "musica",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-MUS-03", "_relation": "mãe", "archetype": "musico",
+    "scenario_name": "Her Favorite Song",
+    "scenario_description": "In a cozy lamplit living room at night, a silver-haired musician plays his elderly mother's favorite old song on the guitar as she sways gently in her chair. He looks up at the camera mid-melody and speaks tenderly about the songs that raised him.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "indoor", "time_of_day": "night",
+    "visual_mood": "nostalgic devoted calm", "categoria_variedade": "musica",
+    "persona_id": "", "status": "active"
+  },
+
+  {
+    "scenario_code": "FAM-MED-01", "_relation": "filha", "archetype": "medico",
+    "scenario_name": "Dawn Park Walk",
+    "scenario_description": "At sunrise in a misty private park, a handsome silver-fox doctor walks hand in hand with his young daughter on her way to school, her small backpack bouncing. He kneels to fix her collar, smiles at the phone, and shares a thought about caring for the people who matter most.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "outdoor", "time_of_day": "sunrise",
+    "visual_mood": "fresh protective warmth", "categoria_variedade": "jardim",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-MED-02", "_relation": "filho", "archetype": "medico",
+    "scenario_name": "Garden Bandage",
+    "scenario_description": "In a sunlit garden in the early afternoon, a mature doctor gently bandages his young son's scraped knee, blowing on it to soothe the sting. The boy grins bravely as the father turns to the camera and speaks about being someone's safe place.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "outdoor", "time_of_day": "afternoon",
+    "visual_mood": "reassuring paternal warmth", "categoria_variedade": "jardim",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-MED-03", "_relation": "mãe", "archetype": "medico",
+    "scenario_name": "Checking on Mother",
+    "scenario_description": "In a bright, airy home in the morning, a distinguished doctor sits close to his elderly mother, checking her pulse with practiced tenderness before kissing her forehead. He looks to the phone with a soft smile and speaks about the ones who once cared for us.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "indoor", "time_of_day": "morning",
+    "visual_mood": "gentle devoted calm", "categoria_variedade": "clinica",
+    "persona_id": "", "status": "active"
+  },
+
+  {
+    "scenario_code": "FAM-VIN-01", "_relation": "filho", "archetype": "vinhateiro",
+    "scenario_name": "Vineyard Rows at Golden Hour",
+    "scenario_description": "Walking the vineyard rows at golden hour, a rugged silver-fox winemaker rests a hand on his teenage son's shoulder as they inspect the ripening grapes together. He plucks one, offers it to his son, and tells the camera about patience, soil, and family.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "outdoor", "time_of_day": "golden hour",
+    "visual_mood": "earthy heritage warmth", "categoria_variedade": "viñedo",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-VIN-02", "_relation": "filha", "archetype": "vinhateiro",
+    "scenario_name": "Harvest with Daughter",
+    "scenario_description": "Under bright midday sun during the grape harvest, a handsome winemaker laughs with his adult daughter as they fill a wooden crate side by side, hands stained with juice. He wipes his brow, smiles at the phone, and speaks about the seasons of a life well built.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "outdoor", "time_of_day": "midday",
+    "visual_mood": "sun-drenched familial joy", "categoria_variedade": "viñedo",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-VIN-03", "_relation": "mãe", "archetype": "vinhateiro",
+    "scenario_name": "Table Among the Vines",
+    "scenario_description": "At early evening a long wooden table sits among the vines, where a silver-haired winemaker raises a glass to his elderly mother beside him as lanterns glow. She lifts her glass toward the camera and offers the toast, and he laughs warmly in agreement.",
+    "scenario_type": "situational_character", "speaker": "companion",
+    "environment_type": "outdoor", "time_of_day": "early evening",
+    "visual_mood": "candlelit heritage intimacy", "categoria_variedade": "viñedo",
+    "persona_id": "", "status": "active"
+  },
+
+  {
+    "scenario_code": "FAM-RAN-01", "_relation": "filho", "archetype": "rancheiro",
+    "scenario_name": "Sunrise Ride",
+    "scenario_description": "At sunrise across open ranchland, a rugged silver-fox rancher rides horseback beside his teenage son, both silhouetted against the golden dust. He tips his hat toward the phone, glances proudly at the boy, and speaks about the freedom of raising a family on the land.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "outdoor", "time_of_day": "sunrise",
+    "visual_mood": "rugged open-range pride", "categoria_variedade": "rancho",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-RAN-02", "_relation": "filha", "archetype": "rancheiro",
+    "scenario_name": "Saddling Lesson",
+    "scenario_description": "In the warm morning light of a stable yard, a handsome rancher patiently teaches his young daughter to cinch a saddle, guiding her small hands on the leather. He steps back, smiles at the camera, and speaks about strength, gentleness, and trust.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "outdoor", "time_of_day": "morning",
+    "visual_mood": "warm rustic mentorship", "categoria_variedade": "rancho",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-RAN-03", "_relation": "neto", "archetype": "rancheiro",
+    "scenario_name": "First Pony",
+    "scenario_description": "In the afternoon at a sunlit corral, a silver-haired rancher lifts his small grandchild onto a gentle pony, steadying them with a strong, careful arm. The child squeals with delight as the grandfather laughs toward the phone about the joy of a new generation.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "outdoor", "time_of_day": "afternoon",
+    "visual_mood": "joyful generational warmth", "categoria_variedade": "rancho",
+    "persona_id": "", "status": "active"
+  },
+
+  {
+    "scenario_code": "FAM-CAR-01", "_relation": "filho", "archetype": "carpinteiro",
+    "scenario_name": "Building a Birdhouse",
+    "scenario_description": "In a wood-scented workshop in the morning light, a rugged silver-fox carpenter helps his young son hammer together a small birdhouse, sawdust drifting in the sunbeams. He ruffles the boy's hair, looks to the phone, and speaks about building things that last.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "indoor", "time_of_day": "morning",
+    "visual_mood": "warm craftsman intimacy", "categoria_variedade": "carpintaria",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-CAR-02", "_relation": "filha", "archetype": "carpinteiro",
+    "scenario_name": "Sanding Together",
+    "scenario_description": "In dappled afternoon light at the workbench, a handsome carpenter guides his teenage daughter as she sands a length of oak, their hands moving in the same rhythm. He blows away the dust, smiles at the camera, and speaks about the pride of working side by side.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "indoor", "time_of_day": "afternoon",
+    "visual_mood": "focused tactile warmth", "categoria_variedade": "carpintaria",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-CAR-03", "_relation": "mãe", "archetype": "carpinteiro",
+    "scenario_name": "Rocking Chair for Mother",
+    "scenario_description": "In a warm evening-lit porch, a silver-haired carpenter presents a handmade rocking chair to his elderly mother and helps her settle into it. She rocks gently, looks to the phone with tears of joy, and tells the world how proud she is of her son.",
+    "scenario_type": "situational_character", "speaker": "companion",
+    "environment_type": "outdoor", "time_of_day": "evening",
+    "visual_mood": "heartfelt homemade devotion", "categoria_variedade": "carpintaria",
+    "persona_id": "", "status": "active"
+  },
+
+  {
+    "scenario_code": "FAM-CAP-01", "_relation": "filha", "archetype": "capitao",
+    "scenario_name": "At the Helm",
+    "scenario_description": "At golden hour aboard a sleek yacht, a distinguished silver-fox captain stands his adult daughter at the helm, his hands over hers on the wheel as the coastline glides by. He grins at the phone, spray in his hair, and speaks about trusting the next generation to steer.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "outdoor", "time_of_day": "golden hour",
+    "visual_mood": "breezy maritime pride", "categoria_variedade": "iate",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-CAP-02", "_relation": "filho", "archetype": "capitao",
+    "scenario_name": "Knot Lesson on Deck",
+    "scenario_description": "Under bright midday sun on a teak deck, a handsome captain kneels beside his young son teaching him to tie a bowline knot with weathered, capable hands. The boy holds up the finished knot proudly as the father laughs toward the camera about lessons that hold fast.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "outdoor", "time_of_day": "midday",
+    "visual_mood": "sunlit nautical warmth", "categoria_variedade": "iate",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-CAP-03", "_relation": "neto", "archetype": "capitao",
+    "scenario_name": "Dolphins off the Bow",
+    "scenario_description": "In soft morning light at the bow of a yacht, a silver-haired captain holds his small grandchild up to point at dolphins racing the hull through turquoise water. The child gasps in wonder as the grandfather turns to the phone, eyes bright, speaking about wonder shared across generations.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "outdoor", "time_of_day": "morning",
+    "visual_mood": "adventurous tender wonder", "categoria_variedade": "iate",
+    "persona_id": "", "status": "active"
+  },
+
+  {
+    "scenario_code": "FAM-CHE-01", "_relation": "filha", "archetype": "chef",
+    "scenario_name": "Kitchen Duo",
+    "scenario_description": "In a warm restaurant kitchen in the afternoon, a charismatic silver-fox chef cooks alongside his teenage daughter, guiding her as she plates a delicate dish. He tastes from her spoon, nods with pride, and tells the camera that the best recipes are shared.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "indoor", "time_of_day": "afternoon",
+    "visual_mood": "vibrant culinary warmth", "categoria_variedade": "restaurante",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-CHE-02", "_relation": "filho", "archetype": "chef",
+    "scenario_name": "Plating at the Pass",
+    "scenario_description": "Under warm evening kitchen lights, a handsome chef stands his young son at the pass, steadying his hand as he places the final garnish on a plate. He claps him on the back, beams at the phone, and speaks about raising a son with heart and discipline.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "indoor", "time_of_day": "evening",
+    "visual_mood": "warm proud craftsmanship", "categoria_variedade": "restaurante",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-CHE-03", "_relation": "mãe", "archetype": "chef",
+    "scenario_name": "Her Recipe, Perfected",
+    "scenario_description": "At sunset in a cozy dining room, a silver-haired chef serves his elderly mother a dish made from her own old recipe, watching nervously as she takes the first bite. She sets down her fork, looks to the phone, and declares it even better than hers.",
+    "scenario_type": "situational_character", "speaker": "companion",
+    "environment_type": "indoor", "time_of_day": "sunset",
+    "visual_mood": "heartfelt nostalgic warmth", "categoria_variedade": "restaurante",
+    "persona_id": "", "status": "active"
+  },
+
+  {
+    "scenario_code": "FAM-ARQ-01", "_relation": "filho", "archetype": "arquiteto",
+    "scenario_name": "Scale Model",
+    "scenario_description": "In a bright morning studio, a distinguished silver-fox architect leans beside his young son over a detailed scale model, letting the boy place a tiny tree on the design. He smiles at the phone with quiet pride, speaking about teaching a child to imagine and build.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "indoor", "time_of_day": "morning",
+    "visual_mood": "bright creative warmth", "categoria_variedade": "escritório",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-ARQ-02", "_relation": "filha", "archetype": "arquiteto",
+    "scenario_name": "Site Visit",
+    "scenario_description": "At midday on a sunlit construction site, a handsome architect walks the framework with his adult daughter, both in hard hats, sharing a blueprint between them. He gestures to the rising structure, smiles at the camera, and speaks about building a future together.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "outdoor", "time_of_day": "midday",
+    "visual_mood": "confident professional pride", "categoria_variedade": "obra",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-ARQ-03", "_relation": "mãe", "archetype": "arquiteto",
+    "scenario_name": "The House He Built Her",
+    "scenario_description": "At golden hour before a beautiful new home, a silver-haired architect walks his elderly mother to the front door and places the keys in her hand. She touches the doorframe in disbelief as he turns to the phone, voice thick, speaking about designing a life of gratitude.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "outdoor", "time_of_day": "golden hour",
+    "visual_mood": "emotional grateful warmth", "categoria_variedade": "obra",
+    "persona_id": "", "status": "active"
+  },
+
+  {
+    "scenario_code": "FAM-BOM-01", "_relation": "filho", "archetype": "bombeiro",
+    "scenario_name": "Station Tour",
+    "scenario_description": "In the afternoon at a fire station, a rugged silver-fox firefighter lifts his young son up to sit in the driver's seat of the gleaming fire truck. The boy grips the wheel wide-eyed as the father laughs toward the phone about the little heroes who look up to us.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "indoor", "time_of_day": "afternoon",
+    "visual_mood": "warm heroic pride", "categoria_variedade": "resgate",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-BOM-02", "_relation": "filha", "archetype": "bombeiro",
+    "scenario_name": "Helmet Too Big",
+    "scenario_description": "In warm evening light outside the station, a handsome firefighter kneels as his little daughter tries on his oversized helmet, giggling as it slips over her eyes. He tilts it back to see her face, smiles at the camera, and speaks about protecting the ones you love.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "outdoor", "time_of_day": "evening",
+    "visual_mood": "tender playful warmth", "categoria_variedade": "resgate",
+    "persona_id": "", "status": "active"
+  },
+  {
+    "scenario_code": "FAM-BOM-03", "_relation": "neto", "archetype": "bombeiro",
+    "scenario_name": "Community Barbecue",
+    "scenario_description": "At dusk during a lively community barbecue, a silver-haired firefighter carries his small grandchild on his shoulders through the warm crowd and string lights. The child waves at the phone as the grandfather laughs, speaking about the family and community that hold us up.",
+    "scenario_type": "situational_character", "speaker": "main",
+    "environment_type": "outdoor", "time_of_day": "dusk",
+    "visual_mood": "convivial glowing warmth", "categoria_variedade": "resgate",
+    "persona_id": "", "status": "active"
+  }
+]

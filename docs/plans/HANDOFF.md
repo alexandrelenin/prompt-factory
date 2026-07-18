@@ -38,6 +38,8 @@ _Última atualização: 2026-07-17. Leia isto primeiro ao retomar. Fatos duráve
 |---|---|---|
 | **Tag-gating da prod** | Desenhado, parqueado. **Blocker do token resolvido → L2 viável.** | `docs/plans/001-tag-gating-prod.md` |
 | **1º uso real do JSON-vídeos em prod** | Observar; ajuste de formato é rápido | — |
+| **Cenários de família ("+pessoas")** | Rascunho de **33** pronto p/ revisão → importar (precisa aprovação; escreve na prod). Parear geração com spec companion "Daughter Selfie". | `docs/plans/002-family-scenarios.md` (+`.draft.json`) |
+| **Lacunas de variedade do catálogo** | Revisão 17/07 (1.756 prompts): +pessoas ~1%, **black-tie 0**, 75 cenários sem `scenario_type`, 219 nunca usados. | memória `prompt-catalog-variety-gaps` |
 | **Promover follow-ups pra prod** | ✅ **Feito 2026-07-17** — prod em `8a102bb` (deploy API, 200). Rollback: `d564a61`. | HANDOFF §Deploy |
 | **Desligar auto-deploy do webhook (staging)** | **RESOLVIDO 2026-07-17: manter + observar.** Só desativar (hook `629427703` → `active=false`) se a corrida 503 recorrer. Push de 17/07 = 1 entrega/1 deploy (limpo). | CLAUDE.md (armadilha) |
 | **GSD follow-ups diferidos** | **Feitos 2026-07-17** (WR-02/04/05 export, WR-04 revisor em `532e563`). Resta só os itens **Info** do todo 30 (escape de `persona_id`, `max_repetition_days` na UI, custo hardcoded gpt-4o-mini). | `.planning/todos/pending/29-*, 30-*` |
