@@ -2,7 +2,18 @@
 
 _Criado: 2026-07-18. Handoff auto-contido — dá pra limpar o contexto e retomar só com este arquivo + a memória `prompt-catalog-variety-gaps`. Segue o espírito do `002-family-scenarios.md`._
 
-> **Rascunho para o Alex revisar.** Nada foi escrito em prod. Diferente do 002, aqui a dependência de mecânica **NÃO está limpa** — precisa de uma decisão sua (qual slot dispara black-tie) antes de gerar o `.draft.json` import-ready. Leia a seção "⚠️ Dependência crítica" antes de aprovar qualquer coisa.
+> **Decisão tomada 2026-07-18 → ver "## Decisão" logo abaixo.** O caminho escolhido é **banda de formalidade** (não o fold da Opção A original). O ajuste de motor já está feito e testado (commit `6ca5f7f`). Falta: gerar o `.draft.json` dos outfits + deploy + import (esses escrevem em prod → precisam de aprovação). As seções originais ("⚠️ Dependência crítica" etc.) ficam abaixo como registro da investigação.
+
+## Decisão (2026-07-18) — caminho escolhido: **banda de formalidade** (sem fold)
+
+O Alex definiu: black-tie deve ser **uma das opções da noite, não fixo diário**. Solução (refina a "Opção A" original, sem reclassificar os formais):
+
+- **Banda no slot 20h = `{formal, black-tie}`.** O sorteio de outfit alterna entre formal e black-tie → black-tie vira ocasião, e **o tier formal sobrevive** (sem fold — resolve o efeito colateral que a Opção A original tinha).
+- **Ajuste de motor — ✅ FEITO (commit `6ca5f7f`).** A formalidade do slot agora aceita **banda** (CSV `"formal,black-tie"` ou array), espelhando o que `intensities` já faz por slot. Lógica extraída pra `src/lib/formality.js` (`filterByFormality`/`parseFormalityBand`), teste `src/lib/__tests__/formality.test.js` (18 casos). String única = comportamento clássico → **mudança inerte até um slot receber banda** (retrocompatível; deploy seguro, não muda nada da saída atual).
+- **Cobertura = 17 outfits (11 black-tie + 6 formal).** Todos os 11 archetypes ganham 1 black-tie. Pra a rotação valer pros 11 (e não virar black-tie-diário nos 6 que hoje **não têm formal** — bombeiro, capitao, carpinteiro, escritor, rancheiro, vinhateiro), esses 6 ganham **também 1 formal**. Assim todo archetype tem ≥1 formal + ≥1 black-tie e alterna. *(Ajustável: dá pra aceitar black-tie mais frequente nos "stretch" e cadastrar menos formais.)*
+- **Frequência do black-tie** = proporção black-tie vs formal no pool da noite daquele archetype (ex.: 2 formal + 1 black-tie ≈ 1/3 das noites).
+- **Cadência inalterada:** continua 5 posts/dia; só o post das 20h passa a alternar formal/black-tie (diferente da Opção B, que somava um 6º post).
+- **⚠️ Ordem do rollout importa:** (1) **deploy do motor primeiro** (inerte), (2) importar os 17 outfits, (3) **por último** o PATCH do slot 20h → `formality="formal,black-tie"` (é o que ativa). Fazer o PATCH antes do deploy deixaria a noite **sem restrição de formalidade** temporariamente (o motor antigo não entende a banda e cai no "sem restrição").
 
 ## Por que isso existe
 
@@ -35,9 +46,11 @@ O que isso significa pra black-tie **hoje**:
 
 **Além disso — per-archetype é obrigatório, não compartilhado.** O pool de outfit é `matchOutfits.length>0 ? matchOutfits : fallbackOutfits` (`promptEngine.js:~462`): roupa genérica (sem archetype) **só é usada quando o archetype não tem NENHUMA roupa específica**. Como todos os 11 archetypes têm 15-20 específicas, um outfit black-tie **genérico nunca seria sorteado**. Os 20 genéricos de hoje já são peso morto por isso. → **black-tie tem que ser por archetype.**
 
-### O que destrava (a decisão que é sua)
+### O que destrava (a decisão que é sua) — ⚠️ SUPERSEDED pela "## Decisão" no topo
 
-Pra black-tie ser selecionado de forma **determinística**, precisa existir um `posting_slot` com **`formality='black-tie'`** (aí o filtro exato fecha o pool em black-tie). Opções:
+> _As opções A/B/C abaixo foram o material de decisão. O Alex escolheu uma **variante da A** — banda `{formal, black-tie}` no slot 20h **sem fold** — viabilizada por um ajuste de motor (a banda), que na prática é a "Opção C reduzida". Mantido abaixo como registro._
+
+Pra black-tie ser selecionado de forma **determinística**, precisa existir um `posting_slot` com formalidade que inclua black-tie. Opções consideradas:
 
 - **Opção A (recomendada, data-only, sem mudar cadência):** **retag do slot `20:00` de `formal`→`black-tie`** + **reclassificar os 10 outfits `formal` existentes → `black-tie`** (um terno de negócio vira base de gala; o público 40+ não distingue "formal" de "black-tie", e evita órfãos) + **cadastrar black-tie pros 6 archetypes sem formal**. O slot das 20:00 é `noite` → casa com a fantasia "date/gala noturna" e evita incoerência tipo smoking-de-manhã-na-oficina. Resultado: black-tie garantido às 20:00 pros 11 archetypes, sem post extra, sem mudança de engine.
   - ⚠️ Efeito colateral: o tier **`formal` some** (vira black-tie). Formal hoje é 9.8% da saída — some/vira black-tie. Aceitável pro público, mas é sua chamada.
@@ -76,13 +89,15 @@ Códigos `BT-<ARQ>-01` (mesma convenção limpa do `FAM-` do 002; sem colisão c
 | carpinteiro | BT-CAR-01 | black-tie | Smoking grafite bem ajustado, elegância do self-made | grafite, preto |
 | bombeiro | BT-BOM-01 | black-tie | Smoking preto clássico, gala de caridade do corpo de bombeiros | preto, branco, vermelho sutil |
 
-## Próximos passos
+## Próximos passos (caminho: banda de formalidade)
 
-1. ⬜ **Você decide o trigger de slot:** Opção A (retag 20:00→black-tie + fold formal) vs Opção B (+1 slot 21:30) vs adiar. **Sem isso, black-tie não sai** — não adianta só cadastrar roupa.
-2. ⬜ **Gerar o `003-black-tie-outfits.draft.json`** import-ready (11 outfits, descrições completas em PT) — follow-up depois do passo 1.
-3. ⬜ **Importar em prod** (precisa aprovação; escreve na prod). Reaproveitar o padrão do `scripts/import-scenarios.py` num `import-outfits.py` (mesma realidade de rede/creds — ver notas). Se Opção A: também um `PATCH` no slot 20:00 (`formality=black-tie`) e nos 10 outfits formal (`dress_code=black-tie`).
-4. ⬜ **Gerar lote de teste** e conferir black-tie saindo no `final_prompt` (às 20:00).
-5. ⬜ **Re-medir** com `scripts/measure-variety.py` e confirmar black-tie subindo de 0.
+1. ✅ **Ajuste de motor (banda de formalidade)** — feito e testado (commit `6ca5f7f`; `formality.js` + 18 testes; build/testes verdes; retrocompatível/inerte).
+2. ⬜ **Deploy do motor** — merge em `main` → staging auto-deploya (webhook) → validar → **deploy em prod** (API/UI Coolify; precisa da sua aprovação). Como a mudança é inerte até um slot ter banda, é deploy seguro (não muda a saída atual).
+3. ⬜ **Gerar `003-black-tie-outfits.draft.json`** import-ready: **17 outfits** (11 black-tie + 6 formal pros archetypes sem formal), descrições completas em PT, `style`/`color_palette`, `status=active`. Trago pra sua revisão (como o draft do 002).
+4. ⬜ **Importar em prod** (precisa aprovação; escreve na prod): `import-outfits.py` no padrão do `scripts/import-scenarios.py` (mesma realidade de rede/creds). **Ordem:** importar outfits **antes** do PATCH do slot.
+5. ⬜ **PATCH no slot 20h** → `formality="formal,black-tie"` (precisa aprovação; é o que **ativa** a banda). Fazer **depois** do deploy do motor (passo 2) e do import (passo 4).
+6. ⬜ **Gerar lote de teste** e conferir black-tie **alternando** com formal no `final_prompt` das 20h (não todo dia).
+7. ⬜ **Re-medir** com `scripts/measure-variety.py` e confirmar black-tie subindo de 0.
 
 ## Como consultar a prod (read-only)
 
