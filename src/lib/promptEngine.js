@@ -1,6 +1,10 @@
 import { getCollection } from './storage'
 import pb from './pb'
 import { personaAppearance } from './personaText.js'
+import { filterByFormality, getAdjacentFormality, FORMALITY_ORDER } from './formality.js'
+// Plan 003: lógica de formalidade movida p/ formality.js (puro, testável). Re-export
+// preserva a superfície pública (getAdjacentFormality/FORMALITY_ORDER eram exportados daqui).
+export { getAdjacentFormality, FORMALITY_ORDER }
 
 // Bulk/auto paths usam SEMPRE a spec padrão (selfie) de forma determinística;
 // formatos alternativos (daughter/dialogue/walk) são escolhidos manualmente no PromptGenerator.
@@ -291,13 +295,8 @@ export function getAdjacentBuckets(bucket) {
   return result
 }
 
-// ═══════════════════════════════════════════════════════════════
-// COERÊNCIA DE FORMALIDADE (Phase 16 / COH-04)
-// Escala ordinal de formalidade para proximidade de roupa.
-// Mesma abordagem de BUCKET_ORDER + getAdjacentBuckets (Phase 14).
-// ═══════════════════════════════════════════════════════════════
-
-export const FORMALITY_ORDER = ['casual', 'smart-casual', 'formal', 'black-tie']
+// COERÊNCIA DE FORMALIDADE (Phase 16 / COH-04): FORMALITY_ORDER + getAdjacentFormality
+// vivem em ./formality.js desde o Plan 003 (importados/re-exportados no topo).
 
 // ═══════════════════════════════════════════════════════════════
 // VARIAÇÃO DE CENA — SCENARIO_TYPE → CAMERA_TYPE (Phase 20 / VAR-05)
@@ -357,15 +356,6 @@ export function pickCompatibleTechSpec(scenarioType, technicalSpecs) {
     || null
 }
 
-export function getAdjacentFormality(level) {
-  const normalized = typeof level === 'string' ? level.trim().toLowerCase() : ''
-  const idx = FORMALITY_ORDER.indexOf(normalized)
-  if (idx === -1) return []
-  const result = []
-  if (idx > 0) result.push(FORMALITY_ORDER[idx - 1])
-  if (idx < FORMALITY_ORDER.length - 1) result.push(FORMALITY_ORDER[idx + 1])
-  return result
-}
 
 export function deriveSlotBucket(horario, timeBucketOverride) {
   // (a) Override válido (trim+lowercase, membro do BUCKET_ORDER)
@@ -623,26 +613,9 @@ export function generateSlotPrompt({
   if (belowCap.length > 0) availableOutfits = belowCap
   // else: auto-desativação — mantém availableOutfits inalterado (todas abaixo + acima do teto)
 
-  // (c) Proximidade de formalidade (D-16-07/08): só quando formality é truthy.
-  if (formality) {
-    const hasAnyDressCode = availableOutfits.some(o => o.dress_code && o.dress_code.trim())
-    if (hasAnyDressCode) {
-      // dist 0: dress_code exato
-      const exactFormality = availableOutfits.filter(o => o.dress_code === formality)
-      if (exactFormality.length > 0) {
-        availableOutfits = exactFormality
-      } else {
-        // dist ±1: vizinhos ordinais
-        const adjFormality = getAdjacentFormality(formality)
-        const adjacentFormality = availableOutfits.filter(o => adjFormality.includes(o.dress_code))
-        if (adjacentFormality.length > 0) {
-          availableOutfits = adjacentFormality
-        }
-        // else: camada 3 — availableOutfits inalterado (pool atual, inclui dress_code ausente)
-      }
-    }
-    // se nenhum outfit tem dress_code → pula restrição (D-16-08 graceful)
-  }
+  // (c) Formalidade do slot (D-16-07/08 + banda do Plan 003): exato → vizinho → inalterado.
+  // `formality` pode ser nível único ("formal") ou banda ("formal,black-tie") — ver formality.js.
+  availableOutfits = filterByFormality(availableOutfits, formality)
 
   // (d) Anti-repetição de par consecutivo (dress_code, bucket) por categoria (D-16-10).
   if (prevPair) {
