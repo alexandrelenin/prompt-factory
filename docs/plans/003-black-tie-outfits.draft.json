@@ -1,0 +1,105 @@
+[
+  {
+    "outfit_code": "BT-MAG-01", "_tier": "black-tie", "archetype": "magnata", "dress_code": "black-tie",
+    "style": "black-tie clássico", "color_palette": "preto, branco, prata",
+    "outfit_description": "Smoking preto clássico de corte impecável, com lapela acetinada e gravata borboleta de seda. Abotoaduras discretas de prata e sapatos de verniz completam a elegância de um homem que domina qualquer salão de gala.",
+    "status": "active"
+  },
+  {
+    "outfit_code": "BT-CAP-01", "_tier": "black-tie", "archetype": "capitao", "dress_code": "black-tie",
+    "style": "black-tie náutico", "color_palette": "azul-meia-noite, branco, prata",
+    "outfit_description": "Dinner jacket azul-meia-noite sobre camisa branca e gravata borboleta escura, um toque náutico de gala. Botões de madrepérola e sapatos pretos polidos evocam elegância à beira-mar ao anoitecer.",
+    "status": "active"
+  },
+  {
+    "outfit_code": "BT-CHE-01", "_tier": "black-tie", "archetype": "chef", "dress_code": "black-tie",
+    "style": "black-tie contemporâneo", "color_palette": "marfim, preto",
+    "outfit_description": "Dinner jacket branco marfim sobre camisa preta e gravata borboleta, o traje de gala de um chef renomado em noite de premiação. Corte ajustado e lapela acetinada transmitem sofisticação sem esforço.",
+    "status": "active"
+  },
+  {
+    "outfit_code": "BT-MUS-01", "_tier": "black-tie", "archetype": "musico", "dress_code": "black-tie",
+    "style": "black-tie de veludo", "color_palette": "bordô, preto",
+    "outfit_description": "Dinner jacket de veludo bordô sobre camisa preta e gravata borboleta de seda, a aura de um performer em noite de gala. Detalhes acetinados e sapatos de verniz completam o visual magnético do palco.",
+    "status": "active"
+  },
+  {
+    "outfit_code": "BT-ARQ-01", "_tier": "black-tie", "archetype": "arquiteto", "dress_code": "black-tie",
+    "style": "black-tie minimalista", "color_palette": "preto, grafite, branco",
+    "outfit_description": "Smoking preto minimalista de linhas puras e caimento perfeito, com camisa branca de colarinho discreto e lapela fina acetinada. Elegância arquitetônica, precisa e sem excessos.",
+    "status": "active"
+  },
+  {
+    "outfit_code": "BT-ESC-01", "_tier": "black-tie", "archetype": "escritor", "dress_code": "black-tie",
+    "style": "black-tie clássico", "color_palette": "preto, branco, dourado suave",
+    "outfit_description": "Smoking preto clássico com gravata borboleta e lenço de bolso, a elegância serena de uma noite de premiação literária. Óculos discretos e relógio fino reforçam o ar intelectual e refinado.",
+    "status": "active"
+  },
+  {
+    "outfit_code": "BT-MED-01", "_tier": "black-tie", "archetype": "medico", "dress_code": "black-tie",
+    "style": "black-tie sóbrio", "color_palette": "preto, branco, prata",
+    "outfit_description": "Smoking preto elegante sobre camisa branca engomada e gravata borboleta de seda, o traje de um jantar beneficente. Corte sóbrio e impecável transmite confiança e distinção.",
+    "status": "active"
+  },
+  {
+    "outfit_code": "BT-VIN-01", "_tier": "black-tie", "archetype": "vinhateiro", "dress_code": "black-tie",
+    "style": "black-tie rústico-refinado", "color_palette": "bordô, creme, marrom",
+    "outfit_description": "Dinner jacket de veludo bordô-escuro sobre camisa creme e gravata borboleta, elegância terrosa para a gala da vindima. Sapatos de couro envelhecido e um toque rústico-refinado que casa com as vinhas ao entardecer.",
+    "status": "active"
+  },
+  {
+    "outfit_code": "BT-RAN-01", "_tier": "black-tie", "archetype": "rancheiro", "dress_code": "black-tie",
+    "style": "black-tie western", "color_palette": "preto, prata",
+    "outfit_description": "Smoking preto com um toque western — bolo tie de prata no lugar da borboleta e botas de couro polido sob a calça alfaiada. A elegância de gala de um homem da terra, sem perder a identidade.",
+    "status": "active"
+  },
+  {
+    "outfit_code": "BT-CAR-01", "_tier": "black-tie", "archetype": "carpinteiro", "dress_code": "black-tie",
+    "style": "black-tie moderno", "color_palette": "grafite, preto, branco",
+    "outfit_description": "Smoking grafite de caimento impecável sobre camisa branca e gravata borboleta discreta, a elegância conquistada de um self-made man. Sapatos de couro e mãos fortes que contam a história por trás do terno.",
+    "status": "active"
+  },
+  {
+    "outfit_code": "BT-BOM-01", "_tier": "black-tie", "archetype": "bombeiro", "dress_code": "black-tie",
+    "style": "black-tie clássico", "color_palette": "preto, branco, vermelho sutil",
+    "outfit_description": "Smoking preto clássico com gravata borboleta e um lenço vermelho-sutil no bolso, o traje de gala de uma noite de caridade do corpo de bombeiros. Postura firme e presença calorosa de um herói fora de serviço.",
+    "status": "active"
+  },
+
+  {
+    "outfit_code": "FM-CAP-01", "_tier": "formal (rodízio da noite)", "archetype": "capitao", "dress_code": "formal",
+    "style": "formal náutico", "color_palette": "azul-marinho, branco, bege",
+    "outfit_description": "Blazer azul-marinho de lã sobre camisa branca e calça de alfaiataria bege, um visual náutico requintado sem ser formal demais. Sapatos de couro e um relógio robusto completam o ar de comando à vontade.",
+    "status": "active"
+  },
+  {
+    "outfit_code": "FM-ESC-01", "_tier": "formal (rodízio da noite)", "archetype": "escritor", "dress_code": "formal",
+    "style": "formal literário", "color_palette": "marrom, cinza, creme",
+    "outfit_description": "Terno de tweed marrom-acinzentado sobre camisa clara e sem gravata, a elegância intelectual de um escritor em noite de lançamento. Colete opcional e óculos de armação fina reforçam o ar literário e sofisticado.",
+    "status": "active"
+  },
+  {
+    "outfit_code": "FM-VIN-01", "_tier": "formal (rodízio da noite)", "archetype": "vinhateiro", "dress_code": "formal",
+    "style": "formal descontraído", "color_palette": "terroso, branco, marrom",
+    "outfit_description": "Terno de linho em tom terroso sobre camisa branca aberta no colarinho, elegância descontraída de um proprietário de vinícola. Sapatos de couro marrom e mangas levemente dobradas evocam refinamento entre as vinhas.",
+    "status": "active"
+  },
+  {
+    "outfit_code": "FM-RAN-01", "_tier": "formal (rodízio da noite)", "archetype": "rancheiro", "dress_code": "formal",
+    "style": "formal western", "color_palette": "cinza-carvão, branco, marrom",
+    "outfit_description": "Terno de lã cinza-carvão com um toque western — camisa de botão, colete e cinto de fivela discreta. Botas de couro polidas sob a calça alfaiada equilibram o formal com a identidade do campo.",
+    "status": "active"
+  },
+  {
+    "outfit_code": "FM-CAR-01", "_tier": "formal (rodízio da noite)", "archetype": "carpinteiro", "dress_code": "formal",
+    "style": "formal sóbrio", "color_palette": "azul-marinho, branco",
+    "outfit_description": "Terno azul-marinho de corte ajustado sobre camisa branca e gravata discreta, a versão bem-vestida de um mestre artesão. Sapatos de couro e um relógio simples transmitem solidez e capricho.",
+    "status": "active"
+  },
+  {
+    "outfit_code": "FM-BOM-01", "_tier": "formal (rodízio da noite)", "archetype": "bombeiro", "dress_code": "formal",
+    "style": "formal cerimonial", "color_palette": "cinza-escuro, branco, azul-marinho",
+    "outfit_description": "Terno cinza-escuro de caimento firme sobre camisa branca e gravata azul-marinho, o visual formal de um bombeiro em cerimônia oficial. Postura ereta e presença confiável de quem inspira respeito.",
+    "status": "active"
+  }
+]
