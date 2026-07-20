@@ -92,12 +92,12 @@ Códigos `BT-<ARQ>-01` (mesma convenção limpa do `FAM-` do 002; sem colisão c
 ## Próximos passos (caminho: banda de formalidade)
 
 1. ✅ **Ajuste de motor (banda de formalidade)** — feito e testado (commit `6ca5f7f`; `formality.js` + 18 testes; build/testes verdes; retrocompatível/inerte).
-2. ⬜ **Deploy do motor** — merge em `main` → staging auto-deploya (webhook) → validar → **deploy em prod** (API/UI Coolify; precisa da sua aprovação). Como a mudança é inerte até um slot ter banda, é deploy seguro (não muda a saída atual).
-3. ⬜ **Gerar `003-black-tie-outfits.draft.json`** import-ready: **17 outfits** (11 black-tie + 6 formal pros archetypes sem formal), descrições completas em PT, `style`/`color_palette`, `status=active`. Trago pra sua revisão (como o draft do 002).
-4. ⬜ **Importar em prod** (precisa aprovação; escreve na prod): `import-outfits.py` no padrão do `scripts/import-scenarios.py` (mesma realidade de rede/creds). **Ordem:** importar outfits **antes** do PATCH do slot.
-5. ⬜ **PATCH no slot 20h** → `formality="formal,black-tie"` (precisa aprovação; é o que **ativa** a banda). Fazer **depois** do deploy do motor (passo 2) e do import (passo 4).
-6. ⬜ **Gerar lote de teste** e conferir black-tie **alternando** com formal no `final_prompt` das 20h (não todo dia).
-7. ⬜ **Re-medir** com `scripts/measure-variety.py` e confirmar black-tie subindo de 0.
+2. ✅ **Deploy do motor em prod** (2026-07-20) — Contabo `SOURCE_COMMIT=a7d8861` (inclui `6ca5f7f`); prod 200 o deploy todo. Webhook do staging **desligado** (o double-deploy 503 recorreu → promover staging só via API a partir de agora).
+3. ✅ **Draft dos 17 outfits** — `003-black-tie-outfits.draft.json` (11 black-tie + 6 formal), validado.
+4. ✅ **Importado em prod** (2026-07-20) via `scripts/import-outfits.py` (rodando no contabo, container direto): 17 criados, **black-tie 0 → 11**, formal 10 → 16.
+5. ✅ **PATCH no slot 20h** → `formality="formal,black-tie"` (id `4kfj0yu766folrp`). Banda **ativa**. Verificado: os 11 archetypes têm formal+black-tie no pool da noite → rodízio garantido pra todos.
+6. ⬜ **Gerar lote de teste** (Alex, no app) e conferir black-tie **alternando** com formal no `final_prompt` das 20h. O motor+dados já provam o rodízio; falta ver saindo do fluxo real.
+7. ⬜ **Re-medir** com `scripts/measure-variety.py` depois de gerar — a saída ainda mostra black-tie 0 (nada gerado desde a ativação; sobe quando rodar o lote).
 
 ## Como consultar a prod (read-only)
 
