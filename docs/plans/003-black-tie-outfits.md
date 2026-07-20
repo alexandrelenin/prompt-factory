@@ -96,8 +96,8 @@ Códigos `BT-<ARQ>-01` (mesma convenção limpa do `FAM-` do 002; sem colisão c
 3. ✅ **Draft dos 17 outfits** — `003-black-tie-outfits.draft.json` (11 black-tie + 6 formal), validado.
 4. ✅ **Importado em prod** (2026-07-20) via `scripts/import-outfits.py` (rodando no contabo, container direto): 17 criados, **black-tie 0 → 11**, formal 10 → 16.
 5. ✅ **PATCH no slot 20h** → `formality="formal,black-tie"` (id `4kfj0yu766folrp`). Banda **ativa**. Verificado: os 11 archetypes têm formal+black-tie no pool da noite → rodízio garantido pra todos.
-6. ⬜ **Gerar lote de teste** (Alex, no app) e conferir black-tie **alternando** com formal no `final_prompt` das 20h. O motor+dados já provam o rodízio; falta ver saindo do fluxo real.
-7. ⬜ **Re-medir** com `scripts/measure-variety.py` depois de gerar — a saída ainda mostra black-tie 0 (nada gerado desde a ativação; sobe quando rodar o lote).
+6. ✅ **Lote de teste gerado + verificado (2026-07-20).** Lote dia 30 (40 prompts, 8 páginas): **20h = 3 formal + 5 black-tie, zero smart-casual** — a banda saiu impecável, black-tie só nas 20h. 2 dos posts black-tie são cenas de família (FAM-CAR-03, FAM-CHE-02). black-tie deu 5/8 nesse dia (varia por dia; medico dilui com 4 formais).
+7. ✅ **Verificado em prod.** (O "vazamento smart-casual às 20h" observado nos lotes 07-24→28 é de posts gerados **antes** do black-tie existir — não é regressão.) Frequência de black-tie é ajustável por quantidade de peças, sem código.
 
 ## Como consultar a prod (read-only)
 

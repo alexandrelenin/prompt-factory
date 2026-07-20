@@ -60,8 +60,8 @@ Prova de render (harness local, 2026-07-18): com spec companion → dispara `**f
 1. ✅ **Revisar/editar** `002-family-scenarios.draft.json` — importado como estava (distribuição validada: filha 11 · filho 11 · mãe 7 · neto 4; 28 main / 5 companion; 3 por arquétipo).
 2. ✅ **Importado para o PB de prod** (2026-07-18, aprovado pelo Alex). Script: `scripts/import-scenarios.py --commit` rodando **no contabo**, batendo direto no container PB (`http://10.0.1.8:8080`) — evita o Cloudflare 1010 e mantém as creds no servidor. Auth como usuário reviewer (role=admin) via coleção `users`; creds lidas do env do container Express in-process (`--creds-from-container`). Idempotente (pula `scenario_code` já existente); descarta chaves `_*`.
 3. ✅ **Spec companion na geração** — já é automático (ver seção acima). "Daughter Selfie" ativa em prod; nenhuma spec nova precisou ser criada.
-4. ⬜ **Gerar um lote de teste** no app (BulkGenerator) e conferir o "+pessoas" no `final_prompt`. Ação operacional do Alex. O render já foi provado em harness; falta ver saindo do fluxo real.
-5. ⬜ **Re-medir** a variedade (script da revisão) e confirmar que o % de situational sobe de ~0,1% (baseline: 2/456 ativos → agora 35).
+4. ✅ **Lote de teste gerado + verificado (2026-07-20).** Lote dia 30 (40 prompts): **situational 4/40 = 10%** (de 0,1%), 2 com bloco companion (fala do familiar). Famílias aparecendo em vários slots; 2 até em black-tie. Pareamento companion automático confirmado no fluxo real.
+5. ✅ **Re-medido.** situational na saída: ~0,1% → **10%** no lote novo. (Medição via query dia-a-dia em prod; `scripts/measure-variety.py` mede o agregado.)
 
 ### Notas de import que valem pra próxima vez (reutilizáveis)
 
