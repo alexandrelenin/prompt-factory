@@ -1,0 +1,1210 @@
+[
+ {
+  "collection": "outfits",
+  "id": "0aw7ocy6z388bwh",
+  "patch": {
+   "dress_code": "smart-casual"
+  },
+  "_note": "GapB dress_code RAN-O17"
+ },
+ {
+  "collection": "outfits",
+  "id": "4j41slrt02oktcd",
+  "patch": {
+   "dress_code": "casual"
+  },
+  "_note": "GapB dress_code RAN-O20"
+ },
+ {
+  "collection": "outfits",
+  "id": "e0ik5jekf7d76pa",
+  "patch": {
+   "dress_code": "smart-casual"
+  },
+  "_note": "GapB dress_code RAN-O19"
+ },
+ {
+  "collection": "outfits",
+  "id": "h5zig61gzffap9p",
+  "patch": {
+   "dress_code": "casual"
+  },
+  "_note": "GapB dress_code RAN-O18"
+ },
+ {
+  "collection": "outfits",
+  "id": "hlt2mtf0u0ylos6",
+  "patch": {
+   "dress_code": "smart-casual"
+  },
+  "_note": "GapB dress_code RAN-O16"
+ },
+ {
+  "collection": "outfits",
+  "id": "26xrg8xien47z3q",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO009"
+ },
+ {
+  "collection": "outfits",
+  "id": "27dp9zxegy2b69l",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO007"
+ },
+ {
+  "collection": "outfits",
+  "id": "2q586sumuw1d5kk",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO019"
+ },
+ {
+  "collection": "outfits",
+  "id": "38buhdells6u9mi",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO004"
+ },
+ {
+  "collection": "outfits",
+  "id": "3zau07w5zo6dyyn",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO020"
+ },
+ {
+  "collection": "outfits",
+  "id": "649zg449htuj71r",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO014"
+ },
+ {
+  "collection": "outfits",
+  "id": "68r3jn8eextw06g",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO003"
+ },
+ {
+  "collection": "outfits",
+  "id": "6kk548vvitg8qpn",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO001"
+ },
+ {
+  "collection": "outfits",
+  "id": "8fn1vqjn2quj99m",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO002"
+ },
+ {
+  "collection": "outfits",
+  "id": "bjqfjoqt6iqopz8",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO013"
+ },
+ {
+  "collection": "outfits",
+  "id": "d6vsgngfh5fsuwq",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO016"
+ },
+ {
+  "collection": "outfits",
+  "id": "dsa7orgv8n433cy",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO006"
+ },
+ {
+  "collection": "outfits",
+  "id": "h06t2wx7df7b27c",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO018"
+ },
+ {
+  "collection": "outfits",
+  "id": "hg4ofkvz5u8f95u",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO005"
+ },
+ {
+  "collection": "outfits",
+  "id": "l5d6w1gkrf5wkz1",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO017"
+ },
+ {
+  "collection": "outfits",
+  "id": "mpj3prjkq9k6q8t",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO015"
+ },
+ {
+  "collection": "outfits",
+  "id": "ncoyugwmf12ayh7",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO011"
+ },
+ {
+  "collection": "outfits",
+  "id": "q1enxhfhv839um2",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO012"
+ },
+ {
+  "collection": "outfits",
+  "id": "up5ung660e0w0xi",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO010"
+ },
+ {
+  "collection": "outfits",
+  "id": "vedzjjwfuzurvl7",
+  "patch": {
+   "status": "inactive"
+  },
+  "_note": "GapB deprecate WKO008"
+ },
+ {
+  "collection": "scenarios",
+  "id": "0e5ac9ug7pyiswk",
+  "patch": {
+   "archetype": "capitao"
+  },
+  "_note": "GapC WKS030→capitao"
+ },
+ {
+  "collection": "scenarios",
+  "id": "27t7cpkdyceewye",
+  "patch": {
+   "archetype": "bombeiro"
+  },
+  "_note": "GapC WKS042→bombeiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "491yfn99bz7w8hw",
+  "patch": {
+   "archetype": "capitao"
+  },
+  "_note": "GapC WKS080→capitao"
+ },
+ {
+  "collection": "scenarios",
+  "id": "60t6n14371ri918",
+  "patch": {
+   "archetype": "bombeiro"
+  },
+  "_note": "GapC WKS041→bombeiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "6j930gobu7qe3hh",
+  "patch": {
+   "archetype": "bombeiro"
+  },
+  "_note": "GapC WKS046→bombeiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "6tiwe649awg0pq1",
+  "patch": {
+   "archetype": "capitao"
+  },
+  "_note": "GapC WKS022→capitao"
+ },
+ {
+  "collection": "scenarios",
+  "id": "7daq2gdgxgsm7m6",
+  "patch": {
+   "archetype": "capitao"
+  },
+  "_note": "GapC WKS036→capitao"
+ },
+ {
+  "collection": "scenarios",
+  "id": "7qa8ueqgsbsrwwr",
+  "patch": {
+   "archetype": "capitao"
+  },
+  "_note": "GapC WKS115→capitao"
+ },
+ {
+  "collection": "scenarios",
+  "id": "8s2fgp80uk59dps",
+  "patch": {
+   "archetype": "rancheiro"
+  },
+  "_note": "GapC WKS085→rancheiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "a5j29df80v6vl41",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS002→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "cwztkdhk6f9095v",
+  "patch": {
+   "archetype": "rancheiro"
+  },
+  "_note": "GapC P01-S1→rancheiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "dt72cjf5bg408v1",
+  "patch": {
+   "archetype": "capitao"
+  },
+  "_note": "GapC WKS045→capitao"
+ },
+ {
+  "collection": "scenarios",
+  "id": "e5dkftq08jnxpba",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS006→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "eij54sw7odto1c9",
+  "patch": {
+   "archetype": "bombeiro"
+  },
+  "_note": "GapC WKS043→bombeiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "gskeqeb24wke00p",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS005→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "hmwe3gn0ug8wgz3",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS001→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "hwp8146w7lfqe43",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS008→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "hyxfn1v05qkdsfs",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS009→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "kv6d31wn7rda5be",
+  "patch": {
+   "archetype": "rancheiro"
+  },
+  "_note": "GapC WKS051→rancheiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "oum6v0inlthod2g",
+  "patch": {
+   "archetype": "rancheiro"
+  },
+  "_note": "GapC WKS120→rancheiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "ozknn0dujj7se4g",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS010→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "pbxn1kyd6f7wnmd",
+  "patch": {
+   "archetype": "rancheiro"
+  },
+  "_note": "GapC WKS049→rancheiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "rgiq682v8276gsl",
+  "patch": {
+   "archetype": "capitao"
+  },
+  "_note": "GapC WKS050→capitao"
+ },
+ {
+  "collection": "scenarios",
+  "id": "rzt2sm6zs645txx",
+  "patch": {
+   "archetype": "capitao"
+  },
+  "_note": "GapC WKS038→capitao"
+ },
+ {
+  "collection": "scenarios",
+  "id": "savxe002vrkfed0",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS003→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "sxmiowyhr1bg75x",
+  "patch": {
+   "archetype": "bombeiro"
+  },
+  "_note": "GapC WKS044→bombeiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "ulykuvmj1qmnau7",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS004→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "vxsf7zb6wtkfw3x",
+  "patch": {
+   "archetype": "rancheiro"
+  },
+  "_note": "GapC P01-S3→rancheiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "wncqr82q5cbvzey",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS007→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "xzw4yxn8im76xge",
+  "patch": {
+   "archetype": "rancheiro"
+  },
+  "_note": "GapC P01-S4→rancheiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "ic1c82yfcvwubrv",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS054→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "bty8xi5uqs92qzk",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS089→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "yn2ol1kg712o0t1",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS011→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "7iy3kpku302hugm",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS016→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "cl5hhedzc83s1ap",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS019→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "z93t8nzcfz0xhye",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS020→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "ymregzog1gt4thd",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS057→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "k825163k9aafi1b",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS058→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "de38q6if0qahawk",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS059→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "tswwm2zh2cxqyk3",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS061→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "tus8q19zvw0sg6v",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS084→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "2e743gysc23tujk",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS092→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "j5e8t69t8olu2sw",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS093→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "4s4bgzbdmsmylsf",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS094→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "jyg63w3brgeizgv",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS096→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "v1evhbsafdc99yd",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS119→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "zxv92hbljo7c1m0",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS013→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "c1d5fd3ekmghsng",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS014→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "328mvp1fsq2d08n",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS017→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "uyecyslzfn7nahe",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS075→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "0a86wh1wz3220q5",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS116→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "1g9nk2b0ha8d40s",
+  "patch": {
+   "archetype": "capitao"
+  },
+  "_note": "GapC WKS081→capitao"
+ },
+ {
+  "collection": "scenarios",
+  "id": "1pm5anzisamahhq",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS078→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "1ssg1772h74x2gw",
+  "patch": {
+   "archetype": "rancheiro"
+  },
+  "_note": "GapC WKS095→rancheiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "23avh8a2tybc01g",
+  "patch": {
+   "archetype": "bombeiro"
+  },
+  "_note": "GapC WKS091→bombeiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "2cbec45jckgbp8j",
+  "patch": {
+   "archetype": "chef"
+  },
+  "_note": "GapC WKS101→chef"
+ },
+ {
+  "collection": "scenarios",
+  "id": "2mdkcp3ovz31jyg",
+  "patch": {
+   "archetype": "vinhateiro"
+  },
+  "_note": "GapC WKS106→vinhateiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "2s47cuc87sgw3ki",
+  "patch": {
+   "archetype": "escritor"
+  },
+  "_note": "GapC WKS024→escritor"
+ },
+ {
+  "collection": "scenarios",
+  "id": "31ka6cq37pafzmn",
+  "patch": {
+   "archetype": "carpinteiro"
+  },
+  "_note": "GapC WKS105→carpinteiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "33z8319tocqjilq",
+  "patch": {
+   "archetype": "arquiteto"
+  },
+  "_note": "GapC WKS027→arquiteto"
+ },
+ {
+  "collection": "scenarios",
+  "id": "39wutz32si44ivh",
+  "patch": {
+   "archetype": "musico"
+  },
+  "_note": "GapC WKS102→musico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "3d4ih5wfre89swh",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS074→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "3fdilo2j9k7791a",
+  "patch": {
+   "archetype": "capitao"
+  },
+  "_note": "GapC WKS090→capitao"
+ },
+ {
+  "collection": "scenarios",
+  "id": "3jvhewc5cs7mhh6",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS067→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "5w9uwo9k61btbff",
+  "patch": {
+   "archetype": "rancheiro"
+  },
+  "_note": "GapC WKS113→rancheiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "65nco8554joi553",
+  "patch": {
+   "archetype": "bombeiro"
+  },
+  "_note": "GapC WKS048→bombeiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "695he1k7ae4xqvb",
+  "patch": {
+   "archetype": "chef"
+  },
+  "_note": "GapC WKS097→chef"
+ },
+ {
+  "collection": "scenarios",
+  "id": "76u978ba7lntyvr",
+  "patch": {
+   "archetype": "vinhateiro"
+  },
+  "_note": "GapC WKS055→vinhateiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "7v8c1cijre0b68z",
+  "patch": {
+   "archetype": "escritor"
+  },
+  "_note": "GapC WKS047→escritor"
+ },
+ {
+  "collection": "scenarios",
+  "id": "89cbi7ec7q4klo6",
+  "patch": {
+   "archetype": "carpinteiro"
+  },
+  "_note": "GapC WKS114→carpinteiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "8fz8huw0bs605qf",
+  "patch": {
+   "archetype": "arquiteto"
+  },
+  "_note": "GapC WKS063→arquiteto"
+ },
+ {
+  "collection": "scenarios",
+  "id": "8gbvz52e2d1oaid",
+  "patch": {
+   "archetype": "musico"
+  },
+  "_note": "GapC WKS031→musico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "8i1v0xtyeuj300s",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS033→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "9lj9ncg20qkmagh",
+  "patch": {
+   "archetype": "capitao"
+  },
+  "_note": "GapC WKS111→capitao"
+ },
+ {
+  "collection": "scenarios",
+  "id": "9zkqnjnilin548y",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS087→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "a2wagmhkm70l4by",
+  "patch": {
+   "archetype": "rancheiro"
+  },
+  "_note": "GapC WKS100→rancheiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "a5je47mog390a2n",
+  "patch": {
+   "archetype": "bombeiro"
+  },
+  "_note": "GapC WKS032→bombeiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "awzrvbrxiyrc6ge",
+  "patch": {
+   "archetype": "chef"
+  },
+  "_note": "GapC WKS064→chef"
+ },
+ {
+  "collection": "scenarios",
+  "id": "c1kx6b8r2vw8od3",
+  "patch": {
+   "archetype": "vinhateiro"
+  },
+  "_note": "GapC P01-S2→vinhateiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "cmjwx45vwmn25vg",
+  "patch": {
+   "archetype": "escritor"
+  },
+  "_note": "GapC P01-S5→escritor"
+ },
+ {
+  "collection": "scenarios",
+  "id": "cynjhzsbig2ub7m",
+  "patch": {
+   "archetype": "carpinteiro"
+  },
+  "_note": "GapC WKS040→carpinteiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "d3p1guhrjdv8mwy",
+  "patch": {
+   "archetype": "arquiteto"
+  },
+  "_note": "GapC WKS118→arquiteto"
+ },
+ {
+  "collection": "scenarios",
+  "id": "dvpbcejs445op61",
+  "patch": {
+   "archetype": "musico"
+  },
+  "_note": "GapC WKS034→musico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "end2p3qtl0vw27w",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS068→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "ey76ifkqd103l6v",
+  "patch": {
+   "archetype": "capitao"
+  },
+  "_note": "GapC WKS098→capitao"
+ },
+ {
+  "collection": "scenarios",
+  "id": "fpzn55rg9txbhyf",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS086→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "g425xwdsi2fp8i9",
+  "patch": {
+   "archetype": "rancheiro"
+  },
+  "_note": "GapC WKS056→rancheiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "g92kxafn4io85bq",
+  "patch": {
+   "archetype": "bombeiro"
+  },
+  "_note": "GapC WKS023→bombeiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "gr34tmhtykix9qw",
+  "patch": {
+   "archetype": "chef"
+  },
+  "_note": "GapC WKS072→chef"
+ },
+ {
+  "collection": "scenarios",
+  "id": "h86q893jx6aao44",
+  "patch": {
+   "archetype": "vinhateiro"
+  },
+  "_note": "GapC WKS012→vinhateiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "h91fv9f56whjsah",
+  "patch": {
+   "archetype": "escritor"
+  },
+  "_note": "GapC WKS082→escritor"
+ },
+ {
+  "collection": "scenarios",
+  "id": "ibq108jzizpmtbj",
+  "patch": {
+   "archetype": "carpinteiro"
+  },
+  "_note": "GapC WKS110→carpinteiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "ibrrnhhgwq7shal",
+  "patch": {
+   "archetype": "arquiteto"
+  },
+  "_note": "GapC WKS066→arquiteto"
+ },
+ {
+  "collection": "scenarios",
+  "id": "j3g3vse9jtqatyj",
+  "patch": {
+   "archetype": "musico"
+  },
+  "_note": "GapC WKS035→musico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "jb8gj0gvnrcmiwu",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS053→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "jjtqj6zb2jt4kzw",
+  "patch": {
+   "archetype": "capitao"
+  },
+  "_note": "GapC WKS021→capitao"
+ },
+ {
+  "collection": "scenarios",
+  "id": "jq2jbj10i8nb8wd",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS070→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "kebf4lb8sbv741q",
+  "patch": {
+   "archetype": "rancheiro"
+  },
+  "_note": "GapC WKS099→rancheiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "kvdjcymtajtt9ih",
+  "patch": {
+   "archetype": "bombeiro"
+  },
+  "_note": "GapC WKS029→bombeiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "l6an5ovzpgz4olr",
+  "patch": {
+   "archetype": "chef"
+  },
+  "_note": "GapC WKS121→chef"
+ },
+ {
+  "collection": "scenarios",
+  "id": "l79pwec7byb7lri",
+  "patch": {
+   "archetype": "vinhateiro"
+  },
+  "_note": "GapC WKS028→vinhateiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "lcxzc819989ruxk",
+  "patch": {
+   "archetype": "escritor"
+  },
+  "_note": "GapC WKS039→escritor"
+ },
+ {
+  "collection": "scenarios",
+  "id": "lv4h0ck40ekpkfk",
+  "patch": {
+   "archetype": "carpinteiro"
+  },
+  "_note": "GapC WKS083→carpinteiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "m6x37e9b37venws",
+  "patch": {
+   "archetype": "arquiteto"
+  },
+  "_note": "GapC WKS108→arquiteto"
+ },
+ {
+  "collection": "scenarios",
+  "id": "ngzolo2ujf215zc",
+  "patch": {
+   "archetype": "musico"
+  },
+  "_note": "GapC WKS052→musico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "q312a5b5ez0bwcm",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS025→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "q3jze5neq0xcero",
+  "patch": {
+   "archetype": "capitao"
+  },
+  "_note": "GapC WKS037→capitao"
+ },
+ {
+  "collection": "scenarios",
+  "id": "qi5swmn5u0sdgnk",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS103→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "r2g6hix9dy37bt2",
+  "patch": {
+   "archetype": "rancheiro"
+  },
+  "_note": "GapC WKS018→rancheiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "rverzw4cudv9nur",
+  "patch": {
+   "archetype": "bombeiro"
+  },
+  "_note": "GapC WKS112→bombeiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "s3ra2poc7m5qnyj",
+  "patch": {
+   "archetype": "chef"
+  },
+  "_note": "GapC WKS071→chef"
+ },
+ {
+  "collection": "scenarios",
+  "id": "sjzhw7pz06xppdy",
+  "patch": {
+   "archetype": "vinhateiro"
+  },
+  "_note": "GapC WKS015→vinhateiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "t9muf0ba5q0dwrz",
+  "patch": {
+   "archetype": "escritor"
+  },
+  "_note": "GapC WKS107→escritor"
+ },
+ {
+  "collection": "scenarios",
+  "id": "tgtlji7yss022s4",
+  "patch": {
+   "archetype": "carpinteiro"
+  },
+  "_note": "GapC WKS109→carpinteiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "tpjci4xd2n6zd7r",
+  "patch": {
+   "archetype": "arquiteto"
+  },
+  "_note": "GapC WKS079→arquiteto"
+ },
+ {
+  "collection": "scenarios",
+  "id": "vcrdru53c3lyt5u",
+  "patch": {
+   "archetype": "musico"
+  },
+  "_note": "GapC WKS062→musico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "w191cbpr97up351",
+  "patch": {
+   "archetype": "magnata"
+  },
+  "_note": "GapC WKS076→magnata"
+ },
+ {
+  "collection": "scenarios",
+  "id": "w4zk4wldu3zmcgo",
+  "patch": {
+   "archetype": "capitao"
+  },
+  "_note": "GapC WKS026→capitao"
+ },
+ {
+  "collection": "scenarios",
+  "id": "w7im2hxgtsz9q9y",
+  "patch": {
+   "archetype": "medico"
+  },
+  "_note": "GapC WKS073→medico"
+ },
+ {
+  "collection": "scenarios",
+  "id": "wshcpqx3sr2av3i",
+  "patch": {
+   "archetype": "rancheiro"
+  },
+  "_note": "GapC WKS088→rancheiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "x0oz0y3qwwfo4ea",
+  "patch": {
+   "archetype": "bombeiro"
+  },
+  "_note": "GapC WKS117→bombeiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "y1yss98o4s0u15e",
+  "patch": {
+   "archetype": "chef"
+  },
+  "_note": "GapC WKS104→chef"
+ },
+ {
+  "collection": "scenarios",
+  "id": "y5wxm0ajbomycpn",
+  "patch": {
+   "archetype": "vinhateiro"
+  },
+  "_note": "GapC WKS069→vinhateiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "yg419ojeuqzo44m",
+  "patch": {
+   "archetype": "escritor"
+  },
+  "_note": "GapC WKS065→escritor"
+ },
+ {
+  "collection": "scenarios",
+  "id": "yspk4n7b5x08fxf",
+  "patch": {
+   "archetype": "carpinteiro"
+  },
+  "_note": "GapC WKS077→carpinteiro"
+ },
+ {
+  "collection": "scenarios",
+  "id": "z99iv9bzi12zffp",
+  "patch": {
+   "archetype": "arquiteto"
+  },
+  "_note": "GapC WKS060→arquiteto"
+ }
+]

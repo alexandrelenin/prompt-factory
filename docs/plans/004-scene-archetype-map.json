@@ -1,0 +1,758 @@
+[
+ {
+  "code": "WKS030",
+  "id": "0e5ac9ug7pyiswk",
+  "archetype": "capitao",
+  "why": "fit limpo: sea"
+ },
+ {
+  "code": "WKS042",
+  "id": "27t7cpkdyceewye",
+  "archetype": "bombeiro",
+  "why": "fit limpo: gym"
+ },
+ {
+  "code": "WKS080",
+  "id": "491yfn99bz7w8hw",
+  "archetype": "capitao",
+  "why": "fit limpo: sea"
+ },
+ {
+  "code": "WKS041",
+  "id": "60t6n14371ri918",
+  "archetype": "bombeiro",
+  "why": "fit limpo: gym"
+ },
+ {
+  "code": "WKS046",
+  "id": "6j930gobu7qe3hh",
+  "archetype": "bombeiro",
+  "why": "fit limpo: gym"
+ },
+ {
+  "code": "WKS022",
+  "id": "6tiwe649awg0pq1",
+  "archetype": "capitao",
+  "why": "fit limpo: sea"
+ },
+ {
+  "code": "WKS036",
+  "id": "7daq2gdgxgsm7m6",
+  "archetype": "capitao",
+  "why": "fit limpo: sea"
+ },
+ {
+  "code": "WKS115",
+  "id": "7qa8ueqgsbsrwwr",
+  "archetype": "capitao",
+  "why": "fit limpo: sea"
+ },
+ {
+  "code": "WKS085",
+  "id": "8s2fgp80uk59dps",
+  "archetype": "rancheiro",
+  "why": "fit limpo: ranch"
+ },
+ {
+  "code": "WKS002",
+  "id": "a5j29df80v6vl41",
+  "archetype": "medico",
+  "why": "fit limpo: hosp"
+ },
+ {
+  "code": "P01-S1",
+  "id": "cwztkdhk6f9095v",
+  "archetype": "rancheiro",
+  "why": "fit limpo: ranch"
+ },
+ {
+  "code": "WKS045",
+  "id": "dt72cjf5bg408v1",
+  "archetype": "capitao",
+  "why": "fit limpo: sea"
+ },
+ {
+  "code": "WKS006",
+  "id": "e5dkftq08jnxpba",
+  "archetype": "medico",
+  "why": "fit limpo: hosp"
+ },
+ {
+  "code": "WKS043",
+  "id": "eij54sw7odto1c9",
+  "archetype": "bombeiro",
+  "why": "fit limpo: gym"
+ },
+ {
+  "code": "WKS005",
+  "id": "gskeqeb24wke00p",
+  "archetype": "medico",
+  "why": "fit limpo: hosp"
+ },
+ {
+  "code": "WKS001",
+  "id": "hmwe3gn0ug8wgz3",
+  "archetype": "medico",
+  "why": "fit limpo: hosp"
+ },
+ {
+  "code": "WKS008",
+  "id": "hwp8146w7lfqe43",
+  "archetype": "medico",
+  "why": "fit limpo: hosp"
+ },
+ {
+  "code": "WKS009",
+  "id": "hyxfn1v05qkdsfs",
+  "archetype": "medico",
+  "why": "fit limpo: hosp"
+ },
+ {
+  "code": "WKS051",
+  "id": "kv6d31wn7rda5be",
+  "archetype": "rancheiro",
+  "why": "fit limpo: ranch"
+ },
+ {
+  "code": "WKS120",
+  "id": "oum6v0inlthod2g",
+  "archetype": "rancheiro",
+  "why": "fit limpo: ranch"
+ },
+ {
+  "code": "WKS010",
+  "id": "ozknn0dujj7se4g",
+  "archetype": "medico",
+  "why": "fit limpo: hosp"
+ },
+ {
+  "code": "WKS049",
+  "id": "pbxn1kyd6f7wnmd",
+  "archetype": "rancheiro",
+  "why": "fit limpo: ranch"
+ },
+ {
+  "code": "WKS050",
+  "id": "rgiq682v8276gsl",
+  "archetype": "capitao",
+  "why": "fit limpo: sea"
+ },
+ {
+  "code": "WKS038",
+  "id": "rzt2sm6zs645txx",
+  "archetype": "capitao",
+  "why": "fit limpo: sea"
+ },
+ {
+  "code": "WKS003",
+  "id": "savxe002vrkfed0",
+  "archetype": "medico",
+  "why": "fit limpo: hosp"
+ },
+ {
+  "code": "WKS044",
+  "id": "sxmiowyhr1bg75x",
+  "archetype": "bombeiro",
+  "why": "fit limpo: gym"
+ },
+ {
+  "code": "WKS004",
+  "id": "ulykuvmj1qmnau7",
+  "archetype": "medico",
+  "why": "fit limpo: hosp"
+ },
+ {
+  "code": "P01-S3",
+  "id": "vxsf7zb6wtkfw3x",
+  "archetype": "rancheiro",
+  "why": "fit limpo: ranch"
+ },
+ {
+  "code": "WKS007",
+  "id": "wncqr82q5cbvzey",
+  "archetype": "medico",
+  "why": "fit limpo: hosp"
+ },
+ {
+  "code": "P01-S4",
+  "id": "xzw4yxn8im76xge",
+  "archetype": "rancheiro",
+  "why": "fit limpo: ranch"
+ },
+ {
+  "code": "WKS054",
+  "id": "ic1c82yfcvwubrv",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS089",
+  "id": "bty8xi5uqs92qzk",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS011",
+  "id": "yn2ol1kg712o0t1",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS016",
+  "id": "7iy3kpku302hugm",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS019",
+  "id": "cl5hhedzc83s1ap",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS020",
+  "id": "z93t8nzcfz0xhye",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS057",
+  "id": "ymregzog1gt4thd",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS058",
+  "id": "k825163k9aafi1b",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS059",
+  "id": "de38q6if0qahawk",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS061",
+  "id": "tswwm2zh2cxqyk3",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS084",
+  "id": "tus8q19zvw0sg6v",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS092",
+  "id": "2e743gysc23tujk",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS093",
+  "id": "j5e8t69t8olu2sw",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS094",
+  "id": "4s4bgzbdmsmylsf",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS096",
+  "id": "jyg63w3brgeizgv",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS119",
+  "id": "v1evhbsafdc99yd",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS013",
+  "id": "zxv92hbljo7c1m0",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS014",
+  "id": "c1d5fd3ekmghsng",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS017",
+  "id": "328mvp1fsq2d08n",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS075",
+  "id": "uyecyslzfn7nahe",
+  "archetype": "magnata",
+  "why": "aviação premium/pilotagem → magnata"
+ },
+ {
+  "code": "WKS116",
+  "id": "0a86wh1wz3220q5",
+  "archetype": "magnata",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS081",
+  "id": "1g9nk2b0ha8d40s",
+  "archetype": "capitao",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS078",
+  "id": "1pm5anzisamahhq",
+  "archetype": "medico",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS095",
+  "id": "1ssg1772h74x2gw",
+  "archetype": "rancheiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS091",
+  "id": "23avh8a2tybc01g",
+  "archetype": "bombeiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS101",
+  "id": "2cbec45jckgbp8j",
+  "archetype": "chef",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS106",
+  "id": "2mdkcp3ovz31jyg",
+  "archetype": "vinhateiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS024",
+  "id": "2s47cuc87sgw3ki",
+  "archetype": "escritor",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS105",
+  "id": "31ka6cq37pafzmn",
+  "archetype": "carpinteiro",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS027",
+  "id": "33z8319tocqjilq",
+  "archetype": "arquiteto",
+  "why": "distribuído (outro)"
+ },
+ {
+  "code": "WKS102",
+  "id": "39wutz32si44ivh",
+  "archetype": "musico",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS074",
+  "id": "3d4ih5wfre89swh",
+  "archetype": "magnata",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS090",
+  "id": "3fdilo2j9k7791a",
+  "archetype": "capitao",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS067",
+  "id": "3jvhewc5cs7mhh6",
+  "archetype": "medico",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS113",
+  "id": "5w9uwo9k61btbff",
+  "archetype": "rancheiro",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS048",
+  "id": "65nco8554joi553",
+  "archetype": "bombeiro",
+  "why": "distribuído (outro)"
+ },
+ {
+  "code": "WKS097",
+  "id": "695he1k7ae4xqvb",
+  "archetype": "chef",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS055",
+  "id": "76u978ba7lntyvr",
+  "archetype": "vinhateiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS047",
+  "id": "7v8c1cijre0b68z",
+  "archetype": "escritor",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS114",
+  "id": "89cbi7ec7q4klo6",
+  "archetype": "carpinteiro",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS063",
+  "id": "8fz8huw0bs605qf",
+  "archetype": "arquiteto",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS031",
+  "id": "8gbvz52e2d1oaid",
+  "archetype": "musico",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS033",
+  "id": "8i1v0xtyeuj300s",
+  "archetype": "magnata",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS111",
+  "id": "9lj9ncg20qkmagh",
+  "archetype": "capitao",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS087",
+  "id": "9zkqnjnilin548y",
+  "archetype": "medico",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS100",
+  "id": "a2wagmhkm70l4by",
+  "archetype": "rancheiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS032",
+  "id": "a5je47mog390a2n",
+  "archetype": "bombeiro",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS064",
+  "id": "awzrvbrxiyrc6ge",
+  "archetype": "chef",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "P01-S2",
+  "id": "c1kx6b8r2vw8od3",
+  "archetype": "vinhateiro",
+  "why": "distribuído (outro)"
+ },
+ {
+  "code": "P01-S5",
+  "id": "cmjwx45vwmn25vg",
+  "archetype": "escritor",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS040",
+  "id": "cynjhzsbig2ub7m",
+  "archetype": "carpinteiro",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS118",
+  "id": "d3p1guhrjdv8mwy",
+  "archetype": "arquiteto",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS034",
+  "id": "dvpbcejs445op61",
+  "archetype": "musico",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS068",
+  "id": "end2p3qtl0vw27w",
+  "archetype": "magnata",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS098",
+  "id": "ey76ifkqd103l6v",
+  "archetype": "capitao",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS086",
+  "id": "fpzn55rg9txbhyf",
+  "archetype": "medico",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS056",
+  "id": "g425xwdsi2fp8i9",
+  "archetype": "rancheiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS023",
+  "id": "g92kxafn4io85bq",
+  "archetype": "bombeiro",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS072",
+  "id": "gr34tmhtykix9qw",
+  "archetype": "chef",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS012",
+  "id": "h86q893jx6aao44",
+  "archetype": "vinhateiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS082",
+  "id": "h91fv9f56whjsah",
+  "archetype": "escritor",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS110",
+  "id": "ibq108jzizpmtbj",
+  "archetype": "carpinteiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS066",
+  "id": "ibrrnhhgwq7shal",
+  "archetype": "arquiteto",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS035",
+  "id": "j3g3vse9jtqatyj",
+  "archetype": "musico",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS053",
+  "id": "jb8gj0gvnrcmiwu",
+  "archetype": "magnata",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS021",
+  "id": "jjtqj6zb2jt4kzw",
+  "archetype": "capitao",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS070",
+  "id": "jq2jbj10i8nb8wd",
+  "archetype": "medico",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS099",
+  "id": "kebf4lb8sbv741q",
+  "archetype": "rancheiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS029",
+  "id": "kvdjcymtajtt9ih",
+  "archetype": "bombeiro",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS121",
+  "id": "l6an5ovzpgz4olr",
+  "archetype": "chef",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS028",
+  "id": "l79pwec7byb7lri",
+  "archetype": "vinhateiro",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS039",
+  "id": "lcxzc819989ruxk",
+  "archetype": "escritor",
+  "why": "distribuído (outro)"
+ },
+ {
+  "code": "WKS083",
+  "id": "lv4h0ck40ekpkfk",
+  "archetype": "carpinteiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS108",
+  "id": "m6x37e9b37venws",
+  "archetype": "arquiteto",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS052",
+  "id": "ngzolo2ujf215zc",
+  "archetype": "musico",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS025",
+  "id": "q312a5b5ez0bwcm",
+  "archetype": "magnata",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS037",
+  "id": "q3jze5neq0xcero",
+  "archetype": "capitao",
+  "why": "distribuído (outro)"
+ },
+ {
+  "code": "WKS103",
+  "id": "qi5swmn5u0sdgnk",
+  "archetype": "medico",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS018",
+  "id": "r2g6hix9dy37bt2",
+  "archetype": "rancheiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS112",
+  "id": "rverzw4cudv9nur",
+  "archetype": "bombeiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS071",
+  "id": "s3ra2poc7m5qnyj",
+  "archetype": "chef",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS015",
+  "id": "sjzhw7pz06xppdy",
+  "archetype": "vinhateiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS107",
+  "id": "t9muf0ba5q0dwrz",
+  "archetype": "escritor",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS109",
+  "id": "tgtlji7yss022s4",
+  "archetype": "carpinteiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS079",
+  "id": "tpjci4xd2n6zd7r",
+  "archetype": "arquiteto",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS062",
+  "id": "vcrdru53c3lyt5u",
+  "archetype": "musico",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS076",
+  "id": "w191cbpr97up351",
+  "archetype": "magnata",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS026",
+  "id": "w4zk4wldu3zmcgo",
+  "archetype": "capitao",
+  "why": "distribuído (lounge)"
+ },
+ {
+  "code": "WKS073",
+  "id": "w7im2hxgtsz9q9y",
+  "archetype": "medico",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS088",
+  "id": "wshcpqx3sr2av3i",
+  "archetype": "rancheiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS117",
+  "id": "x0oz0y3qwwfo4ea",
+  "archetype": "bombeiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS104",
+  "id": "y1yss98o4s0u15e",
+  "archetype": "chef",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS069",
+  "id": "y5wxm0ajbomycpn",
+  "archetype": "vinhateiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS065",
+  "id": "yg419ojeuqzo44m",
+  "archetype": "escritor",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS077",
+  "id": "yspk4n7b5x08fxf",
+  "archetype": "carpinteiro",
+  "why": "distribuído (aviação-lifestyle)"
+ },
+ {
+  "code": "WKS060",
+  "id": "z99iv9bzi12zffp",
+  "archetype": "arquiteto",
+  "why": "distribuído (aviação-lifestyle)"
+ }
+]

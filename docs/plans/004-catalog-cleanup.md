@@ -2,7 +2,9 @@
 
 _Criado: 2026-07-20. Handoff auto-contido — dá pra limpar o contexto e retomar só com este arquivo + a memória `prompt-catalog-variety-gaps`. Segue o espírito do `003-black-tie-outfits.md`._
 
-> **Rascunho para o Alex revisar. Nada escrito em prod.** ⚠️ **Spoiler honesto:** a investigação achou que **2 dos 3 "gaps" são quase não-issues** — os números da revisão (75 / 28 / 252) assustam mais do que o problema real. O catálogo está mais saudável do que parecia. O único item substantivo é o **Gap C**, e mesmo ele é uma **oportunidade de variedade opt-in**, não um bug a consertar. Leia os vereditos antes de decidir mexer em qualquer coisa.
+> ✅ **APLICADO EM PROD 2026-07-20/21.** Gap A: nada a fazer (75 inativos). Gap B: 5 rancheiro ganharam `dress_code`, 20 outfits mortos → `inactive`. Gap C (escolha do Alex = C2 curado): os 126 cenários estrandados ganharam `archetype` — **0 ativos sem archetype** (era 126); pool de cena por archetype subiu de 33 → 39–60 (magnata +82%). Aviação: 20 premium/pilotagem → magnata, resto (lifestyle) distribuído entre todos. 151 PATCHes via `scripts/backfill-catalog.py` (contabo/container direto). Mapa: `004-scene-archetype-map.json`. Impacto na SAÍDA aparece nos próximos lotes gerados.
+>
+> _(Contexto original abaixo — a investigação achou que 2 dos 3 gaps eram quase não-issues; o único substantivo era o Gap C, tratado como boost de variedade opt-in.)_
 
 ## Por que isso existe
 
@@ -75,12 +77,17 @@ O Alex quis fechar os gaps de catálogo da revisão de 17/07 (75 cenários sem `
 - **C1 (união)** muda a distribuição de cena de TODA a geração — testar num lote antes de considerar definitivo. **C2** é aditivo e mais seguro (só preenche `archetype` de quem estava parado).
 - **Ferramental:** os scripts `.mjs` de backfill (`retag-scenarios.mjs`, `classify-dress-code.js`) assumem **node + creds superuser + URL morto** (`pb.institutosintonia.com.br`). Prod hoje é python-no-contabo + container direto (`http://10.0.1.8:8080`) + creds reviewer. Qualquer backfill vai precisar de um script python no padrão do `scripts/import-scenarios.py` / `import-outfits.py` (ou adaptar os `.mjs`). Nenhum backfill roda "como está".
 
-## Próximos passos (decisões do Alex)
+## Resultado (aplicado 2026-07-20/21)
 
-1. ⬜ **Gap A:** confirmar **dropar** (não fazer nada). *(recomendado)*
-2. ⬜ **Gap B:** classificar `dress_code` dos **5 rancheiro** (sim/não) + decidir os 20 genéricos (deprecar vs ignorar).
-3. ⬜ **Gap C:** escolher **C4 (deixar)** / **C2 (atribuir archetype aos 126 — boost de variedade)** / C3 (deprecar) / ~~C1~~ (não recomendado).
-4. ⬜ Se B e/ou C2 forem "sim": eu escrevo o(s) script(s) python de classificação+backfill (padrão dos 002/003), rodo dry-run, e **com sua aprovação** aplico em prod → depois lote de teste + `measure-variety.py`.
+1. ✅ **Gap A:** nada a fazer (75 sem `scenario_type` = todos inativos, impacto zero).
+2. ✅ **Gap B:** 5 rancheiro classificados (`RAN-O16/O17/O19`→smart-casual, `RAN-O18/O20`→casual; nenhum formal → param de cair no 20h); 20 outfits `WKO*` mortos → `inactive`.
+3. ✅ **Gap C = C2 curado** (escolha do Alex): 126 cenários ganharam `archetype`. Fits limpos na casa natural (hospital→medico, mar→capitao, rancho→rancheiro, academia→bombeiro); 20 cenas de aviação premium/pilotagem → magnata; aviação-lifestyle + lounge distribuídos entre TODOS (ideia do Alex: qualquer silver-fox pode ter cena aspiracional de avião). **0 cenários ativos sem archetype** (era 126); pool por archetype 33 → 39-60. Ressalva do "~4x": ganho real +18% a +82% (base era 33, não ~8).
+4. ⬜ **Verificar na saída:** gerar um lote e conferir se a variedade de cena por archetype sobe (esp. cenas de aviação/lifestyle aparecendo). O supply cresceu; a saída melhora nos próximos lotes.
+
+## Artefatos
+- `docs/plans/004-scene-archetype-map.json` — mapa código→archetype (fonte de verdade do Gap C, auditável).
+- `docs/plans/004-backfill-ops.json` — as 151 operações aplicadas (5 dress_code + 20 deprecate + 126 archetype).
+- `scripts/backfill-catalog.py` — aplicador genérico de PATCHes (reusável pra próximos backfills).
 
 ## Como consultar a prod (read-only)
 
