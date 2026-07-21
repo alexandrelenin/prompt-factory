@@ -1,6 +1,6 @@
 # HANDOFF — estado atual do prompt-factory
 
-_Última atualização: 2026-07-17. Leia isto primeiro ao retomar. Fatos duráveis também estão na memória do Claude (`repo-topology-consolidated-single-repo`, `planning-methodology-decision`, `prompt-factory-deploy-wiring-reality`, `prefers-parking-ballooning-tangents`)._
+_Última atualização: 2026-07-21. Leia isto primeiro ao retomar. Fatos duráveis também estão na memória do Claude (`repo-topology-consolidated-single-repo`, `planning-methodology-decision`, `prompt-factory-deploy-wiring-reality`, `prefers-parking-ballooning-tangents`)._
 
 ## O que está no ar agora
 
@@ -17,7 +17,7 @@ _Última atualização: 2026-07-17. Leia isto primeiro ao retomar. Fatos duráve
 
 ## Deploy (fluxo REAL — o CLAUDE.md antigo estava errado)
 
-- **Staging (druska)** — auto-deploy por **webhook** no push de `main`. App uuid `nlcuerhphhsx5colix4qteam`, `staging-prompt-factory.readclarito.com`.
+- **Staging (druska)** — ⚠️ **auto-deploy DESLIGADO desde 2026-07-20** (webhook `629427703` → `active=false`, por causa da corrida 503 duplicadora). **Staging agora é API-only, igual à prod** — dê push em `main` à vontade, mas o deploy do staging **não sai sozinho**; dispare pelo curl abaixo. App uuid `nlcuerhphhsx5colix4qteam`, `staging-prompt-factory.readclarito.com`.
 - **Produção (Contabo)** — **NÃO** é por tag. Deploy manual via **API** puxando `main` HEAD. App uuid `marv90lu59ix8894wbjzqaqe`, `prompt-factory.readclarito.com`.
 - **Disparar deploy (o jeito confiável):**
   ```bash
@@ -43,7 +43,7 @@ _Última atualização: 2026-07-17. Leia isto primeiro ao retomar. Fatos duráve
 | **Lacunas de variedade do catálogo** | Revisão 17/07 (1.756 prompts): +pessoas ~1%, **black-tie 0**, 75 cenários sem `scenario_type`, 219 nunca usados. +pessoas e black-tie **resolvidos** (002/003). | memória `prompt-catalog-variety-gaps` |
 | **Limpeza de catálogo (75/28/252)** | ✅ **APLICADO em prod 2026-07-20/21.** Gap A: nada (75 inativos). Gap B: 5 rancheiro c/ `dress_code`, 20 WKO* → inactive. Gap C=C2 curado: 126 cenários ganharam `archetype` (**0 estrandados**, era 126; pool 33→39-60/arch, magnata +82%). Aviação: 20 premium→magnata, lifestyle distribuído. 151 PATCHes via `backfill-catalog.py`. Falta só ver na saída (próximo lote). | `docs/plans/004-catalog-cleanup.md` (+`.map.json`, `scripts/backfill-catalog.py`) |
 | **Promover follow-ups pra prod** | ✅ **Feito 2026-07-17** — prod em `8a102bb` (deploy API, 200). Rollback: `d564a61`. | HANDOFF §Deploy |
-| **Desligar auto-deploy do webhook (staging)** | 🚨 **A corrida 503 RECORREU 2026-07-20** (push de `7e44d75` → **2 deploys concorrentes** → 0 container/503; recuperado com 1 deploy via API, staging 200). Isso é o gatilho da decisão de 17/07 → **considerar desativar** o webhook (hook `629427703` → `active=false`) e promover staging só via API. **Decisão do Alex pendente.** | CLAUDE.md (armadilha) |
+| **Desligar auto-deploy do webhook (staging)** | ✅ **FEITO** (verificado 2026-07-21). O webhook `629427703` (→ druska, evento `push`, **único** do repo) está `active=false` **desde 2026-07-20 15:59Z** — desligado ~37 min após a corrida 503 daquele dia (última entrega 15:22Z, push/200; **não** foi auto-desativação do GitHub, `last_response`=200). **Staging agora é API-only** (ver §Deploy). Reativar se precisar: `gh api repos/alexandrelenin/prompt-factory/hooks/629427703 -X PATCH -F active=true`. ⚠️ Coolify pode recriar/reativar o hook se você **re-salvar a config do source** no painel — reconferir depois de mexer lá. | HANDOFF §Deploy · CLAUDE.md (armadilha) |
 | **GSD follow-ups diferidos** | **Feitos 2026-07-17** (WR-02/04/05 export, WR-04 revisor em `532e563`). Resta só os itens **Info** do todo 30 (escape de `persona_id`, `max_repetition_days` na UI, custo hardcoded gpt-4o-mini). | `.planning/todos/pending/29-*, 30-*` |
 | **MODEL-04 UAT** | Bloqueado — precisa 2ª API key não-OpenAI | `.planning/` (v4.0) |
 
