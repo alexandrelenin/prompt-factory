@@ -10,6 +10,7 @@ import Speeches from './pages/Speeches'
 import Outfits from './pages/Outfits'
 import TechnicalSpecs from './pages/TechnicalSpecs'
 import PromptGenerator from './pages/PromptGenerator'
+import ImageStudio from './pages/ImageStudio'
 import BulkGenerator from './pages/BulkGenerator'
 import GeneratedPrompts from './pages/GeneratedPrompts'
 import ProductionCalendar from './pages/ProductionCalendar'
@@ -28,6 +29,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/generator" element={<PromptGenerator />} />
+          <Route path="/imagens" element={<ImageStudio />} />
           <Route path="/bulk" element={<BulkGenerator />} />
           <Route path="/pages" element={<Pages />} />
           <Route path="/personas" element={<Personas />} />
