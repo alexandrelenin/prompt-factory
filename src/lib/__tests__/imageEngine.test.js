@@ -1,10 +1,10 @@
 /**
- * Tests for buildImagePrompt function — image prompt generation.
+ * Tests for buildImagePrompt AND generateImageSlotPrompt — image prompt generation.
  *
  * Node-pure style (no vitest/jest runtime).
  * Run: node src/lib/__tests__/imageEngine.test.js
  *
- * Covers:
+ * Covers (buildImagePrompt):
  *   - buildImagePrompt() in photo mode (no speech) — Photorealistic portrait, gesture, aspect ratio, no text overlay
  *   - buildImagePrompt() in quote mode (with speech) — includes Text overlay (Spanish...) with speech text
  *   - Negative prompt merges both imageSpec.negative_text + persona.negative_rules
@@ -13,7 +13,27 @@
  * Note: We inline buildImagePrompt logic here (same pattern as promptEngine.speechLayers.test.js)
  * to avoid browser module dependencies (storage, pb) while testing the core logic.
  * The actual imageEngine.js module is identical to this logic.
+ *
+ * Covers (generateImageSlotPrompt — Task 2.1):
+ *   - Pool-insufficient → null (no scenarios / no outfits / no gestures / no specs)
+ *   - photo does NOT require a speech; quote DOES (null when none available)
+ *   - respects formality (real filterByFormality import from ../formality.js)
+ *   - respects slotBucket (exact → adjacent → unchanged)
+ *
+ * KNOWN LIMITATION (documented per Task 2.1 brief): `imageEngine.js` cannot be
+ * imported in plain Node — it imports `./promptEngine.js`, which transitively
+ * imports `./pb` / `./storage` (extensionless + `import.meta.env`) that only
+ * resolve under Vite. So this section does NOT import the real
+ * `generateImageSlotPrompt` — it exercises a MIRROR of its selection logic,
+ * built from: the REAL `filterByFormality` (imported from ../formality.js,
+ * which has zero pb/storage deps and IS Node-importable), inline tiny copies
+ * of `sceneBucket`/`getAdjacentBuckets` (copied from promptEngine.js), and a
+ * stub `buildImagePrompt` that returns a fixed {prompt, caption}. The real
+ * `generateImageSlotPrompt` in imageEngine.js is integration-verified
+ * separately via the Task 2.2 bulk browser E2E.
  */
+
+import { filterByFormality } from '../formality.js'
 
 // ─── Helpers inlined to avoid browser dependencies ───────────────────────────
 // Mock personaAppearance (same as personaText.js)
@@ -68,6 +88,139 @@ function buildImagePrompt({ persona, scenario, outfit, gesture, imageSpec, speec
   ].join('\n\n')
 
   return { prompt, caption }
+}
+
+// ─── generateImageSlotPrompt mirror (Task 2.1) ──────────────────────────────
+// sceneBucket / getAdjacentBuckets — inline copies of promptEngine.js (read-only source,
+// not modified). Kept byte-for-byte equivalent to the exported originals.
+const TIME_OF_DAY_TO_BUCKET = {
+  'sunrise': 'manhã', 'morning': 'manhã',
+  'midday': 'tarde', 'afternoon': 'tarde',
+  'sunset': 'fim-de-tarde', 'dusk': 'fim-de-tarde', 'golden hour': 'fim-de-tarde',
+  'twilight': 'noite', 'early evening': 'noite', 'evening': 'noite', 'night': 'noite',
+}
+const BUCKET_ORDER = ['manhã', 'tarde', 'fim-de-tarde', 'noite']
+
+function sceneBucket(scenario) {
+  const tod = scenario?.time_of_day?.trim()?.toLowerCase()
+  return TIME_OF_DAY_TO_BUCKET[tod] ?? null
+}
+
+function getAdjacentBuckets(bucket) {
+  const idx = BUCKET_ORDER.indexOf(bucket)
+  if (idx === -1) return []
+  const result = []
+  if (idx > 0) result.push(BUCKET_ORDER[idx - 1])
+  if (idx < BUCKET_ORDER.length - 1) result.push(BUCKET_ORDER[idx + 1])
+  return result
+}
+
+// Stub buildImagePrompt — fixed output, so the mirror below tests SELECTION
+// decisions only (which scenario/outfit/gesture/speech/spec got chosen),
+// not prompt-string assembly (already covered above).
+function stubBuildImagePrompt({ persona, scenario, outfit, gesture, imageSpec, speech, kind }) {
+  return { prompt: 'STUB_PROMPT', caption: 'STUB_CAPTION' }
+}
+
+// Mirror of generateImageSlotPrompt (src/lib/imageEngine.js) — selection logic only.
+// Kept in lockstep with the real function; see the module doc-comment above for why
+// this file can't import the real one directly.
+function generateImageSlotPrompt({
+  persona,
+  page = null,
+  scenarios,
+  outfits,
+  gestures,
+  imageSpecs,
+  speeches = [],
+  kind = 'photo',
+  formality = null,
+  emotionCategories = [],
+  intensities = [],
+  usedScenarioCount = {},
+  slotBucket = null,
+}) {
+  // 1. Scenario pool (archetype + fallback).
+  const matchScenarios = scenarios.filter(s => s.archetype === persona.archetype && s.status === 'active')
+  const fallbackScenarios = scenarios.filter(s => !s.archetype && s.status === 'active')
+  const poolScenarios = matchScenarios.length > 0 ? matchScenarios : fallbackScenarios
+  if (!poolScenarios.length) return null
+
+  // 2. Outfit pool (archetype + fallback).
+  const matchOutfits = outfits.filter(o => o.archetype === persona.archetype && o.status === 'active')
+  const fallbackOutfits = outfits.filter(o => !o.archetype && o.status === 'active')
+  const poolOutfits = matchOutfits.length > 0 ? matchOutfits : fallbackOutfits
+  if (!poolOutfits.length) return null
+
+  // 3. Gestures.
+  const activeGestures = gestures.filter(g => g.status === 'active')
+  if (!activeGestures.length) return null
+
+  // 4. Specs.
+  const activeSpecs = imageSpecs.filter(s => s.status === 'active')
+  if (!activeSpecs.length) return null
+  const imageSpec = activeSpecs[Math.floor(Math.random() * activeSpecs.length)]
+
+  // 5. Available scenarios: prefer usedScenarioCount < 2; fallback to full pool.
+  let availableScenarios = poolScenarios.filter(s => (usedScenarioCount[s.id] || 0) < 2)
+  if (availableScenarios.length === 0) availableScenarios = poolScenarios
+
+  // Bucket sub-filter: exact bucket → adjacent buckets → pool unchanged.
+  if (slotBucket) {
+    const exactBucket = availableScenarios.filter(s => sceneBucket(s) === slotBucket)
+    if (exactBucket.length > 0) {
+      availableScenarios = exactBucket
+    } else {
+      const adj = getAdjacentBuckets(slotBucket)
+      const adjacentBucket = availableScenarios.filter(s => adj.includes(sceneBucket(s)))
+      if (adjacentBucket.length > 0) availableScenarios = adjacentBucket
+      // else: pool unchanged (camada 3 — inclui cenas sem bucket)
+    }
+  }
+
+  // 6. Outfits: formalidade-alvo (exato → vizinho → inalterado); sem cap/prevPair.
+  const availableOutfits = filterByFormality(poolOutfits, formality)
+
+  // 7. Speech — só para kind === 'quote'; ladder simples (emoção/intensidade).
+  let speech = null
+  if (kind === 'quote') {
+    let matchSpeeches, fallbackSpeeches
+    if (page) {
+      matchSpeeches = speeches.filter(s => s.language === page.language && s.archetype === persona.archetype && s.status === 'active')
+      fallbackSpeeches = speeches.filter(s => s.language === page.language && !s.archetype && s.status === 'active')
+    } else {
+      matchSpeeches = speeches.filter(s => s.archetype === persona.archetype && s.status === 'active')
+      fallbackSpeeches = speeches.filter(s => !s.archetype && s.status === 'active')
+    }
+    const poolSpeeches = [...matchSpeeches, ...fallbackSpeeches]
+    const slotEmotions = Array.isArray(emotionCategories) ? emotionCategories : []
+
+    // Layer 1: emoção ∩ intensidade (ou só intensidade quando sem emoção).
+    let availableSpeeches = slotEmotions.length
+      ? poolSpeeches.filter(s => slotEmotions.includes(s.emotion_category) && intensities.includes(s.intensity_level))
+      : poolSpeeches.filter(s => intensities.includes(s.intensity_level))
+
+    // Layer 2: relaxa — emoção (qualquer intensidade) ou pool todo.
+    if (availableSpeeches.length === 0) {
+      availableSpeeches = slotEmotions.length
+        ? poolSpeeches.filter(s => slotEmotions.includes(s.emotion_category))
+        : poolSpeeches
+    }
+
+    if (availableSpeeches.length === 0) return null // quote exige fala
+    speech = availableSpeeches[Math.floor(Math.random() * availableSpeeches.length)]
+  }
+
+  // 8. Sorteio aleatório dos pools disponíveis.
+  const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
+  const outfit = availableOutfits[Math.floor(Math.random() * availableOutfits.length)]
+  const gesture = activeGestures[Math.floor(Math.random() * activeGestures.length)]
+
+  // 9. Construir prompt via buildImagePrompt (stub nos testes; real no módulo).
+  const finalSpeech = kind === 'quote' ? speech : null
+  const { prompt, caption } = stubBuildImagePrompt({ persona, scenario, outfit, gesture, imageSpec, speech: finalSpeech, kind })
+
+  return { scenario, outfit, gesture, speech: finalSpeech, imageSpec, prompt, caption }
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────
@@ -286,6 +439,171 @@ async function main() {
     result5.prompt.includes('green eyes'),
     'no-handle: prompt uses personaAppearance when handle is missing'
   )
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // generateImageSlotPrompt (mirror) — Task 2.1
+  // ═══════════════════════════════════════════════════════════════════════
+
+  const personaA = {
+    archetype: 'A',
+    persona_name: 'Ana',
+    flow_character_handle: 'Ana',
+    negative_rules: 'blurry',
+  }
+
+  const scenariosFixture = [
+    { id: 's1', archetype: 'A', status: 'active', time_of_day: 'morning', scenario_name: 'Manhã A' },   // bucket: manhã
+    { id: 's2', archetype: 'A', status: 'active', time_of_day: 'evening', scenario_name: 'Noite A' },   // bucket: noite
+    { id: 's3', archetype: null, status: 'active', time_of_day: 'afternoon', scenario_name: 'Tarde Fallback' }, // fallback pool only
+    { id: 's4', archetype: 'B', status: 'active', time_of_day: 'morning', scenario_name: 'Manhã B' },   // other archetype
+  ]
+
+  const outfitsFixture = [
+    { id: 'o1', archetype: 'A', status: 'active', dress_code: 'casual', outfit_description: 'Casual look' },
+    { id: 'o2', archetype: 'A', status: 'active', dress_code: 'formal', outfit_description: 'Formal look' },
+    { id: 'o3', archetype: 'A', status: 'active', dress_code: 'black-tie', outfit_description: 'Black tie look' },
+    { id: 'o4', archetype: null, status: 'active', dress_code: 'smart-casual', outfit_description: 'Fallback look' },
+  ]
+
+  const gesturesFixture = [
+    { id: 'g1', status: 'active', gesture_text: 'Wave' },
+    { id: 'g2', status: 'active', gesture_text: 'Point' },
+    { id: 'g3', status: 'inactive', gesture_text: 'Old' },
+  ]
+
+  const imageSpecsFixture = [
+    { id: 'spec1', status: 'active', aspect_ratio: '4:5' },
+    { id: 'spec2', status: 'inactive', aspect_ratio: '1:1' },
+  ]
+
+  const speechesFixture = [
+    { id: 'sp1', archetype: 'A', language: 'es', status: 'active', emotion_category: 'joy', intensity_level: 2, speech_text: 'Hola 1' },
+    { id: 'sp2', archetype: 'A', language: 'es', status: 'active', emotion_category: 'sad', intensity_level: 3, speech_text: 'Hola 2' },
+    { id: 'sp3', archetype: null, language: 'es', status: 'active', emotion_category: 'joy', intensity_level: 1, speech_text: 'Hola generic' },
+  ]
+
+  const pageEs = { language: 'es' }
+
+  const baseArgs = {
+    persona: personaA,
+    page: pageEs,
+    scenarios: scenariosFixture,
+    outfits: outfitsFixture,
+    gestures: gesturesFixture,
+    imageSpecs: imageSpecsFixture,
+    speeches: speechesFixture,
+  }
+
+  // ── Pool-insufficient → null ──────────────────────────────────────────────
+  assert(
+    generateImageSlotPrompt({ ...baseArgs, scenarios: [], kind: 'photo' }) === null,
+    'slot: null when no scenarios available'
+  )
+
+  assert(
+    generateImageSlotPrompt({ ...baseArgs, outfits: [], kind: 'photo' }) === null,
+    'slot: null when no outfits available'
+  )
+
+  assert(
+    generateImageSlotPrompt({ ...baseArgs, gestures: [], kind: 'photo' }) === null,
+    'slot: null when no gestures available'
+  )
+
+  assert(
+    generateImageSlotPrompt({ ...baseArgs, imageSpecs: [], kind: 'photo' }) === null,
+    'slot: null when no active imageSpecs available'
+  )
+
+  assert(
+    generateImageSlotPrompt({
+      ...baseArgs,
+      imageSpecs: [{ id: 'spec2', status: 'inactive', aspect_ratio: '1:1' }],
+      kind: 'photo',
+    }) === null,
+    'slot: null when imageSpecs pool has only inactive specs'
+  )
+
+  // ── photo does NOT require a speech ───────────────────────────────────────
+  const photoResult = generateImageSlotPrompt({ ...baseArgs, kind: 'photo' })
+  assert(photoResult !== null, 'slot: photo returns a result even without picking a speech')
+  assert(photoResult.speech === null, 'slot: photo result has speech === null')
+
+  const photoResultNoSpeeches = generateImageSlotPrompt({ ...baseArgs, speeches: [], kind: 'photo' })
+  assert(
+    photoResultNoSpeeches !== null,
+    'slot: photo returns non-null even with an EMPTY speeches pool (speech not required)'
+  )
+
+  // ── quote REQUIRES a speech ───────────────────────────────────────────────
+  const quoteResult = generateImageSlotPrompt({ ...baseArgs, kind: 'quote' })
+  assert(quoteResult !== null, 'slot: quote returns a result when a matching speech exists')
+  assert(
+    quoteResult && quoteResult.speech && typeof quoteResult.speech.speech_text === 'string',
+    'slot: quote result has a non-null speech with speech_text'
+  )
+
+  const quoteNoSpeeches = generateImageSlotPrompt({ ...baseArgs, speeches: [], kind: 'quote' })
+  assert(
+    quoteNoSpeeches === null,
+    'slot: quote returns null when NO speeches are available at all'
+  )
+
+  const quoteWrongLanguage = generateImageSlotPrompt({
+    ...baseArgs,
+    speeches: speechesFixture.map(s => ({ ...s, language: 'en' })),
+    kind: 'quote',
+  })
+  assert(
+    quoteWrongLanguage === null,
+    'slot: quote returns null when speeches exist but none match page.language'
+  )
+
+  // ── respects formality (real filterByFormality) ───────────────────────────
+  for (let i = 0; i < 20; i++) {
+    const r = generateImageSlotPrompt({ ...baseArgs, kind: 'photo', formality: 'formal' })
+    assert(
+      r !== null && r.outfit.dress_code === 'formal',
+      `slot: formality='formal' picks an exact-match outfit (iteration ${i})`
+    )
+  }
+
+  for (let i = 0; i < 20; i++) {
+    const r = generateImageSlotPrompt({ ...baseArgs, kind: 'photo', formality: 'black-tie' })
+    // black-tie has an exact match (o3) → filterByFormality should return ONLY it (dist-0 layer wins).
+    assert(
+      r !== null && r.outfit.id === 'o3',
+      `slot: formality='black-tie' with an exact match present always picks it (iteration ${i})`
+    )
+  }
+
+  const noFormalityRestriction = generateImageSlotPrompt({ ...baseArgs, kind: 'photo', formality: null })
+  assert(
+    noFormalityRestriction !== null,
+    'slot: formality=null does not restrict the outfit pool'
+  )
+
+  // ── respects slotBucket (exact → adjacent) ────────────────────────────────
+  for (let i = 0; i < 20; i++) {
+    const r = generateImageSlotPrompt({ ...baseArgs, kind: 'photo', slotBucket: 'manhã' })
+    assert(
+      r !== null && sceneBucket(r.scenario) === 'manhã',
+      `slot: slotBucket='manhã' (exact match present) always picks a manhã scenario (iteration ${i})`
+    )
+  }
+
+  // 'fim-de-tarde' has no exact-bucket scenario in the fixture; adjacent buckets
+  // of 'fim-de-tarde' are 'tarde' and 'noite' (BUCKET_ORDER) — s3 (tarde, fallback-only
+  // pool since persona.archetype='A' has matches) is NOT in the match pool, so with
+  // archetype 'A' the available pool is only s1 (manhã) + s2 (noite); adjacent-bucket
+  // filter should keep s2 (noite) and drop s1 (manhã).
+  for (let i = 0; i < 20; i++) {
+    const r = generateImageSlotPrompt({ ...baseArgs, kind: 'photo', slotBucket: 'fim-de-tarde' })
+    assert(
+      r !== null && r.scenario.id === 's2',
+      `slot: slotBucket='fim-de-tarde' with no exact match falls back to the adjacent bucket 'noite' → s2 (iteration ${i})`
+    )
+  }
 
   console.log(`\nResult: ${passed} passed, ${failed} failed`)
   if (failed > 0) process.exit(1)

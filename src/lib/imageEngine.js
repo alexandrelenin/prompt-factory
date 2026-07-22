@@ -1,5 +1,6 @@
 import { personaAppearance } from './personaText.js'
-import { generateCaption } from './promptEngine.js' // reuso read-only (legenda ES)
+import { generateCaption, sceneBucket, getAdjacentBuckets } from './promptEngine.js' // reuso read-only (legenda ES + bucket helpers)
+import { filterByFormality } from './formality.js' // reuso read-only (formalidade de outfit)
 
 export function buildImagePrompt({ persona, scenario, outfit, gesture, imageSpec, speech = null, kind = 'photo' }) {
   const handle = (persona?.flow_character_handle || '').trim()
@@ -30,4 +31,126 @@ export function buildImagePrompt({ persona, scenario, outfit, gesture, imageSpec
   ].join('\n\n')
 
   return { prompt, caption }
+}
+
+/**
+ * generateImageSlotPrompt — seleção pura p/ prompt de imagem em bulk (Task 2.1).
+ *
+ * Mirror SIMPLIFICADO de generateSlotPrompt (promptEngine.js): pool→filter→draw→
+ * buildImagePrompt. Recebe collections já carregadas (nenhum fetch interno).
+ * Sem techSpec, sem camadas AI-session/repeat, sem cap de outfit usado, sem prevPair
+ * — este é o engine de IMAGEM, não o de vídeo (ver task-2.1-brief.md).
+ *
+ * @param {object} opts
+ * @param {object} opts.persona
+ * @param {object|null} [opts.page] — null no path persona-only (sem filtro de language)
+ * @param {Array} opts.scenarios
+ * @param {Array} opts.outfits
+ * @param {Array} opts.gestures
+ * @param {Array} opts.imageSpecs
+ * @param {Array} [opts.speeches]
+ * @param {'photo'|'quote'} [opts.kind]
+ * @param {string|string[]|null} [opts.formality]
+ * @param {string[]} [opts.emotionCategories]
+ * @param {number[]} [opts.intensities]
+ * @param {object} [opts.usedScenarioCount] — { [scenarioId]: count }
+ * @param {string|null} [opts.slotBucket]
+ * @returns {{ scenario, outfit, gesture, speech, imageSpec, prompt, caption } | null}
+ */
+export function generateImageSlotPrompt({
+  persona,
+  page = null,
+  scenarios,
+  outfits,
+  gestures,
+  imageSpecs,
+  speeches = [],
+  kind = 'photo',
+  formality = null,
+  emotionCategories = [],
+  intensities = [],
+  usedScenarioCount = {},
+  slotBucket = null,
+}) {
+  // 1. Pool de cenários (archetype + fallback).
+  const matchScenarios = scenarios.filter(s => s.archetype === persona.archetype && s.status === 'active')
+  const fallbackScenarios = scenarios.filter(s => !s.archetype && s.status === 'active')
+  const poolScenarios = matchScenarios.length > 0 ? matchScenarios : fallbackScenarios
+  if (!poolScenarios.length) return null
+
+  // 2. Pool de roupas (archetype + fallback).
+  const matchOutfits = outfits.filter(o => o.archetype === persona.archetype && o.status === 'active')
+  const fallbackOutfits = outfits.filter(o => !o.archetype && o.status === 'active')
+  const poolOutfits = matchOutfits.length > 0 ? matchOutfits : fallbackOutfits
+  if (!poolOutfits.length) return null
+
+  // 3. Gestos ativos.
+  const activeGestures = gestures.filter(g => g.status === 'active')
+  if (!activeGestures.length) return null
+
+  // 4. Specs de imagem ativas.
+  const activeSpecs = imageSpecs.filter(s => s.status === 'active')
+  if (!activeSpecs.length) return null
+  const imageSpec = activeSpecs[Math.floor(Math.random() * activeSpecs.length)]
+
+  // 5. Cenários disponíveis: prioriza usedScenarioCount < 2; sem excedentes, usa o pool todo.
+  let availableScenarios = poolScenarios.filter(s => (usedScenarioCount[s.id] || 0) < 2)
+  if (availableScenarios.length === 0) availableScenarios = poolScenarios
+
+  // Sub-filtro de bucket: bucket exato → buckets adjacentes → pool inalterado.
+  if (slotBucket) {
+    const exactBucket = availableScenarios.filter(s => sceneBucket(s) === slotBucket)
+    if (exactBucket.length > 0) {
+      availableScenarios = exactBucket
+    } else {
+      const adj = getAdjacentBuckets(slotBucket)
+      const adjacentBucket = availableScenarios.filter(s => adj.includes(sceneBucket(s)))
+      if (adjacentBucket.length > 0) availableScenarios = adjacentBucket
+      // else: pool inalterado (camada 3 — inclui cenas sem bucket)
+    }
+  }
+
+  // 6. Roupas: formalidade-alvo do slot (exato → vizinho → inalterado); sem cap/prevPair.
+  const availableOutfits = filterByFormality(poolOutfits, formality)
+
+  // 7. Fala — só para kind === 'quote'; ladder simples (emoção/intensidade).
+  let speech = null
+  if (kind === 'quote') {
+    let matchSpeeches, fallbackSpeeches
+    if (page) {
+      matchSpeeches = speeches.filter(s => s.language === page.language && s.archetype === persona.archetype && s.status === 'active')
+      fallbackSpeeches = speeches.filter(s => s.language === page.language && !s.archetype && s.status === 'active')
+    } else {
+      matchSpeeches = speeches.filter(s => s.archetype === persona.archetype && s.status === 'active')
+      fallbackSpeeches = speeches.filter(s => !s.archetype && s.status === 'active')
+    }
+    const poolSpeeches = [...matchSpeeches, ...fallbackSpeeches]
+    const slotEmotions = Array.isArray(emotionCategories) ? emotionCategories : []
+
+    // Camada 1: emoção ∩ intensidade (ou só intensidade quando sem emoção).
+    let availableSpeeches = slotEmotions.length
+      ? poolSpeeches.filter(s => slotEmotions.includes(s.emotion_category) && intensities.includes(s.intensity_level))
+      : poolSpeeches.filter(s => intensities.includes(s.intensity_level))
+
+    // Camada 2: relaxa — emoção (qualquer intensidade) ou pool todo.
+    if (availableSpeeches.length === 0) {
+      availableSpeeches = slotEmotions.length
+        ? poolSpeeches.filter(s => slotEmotions.includes(s.emotion_category))
+        : poolSpeeches
+    }
+
+    if (availableSpeeches.length === 0) return null // quote exige fala
+    speech = availableSpeeches[Math.floor(Math.random() * availableSpeeches.length)]
+  }
+
+  // 8. Sorteio aleatório dos pools disponíveis.
+  const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
+  const outfit = availableOutfits[Math.floor(Math.random() * availableOutfits.length)]
+  const gesture = activeGestures[Math.floor(Math.random() * activeGestures.length)]
+
+  // 9. Construir prompt.
+  const finalSpeech = kind === 'quote' ? speech : null
+  const { prompt, caption } = buildImagePrompt({ persona, scenario, outfit, gesture, imageSpec, speech: finalSpeech, kind })
+
+  return { scenario, outfit, gesture, speech: finalSpeech, imageSpec, prompt, caption }
 }
