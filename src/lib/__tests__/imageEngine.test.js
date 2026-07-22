@@ -605,6 +605,99 @@ async function main() {
     )
   }
 
+  // ── LAYER 1 (emotion ∩ intensity) — speech-ladder exact match ──────────────
+  // Task 2.1: Layer 1 filters speeches by BOTH emotion_category AND intensity_level.
+  // With emotionCategories=['joy'] and intensities=[2], only sp1 should match.
+  // sp1: emotion='joy', intensity=2 ✓
+  // sp2: emotion='sad', intensity=3 ✗ (different emotion + intensity)
+  // sp3: emotion='joy', intensity=1 ✗ (wrong intensity)
+  // Verify Layer 1 is active by confirming ONLY sp1 is picked across 20 iterations.
+  const layer1PickCount = {}
+  for (let i = 0; i < 20; i++) {
+    const r = generateImageSlotPrompt({
+      ...baseArgs,
+      kind: 'quote',
+      emotionCategories: ['joy'],
+      intensities: [2],
+    })
+    assert(
+      r !== null && r.speech && r.speech.id === 'sp1',
+      `slot: Layer 1 (emotion∩intensity='joy'∩2) always picks sp1 (iteration ${i})`
+    )
+    if (r && r.speech) {
+      layer1PickCount[r.speech.id] = (layer1PickCount[r.speech.id] || 0) + 1
+    }
+  }
+  // Final verification: ONLY sp1 was picked (sp2 and sp3 never appeared).
+  assert(
+    layer1PickCount['sp1'] === 20 && !layer1PickCount['sp2'] && !layer1PickCount['sp3'],
+    'slot: Layer 1 restricts to exact emotion-intensity match; no Layer 2 fallback'
+  )
+
+  // ── page=null speech selection (archetype-only, no language filter) ────────
+  // When page=null, speeches are pooled by archetype only (no language restriction).
+  // Verify a quote still returns a speech (archetype-based pool, not null).
+  const pageNullResult = generateImageSlotPrompt({
+    ...baseArgs,
+    page: null,
+    kind: 'quote',
+  })
+  assert(
+    pageNullResult !== null && pageNullResult.speech !== null,
+    'slot: quote with page=null still returns a speech (archetype-only pool)'
+  )
+  assert(
+    pageNullResult && pageNullResult.speech && ['sp1', 'sp2', 'sp3'].includes(pageNullResult.speech.id),
+    'slot: page=null includes archetype-matched speeches in pool'
+  )
+
+  // ── usedScenarioCount cap (< 2) — exclude high-use scenarios ──────────────
+  // Scenarios with usedScenarioCount[id] >= 2 should be filtered out.
+  // With s1 capped (count=2) and s2 available (count=0), only s2 should appear.
+  const cappedCountPickCount = {}
+  for (let i = 0; i < 20; i++) {
+    const r = generateImageSlotPrompt({
+      ...baseArgs,
+      kind: 'photo',
+      usedScenarioCount: { s1: 2, s2: 0 },
+    })
+    assert(
+      r !== null && r.scenario.id !== 's1',
+      `slot: scenario with usedScenarioCount>=2 is excluded from pool (iteration ${i})`
+    )
+    if (r && r.scenario) {
+      cappedCountPickCount[r.scenario.id] = (cappedCountPickCount[r.scenario.id] || 0) + 1
+    }
+  }
+  assert(
+    !cappedCountPickCount['s1'] && cappedCountPickCount['s2'] === 20,
+    'slot: capped scenario never selected when uncapped alternative exists'
+  )
+
+  // ── usedScenarioCount fallback (all capped) — revert to full pool ─────────
+  // When ALL scenarios in the pool are capped (>= 2), fall back to poolScenarios.
+  // With s1 and s2 both capped, either s1 or s2 should be picked (fallback active).
+  const allCappedPickCount = {}
+  for (let i = 0; i < 20; i++) {
+    const r = generateImageSlotPrompt({
+      ...baseArgs,
+      kind: 'photo',
+      usedScenarioCount: { s1: 2, s2: 2, s3: 2, s4: 2 },
+    })
+    assert(
+      r !== null,
+      `slot: all-capped scenarios fall back to full pool (iteration ${i})`
+    )
+    if (r && r.scenario) {
+      allCappedPickCount[r.scenario.id] = (allCappedPickCount[r.scenario.id] || 0) + 1
+    }
+  }
+  // Verify fallback worked: at least one from the archetype-matched pool (s1 or s2).
+  assert(
+    allCappedPickCount['s1'] > 0 || allCappedPickCount['s2'] > 0,
+    'slot: fallback to full pool when all scenarios are capped'
+  )
+
   console.log(`\nResult: ${passed} passed, ${failed} failed`)
   if (failed > 0) process.exit(1)
 }
