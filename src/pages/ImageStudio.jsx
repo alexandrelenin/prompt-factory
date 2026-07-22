@@ -4,10 +4,27 @@ import { useCollection } from '../lib/useCollection'
 import { mapPbError } from '../lib/pbError'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildImagePrompt } from '../lib/imageEngine'
+import { buildImagePrompt, generateImageSlotPrompt } from '../lib/imageEngine'
+import { deriveSlotBucket } from '../lib/promptEngine'
+import { addItem, updateItem, deleteItem } from '../lib/storage'
 import { copyToClipboard, exportAsJson } from '../lib/exportUtils'
 import { pbDateOnly } from '../lib/dates'
-import { Wand2, Copy, Save, CheckCircle, AlertTriangle, Loader2, FileText, Filter } from 'lucide-react'
+import { Wand2, Copy, Save, CheckCircle, AlertTriangle, Loader2, FileText, Filter, Plus, Trash2, Power, PlayCircle } from 'lucide-react'
+
+// Task 2.2 — tiny local date helpers for the Bulk section (start date + N days).
+// Deliberately NOT imported from BulkGenerator.jsx (isolated feature — see task brief).
+function bulkFormatDate(d) { return d.toISOString().split('T')[0] }
+function bulkAddDays(d, n) { const r = new Date(d); r.setDate(r.getDate() + n); return r }
+function getBulkTargetDates(startDate, days) {
+  const dates = []
+  let current = new Date(startDate)
+  const n = Math.max(1, Number(days) || 1)
+  for (let i = 0; i < n; i++) {
+    dates.push(bulkFormatDate(current))
+    current = bulkAddDays(current, 1)
+  }
+  return dates
+}
 
 export default function ImageStudio() {
   const [selectedPageId, setSelectedPageId] = useState('')
@@ -29,6 +46,25 @@ export default function ImageStudio() {
   const [filterImgPageId, setFilterImgPageId] = useState('')
   const [filterImgDate, setFilterImgDate] = useState('')
 
+  // Task 2.2 — "Slots de imagem" CRUD form state.
+  const [slotHorario, setSlotHorario] = useState('')
+  const [slotLabel, setSlotLabel] = useState('')
+  const [slotKind, setSlotKind] = useState('photo')
+  const [slotFormality, setSlotFormality] = useState('')
+  const [slotEmotionCategories, setSlotEmotionCategories] = useState('')
+  const [slotIntensities, setSlotIntensities] = useState('')
+  const [slotSubmitting, setSlotSubmitting] = useState(false)
+  const [slotError, setSlotError] = useState('')
+
+  // Task 2.2 — "Bulk" form state.
+  const [bulkSelectedPageIds, setBulkSelectedPageIds] = useState([])
+  const [bulkQty, setBulkQty] = useState(3)
+  const [bulkStartDate, setBulkStartDate] = useState(new Date().toISOString().split('T')[0])
+  const [bulkDays, setBulkDays] = useState(1)
+  const [bulkRunning, setBulkRunning] = useState(false)
+  const [bulkSummary, setBulkSummary] = useState(null) // { generated, dropped }
+  const [bulkError, setBulkError] = useState('')
+
   // 7 independent useCollection calls — mirrors PromptGenerator's pattern (D-02).
   const { data: pagesRaw, loading: lPages, error: ePages, refetch: refetchPages } = useCollection('pages')
   const { data: personasRaw, loading: lPersonas, error: ePersonas, refetch: refetchPersonas } = useCollection('personas')
@@ -40,7 +76,11 @@ export default function ImageStudio() {
 
   // Task 1.4 — "Fila de imagem" queue list. Owner-scoped by the collection's API rule.
   // NOTE: image_prompts has NO created/updated field — never sort by 'created' (400).
-  const { data: imagePromptsRaw } = useCollection('image_prompts')
+  const { data: imagePromptsRaw, refetch: refetchImagePrompts } = useCollection('image_prompts')
+
+  // Task 2.2 — image_slots: shared CATALOG collection (admin-write, not owner-scoped).
+  // Non-blocking like imagePromptsRaw above — not part of the allLoading/anyError guard.
+  const { data: imageSlotsRaw, refetch: refetchImageSlots } = useCollection('image_slots')
 
   const allLoading = lPages || lPersonas || lScenarios || lOutfits || lGestures || lSpecs || lSpeeches
   const anyError = ePages || ePersonas || eScenarios || eOutfits || eGestures || eSpecs || eSpeeches
@@ -52,6 +92,11 @@ export default function ImageStudio() {
   const gestures = (gesturesRaw ?? []).filter(g => g.status === 'active')
   const specs = (specsRaw ?? []).filter(s => s.status === 'active')
   const speeches = (speechesRaw ?? []).filter(s => s.status === 'active')
+
+  // Task 2.2 — image_slots: all (for CRUD list) + active-only sorted by horario (for bulk cycling).
+  const imageSlots = imageSlotsRaw ?? []
+  const slotMinutes = (s) => { const [h, m] = String(s.horario || '').split(':').map(Number); return Number.isFinite(h) ? h * 60 + (m || 0) : Number.MAX_SAFE_INTEGER }
+  const activeImageSlots = imageSlots.filter(s => s.status === 'active').slice().sort((a, b) => slotMinutes(a) - slotMinutes(b))
 
   function handleRefetchAll() {
     refetchPages(); refetchPersonas(); refetchScenarios()
@@ -167,6 +212,155 @@ export default function ImageStudio() {
       production_date: r.production_date,
     }))
     exportAsJson(JSON.stringify(rows, null, 2), 'image-prompts-' + new Date().toISOString().split('T')[0] + '.json')
+  }
+
+  // Task 2.2 — "Slots de imagem" CRUD.
+  async function handleCreateSlot() {
+    setSlotError('')
+    if (!slotHorario.trim() || !slotLabel.trim()) {
+      setSlotError('Preencha horário e label')
+      return
+    }
+    setSlotSubmitting(true)
+    try {
+      const payload = {
+        horario: slotHorario.trim(),
+        label: slotLabel.trim(),
+        image_kind: slotKind,
+        formality: slotFormality.trim(),
+        status: 'active',
+      }
+      if (slotKind === 'quote') {
+        payload.emotion_categories = slotEmotionCategories
+          .split(',').map(s => s.trim()).filter(Boolean)
+        payload.intensities = slotIntensities
+          .split(',').map(s => Number(s.trim())).filter(n => Number.isFinite(n))
+      }
+      await addItem('image_slots', payload)
+      setSlotHorario('')
+      setSlotLabel('')
+      setSlotFormality('')
+      setSlotEmotionCategories('')
+      setSlotIntensities('')
+      refetchImageSlots()
+    } catch (err) {
+      setSlotError(mapPbError(err).message)
+    } finally {
+      setSlotSubmitting(false)
+    }
+  }
+
+  async function handleDeleteSlot(id) {
+    setSlotError('')
+    try {
+      await deleteItem('image_slots', id)
+      refetchImageSlots()
+    } catch (err) {
+      setSlotError(mapPbError(err).message)
+    }
+  }
+
+  async function handleToggleSlotStatus(slot) {
+    setSlotError('')
+    try {
+      await updateItem('image_slots', slot.id, { status: slot.status === 'active' ? 'inactive' : 'active' })
+      refetchImageSlots()
+    } catch (err) {
+      setSlotError(mapPbError(err).message)
+    }
+  }
+
+  // Task 2.2 — "Bulk" page multi-select.
+  function toggleBulkPage(pageId) {
+    setBulkSelectedPageIds(prev =>
+      prev.includes(pageId) ? prev.filter(id => id !== pageId) : [...prev, pageId]
+    )
+  }
+
+  // Task 2.2 — Bulk generator: for each selected page → for each target date (usedScenarioCount
+  // RESET per date) → cycle active image_slots (sorted by horario) → generateImageSlotPrompt →
+  // save to image_prompts (owner-injected, same shape as handleSave). Mirrors BulkGenerator.jsx's
+  // per-page/per-date/per-slot loop in NEW, much simpler code (no AI, no dedup ladder, no techSpec).
+  async function handleRunBulk() {
+    setBulkError('')
+    setBulkSummary(null)
+
+    if (activeImageSlots.length === 0) {
+      setBulkError('Nenhum slot de imagem ativo — cadastre ao menos um slot antes de gerar o lote.')
+      return
+    }
+    if (bulkSelectedPageIds.length === 0) {
+      setBulkError('Selecione ao menos uma página')
+      return
+    }
+
+    setBulkRunning(true)
+    let generatedCount = 0
+    let droppedCount = 0
+    const saves = []
+    const runId = Date.now().toString(36)
+    const targetDates = getBulkTargetDates(bulkStartDate, bulkDays)
+    const selectedPages = pages.filter(p => bulkSelectedPageIds.includes(p.id))
+
+    for (const page of selectedPages) {
+      const persona = personas.find(p => p.id === page.persona_id)
+      if (!persona) continue
+
+      for (const targetDate of targetDates) {
+        const usedScenarioCount = {} // RESET per date
+
+        for (let i = 0; i < bulkQty; i++) {
+          const slot = activeImageSlots[i % activeImageSlots.length]
+          const result = generateImageSlotPrompt({
+            persona,
+            page,
+            scenarios,
+            outfits,
+            gestures,
+            imageSpecs: specs,
+            speeches,
+            kind: slot.image_kind,
+            formality: slot.formality || null,
+            emotionCategories: slot.emotion_categories ?? [],
+            intensities: slot.intensities ?? [],
+            usedScenarioCount,
+            slotBucket: deriveSlotBucket(slot.horario),
+          })
+
+          if (!result) { droppedCount++; continue }
+
+          usedScenarioCount[result.scenario.id] = (usedScenarioCount[result.scenario.id] || 0) + 1
+          generatedCount++
+
+          const code = 'IMG-' + (persona.persona_id || 'P') + '-' + runId + '-' + generatedCount
+          const title = `${persona.persona_name || ''} | ${result.scenario?.scenario_name || ''} (${slot.image_kind})`
+          const payload = {
+            code,
+            title,
+            page_id: page.id,
+            persona_code: persona.persona_id || '',
+            image_kind: slot.image_kind,
+            prompt: result.prompt,
+            caption: result.caption,
+            gesture_id: result.gesture?.id || '',
+            outfit_id: result.outfit?.id || '',
+            scenario_id: result.scenario?.id || '',
+            spec_id: result.imageSpec?.id || '',
+            production_date: targetDate,
+            status: 'generated',
+          }
+          saves.push(
+            pb.collection('image_prompts').create({ ...payload, owner: pb.authStore.record.id }, { requestKey: null })
+          )
+        }
+      }
+    }
+
+    await Promise.allSettled(saves)
+
+    setBulkSummary({ generated: generatedCount, dropped: droppedCount })
+    setBulkRunning(false)
+    refetchImagePrompts()
   }
 
   return (
@@ -406,6 +600,182 @@ export default function ImageStudio() {
               </div>
             ))}
           </div>
+        )}
+      </div>
+
+      {/* Task 2.2 — Slots de imagem: CRUD simples de image_slots (catálogo compartilhado) */}
+      <div className="card mt-6">
+        <h3 className="text-sm font-semibold text-gray-400 mb-4">Slots de imagem</h3>
+
+        {slotError && (
+          <div className="mb-4 px-4 py-2 rounded-lg text-sm bg-brand-red/10 text-brand-red flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4" />
+            {slotError}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
+          <div>
+            <label className="label">Horário (HH:MM)</label>
+            <input type="text" className="input-field" placeholder="09:00" value={slotHorario} onChange={e => setSlotHorario(e.target.value)} />
+          </div>
+          <div>
+            <label className="label">Label</label>
+            <input type="text" className="input-field" placeholder="Manhã" value={slotLabel} onChange={e => setSlotLabel(e.target.value)} />
+          </div>
+          <div>
+            <label className="label">Tipo</label>
+            <select
+              className="select-field"
+              value={slotKind}
+              onChange={e => {
+                setSlotKind(e.target.value)
+                if (e.target.value !== 'quote') { setSlotEmotionCategories(''); setSlotIntensities('') }
+              }}
+            >
+              <option value="photo">Photo</option>
+              <option value="quote">Quote</option>
+            </select>
+          </div>
+          <div>
+            <label className="label">Formalidade (opcional)</label>
+            <input type="text" className="input-field" placeholder="casual" value={slotFormality} onChange={e => setSlotFormality(e.target.value)} />
+          </div>
+          {slotKind === 'quote' && (
+            <>
+              <div>
+                <label className="label">Categorias de emoção (vírgula)</label>
+                <input type="text" className="input-field" placeholder="conexão emocional, humor" value={slotEmotionCategories} onChange={e => setSlotEmotionCategories(e.target.value)} />
+              </div>
+              <div>
+                <label className="label">Intensidades (vírgula)</label>
+                <input type="text" className="input-field" placeholder="1,2,3" value={slotIntensities} onChange={e => setSlotIntensities(e.target.value)} />
+              </div>
+            </>
+          )}
+        </div>
+
+        <button onClick={handleCreateSlot} disabled={slotSubmitting} className="btn-primary flex items-center gap-2 mb-5">
+          {slotSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+          {slotSubmitting ? 'Salvando…' : 'Adicionar slot'}
+        </button>
+
+        {imageSlots.length === 0 ? (
+          <p className="text-gray-500 text-sm py-2 text-center">Nenhum slot cadastrado.</p>
+        ) : (
+          <div className="space-y-2">
+            {imageSlots.slice().sort((a, b) => slotMinutes(a) - slotMinutes(b)).map(slot => (
+              <div key={slot.id} className="flex items-center gap-3 p-3 rounded-lg bg-dark-800 border border-dark-700">
+                <span className="text-xs font-mono text-brand-yellow w-14">{slot.horario}</span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-gray-300 truncate">
+                    {slot.label} <span className="text-xs text-gray-500">({slot.image_kind})</span>
+                  </p>
+                  {slot.formality && <p className="text-xs text-gray-500">formalidade: {slot.formality}</p>}
+                </div>
+                <span className={`text-xs px-2 py-1 rounded font-medium whitespace-nowrap ${
+                  slot.status === 'active' ? 'bg-brand-green/10 text-brand-green' : 'bg-dark-700 text-gray-500'
+                }`}>
+                  {slot.status === 'active' ? 'ativo' : 'inativo'}
+                </span>
+                <button onClick={() => handleToggleSlotStatus(slot)} className="p-1.5 hover:bg-dark-600 rounded text-gray-400 hover:text-white" title="Alternar ativo/inativo">
+                  <Power className="w-3.5 h-3.5" />
+                </button>
+                <button onClick={() => handleDeleteSlot(slot.id)} className="p-1.5 hover:bg-dark-600 rounded text-brand-red" title="Excluir slot">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Task 2.2 — Bulk: gera um lote de image_prompts a partir dos slots ativos */}
+      <div className="card mt-6">
+        <h3 className="text-sm font-semibold text-gray-400 mb-4">Bulk</h3>
+
+        {bulkError && (
+          <div className="mb-4 px-4 py-2 rounded-lg text-sm bg-brand-red/10 text-brand-red flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4" />
+            {bulkError}
+          </div>
+        )}
+
+        {activeImageSlots.length === 0 && (
+          <p className="mb-4 text-sm text-brand-yellow">
+            Nenhum slot de imagem ativo — cadastre ao menos um em "Slots de imagem" acima antes de gerar um lote.
+          </p>
+        )}
+
+        <div className="mb-4">
+          <label className="label mb-2 block">Páginas</label>
+          {pages.length === 0 ? (
+            <p className="text-sm text-gray-500">Nenhuma página ativa.</p>
+          ) : (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+              {pages.map(page => {
+                const isSelected = bulkSelectedPageIds.includes(page.id)
+                return (
+                  <button
+                    key={page.id}
+                    type="button"
+                    onClick={() => toggleBulkPage(page.id)}
+                    className={`p-2 rounded-lg border text-left text-xs transition ${
+                      isSelected ? 'border-brand-primary bg-brand-primary/10 text-white' : 'border-dark-600 text-gray-400 hover:border-dark-500'
+                    }`}
+                  >
+                    {page.page_name}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+          <div>
+            <label className="label">Qtd por dia/página</label>
+            <input
+              type="number"
+              min="1"
+              max="20"
+              className="input-field"
+              value={bulkQty}
+              onChange={e => setBulkQty(Math.max(1, Number(e.target.value) || 1))}
+            />
+          </div>
+          <div>
+            <label className="label">Data inicial</label>
+            <input type="date" className="input-field" value={bulkStartDate} onChange={e => setBulkStartDate(e.target.value)} />
+          </div>
+          <div>
+            <label className="label">Nº de dias</label>
+            <input
+              type="number"
+              min="1"
+              max="31"
+              className="input-field"
+              value={bulkDays}
+              onChange={e => setBulkDays(Math.max(1, Number(e.target.value) || 1))}
+            />
+          </div>
+        </div>
+
+        <button
+          onClick={handleRunBulk}
+          disabled={bulkRunning || activeImageSlots.length === 0}
+          className="btn-primary flex items-center gap-2"
+        >
+          {bulkRunning ? <Loader2 className="w-4 h-4 animate-spin" /> : <PlayCircle className="w-4 h-4" />}
+          {bulkRunning ? 'Gerando…' : 'Gerar lote'}
+        </button>
+
+        {bulkSummary && (
+          <p className="mt-4 text-sm text-gray-300">
+            <span className="text-brand-green font-medium">{bulkSummary.generated} gerados</span>
+            {', '}
+            <span className="text-brand-yellow font-medium">{bulkSummary.dropped} pulados (pool insuficiente)</span>
+          </p>
         )}
       </div>
     </div>
