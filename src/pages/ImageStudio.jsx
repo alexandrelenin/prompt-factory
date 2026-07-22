@@ -295,7 +295,7 @@ export default function ImageStudio() {
     }
 
     setBulkRunning(true)
-    let generatedCount = 0
+    let selectionCount = 0
     let droppedCount = 0
     const saves = []
     const runId = Date.now().toString(36)
@@ -330,9 +330,9 @@ export default function ImageStudio() {
           if (!result) { droppedCount++; continue }
 
           usedScenarioCount[result.scenario.id] = (usedScenarioCount[result.scenario.id] || 0) + 1
-          generatedCount++
+          selectionCount++
 
-          const code = 'IMG-' + (persona.persona_id || 'P') + '-' + runId + '-' + generatedCount
+          const code = 'IMG-' + (persona.persona_id || 'P') + '-' + runId + '-' + selectionCount
           const title = `${persona.persona_name || ''} | ${result.scenario?.scenario_name || ''} (${slot.image_kind})`
           const payload = {
             code,
@@ -356,9 +356,11 @@ export default function ImageStudio() {
       }
     }
 
-    await Promise.allSettled(saves)
+    const settled = await Promise.allSettled(saves)
+    const saved = settled.filter(r => r.status === 'fulfilled').length
+    const failed = settled.filter(r => r.status === 'rejected').length
 
-    setBulkSummary({ generated: generatedCount, dropped: droppedCount })
+    setBulkSummary({ generated: saved, dropped: droppedCount, failed })
     setBulkRunning(false)
     refetchImagePrompts()
   }
@@ -775,6 +777,12 @@ export default function ImageStudio() {
             <span className="text-brand-green font-medium">{bulkSummary.generated} gerados</span>
             {', '}
             <span className="text-brand-yellow font-medium">{bulkSummary.dropped} pulados (pool insuficiente)</span>
+            {bulkSummary.failed > 0 && (
+              <>
+                {', '}
+                <span className="text-brand-red font-medium">{bulkSummary.failed} falharam ao salvar</span>
+              </>
+            )}
           </p>
         )}
       </div>
