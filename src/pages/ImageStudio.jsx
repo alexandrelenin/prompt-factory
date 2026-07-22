@@ -7,7 +7,7 @@ import ErrorState from '../components/ErrorState'
 import { buildImagePrompt, generateImageSlotPrompt } from '../lib/imageEngine'
 import { deriveSlotBucket } from '../lib/promptEngine'
 import { addItem, updateItem, deleteItem } from '../lib/storage'
-import { copyToClipboard, exportAsJson } from '../lib/exportUtils'
+import { copyToClipboard, exportAsJson, exportAsMarkdown } from '../lib/exportUtils'
 import { pbDateOnly } from '../lib/dates'
 import { Wand2, Copy, Save, CheckCircle, AlertTriangle, Loader2, FileText, Filter, Plus, Trash2, Power, PlayCircle } from 'lucide-react'
 
@@ -45,6 +45,9 @@ export default function ImageStudio() {
   // Task 1.4 — "Fila de imagem" filters (page + production_date), both optional.
   const [filterImgPageId, setFilterImgPageId] = useState('')
   const [filterImgDate, setFilterImgDate] = useState('')
+
+  // Task 3.1 — "Fila de imagem" kind filter (photo/quote/todos).
+  const [filterImgKind, setFilterImgKind] = useState('')
 
   // Task 2.2 — "Slots de imagem" CRUD form state.
   const [slotHorario, setSlotHorario] = useState('')
@@ -120,10 +123,12 @@ export default function ImageStudio() {
 
   // Task 1.4 — "Fila de imagem": apply the optional page/date filters to both the
   // displayed list and the JSON export.
+  // Task 3.1 — add kind filter.
   const imagePrompts = imagePromptsRaw ?? []
   const filteredImagePrompts = imagePrompts.filter(r => {
     if (filterImgPageId && r.page_id !== filterImgPageId) return false
     if (filterImgDate && pbDateOnly(r.production_date) !== filterImgDate) return false
+    if (filterImgKind && r.image_kind !== filterImgKind) return false
     return true
   })
 
@@ -212,6 +217,16 @@ export default function ImageStudio() {
       production_date: r.production_date,
     }))
     exportAsJson(JSON.stringify(rows, null, 2), 'image-prompts-' + new Date().toISOString().split('T')[0] + '.json')
+  }
+
+  // Task 3.1 — MD-imagem: exports the (filtered) queue as a single pasteable markdown document.
+  function handleExportImageMd() {
+    if (filteredImagePrompts.length === 0) return
+    const blocks = filteredImagePrompts.map(r =>
+      r.prompt + '\n\n**Legenda:** ' + r.caption
+    )
+    const content = blocks.join('\n\n---\n\n')
+    exportAsMarkdown(content, 'image-prompts-' + new Date().toISOString().split('T')[0] + '.md')
   }
 
   // Task 2.2 — "Slots de imagem" CRUD.
@@ -565,8 +580,17 @@ export default function ImageStudio() {
               value={filterImgDate}
               onChange={e => setFilterImgDate(e.target.value)}
             />
-            {(filterImgPageId || filterImgDate) && (
-              <button onClick={() => { setFilterImgPageId(''); setFilterImgDate('') }} className="text-xs text-gray-500 hover:text-white">
+            <select
+              className="select-field text-xs w-32"
+              value={filterImgKind}
+              onChange={e => setFilterImgKind(e.target.value)}
+            >
+              <option value="">Todos</option>
+              <option value="photo">Photo</option>
+              <option value="quote">Quote</option>
+            </select>
+            {(filterImgPageId || filterImgDate || filterImgKind) && (
+              <button onClick={() => { setFilterImgPageId(''); setFilterImgDate(''); setFilterImgKind('') }} className="text-xs text-gray-500 hover:text-white">
                 Limpar filtros
               </button>
             )}
@@ -577,6 +601,14 @@ export default function ImageStudio() {
               title="Exporta a fila de imagem filtrada como JSON"
             >
               <FileText className="w-3 h-3" /> JSON-imagem
+            </button>
+            <button
+              onClick={handleExportImageMd}
+              disabled={filteredImagePrompts.length === 0}
+              className="text-xs text-gray-400 hover:text-white flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+              title="Exporta a fila de imagem filtrada como Markdown"
+            >
+              <FileText className="w-3 h-3" /> MD-imagem
             </button>
           </div>
         </div>
