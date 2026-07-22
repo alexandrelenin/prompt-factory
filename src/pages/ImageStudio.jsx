@@ -150,6 +150,11 @@ export default function ImageStudio() {
       return
     }
 
+    if (!persona) {
+      setAlerts([{ type: 'error', message: 'Página sem persona ativa' }])
+      return
+    }
+
     const { prompt, caption } = buildImagePrompt({
       persona,
       scenario,
@@ -173,6 +178,7 @@ export default function ImageStudio() {
   }
 
   async function handleSave() {
+    if (saved) return
     setError('')
     setSubmitting(true)
     try {
