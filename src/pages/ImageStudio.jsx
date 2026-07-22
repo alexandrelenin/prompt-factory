@@ -65,6 +65,12 @@ export default function ImageStudio() {
   const filteredSpeeches = selectedPage ? speeches.filter(s => s.language === selectedPage.language) : speeches
 
   function handleGenerate() {
+    // Validate base selections: page, gesture, spec are required
+    if (!selectedPageId || !selectedGestureId || !selectedSpecId) {
+      setAlerts([{ type: 'error', message: 'Selecione página, gesto e spec antes de gerar' }])
+      return
+    }
+
     const scenario = scenarios.find(s => s.id === selectedScenarioId)
     const outfit = outfits.find(o => o.id === selectedOutfitId)
     const gesture = gestures.find(g => g.id === selectedGestureId)
