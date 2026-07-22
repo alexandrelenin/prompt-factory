@@ -285,6 +285,17 @@ export default function ImageStudio() {
     }
   }
 
+  // Task 3.2 — Mark image prompt as used (status: generated → posted)
+  async function handleMarkUsed(id) {
+    setError('')
+    try {
+      await updateItem('image_prompts', id, { status: 'posted' })
+      refetchImagePrompts()
+    } catch (err) {
+      setError(mapPbError(err).message)
+    }
+  }
+
   // Task 2.2 — "Bulk" page multi-select.
   function toggleBulkPage(pageId) {
     setBulkSelectedPageIds(prev =>
@@ -563,7 +574,14 @@ export default function ImageStudio() {
       {/* Task 1.4 — Fila de imagem: lista + filtro (página/data) + export JSON-imagem */}
       <div className="card mt-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h3 className="text-sm font-semibold text-gray-400">Fila de imagem</h3>
+          <div>
+            <h3 className="text-sm font-semibold text-gray-400">Fila de imagem</h3>
+            {filteredImagePrompts.length > 0 && (
+              <p className="text-xs text-gray-500 mt-1">
+                {filteredImagePrompts.filter(r => r.status === 'generated').length} gerados · {filteredImagePrompts.filter(r => r.status === 'posted').length} postados
+              </p>
+            )}
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <Filter className="w-4 h-4 text-gray-400" />
             <select
@@ -631,6 +649,19 @@ export default function ImageStudio() {
                   <p className="text-xs text-gray-500">{r.code}</p>
                 </div>
                 <span className="text-xs text-gray-500 whitespace-nowrap">{pbDateOnly(r.production_date)}</span>
+                {r.status === 'generated' ? (
+                  <button
+                    onClick={() => handleMarkUsed(r.id)}
+                    className="text-xs px-2 py-1 rounded font-medium hover:bg-brand-green/20 text-brand-green border border-brand-green/30 hover:border-brand-green/60 transition"
+                    title="Marcar como postado"
+                  >
+                    Marcar usado
+                  </button>
+                ) : r.status === 'posted' ? (
+                  <span className="text-xs px-2 py-1 rounded font-medium bg-brand-green/10 text-brand-green">
+                    Postado
+                  </span>
+                ) : null}
               </div>
             ))}
           </div>
