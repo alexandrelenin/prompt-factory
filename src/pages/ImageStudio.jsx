@@ -5,8 +5,9 @@ import { mapPbError } from '../lib/pbError'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import { buildImagePrompt } from '../lib/imageEngine'
-import { copyToClipboard } from '../lib/exportUtils'
-import { Wand2, Copy, Save, CheckCircle, AlertTriangle, Loader2 } from 'lucide-react'
+import { copyToClipboard, exportAsJson } from '../lib/exportUtils'
+import { pbDateOnly } from '../lib/dates'
+import { Wand2, Copy, Save, CheckCircle, AlertTriangle, Loader2, FileText, Filter } from 'lucide-react'
 
 export default function ImageStudio() {
   const [selectedPageId, setSelectedPageId] = useState('')
@@ -24,6 +25,10 @@ export default function ImageStudio() {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
 
+  // Task 1.4 — "Fila de imagem" filters (page + production_date), both optional.
+  const [filterImgPageId, setFilterImgPageId] = useState('')
+  const [filterImgDate, setFilterImgDate] = useState('')
+
   // 7 independent useCollection calls — mirrors PromptGenerator's pattern (D-02).
   const { data: pagesRaw, loading: lPages, error: ePages, refetch: refetchPages } = useCollection('pages')
   const { data: personasRaw, loading: lPersonas, error: ePersonas, refetch: refetchPersonas } = useCollection('personas')
@@ -32,6 +37,10 @@ export default function ImageStudio() {
   const { data: gesturesRaw, loading: lGestures, error: eGestures, refetch: refetchGestures } = useCollection('image_gestures')
   const { data: specsRaw, loading: lSpecs, error: eSpecs, refetch: refetchSpecs } = useCollection('image_specs')
   const { data: speechesRaw, loading: lSpeeches, error: eSpeeches, refetch: refetchSpeeches } = useCollection('speeches')
+
+  // Task 1.4 — "Fila de imagem" queue list. Owner-scoped by the collection's API rule.
+  // NOTE: image_prompts has NO created/updated field — never sort by 'created' (400).
+  const { data: imagePromptsRaw } = useCollection('image_prompts')
 
   const allLoading = lPages || lPersonas || lScenarios || lOutfits || lGestures || lSpecs || lSpeeches
   const anyError = ePages || ePersonas || eScenarios || eOutfits || eGestures || eSpecs || eSpeeches
@@ -63,6 +72,15 @@ export default function ImageStudio() {
   const fallbackOutfits = persona ? outfits.filter(o => !o.archetype) : []
   const filteredOutfits = matchOutfits.length > 0 ? matchOutfits : fallbackOutfits
   const filteredSpeeches = selectedPage ? speeches.filter(s => s.language === selectedPage.language) : speeches
+
+  // Task 1.4 — "Fila de imagem": apply the optional page/date filters to both the
+  // displayed list and the JSON export.
+  const imagePrompts = imagePromptsRaw ?? []
+  const filteredImagePrompts = imagePrompts.filter(r => {
+    if (filterImgPageId && r.page_id !== filterImgPageId) return false
+    if (filterImgDate && pbDateOnly(r.production_date) !== filterImgDate) return false
+    return true
+  })
 
   function handleGenerate() {
     // Validate base selections: page, gesture, spec are required
@@ -133,6 +151,22 @@ export default function ImageStudio() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  // Task 1.4 — JSON-imagem: exports the (filtered) queue, one object per prompt.
+  function handleExportImageJson() {
+    if (filteredImagePrompts.length === 0) return
+    const rows = filteredImagePrompts.map(r => ({
+      code: r.code,
+      title: r.title,
+      page: pages.find(p => p.id === r.page_id)?.page_name || r.page_id,
+      persona: r.persona_code,
+      kind: r.image_kind,
+      prompt: r.prompt,
+      caption: r.caption,
+      production_date: r.production_date,
+    }))
+    exportAsJson(JSON.stringify(rows, null, 2), 'image-prompts-' + new Date().toISOString().split('T')[0] + '.json')
   }
 
   return (
@@ -313,6 +347,66 @@ export default function ImageStudio() {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Task 1.4 — Fila de imagem: lista + filtro (página/data) + export JSON-imagem */}
+      <div className="card mt-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h3 className="text-sm font-semibold text-gray-400">Fila de imagem</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <Filter className="w-4 h-4 text-gray-400" />
+            <select
+              className="select-field text-xs w-48"
+              value={filterImgPageId}
+              onChange={e => setFilterImgPageId(e.target.value)}
+            >
+              <option value="">Todas as páginas</option>
+              {pages.map(p => <option key={p.id} value={p.id}>{p.page_name}</option>)}
+            </select>
+            <input
+              type="date"
+              className="select-field text-xs"
+              value={filterImgDate}
+              onChange={e => setFilterImgDate(e.target.value)}
+            />
+            {(filterImgPageId || filterImgDate) && (
+              <button onClick={() => { setFilterImgPageId(''); setFilterImgDate('') }} className="text-xs text-gray-500 hover:text-white">
+                Limpar filtros
+              </button>
+            )}
+            <button
+              onClick={handleExportImageJson}
+              disabled={filteredImagePrompts.length === 0}
+              className="text-xs text-gray-400 hover:text-white flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+              title="Exporta a fila de imagem filtrada como JSON"
+            >
+              <FileText className="w-3 h-3" /> JSON-imagem
+            </button>
+          </div>
+        </div>
+
+        {filteredImagePrompts.length === 0 ? (
+          <p className="text-gray-500 text-sm py-4 text-center">
+            Nenhum prompt de imagem para este filtro.
+          </p>
+        ) : (
+          <div className="space-y-2">
+            {filteredImagePrompts.map(r => (
+              <div key={r.id} className="flex items-center gap-3 p-3 rounded-lg bg-dark-800 border border-dark-700">
+                <span className={`text-xs px-2 py-1 rounded font-medium ${
+                  r.image_kind === 'quote' ? 'bg-brand-primary/10 text-brand-primary' : 'bg-brand-green/10 text-brand-green'
+                }`}>
+                  {r.image_kind === 'quote' ? 'Quote' : 'Photo'}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-gray-300 truncate">{r.title}</p>
+                  <p className="text-xs text-gray-500">{r.code}</p>
+                </div>
+                <span className="text-xs text-gray-500 whitespace-nowrap">{pbDateOnly(r.production_date)}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   )
