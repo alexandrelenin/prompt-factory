@@ -466,7 +466,7 @@ export default function ImageStudio() {
             <label className="label">3. Cenário</label>
             <select className="select-field" value={selectedScenarioId} onChange={e => setSelectedScenarioId(e.target.value)} disabled={!persona}>
               <option value="">Selecionar cenário...</option>
-              {filteredScenarios.map(s => <option key={s.id} value={s.id}>[{s.scenario_code}] {s.scenario_name}</option>)}
+              {filteredScenarios.map(s => <option key={s.id} value={s.id}>{s.scenario_code ? `[${s.scenario_code}] ` : ''}{s.scenario_name}</option>)}
             </select>
           </div>
 
