@@ -68,6 +68,16 @@ export default function ImageStudio() {
   const [bulkSummary, setBulkSummary] = useState(null) // { generated, dropped }
   const [bulkError, setBulkError] = useState('')
 
+  // Fase 4 — backfill de cenas por IA (espelha o toggle de falas do BulkGenerator).
+  const [useAiScenes, setUseAiScenes] = useState(false)
+  const [aiScenesQty, setAiScenesQty] = useState(8)
+  const [aiStatus, setAiStatus] = useState('')
+
+  // API do backend (mesma resolução do BulkGenerator): dev → :3050, prod → origin.
+  const API_URL = window.location.hostname === 'localhost'
+    ? 'http://localhost:3050'
+    : window.location.origin
+
   // 7 independent useCollection calls — mirrors PromptGenerator's pattern (D-02).
   // Plan 006 (bulk isolado): as cenas e roupas vêm dos pools ISOLADOS de imagem
   // (image_scenes / image_outfits), NÃO das coleções de vídeo (scenarios / outfits).
@@ -333,6 +343,42 @@ export default function ImageStudio() {
     }
 
     setBulkRunning(true)
+    setAiStatus('')
+
+    // Fase 4 — backfill OPCIONAL de cenas por IA (espelha BulkGenerator falas).
+    // Enriquece o pool de cenas ANTES do loop; se a IA falhar, segue com as existentes.
+    let currentScenarios = scenarios
+    if (useAiScenes) {
+      setAiStatus(`Gerando ${aiScenesQty} cenas novas com IA…`)
+      try {
+        const existingDescs = scenarios.map(s => s.scenario_description).filter(Boolean).slice(-60)
+        const resp = await fetch(`${API_URL}/api/generate-image-scenes`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + pb.authStore.token },
+          body: JSON.stringify({ quantity: aiScenesQty, existingScenes: existingDescs }),
+        })
+        if (!resp.ok) throw new Error('API IA respondeu ' + resp.status)
+        const data = await resp.json()
+        const aiScenes = (data.scenes || []).map(s => ({
+          scenario_name: s.scenario_name,
+          scenario_description: s.scenario_description,
+          time_of_day: s.time_of_day,
+          archetype: '',
+          status: 'active',
+        }))
+        // Salva no catálogo image_scenes (write=admin) e reatribui os ids do PB —
+        // sem id, a cena entraria no pool com id undefined (dedup por id quebrado).
+        const saved = await Promise.allSettled(aiScenes.map(s => addItem('image_scenes', s)))
+        saved.forEach((r, i) => { if (r.status === 'fulfilled') aiScenes[i].id = r.value.id })
+        const savedScenes = aiScenes.filter(s => s.id)
+        currentScenarios = [...scenarios, ...savedScenes]
+        refetchScenarios()
+        setAiStatus(`✅ ${savedScenes.length} cenas novas geradas e salvas!`)
+      } catch (err) {
+        setAiStatus(`❌ Erro IA: ${err.message}. Usando cenas existentes.`)
+      }
+    }
+
     let selectionCount = 0
     let droppedCount = 0
     const saves = []
@@ -352,7 +398,7 @@ export default function ImageStudio() {
           const result = generateImageSlotPrompt({
             persona,
             page,
-            scenarios,
+            scenarios: currentScenarios,
             outfits,
             gestures,
             imageSpecs: specs,
@@ -836,6 +882,39 @@ export default function ImageStudio() {
               onChange={e => setBulkDays(Math.max(1, Number(e.target.value) || 1))}
             />
           </div>
+        </div>
+
+        {/* Fase 4 — backfill de cenas por IA (opcional, antes de gerar o lote) */}
+        <div className="mb-4 p-3 rounded-lg border border-dark-600 bg-dark-800/50">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm text-gray-300 font-medium">Cenas novas por IA</p>
+              <p className="text-xs text-gray-500 mt-1">
+                Antes de gerar, cria cenas image-native novas (GPT-4o-mini) e salva no catálogo. ~$0,002 por 8 cenas.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setUseAiScenes(v => !v)}
+              className={`text-xs px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition ${
+                useAiScenes ? 'bg-brand-yellow/15 text-brand-yellow border border-brand-yellow/40' : 'bg-dark-700 text-gray-400 border border-dark-600'
+              }`}
+            >
+              {useAiScenes ? 'IA ativada' : 'Usar IA'}
+            </button>
+          </div>
+          {useAiScenes && (
+            <div className="mt-3 flex items-center gap-3">
+              <label className="label mb-0 text-xs">Qtd de cenas novas</label>
+              <input
+                type="number" min="1" max="20"
+                className="input-field w-24"
+                value={aiScenesQty}
+                onChange={e => setAiScenesQty(Math.max(1, Math.min(20, Number(e.target.value) || 1)))}
+              />
+            </div>
+          )}
+          {aiStatus && <p className="mt-2 text-xs text-gray-300">{aiStatus}</p>}
         </div>
 
         <button

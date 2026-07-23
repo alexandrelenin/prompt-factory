@@ -44,7 +44,7 @@ const PB_URL = process.env.PB_URL || 'https://pb.institutosintonia.com.br'
 const PROVIDER_CACHE_TTL = 60_000
 const _providerCache = new Map()
 // Allow-list de tipos válidos — fecha injeção no filtro PB (CR-01) e evita 400 silencioso.
-const VALID_GENERATION_TYPES = ['speeches', 'captions', 'scenarios', 'outfits', 'review', 'all']
+const VALID_GENERATION_TYPES = ['speeches', 'captions', 'scenarios', 'outfits', 'image_scenes', 'review', 'all']
 
 const OPENAI_FALLBACK = {
   baseURL: 'https://api.openai.com/v1',
@@ -182,6 +182,22 @@ function validateAndFilterOutfits(items) {
       typeof item.style === 'string' && item.style.trim() &&
       VALID_DRESS_CODES.includes(item.dress_code)
     )
+  })
+}
+
+// Fase 4 (image-bulk-ai-backfill): valida cenas de IMAGEM (retrato foto).
+// Guardrail do achado: a CENA descreve só ambiente+luz — NUNCA linguagem de
+// vídeo/selfie/câmera/telefone (o motivo de NÃO reusar as cenas de vídeo). O
+// json_schema garante campos/enum, mas não o conteúdo — por isso filtramos SEMPRE.
+function validateAndFilterImageScenes(items) {
+  const VALID_TIME_OF_DAY = ['sunrise', 'morning', 'midday', 'afternoon', 'sunset', 'dusk', 'golden hour', 'twilight', 'early evening', 'evening', 'night']
+  const BANNED = /\b(selfies?|phones?|iphones?|smartphones?|cameras?|filming|filmed|videos?|reels?|vlog|webcam|mirror|recording|footage)\b/i
+  return items.filter(item => {
+    if (typeof item.scenario_name !== 'string' || !item.scenario_name.trim()) return false
+    if (typeof item.scenario_description !== 'string' || !item.scenario_description.trim()) return false
+    if (!VALID_TIME_OF_DAY.includes(item.time_of_day)) return false
+    if (BANNED.test(item.scenario_description)) return false
+    return true
   })
 }
 
@@ -646,6 +662,119 @@ app.post('/api/generate-scenarios', requireAuth, async (req, res) => {
     if (error.status === 429) return res.status(429).json({ error: 'provider rate limit — tente novamente em instantes' })
     if (error.status === 401 || error.status === 403) {
       console.error('[provider auth failed: scenarios]')
+      return res.status(502).json({ error: 'provider authentication failed' })
+    }
+    res.status(500).json({ error: error.message })
+  }
+})
+
+const IMAGE_SCENES_FACTORY = `Você é um diretor de arte especialista em FOTOS de retrato (não vídeo) para Instagram, voltadas a mulheres 40+.
+Crie descrições de CENA + LUZ para um retrato fotorrealista, aconchegante e romântico, de um homem maduro atraente (silver fox, 45-57 anos), enquadrado do peito para cima (chest-up portrait).
+
+REGRAS ESTRITAS:
+- Escreva SEMPRE em INGLÊS.
+- Cada "scenario_description" é uma FRASE PREPOSICIONAL curta de CENÁRIO + LUZ que completa a frase "Photorealistic portrait photograph of a man, <SUA FRASE>". Comece com preposição de lugar: "in a...", "on a...", "beside a...", "by a...", "at a...". Ex.: "in a cozy rustic kitchen with warm morning light and soft creamy bokeh".
+- TEMA: aconchegante / romântico / íntimo — cozinhas rústicas, salas com lareira, jardins de rosas, varandas, vinhedos, cabanas, bibliotecas quentes, à luz de velas, golden hour em terraço. Luz SEMPRE quente e suave; foco raso (shallow depth of field), bokeh cremoso.
+- PROIBIDO qualquer linguagem de VÍDEO / SELFIE / CÂMERA / TELEFONE: nada de "selfie", "phone", "iPhone", "camera", "filming", "recording", "vlog", "reel", "video", "webcam", "mirror". A cena descreve só o AMBIENTE e a LUZ — NUNCA a captura nem o equipamento.
+- PROIBIDO mencionar outras pessoas, texto/letras na imagem, ou marcas.
+- Varie os lugares e o mood. NUNCA repita cenas que já existem (a lista será fornecida).
+- NUNCA copie nem adapte conteúdo de terceiros.
+
+CAMPO time_of_day: escolha EXATAMENTE um de: sunrise, morning, midday, afternoon, sunset, dusk, golden hour, twilight, early evening, evening, night — coerente com a luz descrita. Distribua entre manhã, tarde, fim-de-tarde e noite.
+CAMPO scenario_name: rótulo curto em inglês (2-4 palavras), ex. "Candlelit Living Room".
+
+Output: array JSON de objetos com os campos scenario_name (string, inglês), scenario_description (string, inglês) e time_of_day (um dos valores acima).`
+
+app.post('/api/generate-image-scenes', requireAuth, async (req, res) => {
+  try {
+    const { quantity = 8, existingScenes = [] } = req.body
+    // Mesma validação de /api/generate-scenarios: quantity não-inteiro produz
+    // max_tokens=NaN e 500 opaco. UI limita a 20.
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+      return res.status(400).json({ error: 'quantity must be an integer between 1 and 20' })
+    }
+
+    const provider = await getActiveProvider('image_scenes')
+    const client = getProviderClient(provider)
+
+    const existingList = existingScenes.length > 0
+      ? `\n\nCENAS QUE JÁ EXISTEM (NUNCA repita nenhuma):\n${existingScenes.slice(-60).map(s => `- ${s}`).join('\n')}`
+      : ''
+
+    const schemaHint = provider.supportsStructuredOutput
+      ? ''
+      : `\nRESPONDA APENAS COM JSON VÁLIDO NO SEGUINTE FORMATO (sem texto extra, sem markdown):\n{"scenes":[{"scenario_name":"nome","scenario_description":"in a cozy ... warm light","time_of_day":"morning"}]}\n`
+
+    const userPrompt = `Gere exatamente ${quantity} cenas de retrato NOVAS, únicas, no estilo aconchegante/romântico descrito.${existingList}${schemaHint}`
+
+    const responseFormat = provider.supportsStructuredOutput
+      ? {
+          type: 'json_schema',
+          json_schema: {
+            name: 'image_scenes_batch',
+            strict: true,
+            schema: {
+              type: 'object',
+              properties: {
+                scenes: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      scenario_name: { type: 'string' },
+                      scenario_description: { type: 'string' },
+                      time_of_day: { type: 'string', enum: ['sunrise', 'morning', 'midday', 'afternoon', 'sunset', 'dusk', 'golden hour', 'twilight', 'early evening', 'evening', 'night'] },
+                    },
+                    required: ['scenario_name', 'scenario_description', 'time_of_day'],
+                    additionalProperties: false,
+                  },
+                },
+              },
+              required: ['scenes'],
+              additionalProperties: false,
+            },
+          },
+        }
+      : { type: 'json_object' }
+
+    if (!provider.supportsStructuredOutput) {
+      console.log('[provider] json_schema not supported — using json_object fallback for image scenes')
+    }
+
+    const completion = await client.chat.completions.create({
+      model: provider.model,
+      messages: [
+        { role: 'system', content: getSystemPrompt('image_scenes', IMAGE_SCENES_FACTORY) },
+        { role: 'user', content: userPrompt }
+      ],
+      temperature: 0.9,
+      max_tokens: Math.min(4000, quantity * 180),
+      response_format: responseFormat,
+    })
+
+    const choice = completion.choices[0]
+    if (choice.message.refusal || choice.finish_reason !== 'stop') {
+      throw new Error(`image scenes refused/truncated: refusal=${choice.message.refusal}, finish_reason=${choice.finish_reason}`)
+    }
+    const result = JSON.parse(choice.message.content)
+    const rawScenes = result.scenes ?? []
+    // Filtra SEMPRE (mesmo no structured-output): o schema garante campos/enum,
+    // mas o guardrail de linguagem-de-vídeo é conteúdo — só o validador pega.
+    const scenes = validateAndFilterImageScenes(rawScenes)
+
+    res.json({
+      scenes,
+      usage: {
+        prompt_tokens: completion.usage.prompt_tokens,
+        completion_tokens: completion.usage.completion_tokens,
+        estimated_cost: ((completion.usage.prompt_tokens * 0.15 + completion.usage.completion_tokens * 0.6) / 1000000).toFixed(6)
+      }
+    })
+  } catch (error) {
+    console.error('Error generating image scenes:', error)
+    if (error.status === 429) return res.status(429).json({ error: 'provider rate limit — tente novamente em instantes' })
+    if (error.status === 401 || error.status === 403) {
+      console.error('[provider auth failed: image_scenes]')
       return res.status(502).json({ error: 'provider authentication failed' })
     }
     res.status(500).json({ error: error.message })
