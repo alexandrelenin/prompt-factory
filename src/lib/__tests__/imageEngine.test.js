@@ -698,6 +698,60 @@ async function main() {
     'slot: fallback to full pool when all scenarios are capped'
   )
 
+  // ═══════════════════════════════════════════════════════════════════════
+  // Seed data-contract guards (Plan 006 — image_scenes / image_outfits / image_slots)
+  // ═══════════════════════════════════════════════════════════════════════
+  // These pin the EXACT shapes seeded on staging (docs/plans/006-image-*.draft.json)
+  // that the /imagens bulk wiring depends on. They characterize existing engine
+  // behavior (so they pass on first run — the engine is unchanged in Phase 3); they
+  // exist to fail LOUDLY if a future refactor of the pool/formality logic breaks the
+  // seed's assumptions and silently makes bulk generate nothing.
+
+  // The real image_scenes seed stores archetype as an EMPTY STRING (""), not null.
+  // The universal-fallback predicate is `!s.archetype`, and !"" === true, so every
+  // seeded scene/outfit must land in the fallback pool and be eligible for ANY
+  // persona archetype. Guard: a persona WITH an archetype ('A') still draws from the
+  // archetype="" pool (there is no archetype-'A' scene/outfit → fallback must apply).
+  const seedScenes = [
+    { id: 'ims1', scenario_code: 'IMS-001', archetype: '', status: 'active', time_of_day: 'morning', scenario_name: 'Rustic Kitchen Morning', scenario_description: 'in a cozy rustic kitchen, warm morning light' },
+    { id: 'ims2', scenario_code: 'IMS-017', archetype: '', status: 'active', time_of_day: 'golden hour', scenario_name: 'Rose Garden Golden Hour', scenario_description: 'in a blooming rose garden at golden hour' },
+    { id: 'ims3', scenario_code: 'IMS-027', archetype: '', status: 'active', time_of_day: 'evening', scenario_name: 'Candlelit Living Room', scenario_description: 'in a candlelit living room, warm intimate glow' },
+  ]
+  const seedOutfits = [
+    { id: 'imo1', outfit_code: 'IMO-001', archetype: '', status: 'active', dress_code: 'smart-casual', outfit_description: 'wearing a soft light-blue chambray shirt' },
+    { id: 'imo2', outfit_code: 'IMO-003', archetype: '', status: 'active', dress_code: 'casual', outfit_description: 'wearing a soft gray knit sweater' },
+  ]
+  const seedArgs = {
+    persona: personaA, // archetype: 'A'
+    page: pageEs,
+    scenarios: seedScenes,
+    outfits: seedOutfits,
+    gestures: gesturesFixture,
+    imageSpecs: imageSpecsFixture,
+    speeches: speechesFixture,
+  }
+
+  const seededPickIds = new Set()
+  const seededOutfitDressCodes = new Set()
+  for (let i = 0; i < 30; i++) {
+    const r = generateImageSlotPrompt({ ...seedArgs, kind: 'photo' })
+    assert(
+      r !== null && r.scenario.archetype === '' && r.outfit.archetype === '',
+      `seed: archetype="" scenes/outfits are the universal fallback pool for a persona WITH archetype (iteration ${i})`
+    )
+    if (r) { seededPickIds.add(r.scenario.id); seededOutfitDressCodes.add(r.outfit.dress_code) }
+  }
+
+  // Guard: the seeded comma-band slot formality "casual,smart-casual" (image_slots seed)
+  // selects an image outfit whose dress_code is IN the band — never null, never off-band.
+  for (let i = 0; i < 30; i++) {
+    const r = generateImageSlotPrompt({ ...seedArgs, kind: 'photo', formality: 'casual,smart-casual' })
+    assert(
+      r !== null && ['casual', 'smart-casual'].includes(r.outfit.dress_code),
+      `seed: comma-band formality "casual,smart-casual" always draws an in-band image outfit (iteration ${i})`
+    )
+  }
+
   console.log(`\nResult: ${passed} passed, ${failed} failed`)
   if (failed > 0) process.exit(1)
 }

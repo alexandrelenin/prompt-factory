@@ -69,10 +69,16 @@ export default function ImageStudio() {
   const [bulkError, setBulkError] = useState('')
 
   // 7 independent useCollection calls — mirrors PromptGenerator's pattern (D-02).
+  // Plan 006 (bulk isolado): as cenas e roupas vêm dos pools ISOLADOS de imagem
+  // (image_scenes / image_outfits), NÃO das coleções de vídeo (scenarios / outfits).
+  // O motor (imageEngine) é genérico: consome os params scenarios/outfits sem saber a
+  // origem, então basta apontar a fonte aqui — nenhuma mudança no motor nem no vídeo.
+  // As vars seguem chamadas scenarios*/outfits* por serem o "pool de cena/roupa" que o
+  // motor espera; o conteúdo é image-native (chest-up cozy, sem linguagem de vídeo/selfie).
   const { data: pagesRaw, loading: lPages, error: ePages, refetch: refetchPages } = useCollection('pages')
   const { data: personasRaw, loading: lPersonas, error: ePersonas, refetch: refetchPersonas } = useCollection('personas')
-  const { data: scenariosRaw, loading: lScenarios, error: eScenarios, refetch: refetchScenarios } = useCollection('scenarios')
-  const { data: outfitsRaw, loading: lOutfits, error: eOutfits, refetch: refetchOutfits } = useCollection('outfits')
+  const { data: scenariosRaw, loading: lScenarios, error: eScenarios, refetch: refetchScenarios } = useCollection('image_scenes')
+  const { data: outfitsRaw, loading: lOutfits, error: eOutfits, refetch: refetchOutfits } = useCollection('image_outfits')
   const { data: gesturesRaw, loading: lGestures, error: eGestures, refetch: refetchGestures } = useCollection('image_gestures')
   const { data: specsRaw, loading: lSpecs, error: eSpecs, refetch: refetchSpecs } = useCollection('image_specs')
   const { data: speechesRaw, loading: lSpeeches, error: eSpeeches, refetch: refetchSpeeches } = useCollection('speeches')
