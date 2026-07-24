@@ -1,0 +1,7 @@
+[
+  {"horario":"08:00","label":"Manhã foto","image_kind":"photo","formality":"casual,smart-casual","emotion_categories":[],"intensities":[],"status":"active"},
+  {"horario":"13:00","label":"Tarde foto","image_kind":"photo","formality":"casual,smart-casual","emotion_categories":[],"intensities":[],"status":"active"},
+  {"horario":"17:00","label":"Fim-de-tarde foto (golden)","image_kind":"photo","formality":"casual,smart-casual","emotion_categories":[],"intensities":[],"status":"active"},
+  {"horario":"20:00","label":"Noite foto","image_kind":"photo","formality":"casual,smart-casual","emotion_categories":[],"intensities":[],"status":"active"},
+  {"horario":"19:30","label":"Noite quote","image_kind":"quote","formality":"","emotion_categories":[],"intensities":[],"status":"active"}
+]
