@@ -58,10 +58,18 @@ function mockGenerateCaption(speech) {
   return templates[Math.floor(Math.random() * templates.length)];
 }
 
+// sanitizeAppearanceForImage / OVERLAY_SUPPRESSORS — replicated from imageEngine.js
+function sanitizeAppearanceForImage(text) {
+  return String(text || '')
+    .replace(/filmed on an?\s+iphone/gi, 'photographed on a phone camera')
+    .replace(/filmed on an?\s+phone(?:\s+camera)?/gi, 'photographed on a phone camera')
+}
+const OVERLAY_SUPPRESSORS = /\b(texts?|captions?|overlays?|typography|lettering|words|writing)\b/i
+
 // buildImagePrompt — logic replicated from imageEngine.js
 function buildImagePrompt({ persona, scenario, outfit, gesture, imageSpec, speech = null, kind = 'photo' }) {
   const handle = (persona?.flow_character_handle || '').trim()
-  const subject = handle ? `@${handle}` : personaAppearance(persona)
+  const subject = handle ? `@${handle}` : sanitizeAppearanceForImage(personaAppearance(persona))
   const aspect = imageSpec?.aspect_ratio || '4:5'
 
   const parts = [
@@ -78,7 +86,10 @@ function buildImagePrompt({ persona, scenario, outfit, gesture, imageSpec, speec
     positive += `\n\nText overlay (Spanish, elegant, high-contrast, centered): "${speech.speech_text}"`
   }
 
-  const negative = [imageSpec?.negative_text, persona?.negative_rules].filter(Boolean).join(', ')
+  let negative = [imageSpec?.negative_text, persona?.negative_rules].filter(Boolean).join(', ')
+  if (kind === 'quote') {
+    negative = negative.split(',').map(s => s.trim()).filter(s => s && !OVERLAY_SUPPRESSORS.test(s)).join(', ')
+  }
   const caption = mockGenerateCaption(speech || {})
 
   const prompt = [
@@ -359,6 +370,23 @@ async function main() {
     'quote: caption is a non-empty string'
   )
 
+  // ── Quote: overlay-suppressing negatives are dropped (fix: overlay contradiction) ──
+  const personaQuoteFix = {
+    persona_name: 'Lorenzo', flow_character_handle: '',
+    negative_rules: 'never make CGI, never show phone, never add text overlay',
+    appearance: 'Man', hair: '', beard: '', eyes: '', body: '', skin_texture: '',
+  }
+  const specQuoteFix = { style_text: 'Cinematic', negative_text: 'watermark, text, caption', aspect_ratio: '4:5' }
+  const rQuoteFix = buildImagePrompt({ persona: personaQuoteFix, scenario: scenario1, outfit: outfit1, gesture: gesture1, imageSpec: specQuoteFix, speech: speech1, kind: 'quote' })
+  const negQuoteLine = rQuoteFix.prompt.split('Negative:')[1] || ''
+  assert(rQuoteFix.prompt.includes('Text overlay (Spanish'), 'quote-fix: positive still carries the intended overlay')
+  assert(!/text overlay/i.test(negQuoteLine), 'quote-fix: negative drops "never add text overlay"')
+  assert(!/\btext\b/i.test(negQuoteLine) && !/\bcaption\b/i.test(negQuoteLine), 'quote-fix: negative drops "text"/"caption" that would suppress the overlay')
+  assert(/never make CGI/i.test(negQuoteLine) && /never show phone/i.test(negQuoteLine) && /watermark/i.test(negQuoteLine), 'quote-fix: keeps non-overlay negatives (CGI/phone/watermark)')
+  const rPhotoNeg = buildImagePrompt({ persona: personaQuoteFix, scenario: scenario1, outfit: outfit1, gesture: gesture1, imageSpec: specQuoteFix, kind: 'photo' })
+  const negPhotoLine = rPhotoNeg.prompt.split('Negative:')[1] || ''
+  assert(/\btext\b/i.test(negPhotoLine) && /\bcaption\b/i.test(negPhotoLine), 'photo: negative keeps text/caption intact (no overlay on photo)')
+
   // ── Default aspect ratio (if not provided) ────────────────────────────────
   const imageSpec2 = {
     style_text: 'Cinematic',
@@ -439,6 +467,18 @@ async function main() {
     result5.prompt.includes('green eyes'),
     'no-handle: prompt uses personaAppearance when handle is missing'
   )
+
+  // ── Image sanitizes video-only "filmed on an iPhone" from appearance (fix: reels leak) ──
+  const personaIphone = {
+    persona_name: 'Mateo', flow_character_handle: '',
+    negative_rules: 'Low quality',
+    appearance: 'Man, must look like a real person filmed on an iPhone, never CGI',
+    hair: '', beard: '', eyes: '', body: '', skin_texture: '',
+  }
+  const rIphone = buildImagePrompt({ persona: personaIphone, scenario: scenario1, outfit: outfit1, gesture: gesture1, imageSpec: imageSpec1, kind: 'photo' })
+  assert(!/filmed on an? iphone/i.test(rIphone.prompt), 'iphone-fix: image prompt does NOT contain "filmed on an iPhone"')
+  assert(/photographed on a phone camera/i.test(rIphone.prompt), 'iphone-fix: rewrites to "photographed on a phone camera"')
+  assert(/never CGI/i.test(rIphone.prompt), 'iphone-fix: keeps the "never CGI" authenticity intent')
 
   // ═══════════════════════════════════════════════════════════════════════
   // generateImageSlotPrompt (mirror) — Task 2.1

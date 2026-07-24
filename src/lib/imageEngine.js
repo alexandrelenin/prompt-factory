@@ -2,9 +2,25 @@ import { personaAppearance } from './personaText.js'
 import { generateCaption, sceneBucket, getAdjacentBuckets } from './promptEngine.js' // reuso read-only (legenda ES + bucket helpers)
 import { filterByFormality } from './formality.js' // reuso read-only (formalidade de outfit)
 
+// Linguagem só-de-vídeo que vaza pro prompt de imagem via o texto de aparência
+// compartilhado (personas se descrevem para VÍDEO: "filmed on an iPhone"). Numa
+// FOTO isso soa errado — reescreve para pista de autenticidade de foto (mantém o
+// intento "pessoa real, nunca CGI"). Só afeta o fallback sem handle.
+function sanitizeAppearanceForImage(text) {
+  return String(text || '')
+    .replace(/filmed on an?\s+iphone/gi, 'photographed on a phone camera')
+    .replace(/filmed on an?\s+phone(?:\s+camera)?/gi, 'photographed on a phone camera')
+}
+
+// Cláusulas de negative que suprimiriam um overlay de texto INTENCIONAL. No kind
+// 'quote' gravamos um overlay em espanhol de propósito, então elas precisam sair
+// do negative (senão "never add text overlay" / "text" / "caption" brigam com o
+// positive). No 'photo' o negative fica intacto. \b protege "texture" etc.
+const OVERLAY_SUPPRESSORS = /\b(texts?|captions?|overlays?|typography|lettering|words|writing)\b/i
+
 export function buildImagePrompt({ persona, scenario, outfit, gesture, imageSpec, speech = null, kind = 'photo' }) {
   const handle = (persona?.flow_character_handle || '').trim()
-  const subject = handle ? `@${handle}` : personaAppearance(persona)
+  const subject = handle ? `@${handle}` : sanitizeAppearanceForImage(personaAppearance(persona))
   const aspect = imageSpec?.aspect_ratio || '4:5'
 
   const parts = [
@@ -21,7 +37,10 @@ export function buildImagePrompt({ persona, scenario, outfit, gesture, imageSpec
     positive += `\n\nText overlay (Spanish, elegant, high-contrast, centered): "${speech.speech_text}"`
   }
 
-  const negative = [imageSpec?.negative_text, persona?.negative_rules].filter(Boolean).join(', ')
+  let negative = [imageSpec?.negative_text, persona?.negative_rules].filter(Boolean).join(', ')
+  if (kind === 'quote') {
+    negative = negative.split(',').map(s => s.trim()).filter(s => s && !OVERLAY_SUPPRESSORS.test(s)).join(', ')
+  }
   const caption = generateCaption(speech || {})
 
   const prompt = [
