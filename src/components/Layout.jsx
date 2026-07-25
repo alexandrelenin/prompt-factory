@@ -12,7 +12,7 @@ const navItems = [
   { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
   { path: '/generator', icon: Wand2, label: 'Prompt Generator' },
   { path: '/imagens', icon: Image, label: 'Imagens' },
-  { path: '/bulk', icon: Zap, label: 'Bulk Generator' },
+  { path: '/bulk', icon: Zap, label: 'Bulk Vídeo' },
   { path: '/pages', icon: Globe, label: 'Pages', adminOnly: true },
   { path: '/personas', icon: User, label: 'Personas', adminOnly: true },
   { path: '/scenarios', icon: MapPin, label: 'Scenarios', adminOnly: true },
