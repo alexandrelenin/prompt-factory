@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import pb from '../lib/pb'
 import { useCollection } from '../lib/useCollection'
 import { mapPbError } from '../lib/pbError'
@@ -25,6 +26,8 @@ function getBulkTargetDates(startDate, days) {
   }
   return dates
 }
+
+const TAB_LABELS = { lote: 'Lote', unico: 'Único', fila: 'Fila', slots: 'Slots' }
 
 export default function ImageStudio() {
   const [selectedPageId, setSelectedPageId] = useState('')
@@ -72,6 +75,18 @@ export default function ImageStudio() {
   const [useAiScenes, setUseAiScenes] = useState(false)
   const [aiScenesQty, setAiScenesQty] = useState(8)
   const [aiStatus, setAiStatus] = useState('')
+
+  // Task: casca de abas — estado de aba (Lote/Único/Fila/Slots admin), com deep-link via ?tab=.
+  const isAdmin = pb.authStore.record?.role === 'admin'
+  const IMAGE_TABS = isAdmin ? ['lote', 'unico', 'fila', 'slots'] : ['lote', 'unico', 'fila']
+  const [searchParams, setSearchParams] = useSearchParams()
+  const rawTab = searchParams.get('tab')
+  const activeTab = IMAGE_TABS.includes(rawTab) ? rawTab : 'lote'
+  function selectTab(tab) {
+    const next = new URLSearchParams(searchParams)
+    next.set('tab', tab)
+    setSearchParams(next, { replace: true })  // replace: troca de aba não polui o histórico
+  }
 
   // API do backend (mesma resolução do BulkGenerator): dev → :3050, prod → origin.
   const API_URL = window.location.hostname === 'localhost'
@@ -483,6 +498,25 @@ export default function ImageStudio() {
         </div>
       )}
 
+      {/* Barra de abas */}
+      <div className="flex gap-1 mb-6 border-b border-dark-700 overflow-x-auto">
+        {IMAGE_TABS.map(tab => (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => selectTab(tab)}
+            className={`px-4 py-2 text-sm font-medium whitespace-nowrap border-b-2 transition ${
+              activeTab === tab
+                ? 'border-brand-primary text-white'
+                : 'border-transparent text-gray-400 hover:text-white'
+            }`}
+          >
+            {TAB_LABELS[tab]}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'unico' && (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Selection Panel */}
         <div className="space-y-4">
@@ -628,9 +662,11 @@ export default function ImageStudio() {
           )}
         </div>
       </div>
+      )}
 
-      {/* Bulk (imagem) — feature primária: gera um lote de image_prompts a partir dos slots ativos */}
+      {activeTab === 'lote' && (
       <div className="card mt-6">
+        {/* Bulk (imagem) — feature primária: gera um lote de image_prompts a partir dos slots ativos */}
         <h3 className="text-base font-semibold text-white mb-1">Gerar em lote (imagem)</h3>
         <p className="text-xs text-gray-500 mb-4">Cria vários prompts de uma vez a partir dos slots ativos. Selecione as páginas e clique em "Gerar lote".</p>
 
@@ -643,7 +679,9 @@ export default function ImageStudio() {
 
         {activeImageSlots.length === 0 && (
           <p className="mb-4 text-sm text-brand-yellow">
-            Nenhum slot de imagem ativo — cadastre ao menos um em "Slots de imagem" (mais abaixo) antes de gerar um lote.
+            Nenhum slot de imagem ativo — {isAdmin
+              ? 'cadastre ao menos um na aba "Slots"'
+              : 'peça a um admin para cadastrar um slot'} antes de gerar um lote.
           </p>
         )}
 
@@ -757,9 +795,11 @@ export default function ImageStudio() {
           </p>
         )}
       </div>
+      )}
 
-      {/* Task 1.4 — Fila de imagem: lista + filtro (página/data) + export JSON-imagem */}
+      {activeTab === 'fila' && (
       <div className="card mt-6">
+        {/* Task 1.4 — Fila de imagem: lista + filtro (página/data) + export JSON-imagem */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h3 className="text-sm font-semibold text-gray-400">Fila de imagem</h3>
@@ -854,9 +894,11 @@ export default function ImageStudio() {
           </div>
         )}
       </div>
+      )}
 
-      {/* Task 2.2 — Slots de imagem: CRUD simples de image_slots (catálogo compartilhado) */}
+      {activeTab === 'slots' && (
       <div className="card mt-6">
+        {/* Task 2.2 — Slots de imagem: CRUD simples de image_slots (catálogo compartilhado) */}
         <h3 className="text-sm font-semibold text-gray-400 mb-4">Slots de imagem</h3>
 
         {slotError && (
@@ -941,6 +983,7 @@ export default function ImageStudio() {
           </div>
         )}
       </div>
+      )}
 
     </div>
   )
