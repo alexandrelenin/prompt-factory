@@ -64,6 +64,14 @@ function pbEscape(s) {
   return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")
 }
 
+// Custo estimado em USD a partir da contagem de tokens.
+// ASSUME o pricing do gpt-4o-mini (input US$0,15 / output US$0,60 por 1M tokens).
+// Se o modelo do gerador/revisor mudar, ajustar aqui — ou tornar model-aware
+// adicionando campos de preço ao ai_providers (fora do escopo deste hardening).
+function estimateCostUsd(promptTokens, completionTokens) {
+  return ((promptTokens * 0.15 + completionTokens * 0.6) / 1_000_000).toFixed(6)
+}
+
 async function getActiveProvider(type) {
   // CR-01: só aceita tipos conhecidos antes de interpolar no filtro PB.
   if (!VALID_GENERATION_TYPES.includes(type)) {
@@ -424,7 +432,7 @@ app.post('/api/generate-speeches', requireAuth, async (req, res) => {
       usage: {
         prompt_tokens: totalPromptTokens,
         completion_tokens: totalCompletionTokens,
-        estimated_cost: ((totalPromptTokens * 0.15 + totalCompletionTokens * 0.6) / 1000000).toFixed(6)
+        estimated_cost: estimateCostUsd(totalPromptTokens, totalCompletionTokens)
       }
     })
   } catch (error) {
@@ -523,7 +531,7 @@ app.post('/api/generate-captions', requireAuth, async (req, res) => {
       usage: {
         prompt_tokens: completion.usage.prompt_tokens,
         completion_tokens: completion.usage.completion_tokens,
-        estimated_cost: ((completion.usage.prompt_tokens * 0.15 + completion.usage.completion_tokens * 0.6) / 1000000).toFixed(6)
+        estimated_cost: estimateCostUsd(completion.usage.prompt_tokens, completion.usage.completion_tokens)
       }
     })
   } catch (error) {
@@ -660,7 +668,7 @@ app.post('/api/generate-scenarios', requireAuth, async (req, res) => {
       usage: {
         prompt_tokens: completion.usage.prompt_tokens,
         completion_tokens: completion.usage.completion_tokens,
-        estimated_cost: ((completion.usage.prompt_tokens * 0.15 + completion.usage.completion_tokens * 0.6) / 1000000).toFixed(6)
+        estimated_cost: estimateCostUsd(completion.usage.prompt_tokens, completion.usage.completion_tokens)
       }
     })
   } catch (error) {
@@ -773,7 +781,7 @@ app.post('/api/generate-image-scenes', requireAuth, async (req, res) => {
       usage: {
         prompt_tokens: completion.usage.prompt_tokens,
         completion_tokens: completion.usage.completion_tokens,
-        estimated_cost: ((completion.usage.prompt_tokens * 0.15 + completion.usage.completion_tokens * 0.6) / 1000000).toFixed(6)
+        estimated_cost: estimateCostUsd(completion.usage.prompt_tokens, completion.usage.completion_tokens)
       }
     })
   } catch (error) {
@@ -1085,7 +1093,7 @@ app.post('/api/generate-outfits', requireAuth, async (req, res) => {
       usage: {
         prompt_tokens: completion.usage.prompt_tokens,
         completion_tokens: completion.usage.completion_tokens,
-        estimated_cost: ((completion.usage.prompt_tokens * 0.15 + completion.usage.completion_tokens * 0.6) / 1000000).toFixed(6)
+        estimated_cost: estimateCostUsd(completion.usage.prompt_tokens, completion.usage.completion_tokens)
       }
     })
   } catch (error) {
@@ -1306,7 +1314,7 @@ app.post('/api/review-pending', requireAuth, async (req, res) => {
       else rejected++
     }
 
-    const estimatedCost = ((totalPromptTokens * 0.15 + totalCompletionTokens * 0.6) / 1000000).toFixed(6)
+    const estimatedCost = estimateCostUsd(totalPromptTokens, totalCompletionTokens)
     res.json({ reviewed, approved, rejected, estimated_cost: estimatedCost })
 
   } catch (error) {
