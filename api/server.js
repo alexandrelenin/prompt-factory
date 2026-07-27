@@ -58,6 +58,12 @@ function inferStructuredOutputSupport(base_url) {
   return base_url.includes('api.openai.com') || base_url.includes('azure.com')
 }
 
+// Escapa um valor pra interpolação segura dentro de uma string de filtro PB (aspas simples).
+// IDs do PB são alfanuméricos por estrutura, mas não dependemos disso.
+function pbEscape(s) {
+  return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")
+}
+
 async function getActiveProvider(type) {
   // CR-01: só aceita tipos conhecidos antes de interpolar no filtro PB.
   if (!VALID_GENERATION_TYPES.includes(type)) {
@@ -1143,7 +1149,7 @@ app.post('/api/review-pending', requireAuth, async (req, res) => {
         // and rejected history — count only APPROVED falas as "recent". This kills
         // the self-reference (the current batch is pending, so it no longer compares
         // an item against itself) and makes the window reflect content in circulation.
-        const recentFilter = encodeURIComponent(`persona_id = '${personaId}' && created >= '${cutoffDate}' && reviewer_pass = true`)
+        const recentFilter = encodeURIComponent(`persona_id = '${pbEscape(personaId)}' && created >= '${cutoffDate}' && reviewer_pass = true`)
         const recentUrl = `${PB_URL}/api/collections/generated_prompts/records?filter=${recentFilter}&expand=speech_id&perPage=50`
         const recentR = await fetch(recentUrl, {
           headers: { 'Authorization': `Bearer ${adminToken}`, 'User-Agent': 'prompt-factory-api/1.0' },
