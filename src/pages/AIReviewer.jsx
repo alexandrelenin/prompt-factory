@@ -16,6 +16,7 @@ export default function AIReviewer() {
   const [form, setForm] = useState({
     enabled: false,
     score_threshold: 7,
+    max_repetition_days: 7,
     forbidden_words_text: '',
     provider_id: '',
   })
@@ -30,6 +31,7 @@ export default function AIReviewer() {
     setForm({
       enabled: config.enabled ?? false,
       score_threshold: config.score_threshold ?? 7,
+      max_repetition_days: config.max_repetition_days ?? 7,
       forbidden_words_text: (config.forbidden_words ?? []).join('\n'),
       provider_id: config.provider_id ?? '',
     })
@@ -48,6 +50,7 @@ export default function AIReviewer() {
     const payload = {
       enabled: form.enabled,
       score_threshold: Number(form.score_threshold),
+      max_repetition_days: Number(form.max_repetition_days),
       forbidden_words,
       provider_id: form.provider_id || null,
     }
@@ -159,6 +162,23 @@ export default function AIReviewer() {
             />
             <p className="text-xs text-gray-500 mt-1">
               Itens com nota ≥ {form.score_threshold} são aprovados (default: 7)
+            </p>
+          </div>
+
+          {/* Max repetition days */}
+          <div>
+            <label className="label">Janela de repetição (dias)</label>
+            <input
+              type="number"
+              min="1"
+              max="90"
+              step="1"
+              className="input-field w-32"
+              value={form.max_repetition_days}
+              onChange={e => setForm({ ...form, max_repetition_days: e.target.value })}
+            />
+            <p className="text-xs text-gray-500 mt-1">
+              Janela para checar repetição de conteúdo por persona nos últimos {form.max_repetition_days} dias (default: 7)
             </p>
           </div>
 
