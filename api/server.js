@@ -836,13 +836,13 @@ const REVIEWER_CACHE_TTL = 60_000
 let _reviewerConfig = null
 let _reviewerConfigTs = 0
 
-async function getReviewerConfig() {
+async function getReviewerConfig(adminToken) {
   if (_reviewerConfig && Date.now() - _reviewerConfigTs < REVIEWER_CACHE_TTL) {
     return _reviewerConfig
   }
   try {
     const r = await fetch(`${PB_URL}/api/collections/ai_reviewer_config/records?perPage=1`, {
-      headers: { 'User-Agent': 'prompt-factory-api/1.0' },
+      headers: { 'Authorization': `Bearer ${adminToken}`, 'User-Agent': 'prompt-factory-api/1.0' },
     })
     if (!r.ok) return null
     const data = await r.json()
@@ -1104,14 +1104,17 @@ app.post('/api/generate-outfits', requireAuth, async (req, res) => {
 // REVIEW-07: nunca bloqueia o save — endpoint manual acionado pelo botão "Revisar pendentes"
 app.post('/api/review-pending', requireAuth, async (req, res) => {
   try {
-    // 1. Carregar config do revisor
-    const config = await getReviewerConfig()
+    // 1. Obter token admin do PB (usado tanto no fetch de config quanto nas escritas).
+    // Buscar o token ANTES da config torna o fetch de config autenticado (fail-closed): se a
+    // rule da coleção ai_reviewer_config passar a exigir auth, a config continua carregando em
+    // vez de voltar vazia e desabilitar o revisor silenciosamente.
+    let adminToken = await getPbAdminToken()
+
+    // 2. Carregar config do revisor (fetch autenticado)
+    const config = await getReviewerConfig(adminToken)
     if (!config || !config.enabled) {
       return res.json({ reviewed: 0, approved: 0, rejected: 0, skipped: 'reviewer disabled', estimated_cost: '0' })
     }
-
-    // 2. Obter token admin para escrever no PB
-    let adminToken = await getPbAdminToken()
 
     // 3. Buscar itens pendentes: discriminador é reviewer_reason vazio.
     // Pre-existing records têm reviewer_score=0 (NumberField zero-value) e reviewer_pass=false
