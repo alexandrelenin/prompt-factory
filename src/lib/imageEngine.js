@@ -23,11 +23,18 @@ export function buildImagePrompt({ persona, scenario, outfit, gesture, imageSpec
   const subject = handle ? `@${handle}` : sanitizeAppearanceForImage(personaAppearance(persona))
   const aspect = imageSpec?.aspect_ratio || '4:5'
 
+  // Cena foregrounded (plan 008): entra logo após a abertura, antes da
+  // descrição física, pra o modelo pesar o contexto — senão a cena fica
+  // soterrada em ~80 palavras de aparência e a imagem sai genérica/sem
+  // relação com a página. Sem cena (single mode com scenario null), abre normal.
+  const setting = scenario?.scenario_description // cena + luz
+  const opening = setting
+    ? `Photorealistic portrait photograph ${setting}, of ${subject}`
+    : `Photorealistic portrait photograph of ${subject}`
   const parts = [
-    `Photorealistic portrait photograph of ${subject}`,
+    opening,
     outfit?.outfit_description,
     gesture?.gesture_text,          // gancho de oferta voltado ao espectador
-    scenario?.scenario_description, // cena + luz
     imageSpec?.style_text,          // framing/mood/grade fixos (inglês)
     `${aspect} vertical portrait --ar ${aspect}`,
   ].filter(Boolean)

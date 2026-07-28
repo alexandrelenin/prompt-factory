@@ -72,11 +72,15 @@ function buildImagePrompt({ persona, scenario, outfit, gesture, imageSpec, speec
   const subject = handle ? `@${handle}` : sanitizeAppearanceForImage(personaAppearance(persona))
   const aspect = imageSpec?.aspect_ratio || '4:5'
 
+  // Cena foregrounded (plan 008) — lockstep com imageEngine.js.
+  const setting = scenario?.scenario_description // cena + luz
+  const opening = setting
+    ? `Photorealistic portrait photograph ${setting}, of ${subject}`
+    : `Photorealistic portrait photograph of ${subject}`
   const parts = [
-    `Photorealistic portrait photograph of ${subject}`,
+    opening,
     outfit?.outfit_description,
     gesture?.gesture_text,          // gancho de oferta voltado ao espectador
-    scenario?.scenario_description, // cena + luz
     imageSpec?.style_text,          // framing/mood/grade fixos (inglês)
     `${aspect} vertical portrait --ar ${aspect}`,
   ].filter(Boolean)
@@ -328,6 +332,32 @@ async function main() {
   assert(
     typeof result1.caption === 'string' && result1.caption.length > 0,
     'photo: caption is a non-empty string'
+  )
+
+  // ── Scene foregrounding (plan 008) ────────────────────────────────────────
+  // The scene now leads the opening (right after "photograph"), before the
+  // subject — so the image model weights the setting instead of burying it
+  // under ~80 words of appearance.
+  assert(
+    result1.prompt.includes('Photorealistic portrait photograph Sunny garden with roses in background, of '),
+    'foreground: scene description leads the opening, before the subject'
+  )
+  assert(
+    result1.prompt.indexOf('Sunny garden with roses') < result1.prompt.indexOf('Gentle smile, looking at camera'),
+    'foreground: scene appears before the gesture in the positive prompt'
+  )
+
+  // ── Null scenario (single mode may pass no scene): opening falls back cleanly ──
+  const resultNoScene = buildImagePrompt({
+    persona: persona1, scenario: null, outfit: outfit1, gesture: gesture1, imageSpec: imageSpec1, kind: 'photo',
+  })
+  assert(
+    resultNoScene.prompt.includes('Photorealistic portrait photograph of @Elena_Flow'),
+    'no-scene: opening is "photograph of <subject>" with no dangling setting'
+  )
+  assert(
+    !resultNoScene.prompt.includes('undefined') && !resultNoScene.prompt.includes('photograph , of'),
+    'no-scene: no "undefined"/empty-setting artifacts when scenario is null'
   )
 
   // ── Quote Mode (with speech) ──────────────────────────────────────────────
