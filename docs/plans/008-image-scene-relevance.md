@@ -1,6 +1,6 @@
 # Prompts de imagem mais ligados à página — Spec de design
 
-> **Status:** Design **APROVADO** (Alex, 2026-07-28). Plano de implementação será anexado via `superpowers:writing-plans`.
+> **Status:** ✅ **LIVE prod+staging (2026-07-28)** — dados (19 reescritas de cena) + código (foreground) aplicados. Design + plano abaixo.
 > **Origem:** feedback do Alex após um teste real — "as imagens eram nada relacionadas às páginas. Muitos velhos pintando quadros, coisa estranha."
 
 ---
