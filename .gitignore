@@ -20,3 +20,13 @@ output/playwright/
 
 # graphify generated visualization output
 graphify-out/
+
+# dotcontext runtime state
+.context/plans/
+.context/cache/semantic/
+.context/runtime/
+.context/**/archive/
+
+
+# worktrees do Claude Code (scratch, nunca commitar)
+.claude/worktrees/
