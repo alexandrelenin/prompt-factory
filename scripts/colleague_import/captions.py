@@ -8,6 +8,7 @@ fala, então usam os templates do motor.
 CAPTION_TEMPLATES e HASHTAG_SETS são espelho de src/lib/promptEngine.js.
 Não edite aqui sem editar lá — test_captions.py quebra se divergirem.
 """
+import re
 
 HASHTAG_SETS = [
     '#silverfox #hombremaduro #amorverdadero #romantico #mujerfuerte',
@@ -77,9 +78,39 @@ CAPTION_TEMPLATES = {
 _DEFAULT_CATEGORY = 'conexão emocional'
 _SEPARATOR = '\n\n.\n.\n.\n'
 
+# Categorias de emoção de cada slot (as mesmas cadastradas em posting_slots).
+_SLOT_CATEGORIES = {
+    '08:00': ('conexão emocional', 'vulnerabilidade'),
+    '11:00': ('curiosidade', 'pergunta direta'),
+    '14:00': ('conexão emocional', 'romance', 'nostalgia'),
+    '17:00': ('romance', 'sedução leve'),
+    '20:00': ('sedução leve', 'romance'),
+}
 
-def caption_from_fala(fala, idx):
-    return f'{fala.strip()}{_SEPARATOR}{HASHTAG_SETS[idx % len(HASHTAG_SETS)]}'
+_QUESTION_RE = re.compile(r'¿[^?]*\?')
+
+
+def _cta_pool(slot):
+    """CTAs em PERGUNTA das categorias do slot.
+
+    Só pergunta porque o `title` do Reel (JSON-legenda) é extraído do primeiro
+    "¿…?" da legenda — sem isso ele cai nas 4 primeiras palavras da fala, que
+    era o caso de 1381 dos 1500 antes desta correção.
+    """
+    ctas = [t['cta']
+            for cat in _SLOT_CATEGORIES.get(slot, (_DEFAULT_CATEGORY,))
+            for t in CAPTION_TEMPLATES.get(cat, ())
+            if _QUESTION_RE.search(t['cta'])]
+    return ctas or [t['cta'] for cat in CAPTION_TEMPLATES.values() for t in cat
+                    if _QUESTION_RE.search(t['cta'])]
+
+
+def caption_from_fala(fala, idx, slot=None):
+    """Fala do colega (que já traz o CTA de palavra-chave) + um CTA em pergunta
+    do motor + hashtags. O CTA entra por índice, então o resultado é estável."""
+    pool = _cta_pool(slot)
+    cta = pool[idx % len(pool)]
+    return f'{fala.strip()}\n\n{cta}{_SEPARATOR}{HASHTAG_SETS[idx % len(HASHTAG_SETS)]}'
 
 
 def caption_from_templates(category, idx):

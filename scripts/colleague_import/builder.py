@@ -63,7 +63,7 @@ def build_video_record(item, idx, blocks):
         'page_archetype': item['page_archetype'],
         '_blocks': blocks,
         '_fala': item['fala'],
-        'caption': caption_from_fala(item['fala'], idx),
+        'caption': caption_from_fala(item['fala'], idx, item['slot']),
         'post_slot': f"{item['slot']}#{item['seq']}",
         'production_date': item['date'],
         # o plano dizia 'pending', que NÃO existe no select da coleção

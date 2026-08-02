@@ -19,6 +19,23 @@ def test_caption_from_fala_e_deterministico_por_indice():
     assert caption_from_fala('x', 0) != caption_from_fala('x', 1)
 
 
+def test_legenda_sempre_tem_pergunta_para_o_title_do_reel():
+    """O `title` do JSON-legenda sai do primeiro "¿…?" da legenda; sem pergunta
+    ele cai nas 4 primeiras palavras da fala. Todo slot × índice tem que dar
+    uma pergunta."""
+    for slot in ('08:00', '11:00', '14:00', '17:00', '20:00', None):
+        for idx in range(20):
+            cap = caption_from_fala('Una frase sin pregunta.', idx, slot)
+            assert re.search(r'¿[^?]*\?', cap), (slot, idx, cap)
+
+
+def test_cta_da_legenda_vem_das_categorias_do_slot():
+    cap = caption_from_fala('Nada.', 0, '17:00')
+    ctas = [t['cta'] for cat in ('romance', 'sedução leve')
+            for t in CAPTION_TEMPLATES[cat]]
+    assert any(c in cap for c in ctas)
+
+
 def test_caption_from_templates_monta_hook_cta_hashtags():
     cap = caption_from_templates('romance', 0)
     t = CAPTION_TEMPLATES['romance'][0]
