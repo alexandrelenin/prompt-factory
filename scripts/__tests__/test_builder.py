@@ -32,7 +32,8 @@ def test_registro_de_video_tem_os_campos_da_colecao():
     r = build_video_record(ITEM, 0, BLOCKS)
     assert r['post_slot'] == '08:00#1'
     assert r['production_date'] == '2026-08-01'
-    assert r['status'] == 'pending'
+    # 'pending' (como estava no plano) não é opção do select da coleção
+    assert r['status'] == 'generated'
     assert r['notes'] == IMPORT_TAG
     assert r['page_archetype'] == 'magnata'
     assert 'page_id' not in r, 'ids são resolvidos no push, não no build'

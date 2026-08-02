@@ -42,7 +42,10 @@ def build_video_record(item, idx, blocks=None):
         'caption': caption_from_fala(item['fala'], idx),
         'post_slot': f"{item['slot']}#{item['seq']}",
         'production_date': item['date'],
-        'status': 'pending',
+        # o plano dizia 'pending', que NÃO existe no select da coleção
+        # (generated/video_ready/posted/rejected) — o POST seria rejeitado.
+        # 'generated' é o estado inicial que o motor também usa.
+        'status': 'generated',
         'notes': IMPORT_TAG,
         '_code': item['code'],
     }
