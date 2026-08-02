@@ -13,19 +13,27 @@ def _load():
     return mod
 
 
-PAGE = {'page_id': 'PG1', 'persona_id': 'PS1', 'owner': 'OW1'}
+PERSONA = {'appearance': 'Um homem.', 'hair': 'Cabelo grisalho.',
+           'negative_rules': 'Never change face.'}
+PAGE = {'page_id': 'PG1', 'persona_id': 'PS1', 'owner': 'OW1', 'persona': PERSONA}
+BLOCKS = {'persona': 'do colega', 'cenario': 'BBB', 'wardrobe': 'CCC',
+          'technical': 'EEE', 'negative': 'FFF'}
 
 
-def test_to_payload_troca_arquetipo_por_ids():
+def test_to_payload_troca_arquetipo_por_ids_e_monta_o_prompt():
     mod = _load()
-    rec = {'page_archetype': 'magnata', 'final_prompt': 'X', 'caption': 'Y',
-           'post_slot': '08:00#1', 'production_date': '2026-08-01',
-           'status': 'pending', 'notes': 'tag', '_code': 'COL-CAMP-001'}
+    rec = {'page_archetype': 'magnata', '_blocks': BLOCKS, '_fala': 'Hola.',
+           'caption': 'Y', 'post_slot': '08:00#1', 'production_date': '2026-08-01',
+           'status': 'generated', 'notes': 'tag', '_code': 'COL-CAMP-001'}
     p = mod.to_payload(rec, PAGE)
     assert p['page_id'] == 'PG1' and p['persona_id'] == 'PS1' and p['owner'] == 'OW1'
     assert 'page_archetype' not in p
     assert not any(k.startswith('_') for k in p)
-    assert p['final_prompt'] == 'X'
+    # prompt montado com a persona da página, não com a do colega
+    assert '**persona:** Um homem. Cabelo grisalho.' in p['final_prompt']
+    assert 'do colega' not in p['final_prompt']
+    assert '**negative_rules:** FFF Never change face.' in p['final_prompt']
+    assert '**fala:**\n"Hola."' in p['final_prompt']
 
 
 def test_to_payload_de_imagem_nao_manda_persona_id():

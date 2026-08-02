@@ -25,7 +25,9 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from colleague_import.builder import IMPORT_TAG, build_image_record, build_video_record
+from colleague_import.builder import (
+    IMPORT_TAG, build_final_prompt, build_image_record, build_video_record,
+)
 from colleague_import.parser import parse_all
 from colleague_import.router import ARCHETYPES
 from colleague_import.scheduler import schedule_images, schedule_videos
@@ -87,10 +89,12 @@ def http(pb_url, path, token=None, data=None, use_ua=False, method=None):
 
 
 def resolve_pages(pb_url, token, use_ua):
-    """arquétipo → {page_id, persona_id, owner}, resolvido no ambiente alvo."""
-    personas = http(pb_url, '/api/collections/personas/records?perPage=200'
-                            '&fields=id,archetype,status', token=token, use_ua=use_ua)
-    by_persona = {p['id']: p.get('archetype') for p in personas.get('items', [])}
+    """arquétipo → {page_id, persona_id, owner, persona}, resolvido no ambiente
+    alvo. O registro inteiro da persona vem junto porque é dele que sai o bloco
+    de aparência do prompt — e ele difere entre staging e prod."""
+    personas = http(pb_url, '/api/collections/personas/records?perPage=200',
+                    token=token, use_ua=use_ua)
+    by_id = {p['id']: p for p in personas.get('items', [])}
     pages = http(pb_url, '/api/collections/pages/records?perPage=200'
                          '&fields=id,page_name,persona_id,owner,status',
                  token=token, use_ua=use_ua)
@@ -98,10 +102,11 @@ def resolve_pages(pb_url, token, use_ua):
     for pg in pages.get('items', []):
         if pg.get('status') != 'active':
             continue
-        arch = by_persona.get(pg.get('persona_id'))
+        persona = by_id.get(pg.get('persona_id'))
+        arch = (persona or {}).get('archetype')
         if arch in ARCHETYPES and arch not in out:
             out[arch] = {'page_id': pg['id'], 'persona_id': pg['persona_id'],
-                         'owner': pg['owner']}
+                         'owner': pg['owner'], 'persona': persona}
     faltando = [a for a in ARCHETYPES if a not in out]
     if faltando:
         sys.exit(f'arquétipos sem página ativa no alvo: {faltando} — abortando antes de escrever')
@@ -113,8 +118,11 @@ def to_payload(record, page):
                if not k.startswith('_') and k != 'page_archetype'}
     payload['page_id'] = page['page_id']
     payload['owner'] = page['owner']
-    if 'final_prompt' in payload:          # vídeo
-        payload['persona_id'] = page['persona_id']
+    if '_blocks' in record:                # vídeo: o prompt é montado aqui,
+        payload['persona_id'] = page['persona_id']   # com a persona do alvo
+        payload['final_prompt'] = build_final_prompt(
+            {'code': record['_code'], 'fala': record.get('_fala', '')},
+            record['_blocks'], page.get('persona'))
     return payload
 
 
