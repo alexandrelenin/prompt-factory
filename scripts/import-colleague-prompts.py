@@ -19,6 +19,7 @@ import collections
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -69,7 +70,7 @@ def report(draft):
         print(f"    por página: {dict(sorted(por_pag.items()))}")
 
 
-def http(pb_url, path, token=None, data=None, use_ua=False, method=None):
+def http(pb_url, path, token=None, data=None, use_ua=False, method=None, tentativas=4):
     headers = {}
     if use_ua:
         headers['User-Agent'] = UA
@@ -83,9 +84,21 @@ def http(pb_url, path, token=None, data=None, use_ua=False, method=None):
     url = pb_url.rstrip('/') + urllib.parse.quote(path, safe='/?&=%')
     req = urllib.request.Request(url, data=body, headers=headers,
                                  method=method or ('POST' if body else 'GET'))
-    with urllib.request.urlopen(req, timeout=30) as r:
-        raw = r.read()
-        return json.loads(raw) if raw else None
+    # 2000 POSTs em sequência esbarram no rate limit do PB (429) de vez em
+    # quando; sem retry isso viraria buraco silencioso no import.
+    for tentativa in range(tentativas):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                raw = r.read()
+                return json.loads(raw) if raw else None
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or tentativa == tentativas - 1:
+                raise
+            time.sleep(2 ** tentativa)
+        except urllib.error.URLError:
+            if tentativa == tentativas - 1:
+                raise
+            time.sleep(2 ** tentativa)
 
 
 def resolve_pages(pb_url, token, use_ua):
