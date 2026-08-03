@@ -121,9 +121,17 @@ export function generateCaption(speech, { fromSpeechText = CAPTION_FROM_SPEECH_T
   // é a mesma forma que `caption_from_fala` (scripts/colleague_import/captions.py)
   // usou nos 1500 vídeos e nas 500 imagens já corrigidas à mão.
   const falaText = (speech?.speech_text || '').trim()
-  const hook = fromSpeechText && falaText ? falaText : template.hook
+  const useFala = fromSpeechText && !!falaText
+  const hook = useFala ? falaText : template.hook
 
-  return `${hook}\n\n${template.cta}\n\n.\n.\n.\n${hashtags}`
+  // O CTA em pergunta do template só entra quando a fala AINDA NÃO tem pergunta.
+  // Medido no catálogo de prod: 96% das falas antigas (2174/2260) já são perguntas
+  // — somar o CTA nelas dava legenda com duas perguntas seguidas. Já o pool de fé
+  // do Weuker é afirmação + CTA de palavra-chave (só 3/520 têm '?'), e aí a
+  // pergunta direta é justamente o que o padrão vencedor pede.
+  const parts = useFala && /\?/.test(falaText) ? [hook] : [hook, template.cta]
+
+  return `${parts.join('\n\n')}\n\n.\n.\n.\n${hashtags}`
 }
 
 export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, leanMode = false }) {

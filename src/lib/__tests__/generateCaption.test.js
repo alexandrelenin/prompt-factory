@@ -77,6 +77,23 @@ const variants = new Set(
     generateCaption({ id: `x${i}`, speech_code: `C${i}`, emotion_category: 'romance' })))
 assert('(6) speeches distintos → mais de uma legenda (sem colapso)', variants.size > 1)
 
+// (6b) fala que JÁ é pergunta não ganha um segundo CTA em pergunta.
+// 96% do catálogo antigo (2174/2260 em prod) cai neste caso.
+const jaPergunta = { id: 'q1', speech_code: 'F900', emotion_category: 'romance',
+  speech_text: '¿Qué prefieres… una declaración o una acción? Quiero saber tu opinión.' }
+const SEP = '\n\n.\n.\n.\n'
+const capQ = generateCaption(jaPergunta)
+// corpo = tudo antes do separador; com CTA duplicado teria 2 blocos separados por '\n\n'
+assert('(6b) fala com pergunta → sem CTA de pergunta duplicado',
+  capQ.split(SEP)[0].split('\n\n').length === 1)
+assert('(6b) fala com pergunta → a fala continua presente', capQ.includes(jaPergunta.speech_text))
+assert('(6b) fala com pergunta → hashtags preservadas', /#\w+/.test(capQ))
+
+// (6c) fala SEM pergunta (padrão do pool de fé) mantém o CTA em pergunta.
+const capFe = generateCaption(withText)
+assert('(6c) fala sem pergunta → mantém o CTA do template',
+  capFe.replace(FALA, '').includes('?'))
+
 // (7) categoria desconhecida não quebra
 assert('(7) emotion_category desconhecida → cai no default sem lançar',
   generateCaption({ id: 'z', emotion_category: 'inexistente' }).trim().length > 0)
