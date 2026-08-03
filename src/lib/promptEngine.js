@@ -85,13 +85,45 @@ const hashtagSets = [
   '#silverfox #reflexiones #amorincondicional #hombredevalor #explorepage',
 ]
 
-export function generateCaption(speech) {
-  const category = speech.emotion_category || 'conexão emocional'
-  const templates = captionTemplates[category] || captionTemplates['conexão emocional']
-  const template = templates[Math.floor(Math.random() * templates.length)]
-  const hashtags = hashtagSets[Math.floor(Math.random() * hashtagSets.length)]
+/**
+ * Plano 010 — o gancho da legenda passa a ser o TEXTO DA FALA.
+ *
+ * Os arquivos-fonte do Weuker declaram o padrão vencedor ("+62.000 comentários
+ * analisados"): 1ª pessoa + Fé/Deus + amor maduro + CTA de palavra-chave, e a fala
+ * já carrega isso. O hook de template é genérico e se repete — 500 posts de imagem
+ * dividiam 24 legendas antes disto.
+ *
+ * ⚠️ É uma HIPÓTESE, não um fato medido (o A/B dos 20 posts `quote` e o
+ * engajamento deste lote é que vão dizer). Por isso o caminho de template
+ * continua inteiro: `fromSpeechText: false` — ou virar esta constante para
+ * `false` — restaura o comportamento anterior sem tocar em mais nada.
+ */
+export const CAPTION_FROM_SPEECH_TEXT = true
 
-  return `${template.hook}\n\n${template.cta}\n\n.\n.\n.\n${hashtags}`
+// Seed estável a partir da identidade do speech. Antes daqui a escolha usava
+// Math.random, então regerar um lote trocava TODAS as legendas e nada era
+// reproduzível (nem testável). Mesmo speech → mesma legenda, sempre.
+function captionSeed(speech) {
+  const key = String(speech?.speech_code || speech?.id || speech?.speech_text || '')
+  let h = 0
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0
+  return h
+}
+
+export function generateCaption(speech, { fromSpeechText = CAPTION_FROM_SPEECH_TEXT } = {}) {
+  const category = speech?.emotion_category || 'conexão emocional'
+  const templates = captionTemplates[category] || captionTemplates['conexão emocional']
+  const seed = captionSeed(speech)
+  const template = templates[seed % templates.length]
+  const hashtags = hashtagSets[seed % hashtagSets.length]
+
+  // A fala entra como gancho; o CTA em pergunta continua vindo do template —
+  // é a mesma forma que `caption_from_fala` (scripts/colleague_import/captions.py)
+  // usou nos 1500 vídeos e nas 500 imagens já corrigidas à mão.
+  const falaText = (speech?.speech_text || '').trim()
+  const hook = fromSpeechText && falaText ? falaText : template.hook
+
+  return `${hook}\n\n${template.cta}\n\n.\n.\n.\n${hashtags}`
 }
 
 export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, leanMode = false }) {
