@@ -21,6 +21,10 @@ export default function Login() {
     ? `${fromLocation.pathname || '/'}${fromLocation.search || ''}`
     : (nextParam || '/')
 
+  // Aviso passado por outra tela via navigate('/login', { state: { notice } }).
+  // Hoje só a /minha-conta usa, depois da troca de senha (G-3).
+  const notice = location.state?.notice || ''
+
   // Already authenticated → redirect away (covers re-visiting /login on a live session).
   if (pb.authStore.isValid) {
     return <Navigate to={next} replace />
@@ -31,7 +35,16 @@ export default function Login() {
     setError('')
     setSubmitting(true)
     try {
-      await pb.collection('users').authWithPassword(email, password)
+      const auth = await pb.collection('users').authWithPassword(email, password)
+      // G-4: authWithPassword NÃO olha o campo `active`. Sem esta checagem a
+      // pessoa desativada entra e cai num app que responde 0 registros em tudo,
+      // com cara de quebrado em vez de bloqueado.
+      if (auth?.record?.active !== true) {
+        pb.authStore.clear()
+        setError('Conta desativada. Fale com o administrador.')
+        setSubmitting(false)
+        return
+      }
       navigate(next, { replace: true })
     } catch (err) {
       // PocketBase returns 400 for bad credentials (same code for "no such email"
@@ -86,6 +99,9 @@ export default function Login() {
               className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-white focus:border-brand-primary focus:outline-none"
             />
           </div>
+          {notice && !error && (
+            <p className="text-sm text-brand-primary" role="status">{notice}</p>
+          )}
           {error && <p className="text-sm text-brand-red">{error}</p>}
           <button
             type="submit"
