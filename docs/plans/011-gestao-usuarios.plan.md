@@ -181,7 +181,9 @@ git commit -m "feat(011): guardas puras de papel e desativação de usuário"
 
 **Interfaces:**
 - Consumes: nada.
-- Produces: `mapPbFieldErrors(err) => { [campo: string]: string }` — objeto vazio `{}` quando o erro não é um 400 de validação, para o chamador cair no `mapPbError` de sempre.
+- Produces:
+  - `mapPbFieldErrors(err) => { [campo: string]: string }` — objeto vazio `{}` quando o erro não é um 400 de validação, para o chamador cair no `mapPbError` de sempre.
+  - `MSG_SENHA_CURTA: string` e `MSG_SENHAS_NAO_CONFEREM: string` — as Tasks 4 e 5 importam estas constantes para a pré-validação local. **Nenhuma tela repete o literal.**
 
 Todos os códigos abaixo foram confirmados contra o staging em 2026-08-07. Não invente outros.
 
@@ -266,10 +268,16 @@ Adicione ao **fim** de `src/lib/pbError.js`, sem alterar o que já existe:
  *
  * Códigos observados contra o PocketBase de staging em 2026-08-07.
  */
+// Exportadas: as telas pré-validam senha antes de ir ao servidor e precisam
+// mostrar exatamente a frase que o servidor mostraria. Uma fonte da verdade —
+// nenhuma tela repete o literal.
+export const MSG_SENHA_CURTA         = 'A senha precisa de pelo menos 8 caracteres'
+export const MSG_SENHAS_NAO_CONFEREM = 'As senhas não conferem'
+
 const FIELD_CODE_MESSAGES = {
-  'email:validation_not_unique':                'Já existe um usuário com este email',
-  'password:validation_min_text_constraint':    'A senha precisa de pelo menos 8 caracteres',
-  'passwordConfirm:validation_values_mismatch': 'As senhas não conferem',
+  'email:validation_not_unique':                 'Já existe um usuário com este email',
+  'password:validation_min_text_constraint':     MSG_SENHA_CURTA,
+  'passwordConfirm:validation_values_mismatch':  MSG_SENHAS_NAO_CONFEREM,
   'oldPassword:validation_invalid_old_password': 'Senha atual incorreta',
 }
 
@@ -402,7 +410,7 @@ import { useNavigate } from 'react-router-dom'
 import { KeyRound, Loader2 } from 'lucide-react'
 import pb from '../lib/pb'
 import { updateItem } from '../lib/storage'
-import { mapPbFieldErrors } from '../lib/pbError'
+import { mapPbFieldErrors, MSG_SENHA_CURTA, MSG_SENHAS_NAO_CONFEREM } from '../lib/pbError'
 
 const ROLE_LABEL = { admin: 'Administrador', funcionario: 'Funcionário' }
 
@@ -428,10 +436,10 @@ export default function MinhaConta() {
     // Checagens locais só para evitar ida ao servidor no óbvio — o servidor
     // valida de novo e a mensagem dele passa pelo mapPbFieldErrors.
     if (form.password.length < 8) {
-      return setFieldErrors({ password: 'A senha precisa de pelo menos 8 caracteres' })
+      return setFieldErrors({ password: MSG_SENHA_CURTA })
     }
     if (form.password !== form.passwordConfirm) {
-      return setFieldErrors({ passwordConfirm: 'As senhas não conferem' })
+      return setFieldErrors({ passwordConfirm: MSG_SENHAS_NAO_CONFEREM })
     }
 
     setSaving(true)
@@ -600,7 +608,7 @@ import { addItem, updateItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
 import { useConfirm } from '../lib/useConfirm'
 import { canChangeRole, canDeactivate } from '../lib/userGuards'
-import { mapPbFieldErrors } from '../lib/pbError'
+import { mapPbFieldErrors, MSG_SENHA_CURTA, MSG_SENHAS_NAO_CONFEREM } from '../lib/pbError'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
@@ -653,8 +661,8 @@ export default function Usuarios() {
       }
     } else {
       if (!form.email.trim()) return setFieldErrors({ email: 'Campo obrigatório' })
-      if (form.password.length < 8) return setFieldErrors({ password: 'A senha precisa de pelo menos 8 caracteres' })
-      if (form.password !== form.passwordConfirm) return setFieldErrors({ passwordConfirm: 'As senhas não conferem' })
+      if (form.password.length < 8) return setFieldErrors({ password: MSG_SENHA_CURTA })
+      if (form.password !== form.passwordConfirm) return setFieldErrors({ passwordConfirm: MSG_SENHAS_NAO_CONFEREM })
     }
 
     setSaving(true)
@@ -898,7 +906,7 @@ Contra `https://staging-prompt-factory.readclarito.com`, logado como admin:
 3. Criar com senha de 5 caracteres → "A senha precisa de pelo menos 8 caracteres".
 4. Criar funcionário válido → aparece na lista; o aviso do papel apareceu antes de salvar.
 5. Na **sua própria linha**: o seletor de papel está desabilitado com a razão, e o botão de desativar está desabilitado.
-6. Sendo você o único admin ativo, seu papel não pode ser alterado por ninguém — inclusive por outro admin recém-criado, depois de você mesmo se rebaixar por outra via.
+6. Crie um segundo admin. Agora, editando esse segundo admin, o seletor de papel fica habilitado (existem dois admins ativos). Desative-o e tente rebaixar o restante → o seletor trava com "Este é o último admin ativo".
 7. Desativar o funcionário criado → some do acesso; logar com ele cai em "Conta desativada" (Task 3).
 8. Reativar → volta a entrar.
 9. Editar nome de outro usuário → salva. O email aparece como texto fixo, sem campo.
