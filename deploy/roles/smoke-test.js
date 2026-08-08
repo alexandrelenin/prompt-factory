@@ -14,6 +14,7 @@
  */
 
 import PocketBase from 'pocketbase'
+import { randomBytes } from 'node:crypto'
 
 // ─── Setup ─────────────────────────────────────────────────────────────────────
 
@@ -97,7 +98,12 @@ async function expectOk(fn, label) {
 async function main() {
   // Unique throwaway funcionário email for this run
   const SMOKE_EMAIL    = `smoke-test-func-${Date.now()}@example.com`
-  const SMOKE_PASSWORD = 'SmokeTest2026!'
+  // Random per run — NEVER a constant. A literal here means that every run puts a
+  // real, loggable account on the target PocketBase whose password is public
+  // knowledge (it lives in git), and that account survives any crash that skips
+  // the cleanup block. A throwaway credential nobody can predict makes the leak
+  // window harmless even when cleanup does not run.
+  const SMOKE_PASSWORD = `Sm0ke!${randomBytes(18).toString('base64url')}`
 
   let tempFuncId    = null
   let funcRecordId  = null
@@ -127,22 +133,26 @@ async function main() {
   tempFuncId = tempFunc.id
   console.log(`[smoke-test] throwaway funcionário created (id=${tempFuncId}, email=${SMOKE_EMAIL})`)
 
-  await pbFunc.collection('users').authWithPassword(SMOKE_EMAIL, SMOKE_PASSWORD)
-  const funcId = pbFunc.authStore.record.id
-  console.log(`[smoke-test] funcionário auth OK (id=${funcId})`)
-
-  // Seed a generated_prompts record owned by admin (for isolation test)
-  const adminRecord = await pbAdmin.collection('generated_prompts').create({
-    final_prompt: 'admin smoke seed',
-    status:       'generated',
-    owner:        adminId,
-  }, { requestKey: null })
-  adminRecordId = adminRecord.id
-  console.log(`[smoke-test] admin seed record created (id=${adminRecordId})`)
-
-  // ── Assertions ────────────────────────────────────────────────────────────
-
+  // Everything past this point is inside the try: the throwaway account now EXISTS
+  // on the target, so any failure below — auth, seeding, assertions — must still
+  // reach the cleanup block. Seeding used to sit outside it, so a failure there
+  // left the account behind.
   try {
+    await pbFunc.collection('users').authWithPassword(SMOKE_EMAIL, SMOKE_PASSWORD)
+    const funcId = pbFunc.authStore.record.id
+    console.log(`[smoke-test] funcionário auth OK (id=${funcId})`)
+
+    // Seed a generated_prompts record owned by admin (for isolation test)
+    const adminRecord = await pbAdmin.collection('generated_prompts').create({
+      final_prompt: 'admin smoke seed',
+      status:       'generated',
+      owner:        adminId,
+    }, { requestKey: null })
+    adminRecordId = adminRecord.id
+    console.log(`[smoke-test] admin seed record created (id=${adminRecordId})`)
+
+    // ── Assertions ──────────────────────────────────────────────────────────
+
     console.log('\n[smoke-test] running assertions...\n')
 
     // Assertion 1 — Criterion #2a: funcionário forges owner on create → must be rejected
