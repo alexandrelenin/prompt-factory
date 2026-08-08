@@ -46,6 +46,13 @@ eq(canChangeRole(adminMaisInativo, 'adm', EU),
 eq(canChangeRole(doisAdmins, 'fantasma', EU),
    { ok: false, reason: 'Registro não encontrado' }, 'alvo inexistente')
 
+// Precedência: quando o único admin ativo mexe em si mesmo, a checagem de
+// "self" roda ANTES da de "último admin" — deve devolver o motivo de self,
+// não o de último admin (as duas condições são verdadeiras ao mesmo tempo).
+const souOUnicoAdmin = [U(EU, 'admin', true), U('func', 'funcionario', true)]
+eq(canChangeRole(souOUnicoAdmin, EU, EU),
+   { ok: false, reason: 'Você não pode alterar o próprio papel' }, 'self vence sobre último admin (canChangeRole)')
+
 // ── canDeactivate ─────────────────────────────────────────────────────────
 eq(canDeactivate(doisAdmins, 'outro', EU), { ok: true, reason: '' }, 'desativa admin havendo outro')
 eq(canDeactivate(doisAdmins, EU, EU),
@@ -55,6 +62,10 @@ eq(canDeactivate(umAdminOutro, 'adm', EU),
    { ok: false, reason: 'Este é o último admin ativo' }, 'não desativa o último admin ativo')
 eq(canDeactivate(doisAdmins, 'fantasma', EU),
    { ok: false, reason: 'Registro não encontrado' }, 'alvo inexistente')
+
+// Mesma precedência para canDeactivate: self antes de último admin.
+eq(canDeactivate(souOUnicoAdmin, EU, EU),
+   { ok: false, reason: 'Você não pode desativar a própria conta' }, 'self vence sobre último admin (canDeactivate)')
 
 console.log(`userGuards.test.js: ${pass} passed, ${fail} failed`)
 process.exit(fail === 0 ? 0 : 1)

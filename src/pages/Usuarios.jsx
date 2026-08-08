@@ -5,7 +5,7 @@ import { addItem, updateItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
 import { useConfirm } from '../lib/useConfirm'
 import { canChangeRole, canDeactivate } from '../lib/userGuards'
-import { mapPbFieldErrors, MSG_SENHA_CURTA, MSG_SENHAS_NAO_CONFEREM } from '../lib/pbError'
+import { mapPbFieldErrors, MSG_SENHA_CURTA, MSG_SENHAS_NAO_CONFEREM, MSG_CAMPO_OBRIGATORIO } from '../lib/pbError'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
@@ -13,6 +13,19 @@ import EmptyState from '../components/EmptyState'
 const ROLE_LABEL = { admin: 'Administrador', funcionario: 'Funcionário' }
 // Papel padrão = menor privilégio. Promover exige escolha deliberada.
 const emptyForm = { email: '', name: '', password: '', passwordConfirm: '', role: 'funcionario' }
+
+// PocketBase esconde `email` de auth records com emailVisibility=false — e
+// registros criados antes desta correção (ou por qualquer outro caminho) não
+// têm o campo no payload. Sem fallback, a linha da lista, a confirmação de
+// desativação e o modal de edição ficam em branco para essas contas.
+function displayIdentity(u) {
+  return u?.email || u?.name || u?.id || ''
+}
+
+// Campos que têm parágrafo de erro visível em cada modo do modal — usado
+// para decidir se um 400 por campo pode virar setFieldErrors ou precisa
+// cair no inlineError (ver save()).
+const FIELD_ERROR_SLOTS = { create: ['email', 'password', 'passwordConfirm'], edit: [] }
 
 export default function Usuarios() {
   const { data: users, loading, error, refetch } = useCollection('users', { sort: 'email' })
@@ -57,7 +70,7 @@ export default function Usuarios() {
         if (!g.ok) return setInlineError(g.reason)
       }
     } else {
-      if (!form.email.trim()) return setFieldErrors({ email: 'Campo obrigatório' })
+      if (!form.email.trim()) return setFieldErrors({ email: MSG_CAMPO_OBRIGATORIO })
       if (form.password.length < 8) return setFieldErrors({ password: MSG_SENHA_CURTA })
       if (form.password !== form.passwordConfirm) return setFieldErrors({ passwordConfirm: MSG_SENHAS_NAO_CONFEREM })
     }
@@ -77,14 +90,32 @@ export default function Usuarios() {
           passwordConfirm: form.passwordConfirm,
           role:            form.role,
           active:          true,
+          // Sem isto o registro nasce com email oculto (default do PocketBase
+          // para auth records) e some da lista/confirmação/modal — não é um
+          // campo manage-guardado, então um admin comum pode setá-lo.
+          emailVisibility: true,
         })
       }
       setShowModal(false)
+      setForm(emptyForm) // não deixa senha em texto puro sobrevivendo no state
       refetch()
     } catch (err) {
       const fields = mapPbFieldErrors(err)
-      if (Object.keys(fields).length > 0) setFieldErrors(fields)
-      else setInlineError('Não foi possível salvar. Tente de novo.')
+      const fieldKeys = Object.keys(fields)
+      if (fieldKeys.length === 0) {
+        setInlineError('Não foi possível salvar. Tente de novo.')
+      } else {
+        // Nem todo campo devolvido pelo servidor tem parágrafo de erro visível
+        // no modo atual do modal (ex.: em edição, email/password não têm
+        // slot algum). Sem isto o setFieldErrors some em silêncio — qualquer
+        // campo sem slot cai no inlineError, que sempre é renderizado.
+        const slots = FIELD_ERROR_SLOTS[editing ? 'edit' : 'create']
+        const withoutSlot = fieldKeys.filter(f => !slots.includes(f))
+        setFieldErrors(fields)
+        if (withoutSlot.length > 0) {
+          setInlineError(withoutSlot.map(f => fields[f]).join(' '))
+        }
+      }
     } finally {
       setSaving(false)
     }
@@ -96,7 +127,7 @@ export default function Usuarios() {
       if (!g.ok) return
       const ok = await confirm({
         title: 'Desativar usuário',
-        message: `Desativar ${u.email}?`,
+        message: `Desativar ${displayIdentity(u)}?`,
         details: 'A pessoa deixa de conseguir usar o app. Nada é apagado e dá para reativar depois.',
         confirmLabel: 'Desativar',
         danger: true,
@@ -114,7 +145,15 @@ export default function Usuarios() {
     }
   }
 
-  const input = 'w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-white focus:border-brand-primary focus:outline-none'
+  // Calculado uma vez por render (era chamado 3x dentro do JSX do modal).
+  // editing && ... encurta para null/false sem chamar canChangeRole com id inválido.
+  const roleGuard = editing ? canChangeRole(users, editing.id, meId) : null
+
+  function closeModal() {
+    setShowModal(false)
+    setInlineError('')
+    setFieldErrors({})
+  }
 
   return (
     <div>
@@ -132,7 +171,11 @@ export default function Usuarios() {
       {inlineError && <p className="text-sm text-brand-red mb-4">{inlineError}</p>}
 
       {(users ?? []).length === 0 ? (
-        <EmptyState icon={Users} heading="Nenhum usuário" body="Crie o primeiro usuário para começar." />
+        // Um admin sempre vê pelo menos a própria linha — chegar aqui com 0
+        // registros só acontece para um funcionário que abriu /usuarios sem
+        // ter acesso à tela. "Crie o primeiro usuário" seria uma ação que
+        // essa pessoa não pode executar.
+        <EmptyState icon={Users} heading="Sem acesso" body="Você não tem acesso a esta tela." />
       ) : (
         <div className="bg-dark-800 border border-dark-600 rounded-xl divide-y divide-dark-600">
           {users.map(u => {
@@ -142,7 +185,7 @@ export default function Usuarios() {
               <div key={u.id} className="flex items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-white truncate">
-                    {u.email}
+                    {displayIdentity(u)}
                     {u.id === meId && <span className="text-xs text-gray-500 ml-2">(você)</span>}
                   </p>
                   <p className="text-xs text-gray-500 truncate">
@@ -172,44 +215,44 @@ export default function Usuarios() {
           <div className="bg-dark-800 border border-dark-600 rounded-xl p-5 w-full max-w-sm">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg font-bold text-white">{editing ? 'Editar usuário' : 'Novo usuário'}</h2>
-              <button onClick={() => setShowModal(false)}><X className="w-5 h-5 text-gray-400" /></button>
+              <button onClick={closeModal}><X className="w-5 h-5 text-gray-400" /></button>
             </div>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">Email</label>
+                <label className="label">Email</label>
                 {editing ? (
                   <>
-                    <p className="text-sm text-white">{editing.email}</p>
+                    <p className="text-sm text-white">{displayIdentity(editing)}</p>
                     <p className="text-xs text-gray-500 mt-1">
                       O email não pode ser alterado. Para trocar, crie outro usuário e desative este.
                     </p>
                   </>
                 ) : (
                   <>
-                    <input type="email" className={input} value={form.email} onChange={e => set('email', e.target.value)} />
+                    <input type="email" className="input-field" value={form.email} onChange={e => set('email', e.target.value)} />
                     {fieldErrors.email && <p className="text-sm text-brand-red mt-1">{fieldErrors.email}</p>}
                   </>
                 )}
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">Nome</label>
-                <input type="text" className={input} value={form.name} onChange={e => set('name', e.target.value)} />
+                <label className="label">Nome</label>
+                <input type="text" className="input-field" value={form.name} onChange={e => set('name', e.target.value)} />
               </div>
 
               {!editing && (
                 <>
                   <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-1">Senha</label>
-                    <input type="password" autoComplete="new-password" className={input}
+                    <label className="label">Senha</label>
+                    <input type="password" autoComplete="new-password" className="input-field"
                            value={form.password} onChange={e => set('password', e.target.value)} />
                     {fieldErrors.password && <p className="text-sm text-brand-red mt-1">{fieldErrors.password}</p>}
                     <p className="text-xs text-gray-500 mt-1">Mínimo de 8 caracteres. Passe para a pessoa com segurança.</p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-1">Confirmar senha</label>
-                    <input type="password" autoComplete="new-password" className={input}
+                    <label className="label">Confirmar senha</label>
+                    <input type="password" autoComplete="new-password" className="input-field"
                            value={form.passwordConfirm} onChange={e => set('passwordConfirm', e.target.value)} />
                     {fieldErrors.passwordConfirm && <p className="text-sm text-brand-red mt-1">{fieldErrors.passwordConfirm}</p>}
                   </div>
@@ -217,15 +260,15 @@ export default function Usuarios() {
               )}
 
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-1">Papel</label>
-                <select className={input} value={form.role}
-                        disabled={editing && !canChangeRole(users, editing.id, meId).ok}
+                <label className="label">Papel</label>
+                <select className="select-field" value={form.role}
+                        disabled={!!roleGuard && !roleGuard.ok}
                         onChange={e => set('role', e.target.value)}>
                   <option value="funcionario">Funcionário</option>
                   <option value="admin">Administrador</option>
                 </select>
-                {editing && !canChangeRole(users, editing.id, meId).ok && (
-                  <p className="text-xs text-gray-500 mt-1">{canChangeRole(users, editing.id, meId).reason}</p>
+                {roleGuard && !roleGuard.ok && (
+                  <p className="text-xs text-gray-500 mt-1">{roleGuard.reason}</p>
                 )}
                 {form.role === 'funcionario' && (
                   <p className="text-xs text-gray-500 mt-1">
@@ -244,7 +287,7 @@ export default function Usuarios() {
             </div>
 
             <div className="flex gap-2 mt-5">
-              <button onClick={() => setShowModal(false)}
+              <button onClick={closeModal}
                       className="flex-1 text-sm text-gray-400 hover:text-white py-2 rounded-lg hover:bg-dark-700 transition-colors">
                 Cancelar
               </button>

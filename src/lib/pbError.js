@@ -43,6 +43,7 @@ export function mapPbError(err) {
 // nenhuma tela repete o literal.
 export const MSG_SENHA_CURTA         = 'A senha precisa de pelo menos 8 caracteres'
 export const MSG_SENHAS_NAO_CONFEREM = 'As senhas não conferem'
+export const MSG_CAMPO_OBRIGATORIO   = 'Campo obrigatório'
 
 const FIELD_CODE_MESSAGES = {
   'email:validation_not_unique':                 'Já existe um usuário com este email',
@@ -52,7 +53,7 @@ const FIELD_CODE_MESSAGES = {
 }
 
 const CODE_MESSAGES = {
-  validation_required:             'Campo obrigatório',
+  validation_required:             MSG_CAMPO_OBRIGATORIO,
   validation_not_unique:           'Valor já em uso',
   validation_min_text_constraint:  'Valor curto demais',
   validation_values_mismatch:      'Os valores não conferem',

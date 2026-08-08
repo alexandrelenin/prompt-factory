@@ -102,7 +102,7 @@ export default function Login() {
           {notice && !error && (
             <p className="text-sm text-brand-primary" role="status">{notice}</p>
           )}
-          {error && <p className="text-sm text-brand-red">{error}</p>}
+          {error && <p className="text-sm text-brand-red" role="alert">{error}</p>}
           <button
             type="submit"
             disabled={submitting}

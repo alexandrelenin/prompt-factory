@@ -57,8 +57,6 @@ export default function MinhaConta() {
     }
   }
 
-  const input = 'w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-white focus:border-brand-primary focus:outline-none'
-
   return (
     <div className="max-w-md">
       <h1 className="text-2xl font-bold text-white mb-1">Minha conta</h1>
@@ -84,23 +82,23 @@ export default function MinhaConta() {
         </h2>
 
         <div>
-          <label htmlFor="old-password" className="block text-sm font-medium text-gray-300 mb-1">Senha atual</label>
-          <input id="old-password" type="password" required autoComplete="current-password" className={input}
+          <label htmlFor="old-password" className="label">Senha atual</label>
+          <input id="old-password" type="password" required autoComplete="current-password" className="input-field"
                  value={form.oldPassword} onChange={e => set('oldPassword', e.target.value)} />
           {fieldErrors.oldPassword && <p className="text-sm text-brand-red mt-1">{fieldErrors.oldPassword}</p>}
         </div>
 
         <div>
-          <label htmlFor="new-password" className="block text-sm font-medium text-gray-300 mb-1">Nova senha</label>
-          <input id="new-password" type="password" required autoComplete="new-password" className={input}
+          <label htmlFor="new-password" className="label">Nova senha</label>
+          <input id="new-password" type="password" required autoComplete="new-password" className="input-field"
                  value={form.password} onChange={e => set('password', e.target.value)} />
           {fieldErrors.password && <p className="text-sm text-brand-red mt-1">{fieldErrors.password}</p>}
           <p className="text-xs text-gray-500 mt-1">Mínimo de 8 caracteres.</p>
         </div>
 
         <div>
-          <label htmlFor="confirm-password" className="block text-sm font-medium text-gray-300 mb-1">Confirmar nova senha</label>
-          <input id="confirm-password" type="password" required autoComplete="new-password" className={input}
+          <label htmlFor="confirm-password" className="label">Confirmar nova senha</label>
+          <input id="confirm-password" type="password" required autoComplete="new-password" className="input-field"
                  value={form.passwordConfirm} onChange={e => set('passwordConfirm', e.target.value)} />
           {fieldErrors.passwordConfirm && <p className="text-sm text-brand-red mt-1">{fieldErrors.passwordConfirm}</p>}
         </div>
