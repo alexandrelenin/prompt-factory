@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Globe, User, MapPin, MessageSquare,
   Shirt, Settings, Wand2, Zap, History, Calendar,
-  Menu, X, Factory, Play, LogOut, Clock, Bot, Cpu, FileOutput, ShieldCheck, Image
+  Menu, X, Factory, Play, LogOut, Clock, Bot, Cpu, FileOutput, ShieldCheck, Image, UserCog
 } from 'lucide-react'
 import pb from '../lib/pb'
 import ErrorBoundary from './ErrorBoundary'
@@ -27,6 +27,7 @@ const navItems = [
   { path: '/history', icon: History, label: 'Prompts History' },
   { path: '/queue', icon: Play, label: 'Production Queue' },
   { path: '/calendar', icon: Calendar, label: 'Production Calendar' },
+  { path: '/minha-conta', icon: UserCog, label: 'Minha conta' },
 ]
 
 export default function Layout() {
@@ -90,9 +91,14 @@ export default function Layout() {
 
         <div className="px-3 py-3 border-t border-dark-600 mt-auto">
           {userEmail && (
-            <p className="text-xs text-gray-500 truncate mb-2" title={userEmail}>
+            <NavLink
+              to="/minha-conta"
+              onClick={() => setSidebarOpen(false)}
+              className="block text-xs text-gray-500 hover:text-brand-primary truncate mb-2 transition-colors"
+              title={userEmail}
+            >
               {userEmail}
-            </p>
+            </NavLink>
           )}
           <button
             type="button"

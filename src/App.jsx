@@ -20,6 +20,7 @@ import AIPrompts from './pages/AIPrompts'
 import AIProviders from './pages/AIProviders'
 import AIReviewer from './pages/AIReviewer'
 import ExportTemplates from './pages/ExportTemplates'
+import MinhaConta from './pages/MinhaConta'
 
 export default function App() {
   return (
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="/ai-providers" element={<AIProviders />} />
           <Route path="/ai-reviewer" element={<AIReviewer />} />
           <Route path="/export-templates" element={<ExportTemplates />} />
+          <Route path="/minha-conta" element={<MinhaConta />} />
         </Route>
       </Route>
     </Routes>
