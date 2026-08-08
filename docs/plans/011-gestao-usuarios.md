@@ -36,7 +36,7 @@ ambientes e são idênticas às de `deploy/roles/rules.js:78-84`.
 
 | Operação | Admin do app | Funcionário |
 |---|---|---|
-| Listar usuários | ✅ | ⬜ devolve 0 registros |
+| Listar usuários | ⚠️ ✅ mas **sem o campo `email`** — ver abaixo | ⬜ devolve 0 registros |
 | Ver a si mesmo | ✅ | ✅ |
 | Criar usuário (com senha) | ✅ | ❌ |
 | Trocar `name` de outro | ✅ | ❌ |
@@ -50,6 +50,27 @@ ambientes e são idênticas às de `deploy/roles/rules.js:78-84`.
 
 Validações do servidor confirmadas na criação: senha obrigatória, mínimo de 8 caracteres
 (`validation_min_text_constraint`), email único (`validation_not_unique`).
+
+### ⚠️ Correção desta tabela (2026-08-08) — "200" não é "veio o campo"
+
+A linha "Listar usuários ✅" foi escrita a partir de uma sondagem que **contou os registros
+sem olhar o conteúdo**. A revisão final descobriu que o payload vinha sem `email`: o
+PocketBase omite o campo em registros de auth quando quem pede não é superuser, não tem
+manage access (`users.manageRule` é `null`), e o registro tem `emailVisibility=false`.
+
+Consequência real, se não tivesse sido pego: a coluna principal da `/usuarios` em branco,
+o modal de edição sem email, e o confirm de desativar perguntando "Desativar ?" — para
+todos os registros menos o de quem estava olhando. E auto-perpetuante, porque usuários
+criados pela tela nasciam com `emailVisibility=false`.
+
+Resolvido sem tocar em API rule: `emailVisibility: true` no payload de criação (o campo
+não é manage-guarded, então admin do app pode setá-lo) + fallback de exibição
+`email || name || id` + backfill dos registros existentes em staging e prod.
+
+**Lição para as próximas sondagens deste documento:** registrar o *payload*, não o status.
+Uma requisição que responde 200 pode estar devolvendo menos campos do que a tela precisa.
+As demais linhas desta tabela foram escritas a partir de valores realmente impressos, mas
+merecem o mesmo ceticismo antes de virarem decisão de design.
 
 ### Quatro armadilhas reproduzidas
 
