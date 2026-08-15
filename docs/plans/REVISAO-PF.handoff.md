@@ -7,7 +7,7 @@ você REVISA e emite parecer.
 
 ---
 
-## 1. Os planos a revisar (4, no repo do prompt-factory)
+## 1. Os planos a revisar (7, no repo do prompt-factory)
 
 | Plano | Tarefa | Arquivo |
 |---|---|---|
@@ -15,9 +15,12 @@ você REVISA e emite parecer.
 | PF-2 | FIX 1/3: spec×cenário, camera_style, environment_guard, disclaimer | `docs/plans/PF2-fix1-3-cenario-spec.plan.md` |
 | PF-3 | Daughter Selfie: pool de falas da filha vs desativar | `docs/plans/PF3-daughter-selfie.plan.md` |
 | PF-5 | Fé no vídeo: ativar 520 falas para Reels + lote de teste | `docs/plans/PF5-fe-no-video.plan.md` |
+| PF-6 | Higienizador próprio: ffmpeg com 6 furos corrigidos, druska | `docs/plans/PF6-higienizador.plan.md` |
+| PF-8 | Style-guide refresh + ligar ai_reviewer | `docs/plans/PF8-styleguide-reviewer.plan.md` |
+| PF-9 | image-prompts-*.json: datetime/type (autopost de foto) | `docs/plans/PF9-image-manifesto.plan.md` |
 
 O handoff original de cada um (com o escopo e restrições que o plano DEVERIA cumprir):
-`docs/plans/PF{1,2,3,5}-*.handoff.md`.
+`docs/plans/PF{1,2,3,5,6,8,9}-*.handoff.md`.
 
 ## 2. Como revisar (confrontar com o código REAL — não confiar no plano nem no doc)
 
