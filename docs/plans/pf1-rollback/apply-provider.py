@@ -30,7 +30,7 @@ RECORD = {
     # Medido em 2026-08-16 contra o prompt real da PF-1: doutrina 3/3 nos CTAs,
     # 15/15 falas sobreviveram ao validateAndFilterSpeeches. ⚠️ latência variou
     # 37s→94s em lote de 15 (Cloudflare corta origem em ~100s → 524).
-    'model': 'nemotron-3-ultra-free',
+    'model': 'deepseek-v4-flash-free',
     'env_key_name': 'OPENCODE_API_KEY',
     'generation_type': 'all',
     'is_active': True,

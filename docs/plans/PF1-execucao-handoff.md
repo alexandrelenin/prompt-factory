@@ -168,6 +168,58 @@ python3 docs/plans/pf1-rollback/apply-ai-prompts.py staging --yes    # aplica  (
 
 ---
 
+## 5-bis. Provider trocado para OpenCode Zen (2026-08-16, autorizado pelo Alex)
+
+Como a chave OpenAI está sem crédito **nos dois ambientes** (é a mesma chave — hash idêntico),
+o Alex optou por usar o **OpenCode Zen** (`opencode go`) no staging. O que foi feito:
+
+| Passo | Resultado |
+|---|---|
+| Key salva em `~/.secrets/opencode-zen.key` | pelo Alex |
+| `GET /zen/v1/models` | ✅ 62 modelos; ids **sem** o prefixo `opencode/` |
+| Env var `OPENCODE_API_KEY` no app de staging (Coolify) | ✅ uuid `ln74l10rxn227w0aw45qfn4x` (+ espelho de preview `ij2j8xfuuhvzkuualqulteku` — **não é duplicata**, é o mesmo padrão do `PB_REVIEWER_*`). O 1º POST falhou (`is_build_time` não é aceito no POST) e **não criou nada**. |
+| Deploy | ✅ `do2y718u3dsu0xdrrtrrvqyn`, **um único** disparo pela API, sem push no ciclo. `finished`. |
+| Registro `ai_providers` staging | ✅ `7pkbzkxqtmwxsa0` — base_url `https://opencode.ai/zen/v1`, `env_key_name=OPENCODE_API_KEY`, `generation_type=all`, ativo. Pós-check: o filtro do servidor acha o registro. |
+| Prod | ⛔ intocada (nenhum provider, mesma chave OpenAI sem crédito) |
+
+**Validação da doutrina contra a API do Zen, com o prompt REAL da PF-1** (system = `content` do PB
++ `guideSection`, idêntico ao que `api/server.js:543` monta):
+
+- Legendas — `nemotron-3-ultra-free` e `deepseek-v4-flash-free`: **3/3 CTAs cumprem a doutrina
+  inteira** (1 ação, pede comentar, 👇, emoji quente, termo de carinho variado, sem repetição).
+  ✅ critérios (a) e (b) do aceite, **agora no caminho de IA** — e sem precisar ajustar o override
+  (critério c não exigiu ajuste fino).
+- Falas com o bloco `commentFocus` — `nemotron-3-ultra-free`, lote de 15: **15/15 sobreviveram** ao
+  `validateAndFilterSpeeches`. ✅ **o risco R-3 não se materializou**.
+
+**⚠️ O que NÃO está resolvido (bloqueio de billing, não de código):**
+
+1. **Saldo zero no workspace do Zen** — todo modelo pago responde
+   `CreditsError: Insufficient balance` (`opencode.ai/workspace/wrk_01KTPDK8KAH2S6EGHBT7K9AGWF/billing`).
+   Só o free tier funciona.
+2. **Free tier é instável** — `FreeUsageLimitError` depois de poucas chamadas; `laguna-s-2.1-free`
+   com endpoint fora do ar.
+3. **Orçamento de tokens do app é apertado para esses modelos.** `/api/generate-captions` usa
+   `max_tokens: min(n*200, 4000)` (`api/server.js:515`) = 600 para 3 legendas → os modelos free
+   devolvem `finish_reason=length` e o app trata como erro. Modelos de **raciocínio**
+   (`nemotron-*`, `hy3-free`, `big-pickle`) queimam o orçamento pensando e falham sempre.
+   `/api/generate-speeches` não sofre disso: usa `max_tokens: 4000` fixo (`api/server.js:372`).
+
+**Como destravar (escolha do Alex):**
+- **Recarregar a OpenAI** — resolve staging **e** prod de uma vez, mantém `json_schema`
+  (structured output) e o orçamento de 200 tokens/legenda que já funcionava. Depois, desligue
+  `is_active` do registro `7pkbzkxqtmwxsa0` (1 campo) para voltar ao fallback.
+- **Colocar crédito no Zen** e trocar o `model` do registro para um modelo **não-raciocinador**
+  barato (`gemini-3.5-flash-lite`, `claude-haiku-4-5`). Também é 1 campo, sem deploy (~60s de
+  `PROVIDER_CACHE_TTL`).
+- **Candidata a PF futura:** tornar `max_tokens` configurável por provider — hoje está cravado e
+  assume o perfil do gpt-4o-mini. Mesmo caso de `estimateCostUsd()` (`api/server.js:68-72`), que
+  tem o preço do gpt-4o-mini fixo e vai exibir custo errado com qualquer outro provider.
+
+Script: `docs/plans/pf1-rollback/apply-provider.py` (dry-run por padrão; prod exige `PF1_PROD_OK=sim`).
+
+---
+
 ## 5. Aceite do modelo — **BLOQUEADO por falta de créditos no provider**
 
 Tentei rodar o aceite do Gate 2 (legendas) **sem deploy**, já que o override do PB está no ar.
