@@ -107,12 +107,17 @@ export function renderTemplate(promptRecord, templateRecord, opts = {}) {
   const lines = scanSource.split('\n')
 
   // Track which block we are currently collecting.
-  // Possible block names: 'header', 'meta', 'separator', 'scene', 'outfit',
-  //   'speech', 'technical_spec' (includes technical_specifications + negative_rules)
+  // Possible block names: 'header', 'disclaimer', 'meta', 'camera_style', 'separator',
+  //   'scene', 'outfit', 'speech', 'technical_spec' (technical_specifications + negative_rules)
   let currentBlock = null
   const blocks = {
     header: [],   // the "# Prompt Veo3 — ..." line
+    // PF-2: disclaimer e camera_style são REQUISITOS do prompt entregue ao Veo3, não
+    // partes editáveis do template — por isso têm bloco próprio e são sempre emitidos
+    // (ver "always-on" na montagem). Antes caíam em 'header'/'meta' e eram descartados.
+    disclaimer: [],    // **IMPORTANT: This is a 100% fictional character. …**
     meta: [],     // **persona_id:** + **tipo:** lines (always removed)
+    camera_style: [],  // **camera_style:** …
     separator: [], // **persona:** block
     scene: [],    // **cenario:** block
     outfit: [],   // **wardrobe:** block
@@ -126,7 +131,9 @@ export function renderTemplate(promptRecord, templateRecord, opts = {}) {
   function detectBlock(line) {
     const t = line.trim()
     if (t.startsWith('# ')) return 'header'
+    if (t.startsWith('**IMPORTANT:')) return 'disclaimer'
     if (t.startsWith('**persona_id:**') || t.startsWith('**tipo:**')) return 'meta'
+    if (t.startsWith('**camera_style:**')) return 'camera_style'
     if (t.startsWith('**persona:**')) return 'separator'
     if (t.startsWith('**cenario:**')) return 'scene'
     if (t.startsWith('**wardrobe:**')) return 'outfit'
@@ -180,6 +187,14 @@ export function renderTemplate(promptRecord, templateRecord, opts = {}) {
   // ── Build the header line (always present, regardless of parts) ───────────
   const header = slot ? `# ${slot} - Prompt ${seq}` : `# Prompt ${seq}`
 
+  // ── Linhas always-on (PF-2) ───────────────────────────────────────────────
+  // Disclaimer e camera_style não são partes do template: são exigências do prompt
+  // que vai para o Veo3, então saem SEMPRE que existirem no final_prompt, logo após
+  // o cabeçalho e na mesma ordem em que foram gerados (título → disclaimer →
+  // camera_style → resto). Prompts antigos, sem essas linhas, não ganham nada.
+  const alwaysOn = [collapseBlock(blocks.disclaimer), collapseBlock(blocks.camera_style)]
+    .filter(s => s !== '')
+
   // ── Assemble output: header first, then enabled parts in template order ───
   const enabledParts = (templateRecord.parts || []).filter(p => p.enabled)
 
@@ -204,8 +219,8 @@ export function renderTemplate(promptRecord, templateRecord, opts = {}) {
     }
   }
 
-  // Join body: header + segments with single newline between them
-  const body = [header, ...bodySegments].join('\n')
+  // Join body: header + linhas always-on + segments, com \n simples entre eles
+  const body = [header, ...alwaysOn, ...bodySegments].join('\n')
 
   // Append caption separated by double newline when present
   return captionContent ? body + '\n\n' + captionContent : body

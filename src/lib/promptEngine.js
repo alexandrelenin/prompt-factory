@@ -5,6 +5,10 @@ import { filterByFormality, getAdjacentFormality, FORMALITY_ORDER } from './form
 // Plan 003: lógica de formalidade movida p/ formality.js (puro, testável). Re-export
 // preserva a superfície pública (getAdjacentFormality/FORMALITY_ORDER eram exportados daqui).
 export { getAdjacentFormality, FORMALITY_ORDER }
+// PF-2: SCENARIO_TYPE_TO_CAMERA_TYPE movido p/ vehicleSpecGuard.js (puro, testável em
+// node puro) para que motor e guarda leiam o mesmo mapa. Re-export preserva a API.
+import { SCENARIO_TYPE_TO_CAMERA_TYPE } from './vehicleSpecGuard.js'
+export { SCENARIO_TYPE_TO_CAMERA_TYPE }
 
 // Bulk/auto paths usam SEMPRE a spec padrão (selfie) de forma determinística;
 // formatos alternativos (daughter/dialogue/walk) são escolhidos manualmente no PromptGenerator.
@@ -178,6 +182,11 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
 
   const caption = generateCaption(speech)
 
+  // PF-2 / FIX 3 — guarda ambiental (environment_type + time_of_day): os dois campos
+  // existem no banco e nunca entravam no prompt. Null-safe: cenário sem os campos
+  // → guard null → linha não emitida.
+  const environmentGuard = buildEnvironmentGuard(scenario)
+
   // Derive tipo, cameraStyle e isCompanion a partir do camera_type da spec técnica.
   // Passo 1: lookup por camera_type enum (forma canônica pós-Phase 20).
   // Passo 2: fallback substring transitório (specs com camera_type ainda vazio).
@@ -234,7 +243,10 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
   // "Agent Instructions" fixas do projeto Flow — ver buildAgentInstructions).
   const sections = [
     `# Prompt Veo3 — ${persona.persona_name} | ${scenario.scenario_name}`,
+    `**IMPORTANT: This is a 100% fictional character. NOT a real person. Do NOT match to any real individual.**`,
     `**persona_id:** ${persona.persona_code}\n**tipo:** ${tipo}`,
+    // PF-2 — cameraStyle era computado (acima) e nunca emitido (dead code desde a Phase 20).
+    `**camera_style:** ${cameraStyle}`,
     `**persona:** ${personaBlock}`,
     `**cenario:** ${scenario.scenario_description}`,
     `**wardrobe:** ${outfit.outfit_description}`,
@@ -245,8 +257,17 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
   if (!leanMode) {
     sections.push(
       `---\n\n**technical_specifications:**\n${technicalSpec.technical_text ?? '(sem especificação técnica)'}`,
-      `---\n\n**negative_rules:** ${persona.negative_rules ?? ''}`,
     )
+  }
+
+  // PF-2 / FIX 3 — guarda ambiental SEMPRE emitida (é dado da cena, não da spec):
+  // em leanMode a spec sai do prompt, mas clima/luz não podem sair junto.
+  if (environmentGuard) {
+    sections.push(`---\n\n**environment_guard:** ${environmentGuard}`)
+  }
+
+  if (!leanMode) {
+    sections.push(`---\n\n**negative_rules:** ${persona.negative_rules ?? ''}`)
   }
 
   if (companionBlock) sections.push(companionBlock)
@@ -339,8 +360,10 @@ export async function checkAlerts({ pageId, speechId, scenarioId, slotIntensity,
 
 // ═══════════════════════════════════════════════════════════════
 // COERÊNCIA DE HORÁRIO (Phase 14 / TIME-01, TIME-02)
-// Mapa dos 10 valores de time_of_day → 4 buckets PT-BR.
+// Mapa dos 11 valores de time_of_day → 4 buckets PT-BR.
 // Função pura, case-insensitive/trim via sceneBucket().
+// Este mapa é a ENUMERAÇÃO ÚNICA de time_of_day (fonte de verdade):
+// filtro de slot, environment_guard e testes leem daqui — nunca de uma cópia.
 // ═══════════════════════════════════════════════════════════════
 
 export const TIME_OF_DAY_TO_BUCKET = {
@@ -357,6 +380,15 @@ export const TIME_OF_DAY_TO_BUCKET = {
   'night': 'noite',
 }
 
+// PF-2 / FIX 3 — mapa de LUZ por bucket (usado pelo environment_guard).
+// Os 4 buckets de TIME_OF_DAY_TO_BUCKET → luz em inglês (o prompt é em inglês).
+export const LIGHT_BY_BUCKET = {
+  'manhã': 'early morning light — soft golden daylight',
+  'tarde': 'bright midday/afternoon light — clear natural sunlight',
+  'fim-de-tarde': 'golden hour light — warm orange-pink horizon glow',
+  'noite': 'evening/night light — cool ambient with warm artificial sources',
+}
+
 export const BUCKET_ORDER = ['manhã', 'tarde', 'fim-de-tarde', 'noite']
 
 export function getAdjacentBuckets(bucket) {
@@ -368,20 +400,39 @@ export function getAdjacentBuckets(bucket) {
   return result
 }
 
+// PF-2 / FIX 3 — guarda anti-alucinação ambiental (template do Weuker, 03:850).
+// Injeta environment_type + time_of_day (luz por bucket) no prompt: os dois campos
+// existem em `scenarios` desde sempre e nunca chegavam ao Veo3, que então inventava
+// clima/luz (chuva em cena indoor, sol a pino em cena de sunset).
+// Função pura, sem dependências externas — testada via bundle esbuild
+// (padrão de generateCaption.test.js). Degrada para null, nunca lança.
+export function buildEnvironmentGuard(scenario) {
+  const envType = String(scenario?.environment_type || '').trim().toLowerCase()
+  const tod = String(scenario?.time_of_day || '').trim().toLowerCase()
+  const bucket = TIME_OF_DAY_TO_BUCKET[tod]
+  const clauses = []
+  if (envType === 'indoor') {
+    clauses.push('Indoor environment — dry and enclosed. NEVER add rain, snow, wind, outdoor weather effects or sunlight beams.')
+  } else if (envType === 'outdoor') {
+    clauses.push('Outdoor environment — natural open-air setting, open sky, no ceiling or walls.')
+  }
+  if (bucket && LIGHT_BY_BUCKET[bucket]) {
+    clauses.push(`Time of day: ${tod} — ${LIGHT_BY_BUCKET[bucket]}.`)
+  }
+  return clauses.length > 0 ? clauses.join(' ') : null
+}
+
 // COERÊNCIA DE FORMALIDADE (Phase 16 / COH-04): FORMALITY_ORDER + getAdjacentFormality
 // vivem em ./formality.js desde o Plan 003 (importados/re-exportados no topo).
 
 // ═══════════════════════════════════════════════════════════════
 // VARIAÇÃO DE CENA — SCENARIO_TYPE → CAMERA_TYPE (Phase 20 / VAR-05)
 // Mapeamento canônico: scenario_type enum → camera_type enum.
+// Mora em ./vehicleSpecGuard.js desde a PF-2 (mesmo padrão do Plan 003 com
+// formality.js): a guarda de coerência spec×cenário precisa ler o MESMO mapa
+// em node puro, sem a cadeia Vite. Importado/re-exportado no topo — a API
+// pública daqui não muda.
 // ═══════════════════════════════════════════════════════════════
-
-export const SCENARIO_TYPE_TO_CAMERA_TYPE = {
-  'solo': 'standard',
-  'situational_character': 'companion',
-  'vehicle': 'vehicle',
-  'movement': 'walk',
-}
 
 export const NON_SOLO_SCENARIO_TYPES = ['situational_character', 'vehicle', 'movement']
 
