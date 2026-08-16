@@ -361,11 +361,12 @@ Git local (`git init` + commit inicial), sem push obrigatório. O druska recebe 
 bash -n higienizar.sh higienizar_seguro.sh verificar.sh
 shellcheck higienizar.sh higienizar_seguro.sh verificar.sh   # se shellcheck existir; senão, instalar no repo? NÃO — registrar pendência e validar manualmente
 # smoke test: 1 vídeo real, local, antes de tocar no druska (ffmpeg 8.1.1 já existe local)
-# cobre reexecução e --restore (correção 2ª rodada do parecer)
+# cobre reexecução e --restore (correções 2ª rodada do parecer)
 mkdir -p /tmp/hig-smoke/{entrada,saida,processados,logs}
 cp teste/brutos/V1.mp4 /tmp/hig-smoke/entrada/
-HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --dir /tmp/hig-smoke/entrada               # 1ª passada: 1 processado
-HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --dir /tmp/hig-smoke/entrada               # 2ª passada: 1× [skip] (mesmo sha256 do original)
+HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --dir /tmp/hig-smoke/entrada               # 1ª passada: 1 processado (fonte vai p/ processados/)
+HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --restore                                  # devolve processados/ -> entrada/ (fonte de volta)
+HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --dir /tmp/hig-smoke/entrada               # passada SEM --force: 1× [skip] (mesmo sha256 do original — prova a idempotência)
 HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --restore --dry-run                        # lista o que voltaria (nada move)
 HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --restore                                  # devolve processados/ -> entrada/
 HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --force --dir /tmp/hig-smoke/entrada       # reprocessa: 1 processado (--force)
