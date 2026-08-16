@@ -1,0 +1,298 @@
+[
+ {
+  "id": "na1hq342va6iocu",
+  "scenario_code": "BEA04",
+  "scenario_name": "Shoreline Walk Sunrise",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking along exclusive shoreline at sunrise, wet sand reflecting sky colors, waves gently touching feet, peaceful contemplative mood, early morning golden light, cinematic camera tracking alongside as he walks.",
+  "new_description": "Walking along exclusive shoreline at sunrise, wet sand reflecting sky colors, waves gently touching feet, peaceful contemplative mood, early morning golden light, authentic walking selfie angle.",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "7um8f0v59rz4f4l",
+  "scenario_code": "BEA08",
+  "scenario_name": "Catamaran Sailing",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "On a luxury catamaran sailing on turquoise waters, white sails above, wind in hair, sun-kissed skin, adventurous freedom energy, deep blue sea stretching behind, cinematic camera tracking with the sailing movement.",
+  "new_description": "On a luxury catamaran sailing on turquoise waters, white sails above, wind in hair, sun-kissed skin, adventurous freedom energy, deep blue sea stretching behind, selfie with sailing movement.",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "bhwnajkgciroqkp",
+  "scenario_code": "BEA14",
+  "scenario_name": "Beach Sunset Walk",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking along the beach at sunset, footprints in sand behind, warm orange sky reflecting on wet sand, peaceful romantic energy, cinematic camera tracking alongside as he walks.",
+  "new_description": "Walking along the beach at sunset, camera looking back over shoulder, footprints in sand behind, warm orange sky reflecting on wet sand, peaceful romantic energy, movement selfie.",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "7n1rvgd3nahpivr",
+  "scenario_code": "CAP-S7",
+  "scenario_name": "Coastal Pathways",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking along a coastal pathway lined with wildflowers and overlooking an expansive ocean view. The warm afternoon light bathes the scene, and he engages with viewers about the journeys we all take, both in life and love.",
+  "new_description": "Walking along a coastal pathway lined with wildflowers and overlooking an expansive ocean view, the captain holds his phone up, capturing the beautiful scenery. The warm afternoon light bathes the scene, and he engages with viewers about the journeys we all take, both in life and love.",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "v2p614lom2g4vfs",
+  "scenario_code": "CAR18",
+  "scenario_name": "Garage Collection",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking through a private multi-car garage, multiple luxury vehicles visible behind, polished concrete floor, LED ceiling lights, collector lifestyle energy, masculine pride, cinematic camera tracking alongside as he walks.",
+  "new_description": "Walking through a private multi-car garage, multiple luxury vehicles visible behind, polished concrete floor, LED ceiling lights, collector lifestyle energy, masculine pride, walking selfie angle.",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "s7z65wfijxfqpvr",
+  "scenario_code": "G15-ARQ-13",
+  "scenario_name": "Museum Midday Walkthrough",
+  "scenario_type": "solo",
+  "action": "reclassify",
+  "scenario_type_new": "movement",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "in64abi02miqikf",
+  "scenario_code": "G15-ARQ-16",
+  "scenario_name": "Design Hotel Evening Check",
+  "scenario_type": "solo",
+  "action": "reclassify",
+  "scenario_type_new": "movement",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "0ntx46q2igsbvht",
+  "scenario_code": "G15-ARQ-19",
+  "scenario_name": "Historic Arcade Morning",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Silver-haired architect in his 50s walks through a 19th-century iron-and-glass arcade in the morning, light cascading through vaulted glazing above, ornate cast-iron columns flanking him. He speaks with historian's reverence and practitioner's eye, the camera tracking alongside and absorbing the layered history.",
+  "new_description": "Silver-haired architect in his 50s films himself walking through a 19th-century iron-and-glass arcade in the morning, light cascading through vaulted glazing above, ornate cast-iron columns flanking him. He speaks with historian's reverence and practitioner's eye, vertical selfie framing absorbing the layered history.",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "zh4vjo7luv3qyv9",
+  "scenario_code": "G15-BOM-06",
+  "scenario_name": "Dusk Mountain Trail",
+  "scenario_type": "solo",
+  "action": "reclassify",
+  "scenario_type_new": "movement",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "1u4zzw29tqj87uu",
+  "scenario_code": "G15-BOM-07",
+  "scenario_name": "Golden Hour Stadium Steps",
+  "scenario_type": "solo",
+  "action": "reclassify",
+  "scenario_type_new": "movement",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "xz7jqkp43htp6j4",
+  "scenario_code": "G15-BOM-13",
+  "scenario_name": "Afternoon Forest Path",
+  "scenario_type": "solo",
+  "action": "reclassify",
+  "scenario_type_new": "movement",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "fdjtqhn8xu398mr",
+  "scenario_code": "G15-BOM-14",
+  "scenario_name": "Golden Hour Arena Track",
+  "scenario_type": "solo",
+  "action": "reclassify",
+  "scenario_type_new": "movement",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "14k90ingdhnnkdp",
+  "scenario_code": "G15-MED-01",
+  "scenario_name": "Mountain Sunrise Run",
+  "scenario_type": "solo",
+  "action": "reclassify",
+  "scenario_type_new": "movement",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "fd6luq3nqcls5vm",
+  "scenario_code": "G15-MED-05",
+  "scenario_name": "Sunset Paddle Board",
+  "scenario_type": "solo",
+  "action": "reclassify",
+  "scenario_type_new": "movement",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "e6yrhx6v13otk4a",
+  "scenario_code": "G15-MED-07",
+  "scenario_name": "Cycling Coastal Path",
+  "scenario_type": "solo",
+  "action": "reclassify",
+  "scenario_type_new": "movement",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "fun6spx395yiisz",
+  "scenario_code": "G15-MED-11",
+  "scenario_name": "Night Run Stadium Track",
+  "scenario_type": "solo",
+  "action": "reclassify",
+  "scenario_type_new": "movement",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "d52tl1x6uxdutw0",
+  "scenario_code": "G15-MED-12",
+  "scenario_name": "Sunrise Kayak Estuary",
+  "scenario_type": "solo",
+  "action": "reclassify",
+  "scenario_type_new": "movement",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "u4ouca5wy9zm2hb",
+  "scenario_code": "G15-MUS-16",
+  "scenario_name": "Early Evening Soundwalk",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Mature silver-haired man speaks to camera while walking through a lamplit city neighborhood at early evening, busker music audible from around the corner, streetlights just flickering on. The camera tracks alongside him, vertical framing capturing cobblestones and warm window glow behind him.",
+  "new_description": "Mature silver-haired man speaks to camera while walking through a lamplit city neighborhood at early evening, busker music audible from around the corner, streetlights just flickering on. He films himself handheld, vertical framing capturing cobblestones and warm window glow behind him.",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "vrkgnh7wekipohi",
+  "scenario_code": "G15-VIN-01",
+  "scenario_name": "Sunrise Vine Row Walk",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "A mature silver-fox winemaker walks slowly between vine rows at sunrise, dew on the leaves catching first pale gold light. Intimate vertical framing with the camera tracking alongside, rows receding to a misty horizon behind him, rubber boots, serene ownership of the land, shot on iPhone.",
+  "new_description": "A mature silver-fox winemaker walks slowly between vine rows at sunrise, dew on the leaves catching first pale gold light. Intimate vertical selfie from close, rows receding to a misty horizon behind him, rubber boots, serene ownership of the land, shot on iPhone.",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "02wq7x4c70xqwbw",
+  "scenario_code": "MED-S5",
+  "scenario_name": "Coastal Walk",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking along a serene beach at sunrise, a mature man moves at an unhurried pace. The soft hues of dawn reflect on the water as he shares his thoughts about new beginnings and the beauty of life’s journey, inviting viewers to join him in this moment.",
+  "new_description": "Walking along a serene beach at sunrise, a mature man captures the moment on his phone. The soft hues of dawn reflect on the water as he shares his thoughts about new beginnings and the beauty of life’s journey, inviting viewers to join him in this moment.",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "89fjpr6m2jkdw3l",
+  "scenario_code": "R05",
+  "scenario_name": "Open Field Walk",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking through an open green field with soft breeze, blue sky with scattered clouds, natural sunlight, relaxed stride, cinematic camera tracking alongside while walking, authentic outdoor freedom feeling.",
+  "new_description": "Walking through an open green field with soft breeze, blue sky with scattered clouds, natural sunlight, relaxed stride, camera held at selfie angle while walking, authentic outdoor freedom feeling.",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "kehrv5cl62up9jb",
+  "scenario_code": "R08",
+  "scenario_name": "Horse Riding",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "On horseback at a ranch during golden hour, gentle movement of the horse, open landscape behind, wind slightly moving hair, confident posture in saddle, cinematic camera tracking alongside while riding slowly, authentic cowboy energy.",
+  "new_description": "On horseback at a ranch during golden hour, gentle movement of the horse, open landscape behind, wind slightly moving hair, confident posture in saddle, holding camera for selfie while riding slowly, authentic cowboy energy.",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "zxv92hbljo7c1m0",
+  "scenario_code": "WKS013",
+  "scenario_name": "Tarmac Walk Sunset",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking on airport tarmac at sunset, aircraft behind, pilot uniform with cap in hand, orange sky reflecting off wet pavement, confident stride toward camera, cinematic pilot-off-duty energy, wide angle tracking shot.",
+  "new_description": "Walking on airport tarmac at sunset, aircraft behind, pilot uniform with cap in hand, orange sky reflecting off wet pavement, confident stride toward camera, cinematic pilot-off-duty energy, wide angle selfie.",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "33z8319tocqjilq",
+  "scenario_code": "WKS027",
+  "scenario_name": "Tropical Resort Path",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking on a tropical resort stone path, lush green vegetation on sides, warm afternoon light filtering through palms, resort casual clothes, relaxed vacation energy, cinematic camera tracking alongside as he walks.",
+  "new_description": "Walking on a tropical resort stone path, lush green vegetation on sides, warm afternoon light filtering through palms, resort casual clothes, relaxed vacation energy, walking selfie angle.",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "dt72cjf5bg408v1",
+  "scenario_code": "WKS045",
+  "scenario_name": "Morning Run Beach",
+  "scenario_type": "solo",
+  "action": "reclassify",
+  "scenario_type_new": "movement",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "pbxn1kyd6f7wnmd",
+  "scenario_code": "WKS049",
+  "scenario_name": "Mountain Trail Hike",
+  "scenario_type": "solo",
+  "action": "reclassify",
+  "scenario_type_new": "movement",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "rgiq682v8276gsl",
+  "scenario_code": "WKS050",
+  "scenario_name": "Bike Ride Coastal",
+  "scenario_type": "solo",
+  "action": "reclassify",
+  "scenario_type_new": "movement",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "76u978ba7lntyvr",
+  "scenario_code": "WKS055",
+  "scenario_name": "Boarding the Helicopter",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Stepping up into the helicopter cabin, one foot on the skid, hand gripping the door frame, dynamic movement frozen for a moment, helipad and open sky behind, powerful masculine silhouette against bright sky, pausing mid-step to look back at camera, cinematic tracking framing.",
+  "new_description": "Stepping up into the helicopter cabin, one foot on the skid, hand gripping the door frame, dynamic movement frozen for a moment, helipad and open sky behind, powerful masculine silhouette against bright sky, pausing mid-step to look back at camera, selfie framing.",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "491yfn99bz7w8hw",
+  "scenario_code": "WKS080",
+  "scenario_name": "Marina Walk",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking along a luxury marina at sunset, yachts and boats lined up, golden water reflections, warm evening breeze, casual elegant outfit, confident stride with hands relaxed, end-of-day freedom energy, cinematic camera tracking with marina and sunset water behind.",
+  "new_description": "Walking along a luxury marina at sunset, yachts and boats lined up, golden water reflections, warm evening breeze, casual elegant outfit, confident stride with hands relaxed, end-of-day freedom energy, selfie with marina and sunset water behind.",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "3fdilo2j9k7791a",
+  "scenario_code": "WKS090",
+  "scenario_name": "Boarding the Helicopter",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Stepping up into the helicopter cabin, one foot on the skid, hand gripping the door frame, dynamic movement frozen for a moment, helipad and open sky behind, powerful masculine silhouette against bright sky, pausing mid-step to look back at camera, cinematic tracking framing.",
+  "new_description": "Stepping up into the helicopter cabin, one foot on the skid, hand gripping the door frame, dynamic movement frozen for a moment, helipad and open sky behind, powerful masculine silhouette against bright sky, pausing mid-step to look back at camera, selfie framing.",
+  "reason": "ROLLBACK PF-2"
+ },
+ {
+  "id": "7qa8ueqgsbsrwwr",
+  "scenario_code": "WKS115",
+  "scenario_name": "Marina Walk",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking along a luxury marina at sunset, yachts and boats lined up, golden water reflections, warm evening breeze, casual elegant outfit, confident stride with hands relaxed, end-of-day freedom energy, cinematic camera tracking with marina and sunset water behind.",
+  "new_description": "Walking along a luxury marina at sunset, yachts and boats lined up, golden water reflections, warm evening breeze, casual elegant outfit, confident stride with hands relaxed, end-of-day freedom energy, selfie with marina and sunset water behind.",
+  "reason": "ROLLBACK PF-2"
+ }
+]

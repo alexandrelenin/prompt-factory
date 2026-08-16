@@ -1,0 +1,157 @@
+/**
+ * vehicleSpecGuard.test.js — guarda de coerência spec×cenário (PF-2).
+ *
+ * Node-puro (sem framework) — rode: node src/lib/__tests__/vehicleSpecGuard.test.js
+ * Testa o módulo REAL src/lib/vehicleSpecGuard.js (puro, sem deps de storage/pb),
+ * no mesmo padrão de formality.test.js.
+ *
+ * O que está sob teste: a condição que sustentou a decisão `keep` dos 26 cenários
+ * `vehicle` com linguagem de selfie — **não existe spec ativa com
+ * camera_type='vehicle'**. Se essa spec for criada, a guarda tem de acusar.
+ *
+ * O último bloco importa `SCENARIO_TYPE_TO_CAMERA_TYPE` do promptEngine REAL (via
+ * bundle esbuild) e exige que seja o MESMO objeto do módulo puro — sem isso, o
+ * motor e a guarda poderiam divergir em silêncio.
+ */
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import {
+  findSpecSelfieConflicts,
+  hasSelfieLanguage,
+  SCENARIO_TYPE_TO_CAMERA_TYPE,
+  SELFIE_CAMERA_TYPES,
+} from '../vehicleSpecGuard.js'
+
+let pass = 0, fail = 0
+function assert(label, condition) {
+  if (condition) { console.log('PASS:', label); pass++ }
+  else { console.error('FAIL:', label); fail++ }
+}
+
+// ── Fixtures: o estado REAL de staging/prod em 2026-08-16 ────────────────────
+const SPECS_HOJE = [
+  { id: 't1', name: 'Standard Veo3 Selfie', camera_type: 'standard', status: 'active' },
+  { id: 't2', name: 'Daughter Selfie', camera_type: 'companion', status: 'active' },
+  { id: 't3', name: 'Mini Scene Dialogue', camera_type: 'dialogue', status: 'active' },
+  { id: 't4', name: 'Cinematic Walk / Action', camera_type: 'walk', status: 'active' },
+]
+const SPEC_VEHICLE = { id: 't5', name: 'Vehicle POV', camera_type: 'vehicle', status: 'active' }
+
+const S = (id, type, desc, status = 'active') => ({
+  id, scenario_code: id, scenario_name: id, scenario_type: type,
+  scenario_description: desc, status,
+})
+
+const CAR_SELFIE = S('CAR03', 'vehicle', 'Sitting inside a luxury Mercedes at night, selfie from driver seat.')
+const CAR_LIMPO = S('CAR99', 'vehicle', 'Sitting inside a luxury Mercedes at night, dashboard glow on the face.')
+const WALK_LIMPO = S('R05', 'movement', 'Walking through an open field, cinematic camera tracking alongside.')
+const WALK_SELFIE = S('R06', 'movement', 'Walking through an open field, camera held at selfie angle.')
+const COMPANION_SELFIE = S('WKS035', 'situational_character', 'Close personal selfie at the sushi bar with his daughter.')
+const SOLO_SELFIE = S('S01', 'solo', 'Seated at home, intimate close selfie.')
+
+// ── (1) hoje: sem spec vehicle ativa, cenário vehicle com selfie NÃO é conflito
+const hoje = findSpecSelfieConflicts({
+  technicalSpecs: SPECS_HOJE,
+  scenarios: [CAR_SELFIE, CAR_LIMPO, WALK_LIMPO, COMPANION_SELFIE, SOLO_SELFIE],
+})
+assert('(1) estado de hoje → ok=true (nenhum conflito)', hoje.ok === true)
+assert('(1) estado de hoje → conflicts vazio', hoje.conflicts.length === 0)
+assert('(1) camera types não-selfie com spec ativa = dialogue, walk',
+  JSON.stringify(hoje.activeNonSelfieCameras) === JSON.stringify(['dialogue', 'walk']))
+
+// ── (2) o gatilho: ativar uma spec vehicle acusa os cenários vehicle com selfie
+const comVehicle = findSpecSelfieConflicts({
+  technicalSpecs: [...SPECS_HOJE, SPEC_VEHICLE],
+  scenarios: [CAR_SELFIE, CAR_LIMPO, WALK_LIMPO, COMPANION_SELFIE, SOLO_SELFIE],
+})
+assert('(2) spec vehicle ativa → ok=false', comVehicle.ok === false)
+assert('(2) acusa exatamente o cenário vehicle com linguagem de selfie',
+  comVehicle.conflicts.length === 1 && comVehicle.conflicts[0].scenario_code === 'CAR03')
+assert('(2) o conflito aponta a spec que passou a valer',
+  comVehicle.conflicts[0].spec_name === 'Vehicle POV' && comVehicle.conflicts[0].camera_type === 'vehicle')
+assert('(2) cenário vehicle SEM linguagem de selfie não entra',
+  !comVehicle.conflicts.some(c => c.scenario_code === 'CAR99'))
+
+// ── (3) specs de selfie nunca geram conflito (é o estilo delas) ──────────────
+assert('(3) situational_character (spec companion = selfie da acompanhante) não é conflito',
+  !comVehicle.conflicts.some(c => c.scenario_code === 'WKS035'))
+assert('(3) solo (spec standard = selfie) não é conflito',
+  !comVehicle.conflicts.some(c => c.scenario_code === 'S01'))
+assert('(3) SELFIE_CAMERA_TYPES é standard + companion',
+  JSON.stringify([...SELFIE_CAMERA_TYPES].sort()) === JSON.stringify(['companion', 'standard']))
+
+// ── (4) movement: a spec walk JÁ existe, então selfie ali é conflito hoje ────
+const comWalkSujo = findSpecSelfieConflicts({
+  technicalSpecs: SPECS_HOJE, scenarios: [WALK_SELFIE, WALK_LIMPO],
+})
+assert('(4) movement com linguagem de selfie → conflito (spec walk é ativa hoje)',
+  comWalkSujo.ok === false && comWalkSujo.conflicts[0].scenario_code === 'R06')
+assert('(4) movement já corrigido não acusa',
+  !comWalkSujo.conflicts.some(c => c.scenario_code === 'R05'))
+
+// ── (5) só conta o que está ativo dos dois lados ─────────────────────────────
+assert('(5) spec vehicle INATIVA não dispara a guarda',
+  findSpecSelfieConflicts({
+    technicalSpecs: [...SPECS_HOJE, { ...SPEC_VEHICLE, status: 'inactive' }],
+    scenarios: [CAR_SELFIE],
+  }).ok === true)
+assert('(5) cenário INATIVO não entra no conflito',
+  findSpecSelfieConflicts({
+    technicalSpecs: [...SPECS_HOJE, SPEC_VEHICLE],
+    scenarios: [{ ...CAR_SELFIE, status: 'inactive' }],
+  }).ok === true)
+
+// ── (6) "shot on iPhone" é estética, não enquadramento ───────────────────────
+assert('(6) "shot on iPhone" sozinho não conta como linguagem de selfie',
+  hasSelfieLanguage('Walking between vine rows at sunrise, shot on iPhone.') === false)
+assert('(6) "selfie" conta', hasSelfieLanguage('close selfie from driver seat') === true)
+assert('(6) "films himself" conta', hasSelfieLanguage('The architect films himself in the museum') === true)
+assert('(6) descrição limpa não conta',
+  hasSelfieLanguage('Cinematic camera tracking alongside as he walks') === false)
+assert('(6) vazio/nulo não quebra',
+  hasSelfieLanguage('') === false && hasSelfieLanguage(undefined) === false)
+
+// ── (7) entradas degeneradas não lançam ──────────────────────────────────────
+assert('(7) sem argumento → ok=true', findSpecSelfieConflicts().ok === true)
+assert('(7) listas vazias → ok=true', findSpecSelfieConflicts({ technicalSpecs: [], scenarios: [] }).ok === true)
+assert('(7) scenario_type desconhecido é ignorado',
+  findSpecSelfieConflicts({
+    technicalSpecs: [...SPECS_HOJE, SPEC_VEHICLE],
+    scenarios: [S('X', 'inexistente', 'close selfie')],
+  }).ok === true)
+
+// ── (8) aviso para spec de veículo ainda sem camera_type canonizado ──────────
+const aviso = findSpecSelfieConflicts({
+  technicalSpecs: [...SPECS_HOJE, { id: 't9', name: 'In-Vehicle POV', camera_type: '', status: 'active' }],
+  scenarios: [CAR_SELFIE],
+})
+assert('(8) spec com nome de veículo e camera_type vazio → warning, não conflito',
+  aviso.ok === true && aviso.warnings.length === 1 && /In-Vehicle POV/.test(aviso.warnings[0]))
+assert('(8) estado de hoje não gera warning', hoje.warnings.length === 0)
+
+// ── (9) o mapa é o MESMO que o motor usa (promptEngine real, via bundle) ─────
+const dir = mkdtempSync(path.join(tmpdir(), 'vsg-'))
+const here = path.dirname(new URL(import.meta.url).pathname)
+const root = path.resolve(here, '../../..')
+const bundle = path.join(dir, 'promptEngine.bundle.mjs')
+execFileSync(path.join(root, 'node_modules/.bin/esbuild'), [
+  path.join(root, 'src/lib/promptEngine.js'),
+  '--bundle', '--format=esm', '--platform=node', `--outfile=${bundle}`,
+  `--define:import.meta.env={"VITE_PB_URL":"http://localhost:8090"}`,
+])
+const { SCENARIO_TYPE_TO_CAMERA_TYPE: MAPA_DO_MOTOR, pickCompatibleTechSpec } = await import(bundle)
+assert('(9) promptEngine re-exporta o MESMO mapa do módulo puro',
+  JSON.stringify(MAPA_DO_MOTOR) === JSON.stringify(SCENARIO_TYPE_TO_CAMERA_TYPE))
+
+// (9b) a premissa do `keep`: sem spec vehicle, o motor entrega a spec de selfie —
+// é isso que torna a linguagem de selfie coerente nos 26 cenários vehicle.
+assert('(9b) sem spec vehicle → pickCompatibleTechSpec("vehicle") devolve a standard',
+  pickCompatibleTechSpec('vehicle', SPECS_HOJE)?.camera_type === 'standard')
+assert('(9b) com spec vehicle → o motor passa a entregar a vehicle (e a guarda acusa)',
+  pickCompatibleTechSpec('vehicle', [...SPECS_HOJE, SPEC_VEHICLE])?.camera_type === 'vehicle')
+
+rmSync(dir, { recursive: true, force: true })
+console.log('\nvehicleSpecGuard.test.js:', pass, 'passed,', fail, 'failed')
+if (fail > 0) process.exit(1)

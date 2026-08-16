@@ -1,0 +1,868 @@
+[
+ {
+  "id": "lhm7k22iw5m6cph",
+  "scenario_code": "ARQ-S8",
+  "scenario_name": "Modern Plaza",
+  "scenario_type": "movement",
+  "action": "keep",
+  "reason": "sem linguagem de selfie na descrição",
+  "selfie_lang_hits": [],
+  "also_in_prod": true
+ },
+ {
+  "id": "na1hq342va6iocu",
+  "scenario_code": "BEA04",
+  "scenario_name": "Shoreline Walk Sunrise",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking along exclusive shoreline at sunrise, wet sand reflecting sky colors, waves gently touching feet, peaceful contemplative mood, early morning golden light, authentic walking selfie angle.",
+  "new_description": "Walking along exclusive shoreline at sunrise, wet sand reflecting sky colors, waves gently touching feet, peaceful contemplative mood, early morning golden light, cinematic camera tracking alongside as he walks.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "7um8f0v59rz4f4l",
+  "scenario_code": "BEA08",
+  "scenario_name": "Catamaran Sailing",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "On a luxury catamaran sailing on turquoise waters, white sails above, wind in hair, sun-kissed skin, adventurous freedom energy, deep blue sea stretching behind, selfie with sailing movement.",
+  "new_description": "On a luxury catamaran sailing on turquoise waters, white sails above, wind in hair, sun-kissed skin, adventurous freedom energy, deep blue sea stretching behind, cinematic camera tracking with the sailing movement.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "bhwnajkgciroqkp",
+  "scenario_code": "BEA14",
+  "scenario_name": "Beach Sunset Walk",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking along the beach at sunset, camera looking back over shoulder, footprints in sand behind, warm orange sky reflecting on wet sand, peaceful romantic energy, movement selfie.",
+  "new_description": "Walking along the beach at sunset, footprints in sand behind, warm orange sky reflecting on wet sand, peaceful romantic energy, cinematic camera tracking alongside as he walks.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "7n1rvgd3nahpivr",
+  "scenario_code": "CAP-S7",
+  "scenario_name": "Coastal Pathways",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking along a coastal pathway lined with wildflowers and overlooking an expansive ocean view, the captain holds his phone up, capturing the beautiful scenery. The warm afternoon light bathes the scene, and he engages with viewers about the journeys we all take, both in life and love.",
+  "new_description": "Walking along a coastal pathway lined with wildflowers and overlooking an expansive ocean view. The warm afternoon light bathes the scene, and he engages with viewers about the journeys we all take, both in life and love.",
+  "selfie_lang_hits": [
+   "holds his phone"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "uaodg1p81ebriej",
+  "scenario_code": "CAR-S2",
+  "scenario_name": "Forest Retreat",
+  "scenario_type": "movement",
+  "action": "keep",
+  "reason": "sem linguagem de selfie na descrição",
+  "selfie_lang_hits": [],
+  "also_in_prod": true
+ },
+ {
+  "id": "v2p614lom2g4vfs",
+  "scenario_code": "CAR18",
+  "scenario_name": "Garage Collection",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking through a private multi-car garage, multiple luxury vehicles visible behind, polished concrete floor, LED ceiling lights, collector lifestyle energy, masculine pride, walking selfie angle.",
+  "new_description": "Walking through a private multi-car garage, multiple luxury vehicles visible behind, polished concrete floor, LED ceiling lights, collector lifestyle energy, masculine pride, cinematic camera tracking alongside as he walks.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "a2pges53pkty7mb",
+  "scenario_code": "CHE-S7",
+  "scenario_name": "Market Stroll",
+  "scenario_type": "movement",
+  "action": "keep",
+  "reason": "sem linguagem de selfie na descrição",
+  "selfie_lang_hits": [],
+  "also_in_prod": true
+ },
+ {
+  "id": "1fk5qqcva9scx7m",
+  "scenario_code": "ESC-S3",
+  "scenario_name": "Seaside Walk",
+  "scenario_type": "movement",
+  "action": "keep",
+  "reason": "sem linguagem de selfie na descrição",
+  "selfie_lang_hits": [],
+  "also_in_prod": true
+ },
+ {
+  "id": "s7z65wfijxfqpvr",
+  "scenario_code": "G15-ARQ-13",
+  "scenario_name": "Museum Midday Walkthrough",
+  "scenario_type": "movement",
+  "action": "reclassify",
+  "scenario_type_new": "solo",
+  "reason": "films himself parado dentro do museu, gesticula para um detalhe — sem deslocamento",
+  "selfie_lang_hits": [
+   "films",
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "in64abi02miqikf",
+  "scenario_code": "G15-ARQ-16",
+  "scenario_name": "Design Hotel Evening Check",
+  "scenario_type": "movement",
+  "action": "reclassify",
+  "scenario_type_new": "solo",
+  "reason": "films himself parado no corredor do hotel (\"stands at ease\") — sem deslocamento",
+  "selfie_lang_hits": [
+   "films",
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "0ntx46q2igsbvht",
+  "scenario_code": "G15-ARQ-19",
+  "scenario_name": "Historic Arcade Morning",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Silver-haired architect in his 50s films himself walking through a 19th-century iron-and-glass arcade in the morning, light cascading through vaulted glazing above, ornate cast-iron columns flanking him. He speaks with historian's reverence and practitioner's eye, vertical selfie framing absorbing the layered history.",
+  "new_description": "Silver-haired architect in his 50s walks through a 19th-century iron-and-glass arcade in the morning, light cascading through vaulted glazing above, ornate cast-iron columns flanking him. He speaks with historian's reverence and practitioner's eye, the camera tracking alongside and absorbing the layered history.",
+  "selfie_lang_hits": [
+   "films",
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "zh4vjo7luv3qyv9",
+  "scenario_code": "G15-BOM-06",
+  "scenario_name": "Dusk Mountain Trail",
+  "scenario_type": "movement",
+  "action": "reclassify",
+  "scenario_type_new": "solo",
+  "reason": "fala para a câmera parado na trilha (\"breathing easy\") — sem deslocamento",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "1u4zzw29tqj87uu",
+  "scenario_code": "G15-BOM-07",
+  "scenario_name": "Golden Hour Stadium Steps",
+  "scenario_type": "movement",
+  "action": "reclassify",
+  "scenario_type_new": "solo",
+  "reason": "pausa da corrida, mãos nos joelhos olhando para a câmera — estático",
+  "selfie_lang_hits": [
+   "films",
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "xz7jqkp43htp6j4",
+  "scenario_code": "G15-BOM-13",
+  "scenario_name": "Afternoon Forest Path",
+  "scenario_type": "movement",
+  "action": "reclassify",
+  "scenario_type_new": "solo",
+  "reason": "films himself parado na trilha falando de preparo mental — sem deslocamento",
+  "selfie_lang_hits": [
+   "films",
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "fdjtqhn8xu398mr",
+  "scenario_code": "G15-BOM-14",
+  "scenario_name": "Golden Hour Arena Track",
+  "scenario_type": "movement",
+  "action": "reclassify",
+  "scenario_type_new": "solo",
+  "reason": "fala para a câmera parado na pista, meio do treino — estático",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "14k90ingdhnnkdp",
+  "scenario_code": "G15-MED-01",
+  "scenario_name": "Mountain Sunrise Run",
+  "scenario_type": "movement",
+  "action": "reclassify",
+  "scenario_type_new": "solo",
+  "reason": "pausa na trilha ao nascer do sol (\"pauses\") — estático",
+  "selfie_lang_hits": [
+   "iphone",
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "fd6luq3nqcls5vm",
+  "scenario_code": "G15-MED-05",
+  "scenario_name": "Sunset Paddle Board",
+  "scenario_type": "movement",
+  "action": "reclassify",
+  "scenario_type_new": "solo",
+  "reason": "em pé no paddleboard, lago parado — estático",
+  "selfie_lang_hits": [
+   "iphone",
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "e6yrhx6v13otk4a",
+  "scenario_code": "G15-MED-07",
+  "scenario_name": "Cycling Coastal Path",
+  "scenario_type": "movement",
+  "action": "reclassify",
+  "scenario_type_new": "solo",
+  "reason": "pausa escorado na bike (\"pauses astride\") — estático",
+  "selfie_lang_hits": [
+   "iphone",
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "fun6spx395yiisz",
+  "scenario_code": "G15-MED-11",
+  "scenario_name": "Night Run Stadium Track",
+  "scenario_type": "movement",
+  "action": "reclassify",
+  "scenario_type_new": "solo",
+  "reason": "recupera o fôlego parado na pista — estático",
+  "selfie_lang_hits": [
+   "iphone",
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "d52tl1x6uxdutw0",
+  "scenario_code": "G15-MED-12",
+  "scenario_name": "Sunrise Kayak Estuary",
+  "scenario_type": "movement",
+  "action": "reclassify",
+  "scenario_type_new": "solo",
+  "reason": "remo apoiado, caiaque parado no estuário — estático",
+  "selfie_lang_hits": [
+   "iphone",
+   "mirror",
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "u4ouca5wy9zm2hb",
+  "scenario_code": "G15-MUS-16",
+  "scenario_name": "Early Evening Soundwalk",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Mature silver-haired man speaks to camera while walking through a lamplit city neighborhood at early evening, busker music audible from around the corner, streetlights just flickering on. He films himself handheld, vertical framing capturing cobblestones and warm window glow behind him.",
+  "new_description": "Mature silver-haired man speaks to camera while walking through a lamplit city neighborhood at early evening, busker music audible from around the corner, streetlights just flickering on. The camera tracks alongside him, vertical framing capturing cobblestones and warm window glow behind him.",
+  "selfie_lang_hits": [
+   "films",
+   "handheld"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "vrkgnh7wekipohi",
+  "scenario_code": "G15-VIN-01",
+  "scenario_name": "Sunrise Vine Row Walk",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "A mature silver-fox winemaker walks slowly between vine rows at sunrise, dew on the leaves catching first pale gold light. Intimate vertical selfie from close, rows receding to a misty horizon behind him, rubber boots, serene ownership of the land, shot on iPhone.",
+  "new_description": "A mature silver-fox winemaker walks slowly between vine rows at sunrise, dew on the leaves catching first pale gold light. Intimate vertical framing with the camera tracking alongside, rows receding to a misty horizon behind him, rubber boots, serene ownership of the land, shot on iPhone.",
+  "selfie_lang_hits": [
+   "iphone",
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "02wq7x4c70xqwbw",
+  "scenario_code": "MED-S5",
+  "scenario_name": "Coastal Walk",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking along a serene beach at sunrise, a mature man captures the moment on his phone. The soft hues of dawn reflect on the water as he shares his thoughts about new beginnings and the beauty of life’s journey, inviting viewers to join him in this moment.",
+  "new_description": "Walking along a serene beach at sunrise, a mature man moves at an unhurried pace. The soft hues of dawn reflect on the water as he shares his thoughts about new beginnings and the beauty of life’s journey, inviting viewers to join him in this moment.",
+  "selfie_lang_hits": [
+   "captures the moment",
+   "phone"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "89fjpr6m2jkdw3l",
+  "scenario_code": "R05",
+  "scenario_name": "Open Field Walk",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking through an open green field with soft breeze, blue sky with scattered clouds, natural sunlight, relaxed stride, camera held at selfie angle while walking, authentic outdoor freedom feeling.",
+  "new_description": "Walking through an open green field with soft breeze, blue sky with scattered clouds, natural sunlight, relaxed stride, cinematic camera tracking alongside while walking, authentic outdoor freedom feeling.",
+  "selfie_lang_hits": [
+   "camera held",
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "kehrv5cl62up9jb",
+  "scenario_code": "R08",
+  "scenario_name": "Horse Riding",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "On horseback at a ranch during golden hour, gentle movement of the horse, open landscape behind, wind slightly moving hair, confident posture in saddle, holding camera for selfie while riding slowly, authentic cowboy energy.",
+  "new_description": "On horseback at a ranch during golden hour, gentle movement of the horse, open landscape behind, wind slightly moving hair, confident posture in saddle, cinematic camera tracking alongside while riding slowly, authentic cowboy energy.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "zxv92hbljo7c1m0",
+  "scenario_code": "WKS013",
+  "scenario_name": "Tarmac Walk Sunset",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking on airport tarmac at sunset, aircraft behind, pilot uniform with cap in hand, orange sky reflecting off wet pavement, confident stride toward camera, cinematic pilot-off-duty energy, wide angle selfie.",
+  "new_description": "Walking on airport tarmac at sunset, aircraft behind, pilot uniform with cap in hand, orange sky reflecting off wet pavement, confident stride toward camera, cinematic pilot-off-duty energy, wide angle tracking shot.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "33z8319tocqjilq",
+  "scenario_code": "WKS027",
+  "scenario_name": "Tropical Resort Path",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking on a tropical resort stone path, lush green vegetation on sides, warm afternoon light filtering through palms, resort casual clothes, relaxed vacation energy, walking selfie angle.",
+  "new_description": "Walking on a tropical resort stone path, lush green vegetation on sides, warm afternoon light filtering through palms, resort casual clothes, relaxed vacation energy, cinematic camera tracking alongside as he walks.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "dt72cjf5bg408v1",
+  "scenario_code": "WKS045",
+  "scenario_name": "Morning Run Beach",
+  "scenario_type": "movement",
+  "action": "reclassify",
+  "scenario_type_new": "solo",
+  "reason": "pausa da corrida na praia (\"Paused during morning run\") — estático",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "pbxn1kyd6f7wnmd",
+  "scenario_code": "WKS049",
+  "scenario_name": "Mountain Trail Hike",
+  "scenario_type": "movement",
+  "action": "reclassify",
+  "scenario_type_new": "solo",
+  "reason": "pausa na trilha (\"Paused on a mountain trail\") — estático",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "rgiq682v8276gsl",
+  "scenario_code": "WKS050",
+  "scenario_name": "Bike Ride Coastal",
+  "scenario_type": "movement",
+  "action": "reclassify",
+  "scenario_type_new": "solo",
+  "reason": "pausa do passeio de bike (\"Paused during coastal bike ride\") — estático",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "ngzolo2ujf215zc",
+  "scenario_code": "WKS052",
+  "scenario_name": "Helipad Sunrise Walk",
+  "scenario_type": "movement",
+  "action": "keep",
+  "reason": "sem linguagem de selfie na descrição",
+  "selfie_lang_hits": [],
+  "also_in_prod": true
+ },
+ {
+  "id": "76u978ba7lntyvr",
+  "scenario_code": "WKS055",
+  "scenario_name": "Boarding the Helicopter",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Stepping up into the helicopter cabin, one foot on the skid, hand gripping the door frame, dynamic movement frozen for a moment, helipad and open sky behind, powerful masculine silhouette against bright sky, pausing mid-step to look back at camera, selfie framing.",
+  "new_description": "Stepping up into the helicopter cabin, one foot on the skid, hand gripping the door frame, dynamic movement frozen for a moment, helipad and open sky behind, powerful masculine silhouette against bright sky, pausing mid-step to look back at camera, cinematic tracking framing.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "vcrdru53c3lyt5u",
+  "scenario_code": "WKS062",
+  "scenario_name": "Hangar Walk Away",
+  "scenario_type": "movement",
+  "action": "keep",
+  "reason": "sem linguagem de selfie na descrição",
+  "selfie_lang_hits": [],
+  "also_in_prod": true
+ },
+ {
+  "id": "491yfn99bz7w8hw",
+  "scenario_code": "WKS080",
+  "scenario_name": "Marina Walk",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking along a luxury marina at sunset, yachts and boats lined up, golden water reflections, warm evening breeze, casual elegant outfit, confident stride with hands relaxed, end-of-day freedom energy, selfie with marina and sunset water behind.",
+  "new_description": "Walking along a luxury marina at sunset, yachts and boats lined up, golden water reflections, warm evening breeze, casual elegant outfit, confident stride with hands relaxed, end-of-day freedom energy, cinematic camera tracking with marina and sunset water behind.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "9zkqnjnilin548y",
+  "scenario_code": "WKS087",
+  "scenario_name": "Helipad Sunrise Walk",
+  "scenario_type": "movement",
+  "action": "keep",
+  "reason": "sem linguagem de selfie na descrição",
+  "selfie_lang_hits": [],
+  "also_in_prod": true
+ },
+ {
+  "id": "3fdilo2j9k7791a",
+  "scenario_code": "WKS090",
+  "scenario_name": "Boarding the Helicopter",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Stepping up into the helicopter cabin, one foot on the skid, hand gripping the door frame, dynamic movement frozen for a moment, helipad and open sky behind, powerful masculine silhouette against bright sky, pausing mid-step to look back at camera, selfie framing.",
+  "new_description": "Stepping up into the helicopter cabin, one foot on the skid, hand gripping the door frame, dynamic movement frozen for a moment, helipad and open sky behind, powerful masculine silhouette against bright sky, pausing mid-step to look back at camera, cinematic tracking framing.",
+  "flag": "duplicata textual de WKS055 — candidato a inactive, decisão do Alex (não incluído nesta rodada)",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "695he1k7ae4xqvb",
+  "scenario_code": "WKS097",
+  "scenario_name": "Hangar Walk Away",
+  "scenario_type": "movement",
+  "action": "keep",
+  "reason": "sem linguagem de selfie na descrição",
+  "selfie_lang_hits": [],
+  "also_in_prod": true
+ },
+ {
+  "id": "7qa8ueqgsbsrwwr",
+  "scenario_code": "WKS115",
+  "scenario_name": "Marina Walk",
+  "scenario_type": "movement",
+  "action": "edit_desc",
+  "old_description": "Walking along a luxury marina at sunset, yachts and boats lined up, golden water reflections, warm evening breeze, casual elegant outfit, confident stride with hands relaxed, end-of-day freedom energy, selfie with marina and sunset water behind.",
+  "new_description": "Walking along a luxury marina at sunset, yachts and boats lined up, golden water reflections, warm evening breeze, casual elegant outfit, confident stride with hands relaxed, end-of-day freedom energy, cinematic camera tracking with marina and sunset water behind.",
+  "flag": "duplicata textual de WKS080 — candidato a inactive, decisão do Alex (não incluído nesta rodada)",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "pwiefsawoadam9b",
+  "scenario_code": "BOM-S6",
+  "scenario_name": "Community BBQ",
+  "scenario_type": "situational_character",
+  "action": "keep",
+  "reason": "spec companion ('Daughter Selfie') é literalmente um selfie tirado pela acompanhante — selfie não conflita aqui (plano §5.2 caso C).",
+  "selfie_lang_hits": [],
+  "also_in_prod": true
+ },
+ {
+  "id": "j3g3vse9jtqatyj",
+  "scenario_code": "WKS035",
+  "scenario_name": "Sushi Bar Counter",
+  "scenario_type": "situational_character",
+  "action": "keep",
+  "reason": "spec companion ('Daughter Selfie') é literalmente um selfie tirado pela acompanhante — selfie não conflita aqui (plano §5.2 caso C).",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "n6mef320l324f58",
+  "scenario_code": "BEA12",
+  "scenario_name": "Yacht Interior Cabin",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "ecb1ie4x1pzattf",
+  "scenario_code": "CAP-S2",
+  "scenario_name": "Captain's Quarters",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [],
+  "also_in_prod": true
+ },
+ {
+  "id": "fgv87mnc7hx27gx",
+  "scenario_code": "CAP-S4",
+  "scenario_name": "Navigating Dreams",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [],
+  "also_in_prod": true
+ },
+ {
+  "id": "2wdwjgrnb573493",
+  "scenario_code": "CAR03",
+  "scenario_name": "Mercedes Interior Night",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "lphrlizk82m3eiv",
+  "scenario_code": "CAR05",
+  "scenario_name": "Convertible Open Road",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [],
+  "also_in_prod": true
+ },
+ {
+  "id": "chhqhaypq733nwe",
+  "scenario_code": "CAR11",
+  "scenario_name": "Maserati Downtown",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "gh2d977vqxmuzc9",
+  "scenario_code": "CAR13",
+  "scenario_name": "Porsche Rainy Night",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "j64b1udjvwkdwte",
+  "scenario_code": "G15-ESC-03",
+  "scenario_name": "Noon Train Window",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "iphone",
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "yn2ol1kg712o0t1",
+  "scenario_code": "WKS011",
+  "scenario_name": "Cockpit Before Takeoff",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "c1d5fd3ekmghsng",
+  "scenario_code": "WKS014",
+  "scenario_name": "First Class Cabin",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "7iy3kpku302hugm",
+  "scenario_code": "WKS016",
+  "scenario_name": "Cockpit Night Flight",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "cl5hhedzc83s1ap",
+  "scenario_code": "WKS019",
+  "scenario_name": "Private Jet Interior",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "l79pwec7byb7lri",
+  "scenario_code": "WKS028",
+  "scenario_name": "Hotel Elevator Mirror",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "mirror",
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "ic1c82yfcvwubrv",
+  "scenario_code": "WKS054",
+  "scenario_name": "Cockpit Instruments",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "ymregzog1gt4thd",
+  "scenario_code": "WKS057",
+  "scenario_name": "Cockpit Mountain Flight",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "k825163k9aafi1b",
+  "scenario_code": "WKS058",
+  "scenario_name": "Coastal Sunset Flight",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "de38q6if0qahawk",
+  "scenario_code": "WKS059",
+  "scenario_name": "Night City Flight",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "z99iv9bzi12zffp",
+  "scenario_code": "WKS060",
+  "scenario_name": "Island Landing Approach",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "tswwm2zh2cxqyk3",
+  "scenario_code": "WKS061",
+  "scenario_name": "Valley Low Flight",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "3jvhewc5cs7mhh6",
+  "scenario_code": "WKS067",
+  "scenario_name": "Dawn Drive to Heliport",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "tus8q19zvw0sg6v",
+  "scenario_code": "WKS084",
+  "scenario_name": "Rain on Cockpit Glass",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "bty8xi5uqs92qzk",
+  "scenario_code": "WKS089",
+  "scenario_name": "Cockpit Instruments",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "2e743gysc23tujk",
+  "scenario_code": "WKS092",
+  "scenario_name": "Cockpit Mountain Flight",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "j5e8t69t8olu2sw",
+  "scenario_code": "WKS093",
+  "scenario_name": "Coastal Sunset Flight",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "4s4bgzbdmsmylsf",
+  "scenario_code": "WKS094",
+  "scenario_name": "Night City Flight",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "1ssg1772h74x2gw",
+  "scenario_code": "WKS095",
+  "scenario_name": "Island Landing Approach",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "jyg63w3brgeizgv",
+  "scenario_code": "WKS096",
+  "scenario_name": "Valley Low Flight",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "39wutz32si44ivh",
+  "scenario_code": "WKS102",
+  "scenario_name": "Dawn Drive to Heliport",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ },
+ {
+  "id": "v1evhbsafdc99yd",
+  "scenario_code": "WKS119",
+  "scenario_name": "Rain on Cockpit Glass",
+  "scenario_type": "vehicle",
+  "action": "keep",
+  "reason": "nenhuma technical_spec ATIVA tem camera_type='vehicle' (staging e prod) → pickCompatibleTechSpec cai no fallback 'Standard Veo3 Selfie'; a linguagem de selfie é COERENTE com a spec efetiva. Revisar se/quando uma spec vehicle for criada.",
+  "selfie_lang_hits": [
+   "selfie"
+  ],
+  "also_in_prod": true
+ }
+]

@@ -547,13 +547,14 @@ app.post('/api/generate-captions', requireAuth, async (req, res) => {
 
 // Generate scenarios coherent with a persona archetype
 const SCENARIOS_FACTORY = `Eres un director de arte y cinematógrafo experto en Reels verticales (9:16) para Instagram.
-Diseñas ESCENARIOS/ambientes donde un hombre maduro (silver fox, 45-57 años) graba un selfie-video íntimo hablando a cámara, dirigido a mujeres 40+.
+Diseñas ESCENARIOS/ambientes donde un hombre maduro (silver fox, 45-57 años) protagoniza un video vertical íntimo hablando a cámara, dirigido a mujeres 40+.
 
 REGLAS ESTRICTAS:
 - Cada escenario debe ser COHERENTE con el arquetipo/profesión del personaje indicado (ej: ranchero→campo/establo, médico→clínica/ciudad, capitán→puerto/mar, carpintero→taller).
 - La descripción visual SIEMPRE en INGLÉS, cinematográfica, lista para un modelo de video (Veo3).
-- Incluye: lugar, iluminación, atmósfera, encuadre selfie íntimo vertical, estética premium pero realista (filmado en iPhone, nunca CGI).
-- Nada de texto en pantalla, nada de otras personas visibles, nada explícito.
+- Incluye: lugar, iluminación, atmósfera, estética premium pero realista (filmado en iPhone, nunca CGI).
+- COHERENCIA DE ENCUADRE con el CAMPO scenario_type: el encuadre selfie vertical íntimo (protagonista con el teléfono en mano hablando a cámara) SOLO para scenario_type='solo'. Para 'movement' describe la cámara cinematográfica externa siguiendo al protagonista (tracking shot). Para 'vehicle' describe POV interior del vehículo. Para 'situational_character' describe el plano del acompañante junto al protagonista. En estos tres casos NUNCA menciones selfie, teléfono, cámara en mano, ni que el protagonista se graba a sí mismo — describe el AMBIENTE y la LUZ, no el equipo de captura.
+- Nada de texto en pantalla, nada explícito. Personas visibles: para 'solo'/'movement'/'vehicle' NINGUNA; para 'situational_character' exactamente UN personaje secundario (familia/amigo/colega) presente y coherente con la escena.
 - Varía lugares y mood. NUNCA repitas escenarios que ya existen (se te dará la lista).
 
 LISTA DE VARIEDAD (cubrir a lo largo de las generaciones, según el arquetipo):
@@ -564,6 +565,8 @@ sunrise, morning, midday, afternoon, sunset, dusk, golden hour, twilight, early 
 Distribuye los escenarios entre mañana (sunrise/morning), tarde (midday/afternoon), fin de tarde (sunset/dusk/golden hour) y noche (twilight/early evening/evening/night). Incluye SIEMPRE al menos uno de mañana.
 
 CAMPO categoria_variedade: en cada escenario incluye "categoria_variedade" con el tema corto de la lista de variedad (ej: "carro", "iate", "fazenda", "hotel", "esqui", "restaurante", "musica", "galeria").
+
+CAMPO environment_type: elige 'indoor' (interior: casa, taller, cabina, clínica, estudio) u 'outdoor' (exterior: campo, calle, lago, montaña, puerto) — SIEMPRE coherente con el lugar descrito.
 
 CAMPO scenario_type: classifica o tipo de cena. Valores permitidos: solo (protagonista sozinho), movement (protagonista em movimento — correndo, andando, a cavalo, pedalando), vehicle (cena interior de veículo — carro, jato, iate, helicóptero), situational_character (cena com outro personagem presente — família, amigo, colega). Escolha o valor mais adequado para cada cenário gerado.
 
