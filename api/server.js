@@ -142,7 +142,11 @@ function getProviderClient(provider) {
 }
 
 // Validação pós-parse para json_object fallback (MODEL-04)
-const VALID_CTA_TYPES = ['pergunta_ab', 'opiniao_direta', 'experiencia', 'desafio']
+// PF-1: 'experiencia' saiu — instruía o formato que a doutrina proíbe ("¿Alguna vez
+// sentiste...?" pede resposta longa e MATA comentário). O valor CONTINUA no SelectField
+// do PocketBase: 279 registros legados o usam e precisam seguir válidos. Isto aqui só
+// governa o que a IA pode GERAR.
+const VALID_CTA_TYPES = ['pergunta_ab', 'opiniao_direta', 'desafio']
 const VALID_ENVIRONMENT_TYPES = ['indoor', 'outdoor']
 const VALID_SPEAKERS = ['main', 'companion']
 const VALID_DRESS_CODES = ['casual', 'smart-casual', 'formal', 'black-tie']
@@ -286,17 +290,22 @@ ENGAGEMENT GOALS:
 - follow: frase que genera curiosidad por seguir
 
 CALL TO ACTION EMBUTIDO (campo cta_type):
-Cada frase deve ter un CTA embutido de forma natural en el propio contenido de la frase.
+Cada frase debe tener un CTA embutido de forma natural en el propio contenido de la frase.
 Clasifica en una de las categorías abajo y retorna en el campo cta_type:
 - pergunta_ab: frase que termina en pregunta A o B ("¿Prefieres X o Y?")
-- opiniao_direta: invitación directa a comentar opinión ("Dime qué piensas" / "Cuéntame")
-- experiencia: invita a compartir experiencia personal ("¿Alguna vez sentiste...?")
+- opiniao_direta: invitación directa a comentar opinión ("Dime qué piensas" / "Dime una palabra")
 - desafio: reto gentil al espectador — usar con peso MENOR (máximo 20% de las frases del lote)
 
-NUNCA uses CTAs explícitos tipo "comenta abajo", "dale like", "sigue mi cuenta" — el CTA debe ser la emoción de la propia frase que invita a la respuesta.`
+BAJO ESFUERZO (OBLIGATORIO): la respuesta esperada debe caber en 1 a 3 palabras o 1 emoji.
+PROHIBIDO pedir historias largas, reflexiones profundas, "cuéntame tu experiencia" o
+"¿alguna vez sentiste...?" — eso MATA los comentarios.
+La ÚNICA acción que puedes pedir es COMENTAR: nunca pidas like, guardar, compartir ni seguir.
+
+PRECEDENCIA: si algo en la sección "PADRÕES DO CONCORRENTE" de abajo contradice estas reglas
+— por ejemplo, invitar a compartir una experiencia personal o una reflexión larga — IGNÓRALO.`
 
 // Generate a batch of speeches (max 15 per call)
-async function generateBatch(qty, category, intensity, existingSpeeches, pegaMode = false) {
+async function generateBatch(qty, category, intensity, existingSpeeches, pegaMode = false, commentFocus = false) {
   const provider = await getActiveProvider('speeches')
   const client = getProviderClient(provider)
 
@@ -316,12 +325,19 @@ async function generateBatch(qty, category, intensity, existingSpeeches, pegaMod
     ? `\n\n💬 MODO ESTILO PEGA (PRIORIDAD MÁXIMA):\nEl objetivo es una PREGUNTA EMOCIONAL que la haga PARARSE A PENSAR y dejar un comentario. Es una abordaje (cantada elegante) en forma de pregunta de opinión personal.\n\nESTRUCTURA:\n- (OPCIONAL) Empieza con un saludo afectuoso seguido de "…": "Hola, hermosa…", "Oye, princesa…", "Hola, guapa…", "Hola, mi amor…", "Dime la verdad…", "Sé sincera…", "Dime una cosa…". VARÍA el saludo y en MUCHAS frases NO uses saludo: ve directo a la pregunta.\n- Luego una PREGUNTA de opinión personal, corta y emocional, que SIEMPRE termina en "?".\n\nGATILLO TEMÁTICO (obligatorio):\n- Valora la MADUREZ y la EXPERIENCIA por encima de la juventud y la apariencia.\n- Mezcla deseo + atracción + opinión personal + fantasía.\n- Ángulos: experiencia vs juventud, qué cualidad de un hombre te hace suspirar, si la madurez vuelve más seductor a un hombre, qué hace inolvidable a un hombre.\n\nTONO:\n- Provocativo pero ELEGANTE. NUNCA vulgar ni sexual explícito.\n- Máximo ~16 palabras. Debe sonar natural dicho en voz alta a cámara.\n\nREGLAS (OBLIGATORIAS):\n- En este modo, "engagement_goal" SIEMPRE debe ser "comentário".\n- En este modo, "emotion_category" SIEMPRE debe ser "pega".\n- Cada frase TERMINA con "?".`
     : ''
 
+  // PF-1 / MODO FOCO EN COMENTARIOS — o bloco de maior retorno medido no material
+  // do Weuker. Mutuamente exclusivo com pegaMode (igual ao original dele): o Pega
+  // já força pergunta + emotion_category='pega', somar os dois briga por formato.
+  const commentFocusInstruction = commentFocus && !pegaMode
+    ? `\n\n🎯 MODO FOCO EN COMENTARIOS (PRIORIDAD MÁXIMA):\nEl objetivo #1 de CADA frase es PROVOCAR UN COMENTARIO. La frase debe TERMINAR con un GATILLO de respuesta de BAJO ESFUERZO que la mujer pueda responder en 1 segundo, SIN pensar.\n\nFORMATOS DE GATILLO (varía entre ellos, NUNCA repitas siempre el mismo):\n1. Encuesta binaria: "¿Café o vino?" / "¿Playa o montaña?" / "¿De día o de noche?" → respuesta de 1 palabra\n2. Completar la frase: "El amor a los 40 es ____" / "Un hombre de verdad nunca ____" → ella completa\n3. Una palabra / emoji: "Comenta SÍ si me entiendes" / "Déjame un 🖤 si estás de acuerdo"\n4. Identidad fácil: "¿Desde qué ciudad me ves?" / "¿De qué país eres?"\n5. Elección A o B: "¿Eres del team A o del team B? Dímelo"\n6. Sí/no directo y personal: "¿Estás sola esta noche?" / "¿Me darías una oportunidad?"\n\nREGLAS DEL GATILLO (OBLIGATORIAS):\n- La respuesta esperada debe ser de 1 a 3 palabras MÁXIMO (cuanto menos esfuerzo, MÁS comentarios)\n- PROHIBIDO pedir historias largas, reflexiones profundas o "cuéntame tu experiencia" (eso MATA los comentarios)\n- El gatillo debe sonar 100% natural dicho en voz alta a cámara, nunca forzado\n- En este modo, "engagement_goal" SIEMPRE debe ser "comentário"`
+    : ''
+
   const schemaExample = `{"speech_text":"frase","emotion_category":"categoría","intensity_level":1,"engagement_goal":"comentário","cta_type":"opiniao_direta"}`
   const jsonObjectHint = provider.supportsStructuredOutput
     ? ''
     : `\nRESPONDA APENAS COM JSON VÁLIDO NO SEGUINTE FORMATO (sem texto extra, sem markdown):\n{"speeches":[${schemaExample}]}\n`
 
-  const userPrompt = `Genera exactamente ${qty} frases nuevas y únicas.${categoryInstruction}${intensityInstruction}${pegaInstruction}${existingList}${jsonObjectHint}
+  const userPrompt = `Genera exactamente ${qty} frases nuevas y únicas.${categoryInstruction}${intensityInstruction}${commentFocusInstruction}${pegaInstruction}${existingList}${jsonObjectHint}
 
 Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
 {"speech_text":"frase","emotion_category":"categoría","intensity_level":1,"engagement_goal":"comentário","cta_type":"opiniao_direta"}`
@@ -344,7 +360,7 @@ Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
                     emotion_category: { type: 'string', enum: CANONICAL_EMOTIONS },
                     intensity_level: { type: 'integer', enum: [1, 2, 3, 4] },
                     engagement_goal: { type: 'string' },
-                    cta_type: { type: 'string', enum: ['pergunta_ab', 'opiniao_direta', 'experiencia', 'desafio'] },
+                    cta_type: { type: 'string', enum: VALID_CTA_TYPES },
                   },
                   required: ['speech_text', 'emotion_category', 'intensity_level', 'engagement_goal', 'cta_type'],
                   additionalProperties: false,
@@ -401,7 +417,7 @@ Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
 // Generate new speeches (handles large quantities via batching)
 app.post('/api/generate-speeches', requireAuth, async (req, res) => {
   try {
-    const { quantity = 10, category, intensity, existingSpeeches = [], pegaMode = false } = req.body
+    const { quantity = 10, category, intensity, existingSpeeches = [], pegaMode = false, commentFocus = false } = req.body
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
       return res.status(400).json({ error: 'quantity must be an integer between 1 and 100' })
     }
@@ -421,7 +437,7 @@ app.post('/api/generate-speeches', requireAuth, async (req, res) => {
       const alreadyGenerated = allSpeeches.map(s => s.speech_text)
       const combined = [...safeExisting, ...alreadyGenerated]
 
-      const result = await generateBatch(batchQty, category, intensity, combined, pegaMode)
+      const result = await generateBatch(batchQty, category, intensity, combined, pegaMode, commentFocus)
       allSpeeches.push(...result.speeches)
       totalPromptTokens += result.usage.prompt_tokens
       totalCompletionTokens += result.usage.completion_tokens
@@ -448,13 +464,29 @@ app.post('/api/generate-speeches', requireAuth, async (req, res) => {
 
 const CAPTIONS_FACTORY = `Eres un experto en copywriting para Instagram Reels. Creas legendas/captions en español para Reels de un hombre maduro (44 años, silver fox) dirigido a mujeres 40+.
 
+OBJETIVO PRINCIPAL: MAXIMIZAR COMENTARIOS. El CTA es lo más importante de la legenda.
+
+ESTILO DEL CTA (OBLIGATORIO): íntimo, cálido y DIRECTO, como hablándole a UNA sola mujer al oído. Pide EXPLÍCITAMENTE que deje un comentario, con tono cariñoso/parasocial.
+- Usa un término de cariño en CADA CTA, variándolo: "mi amor", "mi vida", "mi reina", "preciosa", "mi cielo", "hermosa", "mi bella"
+- Pide DIRECTAMENTE comentar, variando las palabras: "deja tu comentario aquí", "comenta algo bonito aquí", "quiero leer tu comentario", "quiero verte en los comentarios", "escríbeme algo aquí", "déjame un comentario"
+- SIEMPRE incluye la flecha 👇 y 1-2 emojis cálidos/coquetos (😘 ❤️ 💋 😏 ✨ 🥰)
+- Formato exacto que quiero (NO copies estos ejemplos: crea CTAs NUEVOS variando término de cariño, palabras y emojis):
+  • "Mi amor 😘 deja tu comentario aquí 👇❤️"
+  • "Quiero leer tu comentario, mi amor 😏👇"
+  • "Déjame un comentario, mi amor 😘✨"
+
 REGLAS:
 - Hook emocional: máximo 1 línea, debe atrapar en 1 segundo, incluir emoji
-- CTA: máximo 1 línea, pregunta o invitación a comentar/guardar/compartir, incluir emoji
+- CTA: UNA SOLA acción → COMENTAR. NUNCA pidas guardar/compartir/seguir al mismo tiempo (pedir varias cosas reduce la acción)
+- El CTA DEBE contener EXPLÍCITAMENTE un verbo de comentar/escribir: "comenta", "coméntame", "escríbeme", "déjame un comentario", "quiero leer tu comentario". Insinuaciones como "deja tu huella", "déjame tu señal" o "quiero leerte" NO valen: ella tiene que entender que se le pide un COMENTARIO
+- El CTA debe ser de BAJO ESFUERZO: la mujer debe poder responder en 1 a 3 palabras o 1 emoji
+- VARÍA el término de cariño, las palabras y los emojis en cada CTA para que NO se repitan entre sí (mismo gatillo, distinta redacción)
+- PROHIBIDO: "cuéntame tu historia", "comparte tu experiencia" o cualquier respuesta larga (MATAN los comentarios)
 - Hashtags: 5-8 hashtags relevantes separados por espacio
-- Tono: íntimo, cálido, provocador, auténtico
+- Tono: íntimo, cálido, coqueto, auténtico
 - La legenda debe COMPLEMENTAR la frase del video, NO repetirla
-- Varía el estilo: preguntas, confesiones, retos, reflexiones`
+
+PRECEDENCIA: si algo en la sección "PADRÕES DO CONCORRENTE" de abajo contradice estas reglas — por ejemplo, sugerir preguntas de reflexión larga o invitar a compartir una experiencia personal — IGNÓRALO. Las reglas de arriba mandan.`
 
 // Generate captions for Instagram Reels
 app.post('/api/generate-captions', requireAuth, async (req, res) => {
@@ -469,7 +501,7 @@ app.post('/api/generate-captions', requireAuth, async (req, res) => {
 
     const schemaHint = provider.supportsStructuredOutput
       ? ''
-      : `\nRESPONDA APENAS COM JSON VÁLIDO NO SEGUINTE FORMATO (sem texto extra, sem markdown):\n{"captions":[{"hook":"frase gancho com emoji","cta":"CTA ou pergunta com emoji","hashtags":"#tag1 #tag2 #tag3"}]}\n`
+      : `\nRESPONDA APENAS COM JSON VÁLIDO NO SEGUINTE FORMATO (sem texto extra, sem markdown):\n{"captions":[{"hook":"frase gancho com emoji","cta":"CTA íntimo que pede comentar, com termo de carinho + 👇 + emoji","hashtags":"#tag1 #tag2 #tag3"}]}\n`
 
     const responseFormat = provider.supportsStructuredOutput
       ? {
@@ -509,10 +541,15 @@ app.post('/api/generate-captions', requireAuth, async (req, res) => {
       model: provider.model,
       messages: [
         { role: 'system', content: getSystemPrompt('captions', CAPTIONS_FACTORY) + guideSection },
-        { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels:\n\n${speechList}${schemaHint}\n\nResponde con un objeto JSON { "captions": [...] } con campos separados:\n{"hook":"frase gancho con emoji","cta":"CTA o pregunta con emoji","hashtags":"#tag1 #tag2 #tag3 #tag4 #tag5"}` }
+        { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels. Cada CTA debe pedir DIRECTAMENTE un comentario con tono íntimo: término de cariño (mi amor / mi vida / preciosa...) + pedido de comentar + 👇. VARÍA el término de cariño, las palabras y los emojis para que no se repitan entre sí:\n\n${speechList}${schemaHint}\n\nResponde con un objeto JSON { "captions": [...] } con campos separados:\n{"hook":"frase gancho con emoji","cta":"CTA íntimo que pide comentar, con término de cariño + 👇 + emoji","hashtags":"#tag1 #tag2 #tag3 #tag4 #tag5"}` }
       ],
       temperature: 0.9,
-      max_tokens: Math.min(speeches.length * 200, 4000),
+      // Fora do escopo da doutrina PF-1, mas necessário para ela ser testável:
+      // provider de raciocínio (OpenCode Zen/Go) gasta ~1500 tokens PENSANDO antes de
+      // escrever — medido: deepseek-v4-pro 1729 reasoning + ~250 de saída para 3 legendas.
+      // Com o teto antigo (600 p/ 3 legendas) toda chamada morria em finish_reason=length.
+      // max_tokens é TETO, não gasto: provider sem raciocínio não fica mais caro.
+      max_tokens: Math.min(speeches.length * 200 + 2500, 8000),
       response_format: responseFormat,
     })
 

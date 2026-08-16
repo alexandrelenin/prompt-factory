@@ -30,7 +30,7 @@ execFileSync(path.join(root, 'node_modules/.bin/esbuild'), [
   `--define:import.meta.env={"VITE_PB_URL":"http://localhost:8090"}`,
 ])
 
-const { generateCaption } = await import(bundle)
+const { generateCaption, captionTemplates } = await import(bundle)
 
 let pass = 0, fail = 0
 function assert(label, condition) {
@@ -77,22 +77,43 @@ const variants = new Set(
     generateCaption({ id: `x${i}`, speech_code: `C${i}`, emotion_category: 'romance' })))
 assert('(6) speeches distintos → mais de uma legenda (sem colapso)', variants.size > 1)
 
-// (6b) fala que JÁ é pergunta não ganha um segundo CTA em pergunta.
-// 96% do catálogo antigo (2174/2260 em prod) cai neste caso.
+// (6b) PF-1: fala que JÁ é pergunta AGORA recebe o CTA — porque o CTA da doutrina
+// é pedido direto, sem '?'. 75,7% das falas da prod (2219/2930) caem neste caso e
+// até a PF-1 saíam SEM nenhum pedido de comentário. A guarda do plano 010 (não ter
+// duas perguntas seguidas) continua valendo, agora condicionada ao CTA.
 const jaPergunta = { id: 'q1', speech_code: 'F900', emotion_category: 'romance',
   speech_text: '¿Qué prefieres… una declaración o una acción? Quiero saber tu opinión.' }
 const SEP = '\n\n.\n.\n.\n'
 const capQ = generateCaption(jaPergunta)
-// corpo = tudo antes do separador; com CTA duplicado teria 2 blocos separados por '\n\n'
-assert('(6b) fala com pergunta → sem CTA de pergunta duplicado',
-  capQ.split(SEP)[0].split('\n\n').length === 1)
+const corpoQ = capQ.split(SEP)[0].split('\n\n')
+assert('(6b) fala com pergunta → o CTA de comentário ENTRA', corpoQ.length === 2)
+assert('(6b) fala com pergunta → o CTA que entrou pede comentário',
+  /coment|escríbeme/i.test(corpoQ[1]))
+assert('(6b) nunca dois blocos com pergunta na mesma legenda',
+  corpoQ.filter(b => b.includes('?')).length <= 1)
 assert('(6b) fala com pergunta → a fala continua presente', capQ.includes(jaPergunta.speech_text))
 assert('(6b) fala com pergunta → hashtags preservadas', /#\w+/.test(capQ))
 
-// (6c) fala SEM pergunta (padrão do pool de fé) mantém o CTA em pergunta.
+// (6c) fala SEM pergunta (padrão do pool de fé) também mantém o CTA.
 const capFe = generateCaption(withText)
-assert('(6c) fala sem pergunta → mantém o CTA do template',
-  capFe.replace(FALA, '').includes('?'))
+const corpoFe = capFe.split(SEP)[0].split('\n\n')
+assert('(6c) fala sem pergunta → mantém o CTA do template', corpoFe.length === 2)
+assert('(6c) fala sem pergunta → CTA pede comentário', /coment|escríbeme/i.test(corpoFe[1]))
+
+// (6d) a guarda do plano 010 não morreu: injetando um grupo temporário com CTA
+// interrogativo, a fala-pergunta volta a suprimir o CTA (é o que impede a legenda
+// com duas perguntas seguidas se alguém reintroduzir um CTA em pergunta).
+captionTemplates['__guarda010__'] = [
+  { hook: 'Hook de teste. ✨', cta: '¿Y tú qué opinas? 👇' },
+]
+const capGuardaQ = generateCaption({ ...jaPergunta, id: 'g1', speech_code: 'G1', emotion_category: '__guarda010__' })
+const capGuardaA = generateCaption({ id: 'g2', speech_code: 'G2', emotion_category: '__guarda010__',
+  speech_text: 'Hoy quiero decirte algo simple.' })
+delete captionTemplates['__guarda010__']  // devolve o catálogo ao estado real antes do bloco (9)
+assert('(6d) guarda 010 viva: CTA interrogativo + fala interrogativa → 1 bloco só',
+  capGuardaQ.split(SEP)[0].split('\n\n').length === 1)
+assert('(6d) guarda 010 não é cega: CTA interrogativo + fala afirmativa → CTA entra',
+  capGuardaA.split(SEP)[0].split('\n\n').length === 2)
 
 // (7) categoria desconhecida não quebra
 assert('(7) emotion_category desconhecida → cai no default sem lançar',
@@ -100,6 +121,49 @@ assert('(7) emotion_category desconhecida → cai no default sem lançar',
 
 // (8) speech vazio (imageEngine chama com `speech || {}`)
 assert('(8) objeto vazio não lança e devolve legenda', generateCaption({}).trim().length > 0)
+
+// ─────────────────────────────────────────────────────────────────────────
+// (9) DOUTRINA DE CTA (PF-1) — regras medidas em +62k comentários do Weuker:
+// 1 ação por CTA (comentar), baixo esforço, termo de carinho + 👇 + emoji quente.
+// Estas asserções rodam sobre TODOS os CTAs do catálogo, não sobre amostras.
+// ─────────────────────────────────────────────────────────────────────────
+const TERMOS = ['mi amor', 'mi vida', 'mi reina', 'preciosa', 'mi cielo', 'hermosa', 'mi bella']
+const QUENTES = ['😘', '❤️', '💋', '😏', '✨', '🥰']
+// Multi-ação e resposta longa: as duas coisas que a doutrina proíbe.
+const PROIBIDO = /guarda|guardar|comparte|compartir|etiqueta|sigue|síguem|dale like|tu historia|tu experiencia|cuéntame|cuentame/i
+// Pedido explícito de comentário (o CTA não pode ser só "emoção da frase").
+const PEDE_COMENTARIO = /coment|escríbeme/i
+
+const GRUPOS = Object.keys(captionTemplates)
+assert('(9) catálogo tem os 9 grupos esperados',
+  GRUPOS.length === 9 &&
+  ['conexão emocional', 'curiosidade', 'romance', 'sedução leve', 'vulnerabilidade',
+   'nostalgia', 'pergunta direta', 'fé', 'pega'].every(g => GRUPOS.includes(g)))
+
+const TODOS = GRUPOS.flatMap(g => captionTemplates[g].map(t => ({ g, ...t })))
+
+for (const t of TODOS) {
+  const id = `${t.g}: "${t.cta}"`
+  assert(`(9) 1 ação — sem guardar/compartilhar/etiquetar/seguir — ${id}`, !PROIBIDO.test(t.cta))
+  assert(`(9) pede comentário explicitamente — ${id}`, PEDE_COMENTARIO.test(t.cta))
+  assert(`(9) tem a seta 👇 — ${id}`, t.cta.includes('👇'))
+  assert(`(9) tem 1+ emoji quente — ${id}`, QUENTES.some(e => t.cta.includes(e)))
+  assert(`(9) tem termo de carinho — ${id}`, TERMOS.some(x => t.cta.toLowerCase().includes(x)))
+  assert(`(9) CTA não é pergunta (senão duplica a pergunta da fala) — ${id}`, !t.cta.includes('?'))
+  assert(`(9) CTA cabe em 1 linha — ${id}`, !t.cta.includes('\n'))
+  assert(`(9) hook não virou CTA — ${id}`, !PEDE_COMENTARIO.test(t.hook))
+}
+
+assert('(9) nenhum CTA repetido no catálogo inteiro',
+  new Set(TODOS.map(t => t.cta)).size === TODOS.length)
+
+// Variedade dentro do grupo: dois CTAs do mesmo grupo nunca usam o mesmo termo de
+// carinho — é a regra "VARÍA el término de cariño" aplicada ao piso sem IA.
+for (const g of GRUPOS) {
+  const termos = captionTemplates[g].map(t => TERMOS.find(x => t.cta.toLowerCase().includes(x)))
+  assert(`(9) termos de carinho distintos dentro de "${g}"`,
+    new Set(termos).size === termos.length && !termos.includes(undefined))
+}
 
 rmSync(dir, { recursive: true, force: true })
 console.log('\nResult:', pass, 'passed,', fail, 'failed')
