@@ -478,6 +478,7 @@ ESTILO DEL CTA (OBLIGATORIO): íntimo, cálido y DIRECTO, como hablándole a UNA
 REGLAS:
 - Hook emocional: máximo 1 línea, debe atrapar en 1 segundo, incluir emoji
 - CTA: UNA SOLA acción → COMENTAR. NUNCA pidas guardar/compartir/seguir al mismo tiempo (pedir varias cosas reduce la acción)
+- El CTA DEBE contener EXPLÍCITAMENTE un verbo de comentar/escribir: "comenta", "coméntame", "escríbeme", "déjame un comentario", "quiero leer tu comentario". Insinuaciones como "deja tu huella", "déjame tu señal" o "quiero leerte" NO valen: ella tiene que entender que se le pide un COMENTARIO
 - El CTA debe ser de BAJO ESFUERZO: la mujer debe poder responder en 1 a 3 palabras o 1 emoji
 - VARÍA el término de cariño, las palabras y los emojis en cada CTA para que NO se repitan entre sí (mismo gatillo, distinta redacción)
 - PROHIBIDO: "cuéntame tu historia", "comparte tu experiencia" o cualquier respuesta larga (MATAN los comentarios)
