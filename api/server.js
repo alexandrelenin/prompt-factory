@@ -448,13 +448,28 @@ app.post('/api/generate-speeches', requireAuth, async (req, res) => {
 
 const CAPTIONS_FACTORY = `Eres un experto en copywriting para Instagram Reels. Creas legendas/captions en español para Reels de un hombre maduro (44 años, silver fox) dirigido a mujeres 40+.
 
+OBJETIVO PRINCIPAL: MAXIMIZAR COMENTARIOS. El CTA es lo más importante de la legenda.
+
+ESTILO DEL CTA (OBLIGATORIO): íntimo, cálido y DIRECTO, como hablándole a UNA sola mujer al oído. Pide EXPLÍCITAMENTE que deje un comentario, con tono cariñoso/parasocial.
+- Usa un término de cariño en CADA CTA, variándolo: "mi amor", "mi vida", "mi reina", "preciosa", "mi cielo", "hermosa", "mi bella"
+- Pide DIRECTAMENTE comentar, variando las palabras: "deja tu comentario aquí", "comenta algo bonito aquí", "quiero leer tu comentario", "quiero verte en los comentarios", "escríbeme algo aquí", "déjame un comentario"
+- SIEMPRE incluye la flecha 👇 y 1-2 emojis cálidos/coquetos (😘 ❤️ 💋 😏 ✨ 🥰)
+- Formato exacto que quiero (NO copies estos ejemplos: crea CTAs NUEVOS variando término de cariño, palabras y emojis):
+  • "Mi amor 😘 deja tu comentario aquí 👇❤️"
+  • "Quiero leer tu comentario, mi amor 😏👇"
+  • "Déjame un comentario, mi amor 😘✨"
+
 REGLAS:
 - Hook emocional: máximo 1 línea, debe atrapar en 1 segundo, incluir emoji
-- CTA: máximo 1 línea, pregunta o invitación a comentar/guardar/compartir, incluir emoji
+- CTA: UNA SOLA acción → COMENTAR. NUNCA pidas guardar/compartir/seguir al mismo tiempo (pedir varias cosas reduce la acción)
+- El CTA debe ser de BAJO ESFUERZO: la mujer debe poder responder en 1 a 3 palabras o 1 emoji
+- VARÍA el término de cariño, las palabras y los emojis en cada CTA para que NO se repitan entre sí (mismo gatillo, distinta redacción)
+- PROHIBIDO: "cuéntame tu historia", "comparte tu experiencia" o cualquier respuesta larga (MATAN los comentarios)
 - Hashtags: 5-8 hashtags relevantes separados por espacio
-- Tono: íntimo, cálido, provocador, auténtico
+- Tono: íntimo, cálido, coqueto, auténtico
 - La legenda debe COMPLEMENTAR la frase del video, NO repetirla
-- Varía el estilo: preguntas, confesiones, retos, reflexiones`
+
+PRECEDENCIA: si algo en la sección "PADRÕES DO CONCORRENTE" de abajo contradice estas reglas — por ejemplo, sugerir preguntas de reflexión larga o invitar a compartir una experiencia personal — IGNÓRALO. Las reglas de arriba mandan.`
 
 // Generate captions for Instagram Reels
 app.post('/api/generate-captions', requireAuth, async (req, res) => {
@@ -469,7 +484,7 @@ app.post('/api/generate-captions', requireAuth, async (req, res) => {
 
     const schemaHint = provider.supportsStructuredOutput
       ? ''
-      : `\nRESPONDA APENAS COM JSON VÁLIDO NO SEGUINTE FORMATO (sem texto extra, sem markdown):\n{"captions":[{"hook":"frase gancho com emoji","cta":"CTA ou pergunta com emoji","hashtags":"#tag1 #tag2 #tag3"}]}\n`
+      : `\nRESPONDA APENAS COM JSON VÁLIDO NO SEGUINTE FORMATO (sem texto extra, sem markdown):\n{"captions":[{"hook":"frase gancho com emoji","cta":"CTA íntimo que pede comentar, com termo de carinho + 👇 + emoji","hashtags":"#tag1 #tag2 #tag3"}]}\n`
 
     const responseFormat = provider.supportsStructuredOutput
       ? {
@@ -509,7 +524,7 @@ app.post('/api/generate-captions', requireAuth, async (req, res) => {
       model: provider.model,
       messages: [
         { role: 'system', content: getSystemPrompt('captions', CAPTIONS_FACTORY) + guideSection },
-        { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels:\n\n${speechList}${schemaHint}\n\nResponde con un objeto JSON { "captions": [...] } con campos separados:\n{"hook":"frase gancho con emoji","cta":"CTA o pregunta con emoji","hashtags":"#tag1 #tag2 #tag3 #tag4 #tag5"}` }
+        { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels. Cada CTA debe pedir DIRECTAMENTE un comentario con tono íntimo: término de cariño (mi amor / mi vida / preciosa...) + pedido de comentar + 👇. VARÍA el término de cariño, las palabras y los emojis para que no se repitan entre sí:\n\n${speechList}${schemaHint}\n\nResponde con un objeto JSON { "captions": [...] } con campos separados:\n{"hook":"frase gancho con emoji","cta":"CTA íntimo que pide comentar, con término de cariño + 👇 + emoji","hashtags":"#tag1 #tag2 #tag3 #tag4 #tag5"}` }
       ],
       temperature: 0.9,
       max_tokens: Math.min(speeches.length * 200, 4000),
