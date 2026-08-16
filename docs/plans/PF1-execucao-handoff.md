@@ -18,6 +18,42 @@ OK do Alex e tem uma ordem específica (§Gate 3: provider **antes** do deploy).
 
 Leitura rápida: §3-bis (aceite fechado) · §5-bis (provider) · §Gate 3 (o que falta).
 
+## ✅ PRODUÇÃO — promovida em 2026-08-16
+
+| Passo | Estado |
+|---|---|
+| Env var `OPENCODE_GO_API_KEY` no app de prod | ✅ já existia (criada pelo Alex; mesma key do staging, conferido por hash) |
+| Registro em `ai_providers` da prod | ✅ já existia — `OpenCode Zen (Alex)` / `zen/go/v1` / **`mimo-v2.5-pro`** / `all` / ativo |
+| Deploy da prod | ✅ `f5oezl00j7w3oyj6xer38lvn`, API, disparo único, commit `8577a783`, `finished`. Raiz 200. |
+| `ai_prompts` da prod (`captions` + `speeches`) | ✅ `content` **e** `default_content` = constantes, byte a byte |
+| Health da prod | ✅ `{"model":"mimo-v2.5-pro","provider":{"ok":true,"name":"OpenCode Zen (Alex)","fallback":false}}` |
+| Staging alinhado ao mesmo modelo | ✅ `mimo-v2.5-pro` nos dois ambientes |
+
+**Rollback:** `docs/plans/pf1-rollback/prod-{captions,speeches}.before.json` (567 B / 2014 B, doutrina
+velha) · commit anterior da prod: `53f0dd3671`.
+
+**`mimo-v2.5-pro` foi a melhor escolha medida:** 257 tokens de saída, **zero de raciocínio**, 3/3 na
+doutrina — cabe até no teto antigo, ao contrário de todos os outros modelos do endpoint Go.
+
+### Ajuste fino do override na prod (3 iterações, medidas)
+
+| Formulação da regra | Resultado |
+|---|---|
+| Lista **negra** ("quiero leerte" proibido por escrito) | ❌ 1 em 3 CTAs saiu **com a frase proibida** |
+| Lista **branca** de 4 formas literais | ✅ 9/9 conformes, mas **variedade colapsou** (3 amostras repetindo as mesmas frases) |
+| Lista branca por **palavra** + exigência de variar a construção | ✅ **9/9 conformes e 9 construções distintas** ← em vigor |
+
+Lição registrada: proibir uma frase não impede o modelo de usá-la; exigir uma palavra funciona,
+mas sem uma regra explícita de variação ele trava numa única construção.
+
+⚠️ **Pendência menor:** a constante `CAPTIONS_FACTORY` no código da prod é a da versão anterior
+(o deploy foi antes das duas últimas iterações). O comportamento **não** muda — o PB sobrescreve, e
+`default_content` também já é o texto final — mas o próximo deploy da prod sincroniza o código.
+
+⚠️ **Observação (não é falha):** o CTA gerado pode conter pergunta curta ("¿qué eliges tú?"). A
+proibição de `?` vale para os templates de **piso** (onde a fala já é pergunta); para a IA nada no
+requisito proíbe.
+
 ---
 
 ## 1. O que mudou (arquivo por arquivo)
