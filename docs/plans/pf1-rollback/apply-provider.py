@@ -25,13 +25,16 @@ import sys
 UA = 'pf-plan/1.0'  # o WAF do Cloudflare 403a UA default de biblioteca
 
 RECORD = {
-    'name': 'OpenCode Zen',
-    'base_url': 'https://opencode.ai/zen/v1',
-    # Medido em 2026-08-16 contra o prompt real da PF-1: doutrina 3/3 nos CTAs,
-    # 15/15 falas sobreviveram ao validateAndFilterSpeeches. ⚠️ latência variou
-    # 37s→94s em lote de 15 (Cloudflare corta origem em ~100s → 524).
-    'model': 'deepseek-v4-flash-free',
-    'env_key_name': 'OPENCODE_API_KEY',
+    'name': 'OpenCode Go',
+    'base_url': 'https://opencode.ai/zen/go/v1',
+    # Endpoint do plano OpenCode GO (não o zen/v1 pay-per-token, que responde
+    # CreditsError). TODOS os modelos daqui são de raciocínio: medido com o prompt
+    # real da PF-1, deepseek-v4-pro gasta 1455 tokens pensando + ~250 de saída, e é o
+    # único que coube no teto e cumpriu a doutrina (3/3 CTAs). kimi-k2.5 raciocina sem
+    # limite; kimi-k3 rejeita temperature 0.9; qwen3.7-max devolve 503.
+    # ⚠️ Exige o teto de tokens do commit 51ee56f (n*200 + 2500) para legendas.
+    'model': 'deepseek-v4-pro',
+    'env_key_name': 'OPENCODE_GO_API_KEY',
     'generation_type': 'all',
     'is_active': True,
 }

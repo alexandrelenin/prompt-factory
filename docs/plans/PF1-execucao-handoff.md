@@ -192,6 +192,67 @@ o Alex optou por usar o **OpenCode Zen** (`opencode go`) no staging. O que foi f
 - Falas com o bloco `commentFocus` — `nemotron-3-ultra-free`, lote de 15: **15/15 sobreviveram** ao
   `validateAndFilterSpeeches`. ✅ **o risco R-3 não se materializou**.
 
+### Aceite rodado PELO APP de staging (não só contra a API do provider)
+
+| Rota | Resultado |
+|---|---|
+| `POST /api/generate-speeches` (6 falas) | ✅ **6/6 voltaram**, nenhum `cta_type='experiencia'`, todas com gatilho de baixo esforço ("Dime una", "dime una palabra"). ⚠️ o `commentFocus:true` do body foi **ignorado** — o container roda o `main` HEAD, que ainda não tem o parâmetro; a qualidade veio do `SPEECHES_FACTORY` novo no PB. O bloco `commentFocus` em si só foi provado **offline** (15/15). |
+| `POST /api/generate-captions` (3 falas) | ❌ `finish_reason=length` — `max_tokens=600` não cabe modelo de raciocínio. |
+| `POST /api/generate-captions` (12 falas → `max_tokens=2400`) | ✅ 12 legendas. **12/12 CTAs únicos**, zero cópia dos exemplos do prompt, mas **3/12 não pediam comentário explicitamente** ("deja tu huella aquí 👇", "quiero leerte aquí 👇", "déjame tu señal 👇"). |
+
+**Ajuste fino do override (critério (c) do aceite, exercido de verdade):** o `CAPTIONS_FACTORY`
+ganhou a regra *"El CTA DEBE contener EXPLÍCITAMENTE un verbo de comentar/escribir… Insinuaciones
+como 'deja tu huella'… NO valen"* (commit `ef75dde`), e o PB de staging foi reaplicado **a partir da
+mesma constante** (`content` e `default_content` byte a byte). A revalidação ficou pendente do free
+tier liberar — ver estado no fim desta seção.
+
+**Descoberta operacional:** legendas em lote pequeno **não funcionam** com esses modelos, porque
+`max_tokens` é `n*200`. Lote de 12+ dá margem. Com provider não-raciocinador (ou OpenAI) o problema
+não existe.
+
+### Correção do Alex: o endpoint certo é **OpenCode Go**, não Zen (2026-08-16)
+
+O Alex trocou a config no staging: `base_url` → `https://opencode.ai/zen/go/v1`,
+`env_key_name` → `OPENCODE_GO_API_KEY` (key nova, já no container), e o `model`.
+A key do plano **Go** dá 26 modelos de código; nos modelos pay-per-token do `zen/v1`
+ela responde `CreditsError` igual à antiga. Estado final do registro `7pkbzkxqtmwxsa0`:
+
+```
+base_url  = https://opencode.ai/zen/go/v1
+model     = deepseek-v4-pro
+env_key   = OPENCODE_GO_API_KEY
+tipo      = all      is_active = true
+```
+
+**Por que este modelo:** todos os modelos do endpoint Go são de **raciocínio** (é um gateway
+para agentes de código). Medido com o prompt real da PF-1:
+
+| Modelo | saída total | raciocínio | veredito |
+|---|---|---|---|
+| `deepseek-v4-pro` | 1702 | 1455 | ✅ **escolhido** — 3/3 CTAs na doutrina |
+| `kimi-k2.5` | 3100 (estourou) | — | ❌ raciocina sem limite |
+| `minimax-m2.5` | 1677 | 1466 | ❌ CTA fora da doutrina |
+| `kimi-k3` | — | — | ❌ rejeita `temperature: 0.9` (só aceita 1) |
+| `qwen3.7-max` | — | — | ❌ upstream 503 |
+
+### Estado do aceite (medido pelo app de staging, salvo onde indicado)
+
+| Critério | Estado |
+|---|---|
+| (a) nenhuma legenda pede mais de UMA ação | ✅ piso: 413 asserts · IA: 3/3 e 12/12 CTAs sem multi-ação |
+| (b) toda legenda tem CTA de baixo esforço | ✅ mesma evidência |
+| (c) ajuste fino do override antes de promover | ✅ **exercido**: 3/12 CTAs vinham com insinuação → regra do verbo explícito (commit `ef75dde`) → 3/3 na revalidação |
+| (d) `CAPTION_FROM_SPEECH_TEXT` intacto | ✅ |
+| (e) testes passam | ✅ 413 asserts + suíte inteira |
+| falas sem `cta_type='experiencia'` | ✅ 6/6 pelo app, duas rodadas, dois modelos |
+| **legendas pelo app** | ⚠️ **só depois do deploy** — ver abaixo |
+
+⚠️ **Legendas ainda falham no staging até o código subir.** O container roda o `main` HEAD,
+que tem o teto antigo (`speeches.length * 200` = 600 para 3 legendas) — e só o raciocínio come
+~1455. O commit `51ee56f` sobe o teto para `n*200 + 2500` (máx. 8000); com ele, o mesmo prompt e
+o mesmo modelo devolveram **3/3 CTAs na doutrina** (provado offline, no orçamento pós-fix).
+`generate-speeches` nunca sofreu disso: teto fixo de 4000.
+
 **⚠️ O que NÃO está resolvido (bloqueio de billing, não de código):**
 
 1. **Saldo zero no workspace do Zen** — todo modelo pago responde
