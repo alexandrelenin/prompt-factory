@@ -130,9 +130,42 @@ python3 docs/plans/pf1-rollback/apply-ai-prompts.py staging --yes    # aplica  (
 
 ---
 
+## 3-bis. ACEITE FECHADO NO STAGING (2026-08-16, pós-deploy)
+
+`main` = `53f0dd3` (merge da PF-1 sobre o `1afa36b` da PF-2). Deploy `b33o8z3ja0c6hznmmwrpocav`,
+`is_webhook=t`, **um único** (sem o par push+API), `finished` 15:33. Bundle servido tem
+`Foco em comentários` (PF-1) **e** `camera_style` (PF-2).
+
+**Legendas — `POST /api/generate-captions`, 3 falas — 3/3 ESTRITO, 3/3 únicos:**
+```
+Déjame un comentario con un 'amén', mi amor 😘👇❤️
+Comenta 'declaración' o 'acción', preciosa 💋👇😘
+Escríbeme un 🔥 si ya lo sentiste, mi vida 😍👇🥰
+```
+2213 tokens de saída — cabe no teto novo (3100) e **não** caberia no antigo (600).
+Os CTAs casam com a fala (o A/B virou "declaración o acción"; a de fé virou "amén").
+
+**Falas — `POST /api/generate-speeches` com `commentFocus:true` — 6/6, zero `experiencia`.**
+Primeira execução com o parâmetro de fato no código. Gatilhos: enquete binária
+("¿café tranquilo o vino y conversación?"), 1 palavra ("Comenta 'sí'", "Dímela").
+
+| Critério de aceite | Estado final |
+|---|---|
+| (a) nenhuma legenda pede mais de UMA ação | ✅ piso (413 asserts) + IA (3/3 pelo app) |
+| (b) toda legenda tem CTA de baixo esforço | ✅ idem |
+| (c) ajuste fino do override antes de promover | ✅ exercido (commit `ef75dde`) e revalidado |
+| (d) `CAPTION_FROM_SPEECH_TEXT` intacto | ✅ |
+| (e) testes passam | ✅ **822 asserts / 11 arquivos**, 0 falhas (inclui os 72 da PF-2) |
+
+---
+
 ## 4. O que falta (gates)
 
-### Gate 1 — staging (código)
+### ~~Gate 1 — staging (código)~~ ✅ FEITO (2026-08-16)
+Branch pushada, merge do `main` (PF-2) sem conflito, suíte verde nas duas frentes, push em `main`
+→ webhook deployou. Verificado por conteúdo no bundle servido, não por hash local.
+
+### Gate 1 (original) — staging (código)
 - [ ] `git push` da branch / merge em `main` → o staging **deploya sozinho** (GitHub App).
       **Não** disparar o curl da API no mesmo ciclo (push OU API, nunca os dois — 503 registrado no `CLAUDE.md`).
 - [ ] Confirmar na fila do Coolify que rodou o deploy do **push** (`is_webhook=t`, `status=finished`).
@@ -156,6 +189,15 @@ python3 docs/plans/pf1-rollback/apply-ai-prompts.py staging --yes    # aplica  (
       Express). Critério verde é requisito **antes** de promover.
 
 ### Gate 3 — produção (**só com OK explícito do Alex**)
+
+> 🚨 **Ordem importa na prod.** O `main` já contém a PF-1, então o próximo deploy manual da prod
+> sobe este código. Mas a prod tem `ai_providers` **vazia** e a chave OpenAI **sem crédito** (a
+> mesma do staging): se só o código subir, toda geração de IA na prod passa a falhar com 429
+> — como já falha hoje, mas agora com o prompt novo já ativo. Antes/junto do deploy da prod é
+> preciso decidir o provider dela:
+> - `PF1_PROD_OK=sim python3 docs/plans/pf1-rollback/apply-provider.py prod --yes` (OpenCode Go —
+>   ⚠️ exige criar `OPENCODE_GO_API_KEY` no app de prod pelo Coolify **do Contabo** + 1 deploy), **ou**
+> - recarregar crédito na OpenAI (resolve os dois ambientes, sem provider novo).
 - [ ] Snapshot da prod (`docs/plans/pf1-rollback/prod-*.before.json`) + anotar o commit atual da prod.
 - [ ] Deploy da prod pela **API** do Coolify (uuid `marv90lu59ix8894wbjzqaqe`), disparo único.
 - [ ] PATCH dos dois `ai_prompts` da prod — comando **pronto, NÃO executado**:
