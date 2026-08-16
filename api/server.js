@@ -544,7 +544,12 @@ app.post('/api/generate-captions', requireAuth, async (req, res) => {
         { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels. Cada CTA debe pedir DIRECTAMENTE un comentario con tono íntimo: término de cariño (mi amor / mi vida / preciosa...) + pedido de comentar + 👇. VARÍA el término de cariño, las palabras y los emojis para que no se repitan entre sí:\n\n${speechList}${schemaHint}\n\nResponde con un objeto JSON { "captions": [...] } con campos separados:\n{"hook":"frase gancho con emoji","cta":"CTA íntimo que pide comentar, con término de cariño + 👇 + emoji","hashtags":"#tag1 #tag2 #tag3 #tag4 #tag5"}` }
       ],
       temperature: 0.9,
-      max_tokens: Math.min(speeches.length * 200, 4000),
+      // Fora do escopo da doutrina PF-1, mas necessário para ela ser testável:
+      // provider de raciocínio (OpenCode Zen/Go) gasta ~1500 tokens PENSANDO antes de
+      // escrever — medido: deepseek-v4-pro 1729 reasoning + ~250 de saída para 3 legendas.
+      // Com o teto antigo (600 p/ 3 legendas) toda chamada morria em finish_reason=length.
+      // max_tokens é TETO, não gasto: provider sem raciocínio não fica mais caro.
+      max_tokens: Math.min(speeches.length * 200 + 2500, 8000),
       response_format: responseFormat,
     })
 
