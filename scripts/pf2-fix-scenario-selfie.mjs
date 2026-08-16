@@ -164,13 +164,17 @@ console.log(`  Erros:            ${errors}`)
 
 // ── Re-auditoria: cenários ATIVOS não-solo com linguagem de selfie ─────────
 const SELFIE_LANG = /\b(selfie|selfies|phone|iphone|smartphone|webcam|mirror|vlog|reel|filming|filmed|films|recording|footage|handheld)\b|camera held|holds? his phone|captures? (the moment|himself)|films himself/i
+// "shot on iPhone" / "filmed on iPhone" é ESTÉTICA (o próprio SCENARIOS_FACTORY pede
+// "filmado en iPhone, nunca CGI") — não é instrução de enquadramento selfie e não
+// conflita com a spec de tracking. Sai da medição para não virar falso positivo.
+const AESTHETIC = /\b(shot|filmed) on iphone\b/gi
 
 const nonSolo = await pb.collection('scenarios').getFullList({
   filter: 'status = "active" && (scenario_type = "movement" || scenario_type = "vehicle" || scenario_type = "situational_character")',
   fields: 'id,scenario_code,scenario_type,scenario_description',
   requestKey: null,
 })
-const hits = nonSolo.filter(s => SELFIE_LANG.test(s.scenario_description || ''))
+const hits = nonSolo.filter(s => SELFIE_LANG.test((s.scenario_description || '').replace(AESTHETIC, '')))
 const byType = hits.reduce((a, s) => ({ ...a, [s.scenario_type]: (a[s.scenario_type] || 0) + 1 }), {})
 console.log(`\nRe-auditoria — não-solo ativos: ${nonSolo.length} | com linguagem de selfie: ${hits.length} ${JSON.stringify(byType)}`)
 console.log('  (vehicle e situational_character são "keep" aprovados — ver o campo `reason` no mapa)')
