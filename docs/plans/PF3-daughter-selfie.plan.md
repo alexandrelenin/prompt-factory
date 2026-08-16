@@ -20,11 +20,13 @@ quando a cena é companion (spec `Daughter Selfie` + `speaker='companion'`), **c
 | Variedade de conteúdo | Mantém 35 cenários situational_character ativos | Perde 30 de 35 (85% do tipo) → repetição alta nos companion |
 | Robustez futura | ✅ Fail-closed: cenário novo sem `speaker='companion'` nunca mais emite fala masculina sob spec daughter | ❌ Defeito reaparece no próximo cenário criado sem `speaker` |
 | Trata speaker vazio (456/489) | ✅ Default seguro por scenario_type cobre todos | ❌ Não toca no problema estrutural |
-| Custo | ~20 falas prontas (já transcritas do Weuker), 1 campo novo no PB, ~40 linhas no motor, 1 script de import, testes | PATCH de 30 registros (barato) |
+| Custo | ~20 falas novas ORIGINAIS (anexo A), migração aditiva de 1 campo no PB (§3.4), ~40 linhas no motor, 1 script de import, testes | PATCH de 30 registros (barato) |
 | Risco | Pool pequeno → repetição (mitigado por dedup + allowRepeat ordenado por use_count) | Queda de variedade e perda de alcance do formato companion |
 
-**Nota:** as 20 falas do Weuker já estão transcritas no estudo (`03-prompts-e-anotacoes.md:1008-1029`;
-4 exemplos em `06-nosso-prompt-factory.md:1240-1243`) — o import é quase copiar-e-colar (ver §3.2).
+**Nota (correção 2 do parecer PF-3 — originalidade):** o anexo A traz **20 falas novas, originais, escritas
+para este plano** (voz da filha, em espanhol) — **nada é transcrito de terceiros**. Material de terceiros
+(ex.: falas do Weuker citadas em `03-prompts-e-anotacoes.md:1008-1029` / `06-nosso-prompt-factory.md:1240-1243`)
+**não será importado** sem autorização/licença explícita registrada antes do import (gate em §3.3).
 A opção (b) fica reservada como **contenção/rollback de emergência** (PATCH `status='inactive'` nos 30),
 nunca como caminho principal.
 
@@ -67,6 +69,9 @@ mas a decisão "fala da filha" depende do cenário/spec. Reordenar dentro de `ge
      **daughterPool** (ver §2.3), ignorando a camada 0 IA (aiSessionSpeechIds) — falas IA da sessão são do
      pool geral; quando companion, elas só entram se tiverem `speech_role='daughter'` (raro; decisão v1:
      ignorar e documentar).
+   - **Declaração na UI/operação (observação do parecer PF-3):** a limitação acima (camada 0 IA ignorada no
+     caminho daughter) deve ser declarada na UI/operação e **medida na validação de staging** (§7) — decisão
+     v1 aceitável, desde que declarada e medida.
    - senão → ladder atual intacta (camada 0 IA → match → fallback → repetidas), **zero mudança**.
 4. **Outfit** e `buildPrompt` seguem como estão (etapa 5b, linhas 638-676).
 
@@ -139,53 +144,89 @@ Script novo: `scripts/patch-daughter-speaker.py` (modelo: `scripts/patch-image-c
 `scripts/import-faith-speeches.py` — `argparse`, `--dry-run`/`--commit`, `auth()`/`req()`/`get_all()` do
 `fix_colleague_prompts`, aborta se o primeiro PATCH for rejeitado).
 
-### 3.3 Import das 20 falas da filha
+### 3.3 Import das 20 falas da filha (novas, originais)
 
-- **Campo novo na coleção `speeches`:** `speech_role` (select, valores `''` | `'daughter'`, default `''`).
-  Necessário para isolar o pool sem poluir eixos existentes (não usar `emotion_category` — é eixo de slot;
-  não usar `archetype` — é eixo de persona).
+- **Requisito de origem (correção 2 do parecer):** o anexo A contém **20 falas novas originais** escritas
+  para este plano. **Nenhum material transcrito de terceiros (incluindo as falas do Weuker) será importado**
+  sem autorização/licença explícita registrada antes do import — se houver reuso de material de terceiros,
+  anexar ao plano o documento de autorização/licença e só então importar.
+- **Campo `speech_role`:** adicionado por **migração aditiva nova** (ver §3.4), nunca manualmente.
+  Select **opcional** com valores `''` | `'daughter'`, default `''`. Necessário para isolar o pool sem
+  poluir eixos existentes (não usar `emotion_category` — é eixo de slot; não usar `archetype` — é eixo de
+  persona).
 - **Script:** `scripts/import-daughter-speeches.py` (modelo: `import-faith-speeches.py`) com as 20 falas do
-  Weuker (anexo A), campos:
-  `speech_code: 'WK-D-001'…'WK-D-020'`, `speech_text`, `language: 'Spanish'`, `speech_role: 'daughter'`,
+  anexo A, campos:
+  `speech_code: 'PF3-D-001'…'PF3-D-020'`, `speech_text`, `language: 'Spanish'`, `speech_role: 'daughter'`,
   `emotion_category: 'conexão emocional'` (casa com os slots; o sorteio do daughterPool usa só dedup),
   `intensity_level: 2`, `target_audience: 'Mujeres 40+'`, `status: 'active'`, `cta_type` conforme padrão
-  (ver KW regex do import-faith), `legacy_id: 'weuker-daughter-001'…`, `owner` herdado (mesmo truque da linha 13).
+  (ver KW regex do import-faith), `legacy_id: 'pf3-daughter-001'…`, `owner` herdado (mesmo truque da linha 13).
   Dedup por `speech_text` (idêntico ao import-faith) e dry-run antes do `--commit`.
+- **Reimportação (correção 4 do parecer):** `--force` **não** reprocessa arquivos já movidos para
+  `processados/`; reprocessar exige etapa explícita que devolva a fonte para `entrada/` antes de rodar.
+
+### 3.4 Migração aditiva de schema — `speeches.speech_role` (correção 1 do parecer)
+
+`speech_role` é um campo novo persistido: **não será criado manualmente** e **nenhuma migration já aplicada
+será editada**. A migração é **aditiva nova**, seguindo o padrão real do repo (`scripts/provision-image-collections.py`:
+idempotente, roda no host via Python contra a API interna do PB, pois Cloudflare bloqueia escrita externa;
+creds superuser em `~/.pf-pb-superuser-*`):
+
+- **Script novo:** `scripts/migrate-add-speech-role.py` (modelo: `provision-image-collections.py`),
+  idempotente, que **apenas adiciona** à coleção `speeches` o campo:
+  `{"name": "speech_role", "type": "select", "required": false, "maxSelect": 1,
+  "values": ["", "daughter"], "hidden": false, "system": false, "presentable": false}`
+  (select **opcional** `'' | 'daughter'`, default `''`). Não toca em nenhum outro campo/coleção e aborta se
+  `speeches` não existir.
+- **Rollout:** 1) **staging** (druska, `~/.pf-pb-superuser-staging`) com `--dry-run` → `--commit`;
+  2) validar em staging (import dry-run + geração de prompts, §7); 3) **prod** somente após aprovação do
+  Alex (`~/.pf-pb-superuser-prod`), mesma sequência dry-run → commit. Ambos os ambientes ficam com schema
+  idêntico, evitando divergência em ambientes reconstruídos.
+- **Rollback:** como a migração é aditiva e o campo é opcional, o rollback é **remover o campo via nova
+  migração aditiva reversa** (script `migrate-remove-speech-role.py`, dry-run → commit) **ou manter o campo
+  inerte** (default `''`; nada lê `speech_role` além do daughterPool). Nenhum dado existente é alterado e
+  nenhuma migration aplicada é reescrita.
 
 ---
 
 ## 4. Testes novos
 
-**Arquivo novo:** `src/lib/__tests__/promptEngine.daughterPool.test.js` — mesmo padrão dos testes atuais
-(`promptEngine.speechLayers.test.js` / `falaPool.test.js`): lógica pura replicada inline, sem import de
-módulo (evita dependência de PocketBase/storage), `assert` manual + `process.exit(1)` em falha.
+**Arquivo novo:** `src/lib/__tests__/promptEngine.daughterPool.test.js` — no **padrão do módulo real via
+bundle esbuild de `generateCaption.test.js`** (correção 3 do parecer): bundlar `src/lib/promptEngine.js`
+com esbuild (`--bundle --format=esm --platform=node` + `--define:import.meta.env={...}`), importar o módulo
+REAL e exercitar `generateSlotPrompt`/`buildPrompt` de verdade; `assert` manual + `process.exit(1)` em falha.
+O teste inline (réplica da lógica) pode permanecer **apenas como complemento**, nunca como prova da
+implementação.
 
-Casos:
+Casos (todos no módulo real via bundle):
 - (a) cena companion (`speaker='companion'`) → seleção cai no daughterPool, mesmo com pool masculino cheio.
-- (b) `speaker` vazio em `situational_character` → `resolveSpeaker` devolve `'companion'` → daughterPool.
-- (c) `speaker` vazio em `solo`/`vehicle`/`movement` → `'main'` → pool normal (sem regressão).
-- (d) daughterPool **vazio desde o início** → `null` (fail-closed: 500 falas masculinas disponíveis não entram).
-- (e) daughterPool esgotado + `allowRepeat=false` → `null` (nunca fala masculina sob spec companion).
-- (f) daughterPool esgotado + `allowRepeat=true` → repetidas **do daughterPool** (use_count crescente), nunca masculinas.
-- (g) dedup: fala da filha já usada não volta sem allowRepeat.
-- (h) fallback: daughter com archetype esgotado → daughter genérico (top-up, espelho falaPool).
-- (i) `speaker='main'` explícito + spec companion → fail-closed `null` (conflito de dados).
+- (b) **companion SEM pool** (daughterPool vazio desde o início) → `null` (fail-closed: 500 falas masculinas
+  disponíveis não entram).
+- (c) `speaker` vazio em `situational_character` → `resolveSpeaker` devolve `'companion'` → daughterPool.
+- (d) `speaker` vazio em `solo`/`vehicle`/`movement` → `'main'` → pool normal (sem regressão).
+- (e) **`speaker='main'` explícito + spec companion** → fail-closed `null` (conflito de dados).
+- (f) daughterPool esgotado + `allowRepeat=false` → `null` (nunca fala masculina sob spec companion).
+- (g) daughterPool esgotado + `allowRepeat=true` → repetidas **do daughterPool** (use_count crescente), nunca masculinas.
+- (h) dedup: fala da filha já usada não volta sem allowRepeat.
+- (i) fallback: daughter com archetype esgotado → daughter genérico (top-up, espelho falaPool).
 
-Opcional: 1 caso em `promptEngine.speechLayers.test.js` documentando que a camada 0 IA é ignorada quando
-`needsDaughterPool` (decisão §2.2).
+Opcional (complemento inline): 1 caso em `promptEngine.speechLayers.test.js` documentando que a camada 0 IA
+é ignorada quando `needsDaughterPool` (decisão §2.2).
 
-**Como rodar:** os testes do repo não usam jest — `node src/lib/__tests__/promptEngine.daughterPool.test.js`
-(+ os existentes `speechLayers`, `falaPool`) e `npm run build` para o bundle (`dist/`).
+**Como rodar (não existe `npm run test` no repo — parecer transversal):** `npm run build` (bundle `dist/`) e
+loop de TODOS os `src/lib/__tests__/*.test.js` com `node` — incluindo `generateCaption.test.js` e o novo
+`promptEngine.daughterPool.test.js`.
 
 ---
 
 ## 5. Ordem de execução
 
 1. **Código (TDD):** `resolveSpeaker` + reordenação cenário→spec→fala + daughterPool + guard fail-closed →
-   testes novos primeiro (red), depois a implementação (green) → rodar os 3 arquivos de teste → `npm run build`.
-2. **Dados (dry-run primeiro):** criar campo `speech_role` na coleção speeches → `import-daughter-speeches.py`
-   `--dry-run` → revisar → `--commit` (20 falas) → query §3.1 em dry-run → revisão por caso com Alex →
-   `patch-daughter-speaker.py` `--dry-run` → revisar diff → `--commit` (30 cenários → `speaker='companion'`).
+   testes novos primeiro (red), depois a implementação (green) → rodar TODOS os `src/lib/__tests__/*.test.js`
+   (loop com `node`) → `npm run build`.
+2. **Dados (dry-run primeiro):** aplicar a **migração aditiva** `speech_role` em staging → prod (§3.4) →
+   `import-daughter-speeches.py` `--dry-run` → revisar → `--commit` (20 falas novas) → query §3.1 em dry-run
+   → revisão por caso com Alex → `patch-daughter-speaker.py` `--dry-run` → revisar diff → `--commit`
+   (30 cenários → `speaker='companion'`).
 3. **Verificação em staging/prod controlada** (§7) → handoff de volta para o Hermes registrar no MASTER_PLAN.
 
 Restrições duras: só PATCH no PB; não tocar em outras PF; **nada em produção sem Alex aprovar plano E código**.
@@ -202,17 +243,20 @@ Restrições duras: só PATCH no PB; não tocar em outras PF; **nada em produç�
 | Camada 0 IA ignorada em companion | Comportamento documentado (§2.2); alternativa futura: filtrar aiPool por `speech_role='daughter'` |
 | Spec companion inativada no futuro | `pickCompatibleTechSpec` cai para standard → `isCompanion=false` → pool normal (comportamento atual, sem defeito) |
 | PATCH errado nos 30 cenários | Dry-run + diff por registro antes do commit; nunca wipe; rollback = PATCH reverso (guardar o valor original de `speaker` no log do dry-run) |
-| Duplicidade no import das falas | Dedup por `speech_text` (mesmo do import-faith) + `speech_code` único `WK-D-###` |
+| Duplicidade no import das falas | Dedup por `speech_text` (mesmo do import-faith) + `speech_code` único `PF3-D-###` |
 | Regressão no build | `npm run build` + rodar TODOS os `__tests__/*.test.js` antes de qualquer commit |
 
 ---
 
 ## 7. Verificação em staging
 
-1. **Unit:** `node src/lib/__tests__/promptEngine.daughterPool.test.js` (e os demais) — 0 falhas.
+1. **Unit:** loop de TODOS os `src/lib/__tests__/*.test.js` com `node` (inclui o novo
+   `promptEngine.daughterPool.test.js`) — 0 falhas.
 2. **Bundle:** `npm run build` sem erros.
-3. **Dados:** dry-runs dos dois scripts com diff revisado; conferir no PB 20 falas `speech_role='daughter'`
-   ativas e 30 cenários com `speaker='companion'` (query §3.1 deve retornar 0 registros após o PATCH).
+3. **Dados:** migração aditiva aplicada nos dois ambientes (campo `speech_role` select `''|'daughter'`
+   presente; conferir via GET do schema) — dry-runs dos dois scripts com diff revisado; conferir no PB 20
+   falas `speech_role='daughter'` ativas e 30 cenários com `speaker='companion'` (query §3.1 deve retornar
+   0 registros após o PATCH).
 4. **Funcional (staging do app se houver `VITE_PB_URL` de staging — senão, teste controlado em prod com
    aprovação do Alex):** gerar ~10 prompts com cenários situational_character e conferir em cada um:
    - bloco `**fala (companion):**` presente;
@@ -230,37 +274,43 @@ Restrições duras: só PATCH no PB; não tocar em outras PF; **nada em produç�
   de falas da filha não interfere nos eixos de emoção/intensidade/formalidade existentes.
 - **Rollback do código:** reverter o commit (mudanças isoladas em `promptEngine.js` + arquivo de teste novo).
 - **Rollback dos dados:** PATCH reverso (`speaker` original dos 30 registros, salvo no log do dry-run;
-  falas da filha → `status='inactive'` em lote, sem DELETE).
+  falas da filha → `status='inactive'` em lote, sem DELETE). **Correção do parecer (item 4):** `--force`
+  NÃO reprocessa arquivos em `processados/` — reimportar exige etapa explícita que devolva a fonte para
+  `entrada/` antes; rollback de schema via migração aditiva reversa (§3.4), nunca editar migration aplicada.
 
 ---
 
-## Anexo A — 20 falas da filha (transcritas do Weuker, `03-prompts-e-anotacoes.md:1008-1029`)
+## Anexo A — 20 falas da filha (NOVAS e originais, escritas para este plano)
+
+**Origem:** texto original criado para o PF-3 (voz da filha, espanhol, 3ª pessoa sobre o pai) — **não** é
+transcrição do Weuker nem de qualquer terceiro. Requisito da correção 2 do parecer: só importar material de
+terceiros com autorização/licença explícita registrada (§3.3). Códigos `PF3-D-###` (não `WK-D-###`).
 
 ```
-WK-D-001  Les presento al hombre más increíble del mundo… mi papá.
-WK-D-002  Mi papá no necesita filtros para ser perfecto. Mírenlo.
-WK-D-003  Señoras, este hombre ya está ocupado… es mi papá.
-WK-D-004  Si buscan un hombre de verdad, así se ve uno. Mi papá.
-WK-D-005  ¿Quieren saber cómo es un caballero de verdad? Les presento a mi papá.
-WK-D-006  Este es mi papá y sí, es tan increíble como se ve.
-WK-D-007  Todas quieren un hombre así… pero este ya es mío. Es mi papá.
-WK-D-008  Mi papá les quiere decir algo bonito hoy. Escuchen.
-WK-D-009  El hombre más guapo del mundo tiene una hija muy orgullosa. Soy yo.
-WK-D-010  Cada vez que salgo con mi papá, todas lo miran. Y yo entiendo por qué.
-WK-D-011  Mi papá es la prueba de que los hombres buenos sí existen.
-WK-D-012  Tengo el papá más lindo del mundo y no me canso de presumirlo.
-WK-D-013  Dicen que los hombres como mi papá ya no existen. Aquí está la prueba.
-WK-D-014  Si tu papá no es así de guapo… lo siento mucho.
-WK-D-015  Hoy mi papá está de buen humor y quiso grabar conmigo. Disfruten.
-WK-D-016  Señoras, dejen de buscar. El hombre perfecto es mi papá.
-WK-D-017  Mi papá a los 47 dando cátedra de cómo envejecer con estilo.
-WK-D-018  No es actor, no es modelo. Es mi papá y es así de real.
-WK-D-019  Les presento al amor de mi vida… mi papá. Las enamora sin intentarlo.
-WK-D-020  Admiren a este señor. Es mi papá y es el mejor del mundo.
+PF3-D-001  A mi lado está mi papá, y no hay nadie en el mundo a quien admire más.
+PF3-D-002  Mi papá me enseñó que el amor se demuestra todos los días, y hoy lo demuestra conmigo.
+PF3-D-003  Este hombre que ven aquí es mi papá: mi mejor ejemplo y mi mayor orgullo.
+PF3-D-004  Si buscan un hombre de valores, no busquen más. Mi papá es la prueba.
+PF3-D-005  Mi papá trabaja duro para que a mí no me falte nada. Por eso lo presumo.
+PF3-D-006  Dicen que el primer amor de una hija es su papá. El mío me puso el listón muy alto.
+PF3-D-007  Mi papá no necesita grandes gestos: su mirada ya dice todo.
+PF3-D-008  Este es mi papá, el hombre que siempre creyó en mí.
+PF3-D-009  Cada vez que mi papá llega a casa, todo se siente mejor.
+PF3-D-010  Mi papá es de esos que hablan poco y hacen mucho. Así es él.
+PF3-D-011  Hoy quiero presentarles al hombre más noble que conozco: mi papá.
+PF3-D-012  Mi papá me enseñó a soñar en grande, y hoy yo lo presumo en grande.
+PF3-D-013  Hay hombres que inspiran respeto solo con estar. Mi papá es uno de ellos.
+PF3-D-014  Mi papá es mi refugio, mi ejemplo y mi mejor amigo.
+PF3-D-015  Si mi papá pudo con todo lo que la vida le puso, yo también puedo. Eso me enseñó.
+PF3-D-016  Mi papá tiene la sonrisa más sincera que conozco.
+PF3-D-017  No es actor ni modelo: es mi papá, y eso vale más que cualquier fama.
+PF3-D-018  Mi papá me demostró que la familia siempre va primero.
+PF3-D-019  Este señor es mi papá, y les aseguro que el mundo es mejor con él.
+PF3-D-020  Mi papá nunca busca protagonismo, pero hoy el protagonismo es suyo.
 ```
 
-*(Verificar a faixa etária "47" da WK-D-017 contra a persona antes do commit — ajustar se a persona-alvo
-for de outra idade.)*
+*(Revisar o tom/registro contra a persona-alvo antes do commit — sem faixa etária fixa para não conflitar
+com a persona.)*
 
 ---
 
@@ -269,5 +319,8 @@ for de outra idade.)*
 - [ ] Recomendação (a) pool vs (b) desativar, com custo/impacto — §1
 - [ ] Mudanças de código detalhadas (resolveSpeaker, reordenação, daughterPool, guard fail-closed) — §2
 - [ ] Query dos 30 cenários + estratégia PATCH por caso — §3
-- [ ] Testes novos (arquivo `promptEngine.daughterPool.test.js`) — §4
+- [ ] Migração aditiva `speeches.speech_role` com rollout staging/prod e rollback — §3.4
+- [ ] Falas novas originais (anexo A) + gate de autorização/licença — §3.3
+- [ ] Testes novos via bundle esbuild do módulo real (`promptEngine.daughterPool.test.js`) — §4
+- [ ] Rollback corrigido (`--force` não reprocessa `processados/`) — §8
 - [ ] Ordem, riscos, verificação em staging — §5-§7

@@ -1,9 +1,13 @@
-# PF-6 — Higienizador próprio: ffmpeg com os 6 furos corrigidos, rodando no druska — PLANO
+# PF-6 — Higienizador próprio: normalização técnica com ffmpeg (6 furos corrigidos), rodando no druska — PLANO
 
-**Tarefa:** PF-6 do MASTER_PLAN · **Data:** 2026-08-15 · **Trilha:** prompt-factory 100%
-**Status:** ⏸ aguardando revisão do Alex (nada foi alterado — nem código, nem servidor, nem pacotes)
+**Tarefa:** PF-6 do MASTER_PLAN · **Data:** 2026-08-15 (revisão 2) · **Trilha:** prompt-factory 100%
+**Status:** ⏸ **REFEITO em 15/08 após parecer REJEITADO** (`REVISAO-PF-2026-08-15.md` §PF-6) — as 4 correções
+exigidas e a decisão de compliance do Alex (15/08) foram aplicadas; nada foi alterado — nem código, nem
+servidor, nem pacotes
 **Handoff de origem:** `docs/plans/PF6-higienizador.handoff.md` (fonte da verdade)
-**Decisões já tomadas (MASTER_PLAN, 15/08):** rodar no **druska** (opção B do MASTER_PLAN — staging do Alex, 4 cores/15 GB/808 GB livres); usar a variante **crop 8px + scale de volta** do `hygiene_core.py`; `apt install ffmpeg libimage-exiftool-perl` **exige aprovação do Alex antes de executar**.
+**Decisões já tomadas (MASTER_PLAN, 15/08):** rodar no **druska** (opção B do MASTER_PLAN — staging do Alex,
+4 cores/15 GB/808 GB livres); usar a variante **crop 8px + scale de volta** do `hygiene_core.py`;
+`apt install ffmpeg` **exige aprovação do Alex antes de executar**.
 
 > Este documento é só o PLANO. A execução (criar repo, `apt install` no druska, lote de teste)
 > acontece somente depois do Alex aprovar e despachar via `ag`. Read-only em produção:
@@ -14,18 +18,22 @@
 ## 0. Resumo executivo (5 linhas)
 
 1. **Copiar** o `processar_conteudo.sh` (125 linhas, lido na íntegra) corrigindo os **6 furos**
-   confirmados no arquivo real: áudio (micro-pitch + tempo), crop 8px **sem** encolher, tag
-   `encoder` removida, parâmetros randomizados por seed do nome, duração variada 0,1–0,3 s e
-   **uma** identidade (Apple / iPhone 15 Pro) + limpeza C2PA/IPTC.
+   confirmados no arquivo real, como **normalização técnica legítima**: áudio (micro-pitch ±1 % +
+   tempo), crop 8px **sem** encolher, eq leve + noise + unsharp randomizados por seed do nome,
+   duração variada 0,1–0,3 s e tag `encoder` removida. **Fora do escopo** (decisão do Alex, 15/08):
+   forjar identidade de câmera e remover proveniência C2PA/IPTC — a origem de IA é **declarada** no
+   envio (política D8), não mascarada.
 2. **Onde fica:** repo novo `~/projects/higienizador/` (recomendado) — versionado, com
    `higienizar.sh` + wrapper `nice/taskset` + `verificar.sh` + lote de teste; não polui o
    `scripts/` do yesbot (que é operação do app, não motor de mídia).
-3. **Instalação no druska:** `sudo apt install -y ffmpeg libimage-exiftool-perl` (com aprovação
-   do Alex), diretórios `~/higienizador/{entrada,saida,processados,logs}`, permissões só do
-   Alex, **sem systemd** — roda sob demanda via `ssh alex@druska 'bash .../higienizar.sh'`.
-4. **Lote de teste:** 5 vídeos Veo reais → `ffprobe` antes/depois (6 furos sumiram?),
-   SSIM ≥ 0.90 / PSNR ≥ 30 dB (CRF 20) + inspeção visual de 1 vídeo; ensaio local primeiro
-   (ffmpeg 8.1.1 já existe na máquina local), execução final no druska.
+3. **Instalação no druska:** `sudo apt install -y ffmpeg` (com aprovação do Alex; **exiftool deixou de
+   ser dependência** — sem escrita de metadados), diretórios `~/higienizador/{entrada,saida,processados,logs}`,
+   permissões só do Alex, **sem systemd** — roda sob demanda via `ssh alex@druska 'bash .../higienizar.sh'`.
+4. **Gate antes de instalar:** `bash -n` + `shellcheck` + **smoke test de 1 vídeo** (ensaio local com
+   ffmpeg 8.1.1) **antes** de qualquer `apt install`/rsync remoto. Depois: lote de 5 vídeos Veo reais →
+   verificações **diretas** (atestado do filtro no log + espectrograma do áudio antes/depois, ffprobe,
+   metadados antes/depois) + SSIM ≥ 0.90 / PSNR ≥ 30 dB + testes de **idempotência** e de
+   **falha/limpeza de temporários**.
 5. **Integração:** higienizar entra entre o **download do Drive** e a **geração do manifesto**;
    quem chama é o agente (via `ag`) ou o Alex, sob demanda; fonte nunca é apagada antes de a
    saída validar (design herdado do Weuker, que é bom).
@@ -42,123 +50,183 @@
 | `noise=alls=6:allf=t+u` | ruído 6 fixo | **Furo 4:** idem |
 | `unsharp=5:5:0.30:5:5:0.0` | 0.30 fixo | **Furo 4:** idem |
 | `-c:a aac` | só transcode | **Furo 1:** fingerprint de áudio (o mais forte do FB em Reels) intacto |
-| `-map_metadata -1` | zera metadados | ok, mantém — mas **Furo 3:** muxer reescreve `TAG:encoder=Lavf58.76.100`, contradizendo o iPhone forjado |
+| `-map_metadata -1` | zera metadados | ok, mantém — mas **Furo 3:** muxer reescreve `TAG:encoder=Lavf58.76.100` |
 | duração | 8,0 s intactos | **Furo 5:** `8.000000 s` em 1.421 arquivos = agrupador óbvio |
 | exiftool `Keys:Make/Model` | Apple / iPhone 15 Pro | **Furo 6:** o Python irmão forja Samsung A25 no mesmo projeto; e ninguém apaga **C2PA/IPTC** (que as plataformas leem — estudo 08 §3.1) |
 
 Bom para **herdar**: `flock` global (7200 s), temp único `$$_$RANDOM`, validação ffprobe antes
-de aceitar **e** antes de apagar a fonte, `rm` da fonte só com saída válida, `unique_name`
-`_h<nanos>`, wrapper `nice -n 19 taskset -c 0,1` (não estrangular a VPS).
+de aceitar **e** antes de apagar a fonte, `rm` da fonte só com saída válida (aqui: fonte **movida**
+para `processados/`, nunca apagada), `unique_name` `_h<nanos>`, wrapper `nice -n 19 taskset -c 0,1`
+(não estrangular a VPS).
+
+**Mudança de escopo (decisão do Alex, 15/08 — ver §2.1):** o Furo 6 (duas identidades de câmera +
+C2PA/IPTC) **não é mais corrigido forjando metadados**. A correção passa a ser: **não escrever
+nenhuma identidade de câmera e não remover proveniência** — o script normaliza só o que é técnico.
+O Furo 3 (tag `encoder=Lavf*`) **permanece** no escopo: é tag técnica do muxer, não proveniência.
 
 ---
 
-## 2. Script proposto — `higienizar.sh` (esboço completo)
+## 2. Script proposto — `higienizar.sh` (revisado: válido, `bash -n` ok)
 
 Estrutura herdada do Weuker; filtros e números novos marcados com `# FIX n`. Seed determinístico
-= `cksum` do nome do arquivo → mesmos parâmetros em re-execuções (testável, idempotente).
+= `cksum` do **nome** do arquivo → mesmos parâmetros em re-execuções (testável, idempotente).
+**Idempotência corrigida:** chave única = `cksum` do arquivo **ORIGINAL** (conteúdo), gravada no
+manifest e usada no check — a mesma chave nos dois lados.
 
 ```bash
 #!/usr/bin/env bash
 # higienizar.sh — higienizador próprio PF-6 (cópia MELHORADA do processar_conteudo.sh)
-# Uso: ./higienizar.sh [--dir ENTRADA] [--dry-run] [--force]
+# Escopo: NORMALIZAÇÃO TÉCNICA legítima (decisão de compliance do Alex, 15/08, §2.1 do plano):
+#   - NÃO forja identidade de câmera (sem Apple/iPhone/Samsung/etc.)
+#   - NÃO remove proveniência C2PA/IPTC (origem de IA é DECLARADA no envio, política D8)
+#   - remove apenas a tag técnica de encoder (Lavf*) que o muxer reescreve (FIX 3)
+# Uso: ./higienizar.sh [--dir ENTRADA] [--dry-run] [--force] [--restore]
 #      roda sob demanda (sem systemd); 1 instância por vez via flock.
 set -u
 
 BASE="${HIGIENIZADOR_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 ENTRADA="$BASE/entrada"; SAIDA="$BASE/saida"; PROC="$BASE/processados"
 LOGDIR="$BASE/logs"; LOCK="$BASE/.higienizar.lock"
-COPYRIGHT="© YesMídia"
-DRY=0; FORCE=0
+MANIFEST="$LOGDIR/processados.tsv"   # idempotência: chave única = cksum do arquivo ORIGINAL
+LOG="$LOGDIR/higienizar-$(date +%F).log"
+DRY=0; FORCE=0; RESTORE=0
+
 for a in "$@"; do
   case "$a" in
-    --dry-run) DRY=1 ;;                    # lista arquivos + parâmetros, não processa
-    --force)   FORCE=1 ;;                  # reprocessa mesmo com hash já registrado
+    --dry-run) DRY=1 ;;
+    --force)   FORCE=1 ;;
+    --restore) RESTORE=1 ;;
     --dir=*)   ENTRADA="${a#--dir=}" ;;
   esac
 done
 mkdir -p "$SAIDA" "$PROC" "$LOGDIR"
 
-# ---- trava global (herdado; guia 5.1 do Weuker)
+# ---- trava global (herdado do Weuker; guia 5.1)
 exec 9>"$LOCK"
-if ! flock -w 7200 9; then echo "[erro] trava não obtida em 2h" >&2; exit 1; fi
+if ! flock -w 7200 9; then
+  echo "[erro] trava não obtida em 2h" >&2
+  exit 1
+fi
 
-LOG="$LOGDIR/higienizar-$(date +%F).log"
-MANIFEST="$LOGDIR/processados.tsv"         # idempotência: hash+seed+nome+saída
+# ---- seed determinístico por NOME do arquivo (FIX 4: variação por arquivo)
+seed_for() { printf '%s' "$(basename "$1")" | cksum | awk '{print $1}'; }
 
-# ---- seed determinístico por NOME do arquivo (FIX 4)
-seed_for()  { printf '%s' "$(basename "$1")" | cksum | awk '{print $1}'; }
-params_for() { # $1=seed -> noise unsharp contrast pitch dfac
+# ---- parâmetros por seed: noise unsharp contrast pitch dfac
+#      (determinístico: mesmos parâmetros em re-execução — testável)
+params_for() {
   local s="$1"
   printf '%d %s %s %s %s\n' \
     "$((5 + s % 3))" \
-    "$(awk -v s="$s" 'BEGIN{printf "%.2f", 0.25 + (s % 100) / 1000}')"   \  # unsharp 0.25-0.35
-    "$(awk -v s="$s" 'BEGIN{printf "%.3f", 1.010 + (s % 100) * 0.0002}')" \  # contraste 1.010-1.030
-    "$(awk -v s="$s" 'BEGIN{printf "%.3f", 0.990 + (s % 100) / 5000}')"  \  # pitch 0.990-1.010 (±1%)
-    "$(awk -v s="$s" 'BEGIN{printf "%.4f", 0.975 + (s % 100) / 1800}')"     # dur 0.975-1.030 (±0,2-0,24s em 8s)
+    "$(awk -v s="$s" 'BEGIN{printf "%.2f", 0.25 + (s % 100) / 1000}')" \
+    "$(awk -v s="$s" 'BEGIN{printf "%.3f", 1.010 + (s % 100) * 0.0002}')" \
+    "$(awk -v s="$s" 'BEGIN{printf "%.3f", 0.990 + (s % 100) / 5000}')" \
+    "$(awk -v s="$s" 'BEGIN{printf "%.4f", 0.975 + (s % 100) / 1800}')"
 }
 
-valid_video() { # ffprobe: duração > 0.5s e tamanho > 10 KB (herdado)
-  local d; d=$(ffprobe -v error -show_entries format=duration -of default=nk=1:nw=1 "$1" 2>/dev/null)
+# ---- validação (herdado): duração > 0.5s e tamanho > 10 KB
+valid_video() {
+  local d sz
+  d=$(ffprobe -v error -show_entries format=duration -of default=nk=1:nw=1 "$1" 2>/dev/null)
   awk -v d="${d:-0}" 'BEGIN{exit !(d>0.5)}' || return 1
-  [ "$(stat -c%s "$1" 2>/dev/null)" -gt 10240 ]
+  sz=$(stat -c%s "$1" 2>/dev/null || stat -f%z "$1" 2>/dev/null)
+  [ "${sz:-0}" -gt 10240 ]
+}
+
+# ---- etapa EXPLÍCITA para reprocessar: devolve processados/ -> entrada/
+#      (--force sozinho NÃO varre processados/; nada é apagado aqui)
+restore_processados() {
+  local f
+  shopt -s nullglob
+  for f in "$PROC"/*.mp4 "$PROC"/*.mov "$PROC"/*.m4v; do
+    if [ "$DRY" = 1 ]; then
+      echo "[dry] restauraria $(basename "$f") -> entrada/"
+    else
+      mv -n "$f" "$ENTRADA/" \
+        && echo "[restore] $(basename "$f") -> entrada/" >> "$LOG"
+    fi
+  done
 }
 
 process_video() {
-  local in="$1" base seed noise unsharp contrast pitch dfac dur_in dur_tmp rate atempo
-  local tmp out
-  base="${in##*/}"; base="${base%.*}"
+  local in="$1" base seed noise unsharp contrast pitch dfac chave
+  local dur_in dur_tmp rate atempo tmp out
+  base="$(basename "$in")"; base="${base%.*}"
   seed=$(seed_for "$in")
   read -r noise unsharp contrast pitch dfac <<< "$(params_for "$seed")"
+
+  if ! valid_video "$in"; then
+    echo "[falha] entrada inválida (ffprobe/tamanho): $base" >&2
+    return 1
+  fi
+
+  chave=$(cksum "$in" | awk '{print $1}')
+  if [ "$FORCE" = 0 ] && grep -q "^${chave}$(printf '\t')" "$MANIFEST" 2>/dev/null; then
+    echo "[skip] já processado: $base (chave $chave)"
+    return 0
+  fi
+
   dur_in=$(ffprobe -v error -show_entries format=duration -of default=nk=1:nw=1 "$in")
   dur_tmp=$(awk -v d="$dur_in" -v f="$dfac" 'BEGIN{printf "%.4f", d*f}')
-  rate=$(awk -v p="$pitch" 'BEGIN{printf "%.0f", 48000*p}')        # FIX 1: asetrate com valor numérico
-  atempo=$(awk -v p="$pitch" -v f="$dfac" 'BEGIN{printf "%.4f", 1.0/(p*f)}')  # restaura duração-alvo
-  if grep -q "$(cksum <<< "$base" | awk '{print $1}')" "$MANIFEST" 2>/dev/null && [ "$FORCE" = 0 ]; then
-    echo "[skip] já processado: $base"; return 0                   # idempotente por hash
-  fi
-  tmp="$SAIDA/.tmp_$$_${RANDOM}.mp4"; out="$SAIDA/${base}_h$(date +%s%N).mp4"
-  [ "$DRY" = 1 ] && { echo "[dry] $base | seed=$seed noise=$noise unsharp=$unsharp contrast=$contrast pitch=$pitch ${dur_in}s→${dur_tmp}s"; return 0; }
-  echo "[proc] $base | seed=$seed noise=$noise unsharp=$unsharp contrast=$contrast pitch=$pitch dur=${dur_in}→${dur_tmp}" >> "$LOG"
+  rate=$(awk -v p="$pitch" 'BEGIN{printf "%.0f", 48000*p}')
+  atempo=$(awk -v p="$pitch" -v f="$dfac" 'BEGIN{printf "%.4f", 1.0/(p*f)}')
+  tmp="$SAIDA/.tmp_$$_${RANDOM}.mp4"
+  out="$SAIDA/${base}_h$(date +%s%N).mp4"
 
-  ffmpeg -hide_banner -loglevel error -y -i "$in" \
+  if [ "$DRY" = 1 ]; then
+    echo "[dry] $base | chave=$chave seed=$seed noise=$noise unsharp=$unsharp contrast=$contrast pitch=$pitch dur=${dur_in}s->${dur_tmp}s"
+    return 0
+  fi
+  echo "[proc] $base | chave=$chave seed=$seed noise=$noise unsharp=$unsharp contrast=$contrast pitch=$pitch dur=${dur_in}s->${dur_tmp}s" >> "$LOG"
+
+  if ! ffmpeg -hide_banner -loglevel error -y -i "$in" \
     -map_metadata -1 -map_chapters -1 \
-    -vf "crop=iw-8:ih-8,scale=iw+8:ih+8:flags=bicubic,\       # FIX 2: desloca a grade SEM encolher (720×1280)
-         eq=contrast=${contrast}:saturation=1.03,\            # FIX 4: contraste por arquivo
-         noise=alls=${noise}:allf=t+u,\                       # FIX 4: ruído 5-7 por arquivo
-         unsharp=5:5:${unsharp}:5:5:0.0,\                     # FIX 4: unsharp 0.25-0.35 por arquivo
-         trim=duration=${dur_tmp},setpts=PTS-STARTPTS" \      # FIX 5: vídeo no comprimento-alvo
-    -af "aresample=48000,asetrate=${rate},aresample=48000,atempo=${atempo}" \  # FIX 1: micro-pitch ±1% + tempo ±2,5%
+    -vf "crop=iw-8:ih-8,scale=iw+8:ih+8:flags=bicubic,eq=contrast=${contrast}:saturation=1.03,noise=alls=${noise}:allf=t+u,unsharp=5:5:${unsharp}:5:5:0.0,trim=duration=${dur_tmp},setpts=PTS-STARTPTS" \
+    -af "aresample=48000,asetrate=${rate},aresample=48000,atempo=${atempo}" \
     -ar 48000 -ac 2 -c:a aac -b:a 128k \
     -c:v libx264 -crf 20 -preset medium -pix_fmt yuv420p \
-    -t "$dur_tmp" -movflags +faststart \
-    -metadata encoder= "$tmp" \                               # FIX 3: muxer não reescreve Lavf*
-    || { echo "[falha] ffmpeg: $base" >&2; rm -f "$tmp"; return 1; }
-
-  if ! valid_video "$tmp"; then
-    echo "[falha] saída inválida: $base" >&2; rm -f "$tmp"; return 1
+    -t "$dur_tmp" -movflags +faststart -fflags +bitexact \
+    -metadata encoder= "$tmp"; then
+    echo "[falha] ffmpeg: $base" >&2
+    rm -f "$tmp"
+    return 1
   fi
 
-  # FIX 6: UMA identidade (Apple/iPhone 15 Pro) + limpeza C2PA/IPTC + tag encoder (FIX 3)
-  #        exiftool >= 12.65 obrigatório (C2PA só existe a partir daí)
-  exiftool -overwrite_original -q -api QuickTimeUTC=1 \
-    -C2PA:All= -IPTC:All= \
-    -Keys:Make="Apple" -Keys:Model="iPhone 15 Pro" -Keys:Copyright="$COPYRIGHT" \
-    -QuickTime:Encoder= "$tmp" 2>/dev/null || true
+  if ! valid_video "$tmp"; then
+    echo "[falha] saída inválida: $base" >&2
+    rm -f "$tmp"
+    return 1
+  fi
 
   mv "$tmp" "$out"
   if valid_video "$out"; then
-    printf '%s\t%s\t%s\t%s\n' "$(date +%FT%T)" "$base" "$seed" "$out" >> "$MANIFEST"
-    mv "$in" "$PROC/"                                   # fonte preservada; só SOME após validar (herdado)
-    echo "[ok] $base → $(basename "$out") (${dur_tmp}s)" >> "$LOG"; echo "[ok] $base"
+    printf '%s\t%s\t%s\t%s\t%s\n' "$chave" "$seed" "$base" "$(basename "$out")" "$(date +%FT%T)" >> "$MANIFEST"
+    if [ -e "$PROC/$(basename "$in")" ]; then
+      mv "$in" "$PROC/${base}_h$(date +%s%N).${in##*.}"
+    else
+      mv "$in" "$PROC/"
+    fi
+    echo "[ok] $base -> $(basename "$out") (${dur_tmp}s)" >> "$LOG"
+    echo "[ok] $base"
   else
-    echo "[falha] validação final: $base" >&2; rm -f "$out"; return 1
+    echo "[falha] validação final: $base" >&2
+    rm -f "$out"
+    return 1
   fi
 }
+
+if [ "$RESTORE" = 1 ]; then
+  restore_processados
+  [ "$DRY" = 1 ] && exit 0
+fi
 
 shopt -s nullglob
 total=0; falhas=0
 for f in "$ENTRADA"/*.mp4 "$ENTRADA"/*.mov "$ENTRADA"/*.m4v; do
-  process_video "$f" && total=$((total+1)) || falhas=$((falhas+1))
+  if process_video "$f"; then
+    total=$((total+1))
+  else
+    falhas=$((falhas+1))
+  fi
 done
 echo "[fim] $total processados, $falhas falhas"
 [ "$falhas" -eq 0 ]
@@ -168,6 +236,7 @@ echo "[fim] $total processados, $falhas falhas"
 
 ```bash
 #!/usr/bin/env bash
+# higienizar_seguro.sh — wrapper: prioridade baixa + 2 dos 4 cores (herdado do Weuker)
 DIR="$(cd "$(dirname "$0")" && pwd)"
 exec nice -n 19 taskset -c 0,1 "$DIR/higienizar.sh" "$@"
 ```
@@ -178,18 +247,44 @@ exec nice -n 19 taskset -c 0,1 "$DIR/higienizar.sh" "$@"
 |---|---|
 | 1. Áudio intocado | `-af aresample=48000,asetrate=<48000×pitch>,aresample=48000,atempo=1/(pitch×dfac)` → pitch ±1 % (imperceptível em voz) e duração alvo; `-ar 48000 -ac 2 -b:a 128k` explícito |
 | 2. Encolhe para sempre | `crop=iw-8:ih-8,scale=iw+8:ih+8:flags=bicubic` (do `hygiene_core.py`): 720×1280 → 712×1272 → 720×1280 |
-| 3. Tag `encoder=Lavf*` | `-metadata encoder=` (muxer não escreve Lavf*) + exiftool `-QuickTime:Encoder=` (apaga o atom `©enc` de vez) |
+| 3. Tag `encoder=Lavf*` | `-fflags +bitexact` (muxer **omite** a tag encoder — validado em smoke com ffmpeg 8.1.1; `-metadata encoder=` mantido como reforço) + verificação F3 no `verificar.sh` (ausente em 5/5; se outra versão de ffmpeg voltar a escrever Lavf*, F3 falha e aponta — alternativa registrada: exiftool **somente** `-QuickTime:Encoder=`, se instalado) |
 | 4. Parâmetros idênticos | seed = `cksum(basename)` → noise 5–7, unsharp 0.25–0.35, contraste 1.010–1.030, pitch ±1 %, duração ±2,5 %; determinístico e registrado no log |
 | 5. `8.000000 s` em todo lote | `trim=duration=${dur_tmp},setpts=PTS-STARTPTS` (vídeo) + `-t ${dur_tmp}` + atempo (áudio): cada arquivo sai com duração própria, 0,2–0,24 s de variação (dentro do alvo 0,1–0,3 s) |
-| 6. Duas identidades de câmera | só `Apple / iPhone 15 Pro` via `-Keys:` (o shell do Weuker já era assim); Samsung A25 **não existe** neste pipeline |
+| 6. Duas identidades de câmera | **Decisão do Alex (15/08): fora do escopo.** Nenhuma identidade é escrita (`-Keys:` removido); proveniência C2PA/IPTC não é removida. Ver §2.1 |
 
 **Notas técnicas (validadas na referência + ffmpeg 8.1.1 local):**
 - `asetrate` recebe valor numérico calculado no awk (evita dependência de expressão no filtro).
 - `atempo` resultante fica entre ~0.966 e ~1.035 — dentro do range 0.5–2.0 do filtro.
 - `-t ${dur_tmp}` é cinto de segurança: alinha áudio/vídeo no mesmo comprimento (verificador tolera |Δ| < 50 ms).
 - Paridade 720×1280 mantida (`712`/`1272` são pares; yuv420p ok).
-- Limpeza C2PA: grupo `C2PA` existe só no exiftool ≥ 12.65; fallback `-XMP-c2pa:All=`. **Checar `exiftool -ver` na instalação.**
-- Idempotência: arquivo processado sai de `entrada/` (vai para `processados/`) + hash no `processados.tsv`; `--force` reprocessa; `--dry-run` lista sem tocar.
+- F3 (tag encoder): `-fflags +bitexact` faz o muxer MP4 **omitir** a tag `encoder` (testado em
+  smoke com ffmpeg 8.1.1 local: `-metadata encoder=` sozinho NÃO remove — o muxer força Lavf*;
+  com bitexact a tag some). Efeito colateral aceitável: saída determinística (bônus para
+  reprodutibilidade). O F3 monitora se versões futuras mudarem esse comportamento.
+- **Idempotência (corrigida):** chave única = `cksum` do arquivo **original** (`chave=$(cksum "$in" | awk '{print $1}')`), gravada na 1ª coluna do `processados.tsv` e procurada no check com a **mesma** chave (`grep -q "^${chave}\t"`). Arquivo processado sai de `entrada/` (vai para `processados/`); `--force` reprocessa **apenas o que está em `entrada/`** mesmo com chave registrada; **`--restore`** é a etapa explícita que devolve `processados/` → `entrada/` (nada é apagado); `--dry-run` lista sem tocar.
+- **Rollback sem `rm -f` destrutivo:** o script só usa `rm -f` para limpar **temporário único conhecido** (`.tmp_$$_${RANDOM}`) em caso de falha — nunca para saídas nem fontes. Saída inválida é removida apenas após `valid_video` falhar nela (é lixo do próprio processo, registrado no log). Fonte é **movida**, nunca apagada. Descarte de material processado é decisão manual com inventário (§8).
+
+---
+
+## 2.1 Decisão de compliance — registro (Alex, 15/08)
+
+Registrada neste plano para constar na revisão e no README do repo:
+
+1. O objetivo da higienização é **normalização técnica legítima** (anti-duplicado/anti-assinatura em
+   variações de reuso próprio): crop sem encolher, eq leve, noise, unsharp, micro-pitch de áudio,
+   randomização por seed, duração variada e remoção da tag técnica de encoder.
+2. **Fora do escopo padrão:** forjar identidade de câmera (Apple/iPhone 15 Pro, Samsung A25 ou
+   qualquer outra) e **remover ativamente** proveniência C2PA/IPTC. O script **não executa exiftool
+   de escrita** — exiftool deixa de ser dependência de instalação.
+3. A política **D8 (declarar IA)** permanece no envio (`SEND_AI_DISCLOSURE`): a higienização não
+   mascara origem de IA; o rótulo explícito de IA segue sendo enviado como sempre.
+4. **Nota técnica honesta:** o remux/re-encode do ffmpeg pode não propagar o box C2PA da fonte (ffmpeg
+   não o copia ao reescrever o moov). Isso **não** é remoção ativa — é efeito colateral do remux — e é
+   medido no teste F6 (presença antes/depois) e registrado no parecer. Como a origem é declarada no
+   envio (item 3), nenhuma perda passiva mascara proveniência. Se no futuro houver exigência de
+   **preservar** o C2PA, é decisão à parte (não entra neste plano).
+5. Qualquer mudança futura que reabra forjar-câmera ou wipe de proveniência exige nova aprovação
+   explícita do Alex — não é autorizada por este plano.
 
 ---
 
@@ -211,9 +306,11 @@ Estrutura:
 ~/projects/higienizador/
 ├── higienizar.sh            # motor (seção 2)
 ├── higienizar_seguro.sh     # wrapper nice 19 + taskset -c 0,1
-├── verificar.sh             # auditoria: 6 furos antes/depois + SSIM/PSNR (seção 5)
-├── README.md                # uso, contrato de pastas, decisões (fonte da verdade do pipeline)
+├── verificar.sh             # auditoria: F1–F6 antes/depois + SSIM/PSNR (seção 5)
+├── README.md                # uso, contrato de pastas, decisão de compliance (§2.1)
 ├── teste/                   # 5 vídeos de amostra (copiados do acervo próprio, NUNCA do Weuker)
+│   ├── brutos/              #   amostras originais
+│   ├── falha/               #   fixture de entrada corrompida (teste de falha, §5.5)
 │   └── comparar.sh          # roda ffprobe antes/depois + SSIM/PSNR e emite parecer
 └── docs/
 ```
@@ -223,14 +320,28 @@ Git local (`git init` + commit inicial), sem push obrigatório. O druska recebe 
 
 ---
 
-## 4. Instalação no druska (só após aprovação do Alex)
+## 4. Instalação no druska (só após aprovação do Alex — e após o gate local §5.7)
+
+**Gate obrigatório ANTES de qualquer instalação remota (correção 1 do parecer):**
+
+```bash
+# 0) validar o script LOCALMENTE primeiro — nada de remoto antes disso
+bash -n higienizar.sh higienizar_seguro.sh verificar.sh
+shellcheck higienizar.sh higienizar_seguro.sh verificar.sh   # se shellcheck existir; senão, instalar no repo? NÃO — registrar pendência e validar manualmente
+# smoke test: 1 vídeo real, local, antes de tocar no druska (ffmpeg 8.1.1 já existe local)
+mkdir -p /tmp/hig-smoke/{entrada,saida,processados,logs}
+cp teste/brutos/V1.mp4 /tmp/hig-smoke/entrada/
+HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --dir /tmp/hig-smoke/entrada
+HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --dir /tmp/hig-smoke/entrada   # 2ª passada: tudo [skip]
+# só então prosseguir com apt/rsync abaixo
+```
 
 ```bash
 # 1) pacotes (REQUER aprovação do Alex — restrição dura do handoff §5)
-ssh alex@druska 'sudo apt-get update && sudo apt-get install -y ffmpeg libimage-exiftool-perl'
+ssh alex@druska 'sudo apt-get update && sudo apt-get install -y ffmpeg'
 
-# 2) verificar versões (C2PA exige exiftool >= 12.65)
-ssh alex@druska 'ffmpeg -version | head -1; exiftool -ver'
+# 2) verificar versão do ffmpeg
+ssh alex@druska 'ffmpeg -version | head -1'
 
 # 3) diretórios + permissões (só o Alex; sem systemd — sob demanda)
 ssh alex@druska 'mkdir -p ~/higienizador/{entrada,saida,processados,logs} && chmod 700 ~/higienizador'
@@ -239,17 +350,17 @@ ssh alex@druska 'mkdir -p ~/higienizador/{entrada,saida,processados,logs} && chm
 rsync -av --exclude .git ~/projects/higienizador/ alex@druska:~/higienizador/
 ssh alex@druska 'chmod 755 ~/higienizador/higienizar.sh ~/higienizador/higienizar_seguro.sh ~/higienizador/verificar.sh'
 
-# 5) smoke test (sem processar nada de verdade)
+# 5) smoke test remoto (sem processar nada de verdade)
 ssh alex@druska 'cd ~/higienizador && ./higienizar.sh --dry-run --dir ~/higienizador/entrada'
 ```
 
 - **Sem systemd, sem cron automático**: o handoff manda rodar sob demanda (via `ag`/Alex).
   Se quiser cron depois, é decisão à parte — não entra neste plano.
 - Druska é staging/lab do Alex (Coolify); instalar ffmpeg no sistema não afeta os containers.
+- **exiftool não é mais instalado** (não há escrita de metadados). Se o Alex quiser exiftool apenas
+  para **inspeção** de metadados nos testes, instalar à parte como ferramenta opcional — não entra
+  na dependência do pipeline.
 - Contabo e AI Studio: **não recebem nada** (decisão MASTER_PLAN).
-- Se `exiftool -ver` vier < 12.65 no apt do druska: instalar a versão atual do
-  [exiftool.org](https://exiftool.org) em `~/bin` (sem tocar no apt) — registrar como passo
-  alternativo na execução.
 
 ---
 
@@ -258,41 +369,44 @@ ssh alex@druska 'cd ~/higienizador && ./higienizar.sh --dry-run --dir ~/higieniz
 **Origem dos 5 vídeos:** acervo próprio do Alex (Veo3 baixados do Drive — ex. lote do
 prompt-factory). **NUNCA** vídeos do Weuker. Copiar para `~/projects/higienizador/teste/brutos/`.
 
-**Roteiro:** (1) ensaio local — a máquina local já tem ffmpeg 8.1.1; (2) execução final no druska
-pós-instalação; (3) parecer do `verificar.sh` + inspeção visual de 1 vídeo.
+**Roteiro:** (1) gate local (§5.7) — `bash -n` + `shellcheck` + smoke com 1 vídeo; (2) ensaio local
+com os 5 vídeos (ffmpeg 8.1.1); (3) execução final no druska pós-instalação; (4) parecer do
+`verificar.sh` + inspeção visual de 1 vídeo.
 
 ### 5.1 Coleta ANTES (baseline) — 5 comandos por vídeo
 
 ```bash
 ffprobe -v error -show_entries format=duration:format_tags=encoder -of default=nw=1 V.mp4        # duração + encoder
 ffprobe -v error -select_streams v:0 -show_entries stream=width,height,codec_name -of default=nw=1 V.mp4
-ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,sample_rate,channels -of default=nw=1 V.mp4
-exiftool -G1 -a V.mp4 | grep -Ei 'c2pa|iptc|make|model|encoder|quicktime'                          # metadados (no druska)
+ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,sample_rate,channels,duration -of default=nw=1 V.mp4
+exiftool -G1 -a V.mp4 | grep -Ei 'c2pa|iptc|make|model' || strings V.mp4 | grep -Ei 'c2pa' || true  # proveniência (exiftool opcional; senão heurística strings)
 sha256sum V.mp4
 ```
 
 ### 5.2 Executar
 
 ```bash
-# local (ensaio, exiftool ausente → só ffmpeg; furos 1-5)
+# local (ensaio completo — ffmpeg basta; sem exiftool no pipeline)
 ./higienizar.sh --dry-run --dir teste/brutos
 ./higienizar.sh --dir teste/brutos
-# druska (completo, com exiftool → 6 furos + C2PA)
+# druska (mesmo script, mesmo contrato)
 ssh alex@druska 'cd ~/higienizador && ./higienizar_seguro.sh --dir ~/higienizador/entrada'
 ```
 
-### 5.3 Coleta DEPOIS + parecer — `verificar.sh`
+### 5.3 Coleta DEPOIS + parecer — `verificar.sh` (verificações DIRETAS)
 
-Mesmos comandos do 5.1 sobre a saída, e o script emite `OK`/`FALHOU` por furo:
+Mesmos comandos do 5.1 sobre a saída, e o script emite `OK`/`FALHOU` por furo. **Correção de
+testes do parecer:** SSIM/PSNR e ffprobe não provam micro-pitch nem metadados — abaixo, cada efeito
+tem verificação **direta** (atestado do filtro no log + espectrograma + metadados antes/depois).
 
 | # | Verificação | Critério (5/5 arquivos) |
 |---|---|---|
-| F1 | áudio: `codec=aac sample_rate=48000 channels=2` e `|Δ(dur_vídeo − dur_áudio)| < 0.05 s`; seed logado | pitch/tempo aplicados (log `[proc]` mostra pitch ≠ 1.0 e duração ≠ original) |
+| F1 | **átestado do filtro (direto):** log `[proc]` registra `pitch` e `dur_in→dur_tmp` por arquivo; o verificador confere que `pitch ≠ 1.0` e `dur_tmp ≠ dur_in` em todos; **espectrograma:** `ffmpeg -ss 2 -t 3 -i ANTES -af showspectrumpic=s=1024x512 -frames:v 1 antes.png` (idem DEPOIS) → o pico fundamental do áudio deslocou ≈ `pitch` (medida com python3/numpy se disponível; senão inspeção visual comparada) | pitch ≠ 1.0 em 5/5 (log); deslocamento de pico compatível em 5/5; `codec=aac sample_rate=48000 channels=2`; `|Δ(dur_vídeo − dur_áudio)| < 0.05 s` |
 | F2 | resolução | `720×1280` em 5/5 (nunca 684×1216) |
-| F3 | `ffprobe -show_entries format_tags=encoder` | vazio/ausente em 5/5 (nenhum `Lavf*`); exiftool: `QuickTime:Encoder` ausente |
+| F3 | tag encoder: `ffprobe -show_entries format_tags=encoder` | vazio/ausente em 5/5 (nenhum `Lavf*`) |
 | F4 | parâmetros do log | noise/unsharp/contraste/pitch **diferem entre os 5** (log `[proc]` + `processados.tsv`) |
 | F5 | duração | nenhuma = `8.000000`; variação entre arquivos dentro de 0,1–0,3 s (alvo: Δ 0,2–0,24 s) |
-| F6 | identidade | `Make=Apple`, `Model=iPhone 15 Pro` em 5/5; **zero** Samsung/A25 no lote; `C2PA:*` e `IPTC:*` ausentes |
+| F6 | **proveniência preservada (direto):** comparar presença de C2PA/IPTC antes × depois (`exiftool` se instalado; senão heurística `strings`) e ausência de Make/Model **forjado** na saída | se a fonte tinha C2PA/IPTC: registrar o estado na saída no parecer (o script não os remove ativamente — §2.1 item 4); **nenhum** `Make`/`Model` de câmera presente na saída (5/5) |
 
 ### 5.4 Qualidade — SSIM/PSNR (CRF 20 → deve ser alta)
 
@@ -313,6 +427,44 @@ ffmpeg -i ORIG.mp4 -i SAIDA.mp4 -lavfi \
 Mais: **inspeção visual manual de 1 vídeo** (fala inteligível, sem chipmunk, sem artefatos de
 borda do crop, cores ok). Se a voz soar alterada, reduzir pitch para ±0,5 % (constante no script).
 
+### 5.5 Teste de falha e limpeza de temporários (correção de testes do parecer)
+
+```bash
+# fixture: mp4 truncado (corrompido) — deve falhar com limpeza completa
+mkdir -p teste/falha
+head -c 5000 teste/brutos/V1.mp4 > teste/falha/quebrado.mp4
+./higienizar.sh --dir teste/falha
+```
+
+Critérios: (a) `[falha]` registrado no log e contado em `falhas`; (b) **nenhum** `.tmp_*` sobrando em
+`saida/` (`ls saida/.tmp_*` vazio); (c) a fonte **não** foi movida para `processados/` (permanece em
+`entrada/`); (d) o manifest **não** ganhou linha para o arquivo que falhou. Repetir com um vídeo de
+duração < 0,5 s → `[falha] entrada inválida`, sem temp criado.
+
+### 5.6 Teste de idempotência (correção 2 do parecer)
+
+```bash
+./higienizar.sh --dir teste/brutos            # 1ª passada: 5 processados
+./higienizar.sh --dir teste/brutos            # 2ª passada: 0 processados, 0 falhas, 5× [skip]
+./higienizar.sh --force --dir teste/brutos    # reprocessa os de entrada/ (chave ignorada) — NÃO varre processados/
+./higienizar.sh --restore --dry-run           # lista o que voltaria de processados/ (nada é movido)
+./higienizar.sh --restore                     # etapa EXPLÍCITA: devolve processados/ -> entrada/
+./higienizar.sh --force --dir teste/brutos    # agora sim reprocessa o lote completo de novo
+```
+
+Critério: 2ª passada sempre `0 processados, 0 falhas`; `--force` sozinho nunca toca `processados/`;
+`--restore` move de volta sem apagar nada (manifest preservado como histórico).
+
+### 5.7 Gate local antes da instalação remota (correção 1 do parecer)
+
+1. `bash -n higienizar.sh higienizar_seguro.sh verificar.sh` → sem erros de sintaxe.
+2. `shellcheck higienizar.sh higienizar_seguro.sh verificar.sh` → sem erros (severity ≥ warning);
+   se shellcheck não existir na máquina local, instalar é decisão do Alex — alternativa: revisão
+   manual linha a linha + registro no plano de execução.
+3. **Smoke test com 1 vídeo real** (comandos da seção 4, passo 0) — processa, valida, move fonte,
+   e a 2ª passada é toda `[skip]`.
+4. Só com 1–3 verdes: aprovação do Alex → `apt install` no druska → rsync → lote real (5 vídeos).
+
 ---
 
 ## 6. Integração — quem chama
@@ -329,7 +481,7 @@ Alex gera Veo3 (Gemini) → download Drive ──► [NOVO: higienizar no druska
   credencial no druska — verificar na execução; senão, rsync local → upload manual).
 - **Contrato de pastas no druska:** `entrada/` (brutos) · `saida/` (higienizados, nome
   `_h<nanos>`) · `processados/` (fontes validadas, preservadas) · `logs/` (log diário +
-  `processados.tsv` idempotente).
+  `processados.tsv` idempotente — chave = cksum do original).
 - **Nada muda no Contabo**: o pipeline existente consome os vídeos já higienizados como antes.
 
 ---
@@ -337,36 +489,60 @@ Alex gera Veo3 (Gemini) → download Drive ──► [NOVO: higienizar no druska
 ## 7. Ordem de execução (após aprovação do Alex)
 
 1. Criar `~/projects/higienizador/` + scripts + `teste/` (local; commit inicial).
-2. Ensaio local com os 5 vídeos (ffmpeg 8.1.1 já instalado) → validar F1–F5 + SSIM/PSNR.
-3. Aprovação do Alex para o `apt install` → instalar pacotes no druska + verificar versões.
-4. Sync do repo pro druska (`rsync`) + smoke test `--dry-run`.
-5. Lote de teste real no druska (5 vídeos) → `verificar.sh` (6 furos + SSIM/PSNR) → inspeção visual.
-6. Integrar no fluxo (seção 6) + documentar no MASTER_PLAN/brain (índices) e README do repo.
-7. Devolver handoff com evidências (ffprobe antes/depois, parecer SSIM).
+2. **Gate local (§5.7):** `bash -n` + `shellcheck` + smoke test de **1 vídeo** → validar F1–F5 + SSIM/PSNR.
+3. **Testes de idempotência (§5.6)** e **falha/limpeza (§5.5)** — locais.
+4. Aprovação do Alex para o `apt install` → instalar `ffmpeg` no druska + verificar versão.
+5. Sync do repo pro druska (`rsync`) + smoke test `--dry-run` remoto.
+6. Lote de teste real no druska (5 vídeos) → `verificar.sh` (F1–F6 com verificações diretas +
+   SSIM/PSNR) → inspeção visual.
+7. Integrar no fluxo (seção 6) + documentar no MASTER_PLAN/brain (índices) e README do repo
+   (incluindo a decisão de compliance §2.1).
+8. Devolver handoff com evidências (ffprobe antes/depois, espectrogramas, parecer SSIM/PSNR,
+   resultados de idempotência e falha/limpeza).
 
 ## 8. Riscos e rollback
 
 | Risco | Prob. | Impacto | Mitigação |
 |---|---|---|---|
 | R1 Qualidade: ruído 5–7 + unsharp + 2ª recompressão | média | posts com cara de vídeo processado | CRF 20 + gate SSIM/PSNR + inspeção visual antes de integrar |
-| R2 Voz alterada (pitch/atempo) | baixa | fala "chipmunk"/acelerada | pitch limitado a ±1 %; teste em vídeo **com fala**; fallback ±0,5 % |
-| R3 Forjar proveniência = conduta que a Meta pune (estudo 08 §3.4: strike → hold → suspensão; 106 páginas em jogo) | — | perda de inventário | **Decisão de negócio do Alex (D8): declarar IA.** O objetivo do script é variação anti-fingerprint/anti-duplicado, **não** esconder origem de IA da Meta; a limpeza C2PA/IPTC remove o rótulo automático, mas o envio segue com `SEND_AI_DISCLOSURE` conforme D8. Documentar no README. |
-| R4 exiftool do apt < 12.65 (sem C2PA) | média | C2PA sobrevive | checar `-ver`; fallback instalar exiftool atual em `~/bin` |
+| R2 Voz alterada (pitch/atempo) | baixa | fala "chipmunk"/acelerada | pitch limitado a ±1 %; teste em vídeo **com fala** (espectrograma F1); fallback ±0,5 % |
+| R3 Conduta de proveniência (Meta estuda C2PA — estudo 08 §3.4) | — | strike/hold/suspensão; 106 páginas em jogo | **Decisão do Alex (15/08, §2.1):** sem forjar câmera, sem remover proveniência; origem de IA **declarada** no envio (D8/`SEND_AI_DISCLOSURE`). O objetivo é variação anti-duplicado, não esconder origem |
+| R4 Muxer escreve `encoder=Lavf*` mesmo com `-metadata encoder=` | baixa | F3 falha | `-fflags +bitexact` (validado no smoke local com ffmpeg 8.1.1: tag omitida); se outra versão de ffmpeg voltar a escrevê-la, F3 falha e aponta — alternativa registrada: exiftool (opcional) `-QuickTime:Encoder=` |
 | R5 druska: apt precisa de sudo; lote estrangula CPU | baixa | falha no install / lentidão | aprovação prévia do Alex; wrapper `nice 19 + taskset -c 0,1` (só 2 dos 4 cores) |
-| R6 Filtro errado (trim/setpts/asetrate) | baixa | desync A/V, duração errada | dry-run + teste em 1 arquivo antes do lote; verificador checa |Δ A/V| |
-| R7 Perda de fonte | muito baixa | — | **impossível por design** (herdado): fonte só é movida após `valid_video` na saída; `--force` reprocessa a partir de `processados/` |
+| R6 Filtro errado (trim/setpts/asetrate) | baixa | desync A/V, duração errada | dry-run + teste em 1 arquivo antes do lote; verificador checa `|Δ A/V|` |
+| R7 Reprocessar material antigo | muito baixa | re-encode desnecessário | `--force` só age sobre `entrada/`; reprocessar `processados/` exige `--restore` explícito (§5.6) — nenhuma varredura implícita |
+| R8 Perda de fonte | muito baixa | — | **impossível por design** (herdado): fonte só é **movida** (nunca apagada) após `valid_video` na saída; `processados/` preserva todas as fontes |
 
-**Rollback:** repositório novo versionado → reverter = `git checkout` de versão anterior e
-re-rodar; saída é descartável (apagar `saida/` e re-gerar); no druska, `sudo apt remove ffmpeg
-libimage-exiftool-perl` + apagar `~/higienizador/`; **zero impacto em Contabo/Weuker** (nada é
-tocado fora do repo novo e do druska). Nenhuma automatização (systemd/cron) é criada — o
-"desligamento" é simplesmente não chamar o script.
+**Rollback (sem `rm -f` destrutivo de material):**
+- Repositório novo versionado → reverter = `git checkout` de versão anterior e re-rodar.
+- Saída descartável **com inventário**: mover para `saida/lixeira-<data>/` (não `rm -rf saida/`) e
+  registrar o movimento no log; remoção definitiva só após conferir, arquivo por arquivo, que cada
+  saída tem entrada correspondente no `processados.tsv` (verificação de inventário) e que a fonte
+  correspondente segue preservada em `processados/`.
+- No druska: `sudo apt remove ffmpeg` + apagar `~/higienizador/` (após inventariar saídas/fontes).
+- **Zero impacto em Contabo/Weuker** (nada é tocado fora do repo novo e do druska). Nenhuma
+  automatização (systemd/cron) é criada — o "desligamento" é simplesmente não chamar o script.
 
-## 9. Fontes
+---
+
+## 9. Correções do parecer → reflexo neste plano (checklist)
+
+| # | Correção exigida (REVISAO-PF-2026-08-15 §PF-6) | Onde está refletida |
+|---|---|---|
+| 1 | Script reescrito como arquivo **válido e executável** — sem comentários após continuação com `\`; submeter a `bash -n` + `shellcheck` + **smoke test de 1 vídeo** antes de instalação remota | §2 (script reescrito, sem `\`+comentário), §4 passo 0, §5.7 (gate local), §7 passos 2–3 |
+| 2 | **Idempotência:** manifest grava e check procura a **mesma** chave única (cksum do arquivo original); corrigir alegação de que `--force` reprocessa `processados/` (etapa explícita que volte a fonte para `entrada/`) | §2 (chave única `cksum` do original nos dois lados; `--restore` explícito; notas técnicas), §5.6 (teste), §8 R7 |
+| 3 | **Remover** falsificação de identidade de câmera e remoção de proveniência (decisão do Alex; não é necessária para normalização) | §0, §1 (mudança de escopo), §2 (script sem `-Keys:`/C2PA wipe; exiftool fora da dependência), §2.1 (decisão de compliance registrada), §5.3 F6, §8 R3 |
+| 4 | Não usar `rm -f` como rollback sem inventário/verificação de cada saída (usar `.bak`/lixeira com manifest) | §2 (rm -f só para temp único; fonte movida), §8 (rollback com `lixeira-<data>` + inventário vs `processados.tsv`) |
+| T | Testes: SSIM/PSNR + ffprobe não provam micro-pitch/metadados → verificações diretas (espectrograma / atestado do filtro) + testes de **idempotência** e **falha/limpeza de temporários** | §5.3 F1/F3/F6 (atestado do filtro no log, espectrograma, metadados antes/depois), §5.5 (falha/limpeza), §5.6 (idempotência) |
+
+---
+
+## 10. Fontes
 
 - Handoff: `docs/plans/PF6-higienizador.handoff.md` (fonte da verdade)
+- Parecer: `docs/plans/REVISAO-PF-2026-08-15.md` §PF-6 (veredito REJEITADO + correções 1–4)
 - Referência: `~/projects/weuker/yesmidia/app/higienizar/processar_conteudo.sh` (125 linhas, lido na íntegra)
 - Estudos: `02-pipeline-midia.md` §1.4–1.5 (crop 8px + scale de volta; o que a higienização não faz) · `08-omni-e-geracao-video.md` §3.1/§3.4 (C2PA/IPTC que as plataformas leem; riscos de forjar proveniência) · `00-SINTESE.md` §2.2 (6 furos)
-- Controle: `~/projects/brain/domains/adsense-facebook/MASTER_PLAN.md` (decisão druska + PF-6)
+- Controle: `~/projects/brain/domains/adsense-facebook/MASTER_PLAN.md` (decisão druska + PF-6 + D8)
 
 **Devolva o plano e pare.**

@@ -25,6 +25,23 @@ despacha via `ag` → execução → handoff de volta → Hermes verifica e regi
 - **A fila de vídeo do pack campeão acaba em 07/09** — depois disso a grade volta ao motor, que
   hoje não tem fé no vídeo. Esta tarefa prepara o terreno.
 
+## 1.5 CONFIRMAÇÃO AUTENTICADA DO SLOT (15/08 — leitura via superuser PB prod, após REJEIÇÃO na revisão)
+
+O GET anônimo da revisão deu 404 (regra de acesso, não inexistência). Leitura autenticada feita
+em 15/08 (token superuser → `/api/collections/posting_slots/records?perPage=20`):
+
+| id | horario | label | status | intensities | emotion_categories |
+|---|---|---|---|---|---|
+| cpp7he20otqnmdb | 08:00 | 08:00 — leve/conexão | active | [1,2] | conexão emocional, vulnerabilidade |
+| **wjtdwr0zqjge1v5** | **11:00** | **11:00 — curiosidade/comentário** | **active** | **[2]** | **curiosidade, pergunta direta** |
+| r0k129ivlq8lq3x | 14:00 | 14:00 — emocional | active | [2,3] | conexão emocional, romance, nostalgia |
+| qqrambxz9uix4r5 | 17:00 | 17:00 — romântico | active | [2,3] | romance, sedução leve |
+| 4kfj0yu766folrp | 20:00 | 20:00 — mais forte/sedutor | active | [3,4] | sedução leve, romance |
+
+✅ O id `wjtdwr0zqjge1v5` EXISTE, é o 11:00, active, intensity [2] (casa com as 520 falas de fé,
+todas nível 2). Horários REAIS: 08/11/14/17/20 (o estudo de 12/08 dizia 11:30/16:30 — estava
+errado). A correção nº 1 da revisão está RESOLVIDA.
+
 ## 2. O objetivo
 
 Deixar as 520 falas de fé elegíveis para Reels de VÍDEO (hoje só imagem), **com teste**:

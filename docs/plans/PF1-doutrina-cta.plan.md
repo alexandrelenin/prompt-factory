@@ -57,6 +57,7 @@ Baseline de teste hoje: `node src/lib/__tests__/generateCaption.test.js` → **2
 
 **D-1 — A mudança no PB é obrigatória, não opcional.**
 `getSystemPrompt('captions', CAPTIONS_FACTORY)` (`api/server.js:832-838`) devolve `promptCacheData.get('captions') ?? factory`. Na prod o `content` do registro **está preenchido** (idêntico ao factory). Logo, **alterar só a constante no código não muda absolutamente nada** — o override do PB continua vencendo. As duas pontas são atualizadas nesta PF-1 e devem ficar **byte a byte idênticas** (há um passo de verificação que compara as duas).
+Por correção exigida do parecer, o PATCH (Tasks 6/8.4) envia **`content` e `default_content`** extraídos da **mesma constante** — assim o botão "Restaurar padrão" nunca devolve a doutrina velha.
 
 **D-2 — O CTA passa a ser anexado também quando a fala é pergunta.**
 Hoje: `const parts = useFala && /\?/.test(falaText) ? [hook] : [hook, template.cta]` (`promptEngine.js:132`). Como **75,7% das falas contêm `?`**, três em cada quatro legendas de piso saem hoje **sem nenhum pedido de comentário** — a violação mais cara das três, e o handoff não a tinha visto. O motivo original (plano 010) era evitar duas perguntas seguidas; com os CTAs novos, que são **pedido direto sem `?`**, o motivo desaparece. A guarda não é removida, é **condicionada ao CTA**: só suprime quando o CTA *também* for pergunta. Assim o comportamento do plano 010 continua protegido se alguém reintroduzir um CTA interrogativo.
@@ -86,7 +87,7 @@ O `guideSection` é concatenado **depois** do system prompt (`api/server.js:368`
 | `src/lib/__tests__/generateCaption.test.js` | 2 asserts reescritos + bloco novo de doutrina | prova executável da doutrina |
 | `api/server.js` | `CAPTIONS_FACTORY`, user prompt de captions, `SPEECHES_FACTORY`, `VALID_CTA_TYPES`, enum do `json_schema`, `commentFocusInstruction` | prompts de IA e validação de lote |
 | `src/pages/Speeches.jsx` | estado + body do fetch + toggle "Foco em comentários" | expõe `commentFocus` ao operador |
-| PocketBase `ai_prompts` (`captions`, `speeches`) | `content` (e `default_content`) via PATCH | override vivo, sem deploy |
+| PocketBase `ai_prompts` (`captions`, `speeches`) | `content` **e** `default_content` — ambos, da mesma constante — via PATCH | override vivo, sem deploy |
 
 Nada é criado; nada é apagado.
 
@@ -417,7 +418,7 @@ git commit -m "fix(pf1): legenda de fala-pergunta volta a ter CTA de comentario 
 
 **Interfaces:**
 - Consumes: nada.
-- Produces: a string `CAPTIONS_FACTORY`, que a Task 6 copia **byte a byte** para `ai_prompts.captions.content`.
+- Produces: a string `CAPTIONS_FACTORY`, que a Task 6 copia **byte a byte** para `ai_prompts.captions.content` **e** `ai_prompts.captions.default_content`.
 
 - [ ] **Step 1: Substitua a constante**
 
@@ -671,7 +672,7 @@ git commit -m "feat(pf1): modo foco em comentarios na geracao de falas (gatilho 
 
 **Interfaces:**
 - Consumes: o texto exato de `CAPTIONS_FACTORY` (Task 3) e de `SPEECHES_FACTORY` (Task 4).
-- Produces: `ai_prompts.captions.content` e `ai_prompts.speeches.content` de staging iguais às constantes.
+- Produces: `content` **e** `default_content` de `ai_prompts.captions` e `ai_prompts.speeches` de staging iguais às constantes (ambos extraídos da mesma constante — correção exigida do parecer).
 
 > **Por que existe:** D-1. Sem isto, o deploy do código **não muda nada** — o override do PB vence. E este passo, sozinho, já entrega a correção §2.1 do handoff sem subir código.
 
@@ -689,7 +690,7 @@ grep -c . docs/plans/pf1-rollback/staging-*.json
 
 - [ ] **Step 2: Aplique pela UI do app (caminho preferido — sem superuser)**
 
-Entre em `https://staging-prompt-factory.readclarito.com/prompt-factory/ai-prompts` com a conta **admin** do Alex (a tela "Prompts IA" é `adminOnly`). Cole o texto novo em **System Prompt — Legendas** e em **System Prompt — Falas** e salve cada um.
+Entre em `https://staging-prompt-factory.readclarito.com/prompt-factory/ai-prompts` com a conta **admin** do Alex (a tela "Prompts IA" é `adminOnly`). Cole o texto novo em **System Prompt — Legendas** e em **System Prompt — Falas** e salve cada um. **Se a tela permitir editar o texto de "Restaurar padrão" (`default_content`), cole o MESMO texto lá** — os dois campos precisam ficar idênticos (correção exigida do parecer).
 
 Alternativa por API (se a UI não estiver acessível) — `PATCH` in place, nunca delete/recreate:
 
@@ -710,7 +711,9 @@ def const(name):
     return m.group(1)
 for key,rid,name in [('captions','tuqmssgmvujp6jo','CAPTIONS_FACTORY'),
                      ('speeches','hd6mw891f8nznoj','SPEECHES_FACTORY')]:
-    body=json.dumps({'content':const(name)}).encode()
+    # Correção exigida do parecer: os DOIS campos vêm da mesma constante —
+    # 'default_content' alimenta o botão "Restaurar padrão" e não pode divergir.
+    body=json.dumps({'content':const(name),'default_content':const(name)}).encode()
     out=subprocess.run(['curl','-s','-A','pf-plan/1.0','-X','PATCH',
         '-H','Content-Type: application/json','-H','Authorization: '+tok,
         f'{pb}/api/collections/ai_prompts/records/{rid}','--data-binary','@-'],
@@ -721,7 +724,7 @@ PY
 
 > ⚠️ **`User-Agent` é obrigatório** em toda chamada ao PB público — o WAF do Cloudflare devolve 403 para UAs default de biblioteca (`Python-urllib`). Use sempre `-A`.
 > ⚠️ **Não use `POST`** nesses registros (cria duplicata e o índice único de `key` quebra o cache do Express).
-> ℹ️ `default_content` **não é lido pelo Express** (`refreshPromptCache` só olha `content`) — ele só alimenta o `placeholder` da tela. Atualizá-lo é opcional; se atualizar, faça no mesmo PATCH para o botão "Restaurar padrão" não devolver a doutrina velha depois do deploy.
+> ℹ️ `default_content` **não é lido pelo Express** (`refreshPromptCache` só olha `content`) — ele só alimenta o `placeholder` da tela e o botão "Restaurar padrão". **Correção exigida do parecer: enviar os DOIS campos no mesmo PATCH, extraídos da mesma constante, e comparar os dois byte a byte no Step 3.** Se o `default_content` ficar para trás, "Restaurar padrão" devolve a doutrina velha depois do deploy.
 
 - [ ] **Step 3: Prove que o texto entrou e bate com o código**
 
@@ -729,17 +732,28 @@ PY
 python3 - <<'PY'
 import json,re,urllib.request
 src=open('api/server.js',encoding='utf-8').read()
-code=re.search(r'const CAPTIONS_FACTORY = `(.*?)`\n', src, re.S).group(1)
-req=urllib.request.Request(
-  'https://staging-prompt-factory-pb.readclarito.com/api/collections/ai_prompts/records/tuqmssgmvujp6jo',
-  headers={'User-Agent':'pf-plan/1.0'})
-pbtxt=json.load(urllib.request.urlopen(req))['content']
-print('PB == código:', pbtxt == code)
-print('doutrina presente:', all(x in pbtxt for x in
+def const(name):
+    return re.search(r'const %s = `(.*?)`\n'%name, src, re.S).group(1)
+def fetch(rid):
+    req=urllib.request.Request(
+      f'https://staging-prompt-factory-pb.readclarito.com/api/collections/ai_prompts/records/{rid}',
+      headers={'User-Agent':'pf-plan/1.0'})
+    return json.load(urllib.request.urlopen(req))
+for rid,name in [('tuqmssgmvujp6jo','CAPTIONS_FACTORY'),
+                 ('hd6mw891f8nznoj','SPEECHES_FACTORY')]:
+    rec=fetch(rid); code=const(name)
+    # Correção exigida do parecer: compara AMBOS os campos byte a byte com a
+    # mesma constante que originou o PATCH do Step 2.
+    ok = rec['content'] == code and rec['default_content'] == code
+    print(rid, 'content == código:', rec['content'] == code,
+          '| default_content == código:', rec['default_content'] == code)
+    if not ok: raise SystemExit(1)
+cap=fetch('tuqmssgmvujp6jo')
+print('doutrina presente em captions:', all(x in cap['content'] for x in
   ['UNA SOLA acción → COMENTAR','BAJO ESFUERZO','PROHIBIDO','PRECEDENCIA']))
 PY
 ```
-Esperado: `True` nas duas linhas. (Rode **depois** da Task 3 estar commitada; antes disso o texto do código ainda é o antigo.)
+Esperado: `True` para `content` **e** para `default_content` dos dois registros, e exit 0. (Rode **depois** da Task 3 estar commitada; antes disso o texto do código ainda é o antigo.)
 
 ---
 
@@ -797,7 +811,7 @@ curl -s -X POST https://staging-prompt-factory.readclarito.com/api/generate-capt
 - nenhum CTA pede história/experiência/resposta longa;
 - os 3 CTAs **não se repetem** entre si.
 
-Se algum critério falhar, o problema é o texto do prompt (dados no PB), não o código: ajuste o `content` e repita — leva 60s para o cache do Express expirar (`PROMPT_CACHE_TTL_MS`).
+**O modelo PODE falhar as regras mesmo com o prompt correto** (correção exigida do parecer) — o critério de aceite não é garantido pelo texto do prompt. Se algum critério falhar, ajuste `content` **e** `default_content` no PB (mesma constante, como na Task 6) e repita — leva 60s para o cache do Express expirar (`PROMPT_CACHE_TTL_MS`). **Ajustar o override até o critério ficar verde é requisito do aceite ANTES de promover (Task 8): não promova com critério vermelho.**
 
 - [ ] **Step 5: Gere falas com `commentFocus` ligado**
 
@@ -806,7 +820,7 @@ curl -s -X POST https://staging-prompt-factory.readclarito.com/api/generate-spee
   -H "Authorization: Bearer $TOK" -H 'Content-Type: application/json' \
   -d '{"quantity":6,"commentFocus":true,"existingSpeeches":[]}' | python3 -m json.tool
 ```
-**Critério de aceite:** 6 falas voltam (nenhuma foi descartada pelo filtro), nenhum `cta_type` é `experiencia`, e cada fala termina em gatilho respondível em 1-3 palavras.
+**Critério de aceite:** 6 falas voltam (nenhuma foi descartada pelo filtro), nenhum `cta_type` é `experiencia`, e cada fala termina em gatilho respondível em 1-3 palavras. Mesma regra do Step 4 (correção exigida do parecer): o modelo pode falhar o formato mesmo com o prompt correto — ajuste o override e repita; critério verde é requisito antes de promover.
 
 ⚠️ Se **menos de 6** voltarem, o modelo emitiu `experiencia` e o filtro derrubou (só acontece no caminho `json_object`, com provider sem structured output). Ver R-3.
 
@@ -824,7 +838,7 @@ Em `/prompt-factory/bulk`, gere um lote de vídeo. Abra 5 prompts na fila e conf
 
 **Files:** nenhum. É operação.
 
-- [ ] **Step 1: Peça o OK do Alex** com o resultado das Tasks 7.4–7.7 colado.
+- [ ] **Step 1: Peça o OK do Alex** com o resultado das Tasks 7.4–7.7 colado. Peça **só com o critério de aceite verde**: se o modelo falhou regras mesmo com o prompt correto, o override já deve ter sido ajustado e revalidado (correção exigida do parecer) — não promova com critério vermelho.
 
 - [ ] **Step 2: Fotografe o estado da prod (rollback)**
 
@@ -853,7 +867,7 @@ curl -s "https://prompt-factory.readclarito.com/prompt-factory/$BUNDLE" | grep -
 
 - [ ] **Step 4: Aplique os dois prompts no PB de prod**
 
-Mesmo procedimento da Task 6, trocando o host por `https://prompt-factory-pb.readclarito.com`, o env por `~/.secrets/pb-superuser-prod.env` e os ids por `5lnfnjku2sc2a6b` (captions) / `wsgob7wdmjii9an` (speeches). Preferir a UI `/prompt-factory/ai-prompts` da prod.
+Mesmo procedimento da Task 6, trocando o host por `https://prompt-factory-pb.readclarito.com`, o env por `~/.secrets/pb-superuser-prod.env` e os ids por `5lnfnjku2sc2a6b` (captions) / `wsgob7wdmjii9an` (speeches). **O PATCH envia `content` e `default_content` da mesma constante e o pós-check compara ambos byte a byte, exatamente como na Task 6.** Preferir a UI `/prompt-factory/ai-prompts` da prod.
 
 - [ ] **Step 5: Repita as validações 7.4 e 7.5 contra a prod** e cole o resultado no handoff de volta.
 
@@ -866,9 +880,9 @@ Mesmo procedimento da Task 6, trocando o host por `https://prompt-factory-pb.rea
 | Fase | O quê | Ambiente | Reversível em |
 |---|---|---|---|
 | **A** | Tasks 1-5 (código + testes), commits atômicos | local | `git revert` |
-| **B** | Task 6 — PATCH `ai_prompts` no **staging** | staging (PB) | 1 clique ("Restaurar padrão") ou PATCH do `.before.json` |
+| **B** | Task 6 — PATCH `ai_prompts` (`content` + `default_content`) no **staging** | staging (PB) | 1 clique ("Restaurar padrão") ou PATCH do `.before.json` |
 | **C** | Task 7 — push → deploy automático + validação ponta a ponta | staging (app) | redeploy do commit anterior |
-| **D** | Task 8 — deploy da prod + PATCH `ai_prompts` da prod | prod | `git_commit_sha=<sha anterior>` + redeploy; PB volta pelo `.before.json` |
+| **D** | Task 8 — deploy da prod + PATCH `ai_prompts` da prod (`content` + `default_content`) | prod | `git_commit_sha=<sha anterior>` + redeploy; PB volta pelo `.before.json` |
 
 **PB-only vs código:**
 - **Só PB, sem deploy:** o system prompt de captions e o de falas (Task 6/8.4). É o único pedaço que muda o comportamento da IA **sem** subir código, e o único com rollback instantâneo.
@@ -909,7 +923,7 @@ npm run build
 
 **R-6 — Deploy duplicado.** Push e API no mesmo ciclo já derrubou app para 503 (staging e jrnetwork). O plano usa **push** para staging e **API** para prod, nunca os dois no mesmo commit. Se o build do push falhar, o certo é **pushar um commit novo**, não chamar a API.
 
-**R-7 — Divergência código ↔ PB.** Depois desta PF há duas cópias do mesmo texto (constante no código, `content` no PB). Se alguém editar só uma, o comportamento diverge silenciosamente entre "restaurar padrão" e o estado atual. Mitigação: o Step 6.3 compara as duas byte a byte; repita essa comparação sempre que mexer no prompt.
+**R-7 — Divergência código ↔ PB.** Depois desta PF há duas cópias do mesmo texto (constante no código, `content`/`default_content` no PB). Se alguém editar só uma, o comportamento diverge silenciosamente entre "restaurar padrão" e o estado atual. Mitigação: o Step 6.3 compara **os dois campos** byte a byte com a constante; repita essa comparação sempre que mexer no prompt.
 
 ---
 
@@ -932,7 +946,7 @@ npm run build
 
 | Camada | Como voltar | Tempo |
 |---|---|---|
-| Prompt no PB (captions/speeches) | Botão **"Restaurar padrão"** em `/ai-prompts` (grava `content=''` → o Express cai no factory) **ou** PATCH com o `content` de `docs/plans/pf1-rollback/<amb>-<key>.before.json` | segundos (+60s de cache) |
+| Prompt no PB (captions/speeches) | Botão **"Restaurar padrão"** em `/ai-prompts` (grava `content=''` → o Express cai no factory) **ou** PATCH com `content` **e** `default_content` de `docs/plans/pf1-rollback/<amb>-<key>.before.json` | segundos (+60s de cache) |
 | Código no staging | redeploy do commit anterior | ~2 min |
 | Código na prod | `git_commit_sha=<sha do Step 8.2>` + redeploy pela API | ~3 min |
 | Só a regra de anexação (D-2) | reverter as 2 linhas de `promptEngine.js` e redeployar | 1 commit |
@@ -945,7 +959,7 @@ npm run build
 
 | Item do handoff | Onde |
 |---|---|
-| §4.1 `ai_prompts` no PB, sem deploy, com o texto novo na íntegra | Task 3 (texto) + Task 6 (staging) + Task 8.4 (prod); verificação de `content == default_content` já feita e registrada na tabela de contexto |
+| §4.1 `ai_prompts` no PB, sem deploy, com o texto novo na íntegra | Task 3 (texto) + Task 6 (staging) + Task 8.4 (prod); PATCH envia `content` e `default_content` da mesma constante e o pós-check (Step 6.3) compara ambos byte a byte; o estado prévio `content == default_content` já foi verificado e registrado na tabela de contexto |
 | §4.2 `captionTemplates` + `generateCaption`, determinismo, formato, `CAPTION_FROM_SPEECH_TEXT` intacto | Tasks 1 e 2 |
 | §4.3 aposentar `experiencia` | Task 4 (D-4) |
 | §4.3 adicionar `commentFocus` | Task 5 (D-5) |

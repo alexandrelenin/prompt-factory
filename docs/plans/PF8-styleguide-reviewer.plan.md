@@ -70,7 +70,7 @@
    ↓
 PARTE A (style-guide)  →  verificação → religar cron no Contabo + matar cron do druska
    ↓
-PARTE B (ai_reviewer)  →  alinhar prompt à doutrina PF-1 (sequenciar com PF-1) → ligar gradual → observar
+PARTE B (ai_reviewer)  →  alinhar prompt à doutrina PF-1 (sequenciar com PF-1) → calibração read-only do threshold → ligar gradual → observar
 ```
 
 **Sequenciamento com outras PF:** PARTE B item "critério de CTA" deve rodar **depois/junto** da PF-1
@@ -112,12 +112,24 @@ A PARTE A não depende de nada e pode ir primeiro.
    APP_URL=http://localhost:3050
    ```
    > O script default (`pb.institutosintonia.com.br` / `nlcuerhphhsx5colix4qteam-…`) está errado — **sempre via .env**, nunca default.
-3. **Teste 1 — dry-run** (valida auth + fetch sem gastar OpenAI nem reiniciar container):
+3. **Conferir no host real que o `CONTAINER_NAME` ainda resolve** (correção do parecer PF-8 — antes de qualquer refresh):
+   ```bash
+   ssh alex@contabo "docker inspect marv90lu59ix8894wbjzqaqe >/dev/null && echo CONTAINER_RESOLVE_OK || echo CONTAINER_RESOLVE_FAIL"
+   ```
+   Esperado: `CONTAINER_RESOLVE_OK`. Se falhar (container renomeado/recriado no Contabo), atualizar
+   `CONTAINER_NAME` no `.env` **antes** de rodar o refresh — nunca executar com um nome que não resolve no host real.
+4. **Teste 1 — dry-run** (valida auth + fetch sem gastar OpenAI nem reiniciar container):
    ```bash
    ssh alex@contabo "cd ~/pb-promptfactory/refresh && node refresh-style-guide.js --dry-run"
    ```
    Esperado: `Authenticated as superuser …`, refs fetchados, `result=DRY_RUN` no log.
-4. **Teste 2 — 1 refresh REAL manual** (única execução que reinicia o container de prod, ~5s downtime):
+5. **Backup verificável do JSON DENTRO do container** (correção do parecer PF-8 — antes do `docker cp` do refresh real):
+   ```bash
+   ssh alex@contabo "docker exec marv90lu59ix8894wbjzqaqe bash -c 'cp /app/competitor-style-guide.json /app/competitor-style-guide.json.bak-\$(date +%F) && sha256sum /app/competitor-style-guide.json /app/competitor-style-guide.json.bak-\$(date +%F)'"
+   ```
+   Esperado: os dois `sha256sum` **idênticos** (backup verificável). Registrar o hash no log do plano — é este
+   arquivo (dentro do container) que o rollback da seção 6 restaura.
+6. **Teste 2 — 1 refresh REAL manual** (única execução que reinicia o container de prod, ~5s downtime):
    ```bash
    ssh alex@contabo "cd ~/pb-promptfactory/refresh && node refresh-style-guide.js"
    ```
@@ -133,10 +145,14 @@ A PARTE A não depende de nada e pode ir primeiro.
    `comment_triggers`, `emotional_arc`, `language_note`) — o script valida antes de deploy, mas conferir o que
    está dentro do container garante que o boot do server.js não vai lançar `throw` (server.js:249-251 lê o JSON
    no boot e monta o `guideSection` em `:253-258`).
-3. Health da API após o restart: `curl -s https://prompt-factory.readclarito.com/api/health` → `{"status":"ok",…}`.
-4. (Opcional, sem deploy) gerar 1 fala/caption de teste pela UI e conferir que o texto segue os padrões novos;
-   a anexação do `guideSection` ao system prompt ocorre no boot (`server.js:253-258` + `:1073` p/ outfits etc.) —
-   como o prompt não é logado, a evidência prática é o `generated_at` dentro do container + health ok.
+3. Conferir que o backup de A.2 passo 5 segue no container:
+   `docker exec marv90lu59ix8894wbjzqaqe ls -l /app/competitor-style-guide.json.bak-*` (conferir o sha256 registrado).
+4. Health da API após o restart: `curl -s https://prompt-factory.readclarito.com/api/health` → `{"status":"ok",…}`.
+5. (Opcional, sem deploy) gerar 1 fala/caption de teste pela UI e conferir que o texto segue os padrões novos.
+   **Correção de referência (parecer PF-8):** o `guideSection` é MONTADO no boot (`server.js:253-258`), mas é
+   CONCATENADO ao system prompt na montagem de falas (`:368`) e de captions (`:511`); `:1073` é o uso em outfits —
+   não é “a anexação do boot”. Como o prompt não é logado, a evidência prática é o `generated_at` dentro do
+   container + health ok.
 
 ### A.4 Religar o cron (só após A.3 OK)
 1. **No Contabo** — instalar as units systemd (ajustar `User=`/`WorkingDirectory=` para o path do Contabo) OU
@@ -197,16 +213,27 @@ A PARTE A não depende de nada e pode ir primeiro.
 - Deploy: commit + deploy do server.js no Contabo (docker cp + restart — mesmo padrão do refresh; ou rebuild).
   **Backup do server.js atual antes** (cp para `server.js.bak-<data>` dentro do container/host).
 
-### B.3 Ligar com segurança (modo gradual — não existe dry-run no código)
+### B.3 Ligar com segurança (modo gradual — não existe dry-run no revisor: o primeiro lote já grava decisões)
 O revisor é on-demand (botão "Revisar pendentes"), pós-save, teto 20/call — ligar NÃO é disparar nada
 automaticamente. Passos:
 1. Com `enabled=false` (estado atual), conferir na UI/PB quantos pendentes existem:
    filtro `reviewer_reason = ""` em `generated_prompts` (PB admin) — dimensiona o volume.
-2. PATCH no PB (exige aprovação Alex): `ai_reviewer_config.enabled = true` (cache 60s no server).
-3. **1 lote de observação:** clicar "Revisar pendentes" uma vez (ou `curl -X POST /api/review-pending` com JWT),
+2. **Calibração read-only ANTES de ligar** (correção do parecer PF-8): mudar os pesos (B.2) e manter
+   `score_threshold=7` altera a taxa de aprovação sem amostra de referência. Antes do `enabled=true`:
+   a. Selecionar uma **amostra representativa** dos pendentes (ex.: 20 itens cobrindo captions e falas,
+      CTA de baixo esforço e multi-ação, contextos variados).
+   b. Avaliar e registrar a amostra com os pesos 3/2/2/3 (COERÊNCIA 0-3 + ORIGINALIDADE 0-2 + QUALIDADE 0-2 +
+      CTA 0-3), anotando nota e razão por item — **read-only**: nenhum PATCH em `generated_prompts` nesta
+      etapa, pois o primeiro lote real já grava decisões (não existe dry-run no revisor).
+   c. **Decidir formalmente** (registrar a decisão no log do plano/runbook) se `score_threshold=7` continua
+      adequado aos pesos 3/2/2/3. Se a calibração indicar outro valor, fixar o novo threshold **aqui**, antes
+      de ligar; o PATCH de `score_threshold` entra no mesmo gate do `enabled=true`.
+3. PATCH no PB (exige aprovação Alex): `ai_reviewer_config.enabled = true` (+ `score_threshold` novo, se a
+   calibração do passo 2 decidiu mudar) (cache 60s no server).
+4. **1 lote de observação:** clicar "Revisar pendentes" uma vez (ou `curl -X POST /api/review-pending` com JWT),
    inspecionar o retorno `{reviewed, approved, rejected, estimated_cost}` e as razões dos reprovados no PB
    (`reviewer_pass=false` + `reviewer_reason`). Validar: notas coerentes, sem falha de provider, sem rejeição em massa absurda.
-4. Se ok → usar normalmente (é manual; não há cron de revisão a religar).
+5. Se ok → usar normalmente (é manual; não há cron de revisão a religar).
    Se estranho → rollback imediato (B.5) e revisar critérios/provider.
 
 ### B.4 Observabilidade do que reprovou
@@ -242,6 +269,8 @@ automaticamente. Passos:
 | 6 | PB alvo de versão antiga (sem `_superusers`) → "Something went wrong" persistente | 🟡 | A.1.5 verifica versão/coleção antes; apontar para o PB de prod correto |
 | 7 | Reprovar em massa pendentes antigos (janela de repetição 7d + itens acumulados) | 🟢 | Esperado; revisor é pós-save e nada filtra manifesto; revisar razões no lote de observação |
 | 8 | WAF do Cloudflare bloqueando login de superuser no PB público | 🟡 | Fallback: `PB_URL=http://10.0.1.8:8080` (interno, de dentro do Contabo) |
+| 9 | Manter `score_threshold=7` com pesos novos 3/2/2/3 sem amostra de referência → taxa de aprovação muda às cegas | 🟡 | Calibração read-only (B.3 passo 2) avalia amostra representativa e decide formalmente o threshold antes do `enabled=true` |
+| 10 | Refresh sem backup verificável do JSON → rollback impossível se o JSON novo quebrar o boot | 🟢 | A.2 passo 5: backup sha256 dentro do container antes do `docker cp`; A.3 passo 3 confere o arquivo |
 
 ---
 
@@ -250,7 +279,7 @@ automaticamente. Passos:
 | O quê | Como |
 |---|---|
 | Revisor | PATCH `ai_reviewer_config.enabled=false` (efeito <60s) — **rollback primário** |
-| Style-guide | Restaurar o JSON anterior: backup de `src/lib/competitor-style-guide.json` (ou do arquivo dentro do container) → `docker cp` + `docker restart` |
+| Style-guide | Restaurar o backup verificável de A.2 passo 5: `docker exec marv90lu59ix8894wbjzqaqe cp /app/competitor-style-guide.json.bak-<data> /app/competitor-style-guide.json` (conferindo o sha256 registrado) → `docker restart` |
 | Cron de refresh | `sudo systemctl disable --now pf-refresh-style-guide.timer` (Contabo) |
 | server.js (se alterado no B.2) | Restaurar `server.js.bak-<data>` + restart |
 | Nada de wipe/PATCH destrutivo em PB | Restrição dura: só PATCH em registros existentes |
@@ -263,6 +292,8 @@ automaticamente. Passos:
 - [ ] `docker exec marv90lu59ix8894wbjzqaqe cat /app/competitor-style-guide.json` → generated_at > 31/05
 - [ ] `/api/health` 200 após o restart
 - [ ] cron ativo no Contabo + cron antigo removido no druska
+- [ ] Calibração read-only registrada: amostra representativa avaliada com pesos 3/2/2/3 + decisão formal do `score_threshold` (B.3 passo 2)
+- [ ] Backup verificável do JSON dentro do container com sha256 registrado (A.2 passo 5) + `CONTAINER_NAME` confirmado resolvendo no host real (A.2 passo 3)
 - [ ] `ai_reviewer_config.enabled=true` (com provider decidido) — 1 lote de observação inspecionado
 - [ ] Prompt do revisor com critério de CTA (se aplicado junto à PF-1) — deploy verificado
 - [ ] Lista de reprovados visível no painel/PB (`reviewer_pass=false` + reasons)

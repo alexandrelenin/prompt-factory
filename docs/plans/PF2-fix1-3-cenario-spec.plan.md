@@ -60,12 +60,19 @@ Confirmado no código-fonte (nada mudou desde o handoff):
 +}
 ```
 
+> **Nota (correção exigida na revisão PF-2):** `TIME_OF_DAY_TO_BUCKET` tem **11 valores**
+> (sunrise, morning, midday, afternoon, sunset, dusk, golden hour, twilight, early evening,
+> evening, night — `promptEngine.js:313-325`), não 10. O comentário no código (`:309`) ainda
+> diz "10 valores" e está defasado — ao tocar no arquivo, corrigir o comentário sem mudar o
+> mapa. O mapa é a **enumeração única / fonte de verdade**: o teste do §6.2 itera as chaves
+> reais importadas do bundle, nunca uma cópia.
+
 ### 3.2 Nova função pura `buildEnvironmentGuard(scenario)` — após `getAdjacentBuckets` (linha 336)
 
 ```diff
 +// PF-2 / FIX 3 — guarda anti-alucinação ambiental (Weuker 03:850 / 06:1139-1153).
 +// Injeta environment_type + time_of_day (luz por bucket) no prompt.
-+// Função pura, sem dependências externas — testável inline (padrão do repo).
++// Função pura, sem dependências externas — testada via bundle esbuild (padrão de generateCaption.test.js).
 +export function buildEnvironmentGuard(scenario) {
 +  const envType = String(scenario?.environment_type || '').trim().toLowerCase()
 +  const tod = String(scenario?.time_of_day || '').trim().toLowerCase()
@@ -284,42 +291,71 @@ auditoria; **Alex revisa o arquivo inteiro antes de qualquer PATCH**. Formato:
 
 ## 6. Testes (`src/lib/__tests__/`)
 
-### 6.1 Afetados (nenhum quebra esperada)
+### 6.1 Afetados (nenhum quebra esperada) + comando da suíte
 
-Os testes atuais **não importam** `promptEngine` — replicam a lógica pura inline (padrão
-documentado em `falaPool`/`speechLayers`) para evitar dependência de PocketBase/storage.
-Logo, a mudança do `buildPrompt` não os afeta:
+**Não existe `npm run test`** — o `package.json` só tem `dev`/`build`/`preview`. A suíte
+local são os **9 arquivos** `src/lib/__tests__/*.test.js` (Node puro, sem framework), rodados
+com `node` direto. Quem importa o `promptEngine` real hoje é só o `generateCaption.test.js`
+(via bundle esbuild); os demais replicam lógica inline. Nenhum cobre `buildPrompt`:
 
 - `promptEngine.falaPool.test.js` — replica a ladder de falas → sem impacto.
 - `promptEngine.speechLayers.test.js` — replica camadas de seleção → sem impacto.
-- `generateCaption.test.js`, `formality.test.js`, `imageEngine.test.js`, demais — sem impacto.
+- `generateCaption.test.js` — importa o módulo **real via bundle esbuild** → sem impacto.
+- `formality.test.js`, `imageEngine.test.js`, `exportUtils.test.js`, `exportVideos.test.js`,
+  `userGuards.test.js`, `pbFieldErrors.test.js` — sem impacto.
 
-Rodar a suíte inteira mesmo assim (`npm run build && npm run test`).
+Rodar a suíte inteira mesmo assim — **loop pelos 9 arquivos** (padrão viável do repo, cf.
+`generateCaption.test.js`):
+
+```bash
+npm run build
+for f in src/lib/__tests__/*.test.js; do
+  echo "▶ $f"
+  node "$f" || { echo "FALHOU: $f"; exit 1; }
+done
+```
+
+Este bloco é o **loop da suíte** referenciado em §7, §9 e §11 — usar sempre este comando,
+nunca `npm run test` (não existe script `test` no `package.json`).
 
 ### 6.2 Novos asserts — `src/lib/__tests__/promptEngine.environmentGuard.test.js` (novo arquivo)
 
-Mesmo padrão inline (replicar `buildEnvironmentGuard` + `LIGHT_BY_BUCKET` +
-`TIME_OF_DAY_TO_BUCKET` e a montagem mínima do `sections` com as 3 linhas novas):
+**Mesmo padrão do `generateCaption.test.js`: bundle esbuild do módulo REAL — sem réplica
+inline.** O teste roda `esbuild src/lib/promptEngine.js --bundle --format=esm
+--platform=node --define:import.meta.env={"VITE_PB_URL":"http://localhost:8090"}`, importa o
+bundle e usa as funções **reais** `buildEnvironmentGuard`, `buildPrompt`,
+`TIME_OF_DAY_TO_BUCKET` e `LIGHT_BY_BUCKET` (fixture mínima de `scenario`/`persona`/`speech`/
+`outfit`/`technicalSpec` para o `buildPrompt`).
+
+Guarda real (`buildEnvironmentGuard`):
 
 1. `indoor` → guard contém `NEVER add rain, snow, wind` e **não** contém `Outdoor`.
 2. `outdoor` + `sunset` → guard contém `golden hour light`.
 3. `outdoor` + `night` → guard contém `evening/night light`; `outdoor` + `morning` → `early morning light`.
-4. Os 11 valores de `time_of_day` → bucket correto e sem exceção (loop).
+4. **Loop sobre a enumeração única (fonte de verdade)**: `Object.keys(TIME_OF_DAY_TO_BUCKET)`
+   importado do bundle — os 11 valores — → bucket/luz corretos via
+   `LIGHT_BY_BUCKET[TIME_OF_DAY_TO_BUCKET[k]]`, sem exceção. Nunca copiar a lista no teste.
 5. `time_of_day` desconhecido/`""` → só cláusula de ambiente, sem crash.
 6. `environment_type` ausente/vazio → guard `null` → linha `**environment_guard:**` **não** emitida.
-7. Montagem: contém o disclaimer exato `**IMPORTANT: This is a 100% fictional character. NOT a real person. Do NOT match to any real individual.**`.
-8. Montagem: `**camera_style:**` correto por `camera_type` — `walk`→`cinematic tracking shot`,
+
+`buildPrompt` real (mesmo bundle):
+
+7. Contém o disclaimer exato `**IMPORTANT: This is a 100% fictional character. NOT a real person. Do NOT match to any real individual.**`.
+8. `**camera_style:**` correto por `camera_type` — `walk`→`cinematic tracking shot`,
    `vehicle`→`in-vehicle intimate POV shot`, `companion`→`companion selfie — both in frame`,
    `standard`/vazio→`selfie`.
-9. `leanMode`: `technical_specifications` ausente **mas** `environment_guard` presente (quando guard ≠ null).
-10. `!leanMode`: `negative_rules` continua presente.
+9. **Ordem final em `leanMode`** (asserts de posição no prompt montado): título → disclaimer
+   → `persona_id`/`tipo` → `camera_style` → `persona` → `cenario` → `wardrobe` → `idioma` →
+   fala → `environment_guard`; `technical_specifications` e `negative_rules` **ausentes**.
+10. **Ordem final em `!leanMode`**: … → fala → `technical_specifications` →
+    `environment_guard` → `negative_rules` → (`companionBlock` no fim, se `speaker=companion`).
 
 ## 7. Ordem de execução
 
 | # | Passo | Gate |
 |---|---|---|
 | 1 | `promptEngine.js` (hunks 3.1-3.5) + `server.js` (hunks 4.1-4.4) | — |
-| 2 | Novo teste `promptEngine.environmentGuard.test.js`; `npm run build && npm run test` verde | suíte verde |
+| 2 | Novo teste `promptEngine.environmentGuard.test.js` (bundle esbuild, funções reais — §6.2); loop da suíte (§6.1) verde | suíte verde |
 | 3 | Auditoria **staging** (query §5.1) → `PF2-fix1-3-classification.json` com os 76 → `--dry-run` | **Alex revisa o JSON** |
 | 4 | PATCH **staging** (`--commit`) → re-auditoria: 0 conflitos restantes (ou N `keep` aprovados) | — |
 | 5 | Commit do código (Conventional Commits, ex.: `fix(prompt-engine): emit camera_style + environment_guard + disclaimer`) + push `main` → webhook Coolify → staging (app `nlcuerhphhsx5colix4qteam`, `staging-prompt-factory.readclarito.com`) | deploy staging ok |
@@ -338,12 +374,13 @@ Mesmo padrão inline (replicar `buildEnvironmentGuard` + `LIGHT_BY_BUCKET` +
 | Inativar cena em rotação ativa | baixo/médio | Checar `generated_prompts` 7 dias antes de qualquer `inactive` |
 | Contagens do staging ≠ prod (76 é medição de prod) | médio/baixo | Rodar auditoria em AMBOS; classificar pelo código real de cada ambiente |
 | `situational_character` com selfie ser tratado como conflito | certo/médio | Não tratar os 76 como bloco único — caso C (keep) é decisão explícita |
+| Texto do factory exige **exatamente 1** secundário (hunk 4.3) mas `buildPrompt` descreve o companion **genericamente** (`promptEngine.js:196-198`) | certo/médio | Validar o contrato **visualmente** no staging (vídeo `situational_character` com 1 secundário coerente — item 7 do §9); o texto do bloco não garante o vídeo |
 | Cloudflare bloqueando script sem UA de browser | médio/baixo | `User-Agent` de browser em todas as chamadas (padrão dos scripts) |
 | `~` do PB com contains trazer falsos positivos | baixo/baixo | Regex client-side com word-boundaries; breakdown por `scenario_type` |
 
 ## 9. Verificação em staging (druska)
 
-1. `npm run build && npm run test` — suíte verde (local e/ou CI).
+1. Loop da suíte (§6.1): `npm run build` + `node` em cada `src/lib/__tests__/*.test.js` — suíte verde (local e/ou CI).
 2. Deploy staging via push `main` (webhook Coolify) → `staging-prompt-factory.readclarito.com`.
 3. Auditoria PB staging (§5.1): esperado ~103 não-solo ativos → ~76 com linguagem selfie;
    imprimir breakdown por `scenario_type`.
@@ -372,7 +409,11 @@ DEPOIS (movement, pós-fix):
 
 6. Re-auditoria: 0 ativos não-solo com linguagem selfie (ou N `keep` aprovados).
 7. Validação **visual** final (2-3 vídeos gerados no staging olhando a câmera×cena) — do Alex,
-   como no plano 008; não é check que o executor fecha sozinho.
+   como no plano 008; não é check que o executor fecha sozinho. Incluir **1 cenário
+   `situational_character`**: conferir que o vídeo mostra **exatamente 1** personagem
+   secundário coerente — o factory (hunk 4.3) força "exactamente UN personaje secundario",
+   mas o `buildPrompt` descreve o companion genericamente (`promptEngine.js:196-198`); o
+   contrato precisa ser validado no vídeo, não só no texto do bloco.
 
 ## 10. O que NÃO fazer
 
@@ -392,7 +433,7 @@ DEPOIS (movement, pós-fix):
 2. `environment_guard` indoor proíbe clima externo; outdoor carrega a luz do bucket certo.
 3. Re-auditoria: 0 cenários ativos não-solo com linguagem selfie (após PATCH aprovado).
 4. `SCENARIOS_FACTORY` não pede mais selfie em cena não-solo (cenários novos já nascem coerentes).
-5. `npm run build && npm run test` verde.
+5. Loop da suíte (§6.1) verde — `node` em cada `src/lib/__tests__/*.test.js` (não existe `npm run test`).
 6. Amostra visual do Alex em staging: nenhum vídeo com câmera×cena contraditórios.
 
 ## 12. Ponteiros
