@@ -5,6 +5,10 @@ import { filterByFormality, getAdjacentFormality, FORMALITY_ORDER } from './form
 // Plan 003: lógica de formalidade movida p/ formality.js (puro, testável). Re-export
 // preserva a superfície pública (getAdjacentFormality/FORMALITY_ORDER eram exportados daqui).
 export { getAdjacentFormality, FORMALITY_ORDER }
+// PF-2: SCENARIO_TYPE_TO_CAMERA_TYPE movido p/ vehicleSpecGuard.js (puro, testável em
+// node puro) para que motor e guarda leiam o mesmo mapa. Re-export preserva a API.
+import { SCENARIO_TYPE_TO_CAMERA_TYPE } from './vehicleSpecGuard.js'
+export { SCENARIO_TYPE_TO_CAMERA_TYPE }
 
 // Bulk/auto paths usam SEMPRE a spec padrão (selfie) de forma determinística;
 // formatos alternativos (daughter/dialogue/walk) são escolhidos manualmente no PromptGenerator.
@@ -391,14 +395,11 @@ export function buildEnvironmentGuard(scenario) {
 // ═══════════════════════════════════════════════════════════════
 // VARIAÇÃO DE CENA — SCENARIO_TYPE → CAMERA_TYPE (Phase 20 / VAR-05)
 // Mapeamento canônico: scenario_type enum → camera_type enum.
+// Mora em ./vehicleSpecGuard.js desde a PF-2 (mesmo padrão do Plan 003 com
+// formality.js): a guarda de coerência spec×cenário precisa ler o MESMO mapa
+// em node puro, sem a cadeia Vite. Importado/re-exportado no topo — a API
+// pública daqui não muda.
 // ═══════════════════════════════════════════════════════════════
-
-export const SCENARIO_TYPE_TO_CAMERA_TYPE = {
-  'solo': 'standard',
-  'situational_character': 'companion',
-  'vehicle': 'vehicle',
-  'movement': 'walk',
-}
 
 export const NON_SOLO_SCENARIO_TYPES = ['situational_character', 'vehicle', 'movement']
 
