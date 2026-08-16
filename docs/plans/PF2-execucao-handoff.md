@@ -3,8 +3,22 @@
 **Data:** 2026-08-15 · **Atualizado:** 2026-08-16 (correções da revisão de código)
 **Branch:** `pf-2-fix13` (worktree `/home/alex/projects/pf2`)
 **Plano executado:** `docs/plans/PF2-fix1-3-cenario-spec.plan.md` (APROVADO em `REVISAO-PF-2026-08-15.md`)
-**Estado:** código pronto e testado; **dados aplicados em STAGING**; **prod intocado**.
-**Não houve push, merge nem deploy** — conforme a instrução do despacho.
+**Estado (16/08, fim do dia):** ✅ **PF-2 COMPLETA EM PRODUÇÃO** — código mergeado, pushado e
+deployado nos dois ambientes; os 31 PATCHes aplicados em staging **e** em prod; guarda saindo
+`exit 0` nos dois; watchdog do cron ligado. Resta a validação **visual** do Alex (§5, passo 4).
+
+> ⚠️ **O deploy de prod subiu PF-2 + PF-1.** O app de prod usa `git_commit_sha=HEAD`, e entre o
+> push da PF-2 (`1afa36b`, 15:25) e o disparo do deploy (16:00) a sessão da PF-1 pushou o
+> trabalho dela — o HEAD do `main` já era `53f0dd3` ("merge: main (PF-2 FIX 1/3) na
+> pf-1-doutrina-cta"). É a armadilha já documentada no CLAUDE.md ("sobe o `main` HEAD do
+> momento, sem trava"); faltou reverificar o HEAD imediatamente antes de disparar.
+> **Alex decidiu manter** (16/08). Impacto medido da PF-1 em prod: os `ai_prompts` de prod
+> ainda têm os overrides ANTIGOS (nenhum contém `BAJO ESFUERZO`) e `getSystemPrompt` usa o
+> override quando existe — logo a doutrina nova da PF-1 **não está em vigor** para a geração
+> via IA. Ficaram ativos: o piso determinístico de legendas (`captionTemplates`, que não passa
+> por override), o filtro que impede gerar `cta_type='experiencia'` (legados intactos) e o
+> checkbox opt-in na tela de Falas. Nenhum dado alterado. O aceite de saída real da IA que a
+> revisão exigia para a PF-1 continua pendente — é gate da PF-1, não desta tarefa.
 
 Commits (na branch, nesta ordem):
 
@@ -337,14 +351,14 @@ Dry-run + commit + 2ª passada do script de dados: ver §2.
 
 | # | Passo | Quem | Estado |
 |---|---|---|---|
-| 1 | Revisar `docs/plans/PF2-fix1-3-classification.json` (as 70 entradas) | Alex | pendente |
-| 2 | Merge/push da branch `pf-2-fix13` → `main` | Alex | **não feito** (instrução do despacho) |
-| 3 | Deploy do **staging** (API-only, app `nlcuerhphhsx5colix4qteam`) — o código novo ainda **não** está no ar; hoje só os dados de staging estão corrigidos | Alex | pendente |
-| 4 | Validação **visual** em staging: 2-3 vídeos olhando câmera×cena, incluindo **1 `situational_character`** (o factory exige 1 secundário, mas `buildPrompt` descreve o companion genericamente — `promptEngine.js:200-202`; o contrato só se valida no vídeo) | Alex | pendente |
-| 5 | Auditoria + PATCH em **PROD** com o **mesmo mapa** (`--dry-run` → `--commit`) — os 31 ids existem lá e as descrições batem | Alex aprova, depois executar | **bloqueado por aprovação** |
-| 6 | Deploy de **prod** (manual, API/UI do Coolify — sobe o `main` HEAD) | Alex | **bloqueado por aprovação** |
-| 7 | Rodar `scripts/pf2-guard-vehicle-spec.mjs` contra prod **depois** do passo 5 — tem de sair `exit 0` | Alex | pendente (hoje sai `1` pelos 31 `movement` não patchados) |
-| 8 | **Ligar o cron da guarda**: `hermes cron resume 17d7d615ddf7` — só depois do **merge** (o wrapper lê `~/projects/prompt-factory`) **e** do passo 5 | Alex | job criado e **pausado** |
+| 1 | Revisar `docs/plans/PF2-fix1-3-classification.json` (as 70 entradas) | Alex | ✅ aprovado (16/08) |
+| 2 | Merge da branch `pf-2-fix13` → `main` + push | Alex | ✅ `1afa36b`, sem conflito; suíte 11/11 e build verdes no main pós-merge |
+| 3 | Deploy do **staging** | — | ✅ auto-deploy do push (`v6etcxui67txarlp1n17p0l7`, webhook, 1 container, 200). Bundle servido confere por conteúdo: disclaimer, `camera_style`, `environment_guard`, `golden hour light` |
+| 4 | Validação **visual**: 2-3 vídeos olhando câmera×cena, incluindo **1 `situational_character`** (o factory exige 1 secundário, mas `buildPrompt` descreve o companion genericamente — `promptEngine.js:200-202`; o contrato só se valida no vídeo) | Alex | ⏳ **ÚNICO PENDENTE** |
+| 5 | PATCH em **PROD** com o mesmo mapa | Alex aprovou 16/08 | ✅ `Patched: 31, Drift: 0, Erros: 0`; 2ª passada `Já no estado alvo: 31` (idempotente); re-auditoria `movement remanescentes: 0` |
+| 6 | Deploy de **prod** (API do Coolify no Contabo — 1 disparo, sem webhook) | Alex aprovou 16/08 | ✅ `w11rvjxxudghwt8vj1qxno70` → finished, commit `53f0dd3`; 200, 1 container, labels Traefik idênticos antes/depois. **Subiu PF-1 junto** — ver o aviso no topo |
+| 7 | `scripts/pf2-guard-vehicle-spec.mjs` contra prod tem de sair `exit 0` | — | ✅ era `exit 1` (31 `movement`), virou **`exit 0`** depois do PATCH. Staging idem |
+| 8 | **Ligar o cron da guarda** (`hermes cron resume 17d7d615ddf7`) | — | ✅ ativo, `15 8 * * *`, telegram. Linha de base gravada com **0 conflitos nos dois ambientes** — daqui pra frente ele só fala se regredir |
 
 Comandos prontos:
 
