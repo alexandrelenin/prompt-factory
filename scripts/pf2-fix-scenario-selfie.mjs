@@ -16,6 +16,9 @@
  *   - Guarda de drift: antes de escrever, confere que o valor ATUAL no banco é o
  *     que o mapa registrou como "antes". Divergiu → não escreve, conta como skip.
  *   - `--dry-run` é o padrão; escrever exige `--commit` explícito.
+ *   - PRODUÇÃO exige `PF2_PROD_OK=sim` no env (mesmo padrão do PF1_PROD_OK do PF-1) —
+ *     sem isso o script recusa escrever quando PB_URL aponta para a prod
+ *     (prompt-factory-pb.readclarito.com).
  *
  * Uso:
  *   set -a; . ~/.secrets/pb-superuser-staging.env; set +a
@@ -49,6 +52,14 @@ const EMAIL = process.env.PB_SUPERUSER_EMAIL ?? process.env.PB_ADMIN_EMAIL
 const PASSWORD = process.env.PB_SUPERUSER_PASSWORD ?? process.env.PB_ADMIN_PASSWORD
 if (!PB_URL || !EMAIL || !PASSWORD) {
   console.error('Faltam env vars: PB_URL + PB_SUPERUSER_EMAIL/PB_ADMIN_EMAIL + senha.')
+  process.exit(1)
+}
+// Gate técnico de produção (exigência da revisão de código 15/08):
+// escrever na prod exige PF2_PROD_OK=sim — mesma proteção do PF1_PROD_OK.
+const IS_PROD = /prompt-factory-pb\.readclarito\.com/.test(PB_URL)
+if (COMMIT && IS_PROD && process.env.PF2_PROD_OK !== 'sim') {
+  console.error('BLOQUEADO: PB_URL aponta para PRODUÇÃO. Escrever exige PF2_PROD_OK=sim no env ' +
+                '(e aprovação explícita do Alex). Use --dry-run para conferir antes.')
   process.exit(1)
 }
 
