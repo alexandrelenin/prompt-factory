@@ -1,16 +1,22 @@
 # PF-1 — Doutrina de CTA — Handoff de EXECUÇÃO
 
-**Branch:** `pf-1-doutrina-cta` (worktree `/home/alex/projects/pf1`) — **sem merge, sem push.**
+**Branch:** `pf-1-doutrina-cta` (worktree `/home/alex/projects/pf1`) — pushada e **mergeada em `main`**
+(`53f0dd3`) com autorização explícita do Alex em 16/08.
 **Plano seguido:** `docs/plans/PF1-doutrina-cta.plan.md` (APROVADO em `REVISAO-PF-2026-08-15.md`).
-**Data:** 2026-08-15.
+**Data:** 2026-08-15, concluído em 2026-08-16.
 
 ## Estado em uma linha
 
-Fase A (código, Tasks 1-5) **feita e testada**; Fase B (PATCH `ai_prompts` no **staging**, Task 6)
-**feita e verificada byte a byte**. Fases C e D (push/deploy do staging e promoção da prod)
-**não foram feitas** — dependem de push/aprovação, fora do mandato deste agente.
-⚠️ O aceite da saída da IA (Gate 2) **não pôde ser rodado**: a chave OpenAI do staging está
-**sem crédito** (`insufficient_quota`) — ver §5.
+**PF-1 no ar no staging, aceite fechado.** Fases A (código), B (PATCH `ai_prompts`), C (deploy do
+staging + validação ponta a ponta) **feitas**; **falta só a Fase D — promoção da prod**, que exige
+OK do Alex e tem uma ordem específica (§Gate 3: provider **antes** do deploy).
+
+> **Provider:** o app usa **OpenCode Go** (`ai_providers` no PB). A conta OpenAI está **fora de
+> uso** por decisão do Alex — não é caminho de contorno em nenhum passo deste documento.
+> Cuidado: `/api/health` e `estimateCostUsd()` dizem `gpt-4o-mini` **cravado no código** e mentem
+> sobre qual provider está ativo.
+
+Leitura rápida: §3-bis (aceite fechado) · §5-bis (provider) · §Gate 3 (o que falta).
 
 ---
 
