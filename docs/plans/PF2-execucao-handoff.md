@@ -1,6 +1,7 @@
 # PF-2 — FIX 1/3 — handoff de EXECUÇÃO
 
-**Data:** 2026-08-15 · **Branch:** `pf-2-fix13` (worktree `/home/alex/projects/pf2`)
+**Data:** 2026-08-15 · **Atualizado:** 2026-08-16 (correções da revisão de código)
+**Branch:** `pf-2-fix13` (worktree `/home/alex/projects/pf2`)
 **Plano executado:** `docs/plans/PF2-fix1-3-cenario-spec.plan.md` (APROVADO em `REVISAO-PF-2026-08-15.md`)
 **Estado:** código pronto e testado; **dados aplicados em STAGING**; **prod intocado**.
 **Não houve push, merge nem deploy** — conforme a instrução do despacho.
@@ -12,6 +13,18 @@ Commits (na branch, nesta ordem):
 | `1ae66a4` | `fix(prompt-engine)` — camera_style + environment_guard + disclaimer + factory |
 | `9dd86b8` | `chore(pf-2)` — mapa de classificação + script de PATCH + rollback |
 | `86e6766` | `chore(pf-2)` — PATCH aplicado em staging + amostra de prompts reais |
+| `97e4617` | `docs(pf-2)` — este handoff |
+| `ee503c1` | `fix(pf2)` — restaura `REVISAO-CODIGO-PF.handoff.md` removido por engano |
+| `a18e94c` | `fix(pf2)` — **bloqueante da revisão de código**: gate `PF2_PROD_OK=sim` no script de PATCH |
+| `e2d76bd` | `fix(export)` — **importante da revisão de código**: preserva disclaimer + camera_style no export por template |
+
+### Correções da revisão de código (`REVISAO-CODIGO-PF-2026-08-15.md`, §PF-2 — veredito REJEITADO)
+
+| Achado | Gravidade | Estado |
+|---|---|---|
+| Script de PATCH escrevia em prod só com `--commit`, sem gate técnico | 🔴 Bloqueante | ✅ `a18e94c` — recusa `--commit` contra `prompt-factory-pb.readclarito.com` sem `PF2_PROD_OK=sim`; dry-run continua o padrão |
+| `renderTemplate` descartava disclaimer e `camera_style` no export | 🟡 Importante | ✅ `e2d76bd` — ver §1, `src/lib/exportUtils.js` |
+| Sem guarda para o dia em que existir spec ativa `camera_type='vehicle'` | 🟡 Importante | ⚠️ **em aberto** — ver §4, item 2 |
 
 ---
 
@@ -48,16 +61,54 @@ Nada mais foi tocado: `pickCompatibleTechSpec`, `SCENARIO_TYPE_TO_CAMERA_TYPE`,
 | `:557` | regra de pessoas visíveis coerente com `situational_character` (exatamente 1 secundário) |
 | `:569` | **nova** instrução do `CAMPO environment_type` (hunk 4.4 do plano) — o campo já era `required` no json_schema (`:614,619`), agora nasce coerente com o lugar |
 
+### `src/lib/exportUtils.js` — preservação no export por template (`e2d76bd`)
+
+Correção do achado **Importante** da revisão de código. `renderTemplate` montava a saída a
+partir de blocos detectados no `final_prompt`, e o disclaimer caía em `header` e o
+`camera_style` em `meta` — **os dois blocos que ele não emite**. Resultado: quem exporta com
+um `export_templates` selecionado (`GeneratedPrompts` e `ProductionQueue`) entregava ao Veo3
+um prompt **sem as duas linhas novas**. O `environment_guard` escapava por acaso de
+ordenação, acumulado no bloco técnico.
+
+| Linha (pós-mudança) | Mudança |
+|---|---|
+| `:113-130` | `blocks` ganha `disclaimer` e `camera_style` como blocos próprios (antes eram engolidos por `header`/`meta`) |
+| `:131-136` | `detectBlock` reconhece `**IMPORTANT:` → `disclaimer` e `**camera_style:**` → `camera_style` |
+| `:190-196` | novo `alwaysOn` — as duas linhas saem **sempre** que existirem no prompt, logo após o cabeçalho |
+| `:223` | `body = [header, ...alwaysOn, ...bodySegments]` — mantém a ordem do prompt |
+
+Decisão de contrato: disclaimer e `camera_style` **não são partes do template** — são
+requisitos do prompt entregue ao Veo3. Por isso saem mesmo com todas as partes desligadas, e
+não ganharam chave em `EXPORT_PARTS` (nada muda para templates já cadastrados no banco).
+`persona_id`/`tipo` continuam fora do export, e prompt **legado** (sem as linhas novas)
+exporta byte a byte como antes — os blocos ficam vazios e nada é injetado, o que preserva a
+paridade EXPORT-07 (`renderTemplate(default) === formatPromptForExport + caption`).
+
+Ordem final do export por template:
+
+```
+# 08:00 - Prompt 1
+**IMPORTANT: This is a 100% fictional character. NOT a real person. Do NOT match to any real individual.**
+**camera_style:** cinematic tracking shot
+**persona:** … → **cenario:** → **wardrobe:** → **idioma:** → **fala:**
+**technical_specifications:** … → **environment_guard:** … → **negative_rules:** …
+(caption)
+```
+
 ### `src/lib/__tests__/promptEngine.environmentGuard.test.js` (novo)
 
 Bundle esbuild do módulo **REAL** (padrão `generateCaption.test.js`), **sem réplica inline**.
-**39 asserts**, incluindo:
+**45 asserts** (eram 39 antes da correção de export), incluindo:
 
 - o loop do item (4) itera `Object.keys(TIME_OF_DAY_TO_BUCKET)` **importado do bundle** — os 11
   valores, nunca uma cópia — e valida bucket+luz em cada um;
 - ordem dos blocos em `leanMode` e `!leanMode`, com `companionBlock` no fim;
 - degradação graciosa (campos ausentes → sem linha, sem exceção);
-- **(13) compatibilidade de export** — exigência do parecer da revisão (§PF-2).
+- **(13) export** — reescrito em `e2d76bd`: antes o assert *congelava* a perda do disclaimer e
+  do `camera_style` no `renderTemplate`; agora **exige a preservação** — presença nos dois
+  caminhos (legado e template), ordem cabeçalho → disclaimer → camera_style → resto, ausência
+  de duplicata, comportamento always-on (partes todas desligadas) e não-regressão do prompt
+  legado.
 
 ### `scripts/` (novos, para dados)
 
@@ -66,6 +117,8 @@ Bundle esbuild do módulo **REAL** (padrão `generateCaption.test.js`), **sem r�
   **nunca delete**; `action=inactive` é recusada sem `--allow-inactive`. Tem **guarda de
   drift** (só escreve se o valor atual bater com o "antes" do mapa) e roda a re-auditoria
   no fim. Injeta User-Agent de browser (Cloudflare).
+  **`a18e94c`:** com `PB_URL` de produção, `--commit` é recusado sem `PF2_PROD_OK=sim` no env
+  (mesmo padrão do `PF1_PROD_OK` da PF-1) — o gate deixou de ser só de processo.
 - `scripts/pf2-gen-classification.py` — gerador auditável do mapa (tabela explícita de casos).
 
 ---
@@ -133,9 +186,11 @@ Não existe `npm run test`. Suíte = loop Node pelos arquivos de `src/lib/__test
 
 ```bash
 npm ci        # o worktree estava sem node_modules
-npm run build # ✓ built in 1.91s
+npm run build # ✓ built in 1.95s
 for f in src/lib/__tests__/*.test.js; do node "$f" || exit 1; done
 ```
+
+Rodada mais recente — **após a correção de export (`e2d76bd`)**:
 
 | Arquivo | Resultado |
 |---|---|
@@ -145,10 +200,14 @@ for f in src/lib/__tests__/*.test.js; do node "$f" || exit 1; done
 | generateCaption | 21 passed, 0 failed |
 | imageEngine | 246 passed, 0 failed |
 | pbFieldErrors | 12 passed, 0 failed |
-| **promptEngine.environmentGuard (novo)** | **39 passed, 0 failed** |
+| **promptEngine.environmentGuard (novo)** | **45 passed, 0 failed** (era 39 antes de `e2d76bd`) |
 | promptEngine.falaPool | 3 passed, 0 failed |
 | promptEngine.speechLayers | 5 passed, 0 failed |
 | userGuards | 17 passed, 0 failed |
+
+`exportUtils.test.js` continua em 16 asserts **incluindo a paridade EXPORT-07** — o fixture
+dela não tem as linhas novas, então a mudança de `renderTemplate` não a afeta; a preservação
+é exercitada pelo item (13) do teste novo, com o prompt real montado pelo `buildPrompt`.
 
 Dry-run + commit + 2ª passada do script de dados: ver §2.
 
@@ -156,20 +215,22 @@ Dry-run + commit + 2ª passada do script de dados: ver §2.
 
 ## 4. ⚠️ Achados que exigem decisão do Alex
 
-1. **`renderTemplate` descarta o disclaimer e o `camera_style`.** O parecer da revisão previu
-   que o `environment_guard` sobreviveria (e sobrevive — vai junto do bloco técnico). Mas o
-   disclaimer cai no bloco `header` e o `camera_style` cai no `meta`, e `renderTemplate`
-   (`src/lib/exportUtils.js:126-156`) descarta os dois blocos. O caminho **legado**
-   (`formatPromptForExport`, `ProductionQueue.jsx:99-118`) preserva tudo.
-   `renderTemplate` só é usado quando há registro em `export_templates`.
-   **Não alterei `exportUtils.js`** — o parecer disse explicitamente que o comportamento é
-   aceitável e que bastava cobrir por teste. O assert `(13)` congela o comportamento atual:
-   se alguém mudar isso, o teste falha e força a decisão. Se o Alex quiser as 3 linhas no
-   export por template, é uma mudança de ~2 linhas em `detectBlock` (+ revisar a paridade
-   EXPORT-07) e vira um item próprio.
+1. ~~**`renderTemplate` descarta o disclaimer e o `camera_style`.**~~ ✅ **RESOLVIDO em `e2d76bd`**
+   (16/08). Na primeira entrega eu não alterei `exportUtils.js` porque o parecer do plano
+   (`REVISAO-PF-2026-08-15`) dizia que o comportamento era aceitável e bastava cobrir por
+   teste — e o assert (13) apenas congelava a perda. A **revisão de código** discordou e
+   classificou como *Importante*: disclaimer e estilo de câmera são requisitos novos do prompt
+   entregue ao Veo3, e o caminho por template é o caminho normal em `GeneratedPrompts` e
+   `ProductionQueue`. Implementado conforme §1 (`src/lib/exportUtils.js`): as duas linhas viraram blocos próprios no
+   parse e saem sempre, logo após o cabeçalho. O teste (13) passou a **exigir** a preservação.
 2. **`camera_type='vehicle'` não existe em nenhuma spec ativa.** Se um dia for criada uma spec
    `vehicle`, os **26** cenários `vehicle` marcados como `keep` viram conflito no mesmo instante
    (selfie × POV de veículo). O `reason` de cada um no JSON já registra isso.
+   **A revisão de código manteve isto em aberto** (achado *Importante*): a condição está
+   documentada, mas **não há guarda operacional** — nada impede cadastrar a spec sem reauditar
+   os 26. Decisão do Alex sobre a forma: gate no cadastro/deploy, teste que falhe quando
+   aparecer uma spec ativa `camera_type='vehicle'` com cenários `vehicle` ainda com linguagem
+   de selfie, ou alerta. **Não implementei** — está fora do escopo do despacho da PF-2.
 3. **Duplicatas textuais** encontradas entre os `movement`: `WKS090`≡`WKS055` e `WKS115`≡`WKS080`
    (descrição idêntica). Foram **editadas** (não inativadas) e marcadas com `flag` no JSON.
    Inativar é caso D do plano — exige OK explícito **e** checagem de uso em `generated_prompts`
@@ -203,7 +264,10 @@ PB_URL=https://staging-prompt-factory-pb.readclarito.com \
 set -a; . ~/.secrets/pb-superuser-prod.env; set +a
 PB_URL=https://prompt-factory-pb.readclarito.com \
   node scripts/pf2-fix-scenario-selfie.mjs --map docs/plans/PF2-fix1-3-classification.json --dry-run
-#   ... conferir "A patchear: 31 | Drift: 0" e então trocar --dry-run por --commit
+#   ... conferir "A patchear: 31 | Drift: 0" e então:
+#   PF2_PROD_OK=sim PB_URL=https://prompt-factory-pb.readclarito.com \
+#     node scripts/pf2-fix-scenario-selfie.mjs --map docs/plans/PF2-fix1-3-classification.json --commit
+#   (sem PF2_PROD_OK=sim o script RECUSA escrever em prod — gate de `a18e94c`)
 
 # rollback (staging ou prod), se precisar
 PB_URL=<url> node scripts/pf2-fix-scenario-selfie.mjs \
@@ -216,12 +280,18 @@ PB_URL=<url> node scripts/pf2-fix-scenario-selfie.mjs \
 
 | Critério | Estado |
 |---|---|
-| (a) todo prompt tem `camera_style`, `environment_guard` e disclaimer | ✅ (guard só quando o cenário tem os campos — degradação prevista no plano §3.2) |
+| (a) todo prompt tem `camera_style`, `environment_guard` e disclaimer | ✅ (guard só quando o cenário tem os campos — degradação prevista no plano §3.2). Desde `e2d76bd` as três linhas também **chegam ao arquivo exportado** nos dois caminhos, não só ao `final_prompt` |
 | (b) nenhum cenário ativo com linguagem selfie recebe spec walk/vehicle | ✅ em **staging** (0 `movement` remanescente). Em prod: pendente do gate. `vehicle` não recebe spec de veículo hoje — recebe a de selfie (§2) |
-| (c) testes do módulo REAL via bundle esbuild, rodados no loop `node` | ✅ 39 asserts novos; suíte inteira verde |
+| (c) testes do módulo REAL via bundle esbuild, rodados no loop `node` | ✅ 45 asserts novos; suíte inteira verde |
 | (d) `TIME_OF_DAY_TO_BUCKET` com 11 valores como fonte única | ✅ comentário corrigido + teste itera as chaves reais do bundle |
-| (e) ordem dos blocos correta em lean e não-lean | ✅ asserts (9) e (10) |
+| (e) ordem dos blocos correta em lean e não-lean | ✅ asserts (9) e (10); a ordem no export por template é coberta pelo (13) |
 
 **Fora de escopo, não tocado:** `captionTemplates`/doutrina de CTA (PF-1), `ai_prompts`,
 FIX 0 (roupa na descrição), FIX 2 (spec citando o cenário), `CAPTION_FROM_SPEECH_TEXT`,
 lógica de slot/bucket.
+
+**Veredito da revisão de código a reavaliar:** o parecer de 15/08 **rejeitou** a PF-2 pelo
+bloqueante do gate de produção. Os dois achados citados no veredito estão resolvidos
+(`a18e94c` e `e2d76bd`); segue em aberto só a guarda para a futura spec `camera_type='vehicle'`
+(§4, item 2), que a revisão listou como *Importante* e que **não** está no escopo deste
+despacho. A branch está pronta para nova passada de revisão.
