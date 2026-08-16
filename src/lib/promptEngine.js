@@ -154,12 +154,15 @@ export function generateCaption(speech, { fromSpeechText = CAPTION_FROM_SPEECH_T
   const useFala = fromSpeechText && !!falaText
   const hook = useFala ? falaText : template.hook
 
-  // O CTA em pergunta do template só entra quando a fala AINDA NÃO tem pergunta.
-  // Medido no catálogo de prod: 96% das falas antigas (2174/2260) já são perguntas
-  // — somar o CTA nelas dava legenda com duas perguntas seguidas. Já o pool de fé
-  // do Weuker é afirmação + CTA de palavra-chave (só 3/520 têm '?'), e aí a
-  // pergunta direta é justamente o que o padrão vencedor pede.
-  const parts = useFala && /\?/.test(falaText) ? [hook] : [hook, template.cta]
+  // PF-1: a supressão do CTA agora depende do CTA, não só da fala.
+  // O plano 010 tirava o CTA de toda fala com '?' para não ter duas perguntas
+  // seguidas — mas 75,7% das falas da prod (2219/2930) têm '?', então três em cada
+  // quatro legendas saíam SEM nenhum pedido de comentário, contra a doutrina
+  // ("el CTA es lo más importante de la legenda"). Os CTAs da doutrina são pedido
+  // direto, sem '?', então entram sempre. A guarda do 010 fica de pé para o caso
+  // de alguém reintroduzir um CTA interrogativo.
+  const ctaIsQuestion = /\?/.test(template.cta)
+  const parts = useFala && ctaIsQuestion && /\?/.test(falaText) ? [hook] : [hook, template.cta]
 
   return `${parts.join('\n\n')}\n\n.\n.\n.\n${hashtags}`
 }
