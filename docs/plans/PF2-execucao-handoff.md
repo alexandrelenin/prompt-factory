@@ -17,14 +17,18 @@ Commits (na branch, nesta ordem):
 | `ee503c1` | `fix(pf2)` — restaura `REVISAO-CODIGO-PF.handoff.md` removido por engano |
 | `a18e94c` | `fix(pf2)` — **bloqueante da revisão de código**: gate `PF2_PROD_OK=sim` no script de PATCH |
 | `e2d76bd` | `fix(export)` — **importante da revisão de código**: preserva disclaimer + camera_style no export por template |
+| `7243a9e` | `docs(pf-2)` — este handoff, atualizado com as correções da revisão |
+| `99130d3` | `feat(pf-2)` — **importante da revisão de código**: guarda da futura spec `camera_type='vehicle'` |
 
 ### Correções da revisão de código (`REVISAO-CODIGO-PF-2026-08-15.md`, §PF-2 — veredito REJEITADO)
+
+**Os três achados estão resolvidos.**
 
 | Achado | Gravidade | Estado |
 |---|---|---|
 | Script de PATCH escrevia em prod só com `--commit`, sem gate técnico | 🔴 Bloqueante | ✅ `a18e94c` — recusa `--commit` contra `prompt-factory-pb.readclarito.com` sem `PF2_PROD_OK=sim`; dry-run continua o padrão |
 | `renderTemplate` descartava disclaimer e `camera_style` no export | 🟡 Importante | ✅ `e2d76bd` — ver §1, `src/lib/exportUtils.js` |
-| Sem guarda para o dia em que existir spec ativa `camera_type='vehicle'` | 🟡 Importante | ⚠️ **em aberto** — ver §4, item 2 |
+| Sem guarda para o dia em que existir spec ativa `camera_type='vehicle'` | 🟡 Importante | ✅ `99130d3` — ver §1, `src/lib/vehicleSpecGuard.js` |
 
 ---
 
@@ -47,9 +51,12 @@ título → disclaimer → `persona_id`/`tipo` → `camera_style` → `persona` 
 `wardrobe` → `idioma` → fala → `technical_specifications` → `environment_guard` →
 `negative_rules` → `companion` (quando `speaker=companion`).
 
-Nada mais foi tocado: `pickCompatibleTechSpec`, `SCENARIO_TYPE_TO_CAMERA_TYPE`,
-`sceneBucket`, `getAdjacentBuckets`, `deriveSlotBucket`, `captionTemplates` e
-`generateCaption` ficaram idênticos.
+Nada mais foi tocado: `pickCompatibleTechSpec`, `sceneBucket`, `getAdjacentBuckets`,
+`deriveSlotBucket`, `captionTemplates` e `generateCaption` ficaram idênticos.
+
+Depois, em `99130d3`, `SCENARIO_TYPE_TO_CAMERA_TYPE` **mudou de arquivo** (foi para
+`vehicleSpecGuard.js`, com import + re-export aqui) — o mapa em si é byte a byte o mesmo, e
+um assert compara os dois. Comportamento inalterado.
 
 ### `api/server.js` — `SCENARIOS_FACTORY`
 
@@ -95,6 +102,45 @@ Ordem final do export por template:
 (caption)
 ```
 
+### `src/lib/vehicleSpecGuard.js` — guarda da futura spec `vehicle` (`99130d3`)
+
+Fecha o terceiro achado da revisão. Os 26 cenários `vehicle` com linguagem de selfie foram
+mantidos (`keep`) **porque hoje não existe spec ativa `camera_type='vehicle'`** — o motor cai
+no fallback e entrega a `Standard Veo3 Selfie`. A condição estava só escrita no `reason` do
+JSON; nada impedia cadastrar a spec e reintroduzir o defeito nos 26 de uma vez.
+
+Módulo **puro** (sem deps de `storage`/`pb`), no padrão do `formality.js` — importável tanto
+pelo bundle do app quanto por script `.mjs` em node puro:
+
+| Export | O quê |
+|---|---|
+| `findSpecSelfieConflicts({technicalSpecs, scenarios})` | a regra: conflito exige **as duas pontas** — spec **ativa** de câmera não-selfie + cenário **ativo** daquele tipo com linguagem de selfie |
+| `SELFIE_CAMERA_TYPES` | `standard` e `companion` são selfie **por definição** e nunca conflitam (a spec companion É um selfie da acompanhante) |
+| `SELFIE_LANGUAGE_RE` / `hasSelfieLanguage()` | a regex da auditoria ganha dono único, com o desconto de `shot on iPhone` (estética que o factory pede, não enquadramento) |
+| `SCENARIO_TYPE_TO_CAMERA_TYPE` | **migrado** de `promptEngine.js`, que agora importa e re-exporta — motor e guarda leem o mesmo mapa. Mesmo movimento do Plan 003 com `formality.js`; a API pública de `promptEngine` não muda |
+
+A regra é genérica, não só `vehicle`: vale para qualquer spec ativa de câmera não-selfie
+(`walk`, `vehicle`, `dialogue`). Há ainda um **aviso** (não-conflito) quando existe spec ativa
+com `camera_type` vazio e nome de veículo — o buraco de "cadastrar agora, canonizar depois".
+
+### `scripts/pf2-guard-vehicle-spec.mjs` — o gate operacional (`99130d3`)
+
+Só leitura. Puxa `technical_specs` + `scenarios` do PocketBase, roda a função e **sai com
+código 1** quando há conflito, listando código, id, tipo, câmera e a spec que passou a valer.
+Serve como gate antes de promover deploy ou como cron de alerta (`--json`).
+
+Rodado contra os bancos reais em 16/08:
+
+```
+staging → exit 0   "Câmeras não-selfie com spec ATIVA: dialogue, walk"
+                   OK — nenhum cenário ativo com linguagem de selfie recebe spec não-selfie
+prod    → exit 1   FALHA — 31 cenário(s) em conflito {"movement":31}
+```
+
+O `exit 1` da prod **não é falso positivo**: são exatamente os 31 `movement` do mapa, que
+seguem sem PATCH em produção (passo 5 dos gates, bloqueado por aprovação). A guarda já está
+medindo o estado real — quando o PATCH de prod rodar, esse comando passa a sair 0.
+
 ### `src/lib/__tests__/promptEngine.environmentGuard.test.js` (novo)
 
 Bundle esbuild do módulo **REAL** (padrão `generateCaption.test.js`), **sem réplica inline**.
@@ -109,6 +155,23 @@ Bundle esbuild do módulo **REAL** (padrão `generateCaption.test.js`), **sem r�
   caminhos (legado e template), ordem cabeçalho → disclaimer → camera_style → resto, ausência
   de duplicata, comportamento always-on (partes todas desligadas) e não-regressão do prompt
   legado.
+
+### `src/lib/__tests__/vehicleSpecGuard.test.js` (novo)
+
+**27 asserts**, node puro sobre o módulo real (sem bundle, como `formality.test.js`), com um
+único uso de esbuild no item (9) para cruzar com o `promptEngine` REAL:
+
+- (1) o estado de hoje (4 specs ativas, sem `vehicle`) → sem conflito;
+- (2) **o gatilho**: com uma spec `vehicle` ativa, o cenário `vehicle` com selfie é acusado,
+  nomeando a spec que passou a valer;
+- (3) `solo`/`situational_character` nunca conflitam (specs de selfie);
+- (4) `movement` com selfie **é** conflito hoje (a spec `walk` já existe);
+- (5) spec inativa e cenário inativo não disparam nada;
+- (6) `shot on iPhone` não conta; (7) entradas degeneradas não lançam; (8) o aviso da spec com
+  `camera_type` vazio;
+- (9) o mapa do módulo é **idêntico** ao re-exportado pelo `promptEngine`, e
+  `pickCompatibleTechSpec('vehicle', …)` prova a premissa do `keep`: sem spec `vehicle` devolve
+  a `standard`; com ela, devolve a `vehicle`.
 
 ### `scripts/` (novos, para dados)
 
@@ -182,7 +245,7 @@ Prompts montados com **dados reais de staging** (movement pós-edit, vehicle, re
 
 ## 3. Testes rodados
 
-Não existe `npm run test`. Suíte = loop Node pelos arquivos de `src/lib/__tests__/` (agora **10**):
+Não existe `npm run test`. Suíte = loop Node pelos arquivos de `src/lib/__tests__/` (agora **11**):
 
 ```bash
 npm ci        # o worktree estava sem node_modules
@@ -204,6 +267,7 @@ Rodada mais recente — **após a correção de export (`e2d76bd`)**:
 | promptEngine.falaPool | 3 passed, 0 failed |
 | promptEngine.speechLayers | 5 passed, 0 failed |
 | userGuards | 17 passed, 0 failed |
+| **vehicleSpecGuard (novo)** | **27 passed, 0 failed** |
 
 `exportUtils.test.js` continua em 16 asserts **incluindo a paridade EXPORT-07** — o fixture
 dela não tem as linhas novas, então a mudança de `renderTemplate` não a afeta; a preservação
@@ -223,14 +287,14 @@ Dry-run + commit + 2ª passada do script de dados: ver §2.
    entregue ao Veo3, e o caminho por template é o caminho normal em `GeneratedPrompts` e
    `ProductionQueue`. Implementado conforme §1 (`src/lib/exportUtils.js`): as duas linhas viraram blocos próprios no
    parse e saem sempre, logo após o cabeçalho. O teste (13) passou a **exigir** a preservação.
-2. **`camera_type='vehicle'` não existe em nenhuma spec ativa.** Se um dia for criada uma spec
-   `vehicle`, os **26** cenários `vehicle` marcados como `keep` viram conflito no mesmo instante
-   (selfie × POV de veículo). O `reason` de cada um no JSON já registra isso.
-   **A revisão de código manteve isto em aberto** (achado *Importante*): a condição está
-   documentada, mas **não há guarda operacional** — nada impede cadastrar a spec sem reauditar
-   os 26. Decisão do Alex sobre a forma: gate no cadastro/deploy, teste que falhe quando
-   aparecer uma spec ativa `camera_type='vehicle'` com cenários `vehicle` ainda com linguagem
-   de selfie, ou alerta. **Não implementei** — está fora do escopo do despacho da PF-2.
+2. ~~**`camera_type='vehicle'` não existe em nenhuma spec ativa.**~~ ✅ **RESOLVIDO em `99130d3`**
+   (16/08). A condição segue verdadeira — se a spec `vehicle` for criada, os **26** cenários
+   `keep` viram conflito no mesmo instante —, mas deixou de depender só do `reason` no JSON:
+   agora há `src/lib/vehicleSpecGuard.js` (regra pura, 27 asserts) e
+   `scripts/pf2-guard-vehicle-spec.mjs` (gate só-leitura, `exit 1` no conflito). Ver §1.
+   **Falta uma decisão sua, pequena:** onde pendurar o gate — rodar à mão antes de promover,
+   ou virar cron/alerta. Enquanto o PATCH de prod não rodar, o comando sai **1** em produção
+   (pelos 31 `movement`), então ligar como cron só faz sentido depois do passo 5 dos gates.
 3. **Duplicatas textuais** encontradas entre os `movement`: `WKS090`≡`WKS055` e `WKS115`≡`WKS080`
    (descrição idêntica). Foram **editadas** (não inativadas) e marcadas com `flag` no JSON.
    Inativar é caso D do plano — exige OK explícito **e** checagem de uso em `generated_prompts`
@@ -251,6 +315,7 @@ Dry-run + commit + 2ª passada do script de dados: ver §2.
 | 4 | Validação **visual** em staging: 2-3 vídeos olhando câmera×cena, incluindo **1 `situational_character`** (o factory exige 1 secundário, mas `buildPrompt` descreve o companion genericamente — `promptEngine.js:200-202`; o contrato só se valida no vídeo) | Alex | pendente |
 | 5 | Auditoria + PATCH em **PROD** com o **mesmo mapa** (`--dry-run` → `--commit`) — os 31 ids existem lá e as descrições batem | Alex aprova, depois executar | **bloqueado por aprovação** |
 | 6 | Deploy de **prod** (manual, API/UI do Coolify — sobe o `main` HEAD) | Alex | **bloqueado por aprovação** |
+| 7 | Rodar `scripts/pf2-guard-vehicle-spec.mjs` contra prod **depois** do passo 5 — tem de sair `exit 0`; decidir se vira cron/alerta | Alex | pendente (hoje sai `1` pelos 31 `movement` não patchados) |
 
 Comandos prontos:
 
@@ -269,6 +334,10 @@ PB_URL=https://prompt-factory-pb.readclarito.com \
 #     node scripts/pf2-fix-scenario-selfie.mjs --map docs/plans/PF2-fix1-3-classification.json --commit
 #   (sem PF2_PROD_OK=sim o script RECUSA escrever em prod — gate de `a18e94c`)
 
+# guarda spec×cenário (só leitura; exit 1 = conflito)
+PB_URL=https://staging-prompt-factory-pb.readclarito.com node scripts/pf2-guard-vehicle-spec.mjs
+PB_URL=https://prompt-factory-pb.readclarito.com     node scripts/pf2-guard-vehicle-spec.mjs
+
 # rollback (staging ou prod), se precisar
 PB_URL=<url> node scripts/pf2-fix-scenario-selfie.mjs \
   --map docs/plans/PF2-fix1-3-classification.rollback.json --dry-run
@@ -281,7 +350,7 @@ PB_URL=<url> node scripts/pf2-fix-scenario-selfie.mjs \
 | Critério | Estado |
 |---|---|
 | (a) todo prompt tem `camera_style`, `environment_guard` e disclaimer | ✅ (guard só quando o cenário tem os campos — degradação prevista no plano §3.2). Desde `e2d76bd` as três linhas também **chegam ao arquivo exportado** nos dois caminhos, não só ao `final_prompt` |
-| (b) nenhum cenário ativo com linguagem selfie recebe spec walk/vehicle | ✅ em **staging** (0 `movement` remanescente). Em prod: pendente do gate. `vehicle` não recebe spec de veículo hoje — recebe a de selfie (§2) |
+| (b) nenhum cenário ativo com linguagem selfie recebe spec walk/vehicle | ✅ em **staging** (0 `movement` remanescente), agora **verificável por comando**: `pf2-guard-vehicle-spec.mjs` sai 0 em staging e 1 em prod (os 31 pendentes do gate). `vehicle` não recebe spec de veículo hoje — recebe a de selfie (§2), e a guarda protege essa premissa |
 | (c) testes do módulo REAL via bundle esbuild, rodados no loop `node` | ✅ 45 asserts novos; suíte inteira verde |
 | (d) `TIME_OF_DAY_TO_BUCKET` com 11 valores como fonte única | ✅ comentário corrigido + teste itera as chaves reais do bundle |
 | (e) ordem dos blocos correta em lean e não-lean | ✅ asserts (9) e (10); a ordem no export por template é coberta pelo (13) |
@@ -291,7 +360,5 @@ FIX 0 (roupa na descrição), FIX 2 (spec citando o cenário), `CAPTION_FROM_SPE
 lógica de slot/bucket.
 
 **Veredito da revisão de código a reavaliar:** o parecer de 15/08 **rejeitou** a PF-2 pelo
-bloqueante do gate de produção. Os dois achados citados no veredito estão resolvidos
-(`a18e94c` e `e2d76bd`); segue em aberto só a guarda para a futura spec `camera_type='vehicle'`
-(§4, item 2), que a revisão listou como *Importante* e que **não** está no escopo deste
-despacho. A branch está pronta para nova passada de revisão.
+bloqueante do gate de produção. Os **três** achados estão resolvidos — `a18e94c` (bloqueante),
+`e2d76bd` e `99130d3` (importantes). A branch está pronta para nova passada de revisão.
