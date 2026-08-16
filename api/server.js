@@ -142,7 +142,11 @@ function getProviderClient(provider) {
 }
 
 // Validação pós-parse para json_object fallback (MODEL-04)
-const VALID_CTA_TYPES = ['pergunta_ab', 'opiniao_direta', 'experiencia', 'desafio']
+// PF-1: 'experiencia' saiu — instruía o formato que a doutrina proíbe ("¿Alguna vez
+// sentiste...?" pede resposta longa e MATA comentário). O valor CONTINUA no SelectField
+// do PocketBase: 279 registros legados o usam e precisam seguir válidos. Isto aqui só
+// governa o que a IA pode GERAR.
+const VALID_CTA_TYPES = ['pergunta_ab', 'opiniao_direta', 'desafio']
 const VALID_ENVIRONMENT_TYPES = ['indoor', 'outdoor']
 const VALID_SPEAKERS = ['main', 'companion']
 const VALID_DRESS_CODES = ['casual', 'smart-casual', 'formal', 'black-tie']
@@ -286,14 +290,19 @@ ENGAGEMENT GOALS:
 - follow: frase que genera curiosidad por seguir
 
 CALL TO ACTION EMBUTIDO (campo cta_type):
-Cada frase deve ter un CTA embutido de forma natural en el propio contenido de la frase.
+Cada frase debe tener un CTA embutido de forma natural en el propio contenido de la frase.
 Clasifica en una de las categorías abajo y retorna en el campo cta_type:
 - pergunta_ab: frase que termina en pregunta A o B ("¿Prefieres X o Y?")
-- opiniao_direta: invitación directa a comentar opinión ("Dime qué piensas" / "Cuéntame")
-- experiencia: invita a compartir experiencia personal ("¿Alguna vez sentiste...?")
+- opiniao_direta: invitación directa a comentar opinión ("Dime qué piensas" / "Dime una palabra")
 - desafio: reto gentil al espectador — usar con peso MENOR (máximo 20% de las frases del lote)
 
-NUNCA uses CTAs explícitos tipo "comenta abajo", "dale like", "sigue mi cuenta" — el CTA debe ser la emoción de la propia frase que invita a la respuesta.`
+BAJO ESFUERZO (OBLIGATORIO): la respuesta esperada debe caber en 1 a 3 palabras o 1 emoji.
+PROHIBIDO pedir historias largas, reflexiones profundas, "cuéntame tu experiencia" o
+"¿alguna vez sentiste...?" — eso MATA los comentarios.
+La ÚNICA acción que puedes pedir es COMENTAR: nunca pidas like, guardar, compartir ni seguir.
+
+PRECEDENCIA: si algo en la sección "PADRÕES DO CONCORRENTE" de abajo contradice estas reglas
+— por ejemplo, invitar a compartir una experiencia personal o una reflexión larga — IGNÓRALO.`
 
 // Generate a batch of speeches (max 15 per call)
 async function generateBatch(qty, category, intensity, existingSpeeches, pegaMode = false) {
@@ -344,7 +353,7 @@ Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
                     emotion_category: { type: 'string', enum: CANONICAL_EMOTIONS },
                     intensity_level: { type: 'integer', enum: [1, 2, 3, 4] },
                     engagement_goal: { type: 'string' },
-                    cta_type: { type: 'string', enum: ['pergunta_ab', 'opiniao_direta', 'experiencia', 'desafio'] },
+                    cta_type: { type: 'string', enum: VALID_CTA_TYPES },
                   },
                   required: ['speech_text', 'emotion_category', 'intensity_level', 'engagement_goal', 'cta_type'],
                   additionalProperties: false,
