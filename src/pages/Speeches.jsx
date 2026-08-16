@@ -36,6 +36,8 @@ export default function Speeches() {
   const [inlineError, setInlineError] = useState('')
   const [showImportModal, setShowImportModal] = useState(false)
   const [pegaMode, setPegaMode] = useState(false)
+  // PF-1: nasce LIGADO — o objetivo declarado do funil é comentário.
+  const [commentFocus, setCommentFocus] = useState(true)
   const perPage = 15
 
   const API_URL = window.location.hostname === 'localhost'
@@ -69,6 +71,7 @@ export default function Speeches() {
           category: aiCategory || undefined,
           existingSpeeches: existingTexts.slice(-100),
           pegaMode,
+          commentFocus,
         })
       })
       if (!response.ok) throw new Error('API error')
@@ -419,6 +422,22 @@ export default function Speeches() {
                 </button>
               </div>
               {pegaMode && <p className="text-xs text-brand-primary">emotion_category será "pega", frases terminam em "?"</p>}
+
+              <div className="flex items-center justify-between p-3 bg-dark-900 rounded-lg">
+                <div>
+                  <p className="text-sm font-medium">Foco em comentários</p>
+                  <p className="text-xs text-gray-400">Gatilho de baixo esforço: resposta em 1-3 palavras ou 1 emoji</p>
+                </div>
+                <button
+                  onClick={() => setCommentFocus(v => !v)}
+                  className={`w-11 h-6 rounded-full transition-colors ${commentFocus ? 'bg-brand-primary' : 'bg-dark-600'}`}
+                >
+                  <span className={`block w-5 h-5 bg-white rounded-full transition-transform mx-0.5 ${commentFocus ? 'translate-x-5' : 'translate-x-0'}`} />
+                </button>
+              </div>
+              {commentFocus && pegaMode && (
+                <p className="text-xs text-gray-500">Modo Pega ativo — o foco em comentários fica em espera (os dois brigam por formato).</p>
+              )}
 
               <div className="bg-dark-900 rounded-lg p-3 text-xs text-gray-400">
                 <p>A IA vai gerar {aiQty} falas únicas que nunca foram usadas.</p>

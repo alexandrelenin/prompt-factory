@@ -305,7 +305,7 @@ PRECEDENCIA: si algo en la sección "PADRÕES DO CONCORRENTE" de abajo contradic
 — por ejemplo, invitar a compartir una experiencia personal o una reflexión larga — IGNÓRALO.`
 
 // Generate a batch of speeches (max 15 per call)
-async function generateBatch(qty, category, intensity, existingSpeeches, pegaMode = false) {
+async function generateBatch(qty, category, intensity, existingSpeeches, pegaMode = false, commentFocus = false) {
   const provider = await getActiveProvider('speeches')
   const client = getProviderClient(provider)
 
@@ -325,12 +325,19 @@ async function generateBatch(qty, category, intensity, existingSpeeches, pegaMod
     ? `\n\n💬 MODO ESTILO PEGA (PRIORIDAD MÁXIMA):\nEl objetivo es una PREGUNTA EMOCIONAL que la haga PARARSE A PENSAR y dejar un comentario. Es una abordaje (cantada elegante) en forma de pregunta de opinión personal.\n\nESTRUCTURA:\n- (OPCIONAL) Empieza con un saludo afectuoso seguido de "…": "Hola, hermosa…", "Oye, princesa…", "Hola, guapa…", "Hola, mi amor…", "Dime la verdad…", "Sé sincera…", "Dime una cosa…". VARÍA el saludo y en MUCHAS frases NO uses saludo: ve directo a la pregunta.\n- Luego una PREGUNTA de opinión personal, corta y emocional, que SIEMPRE termina en "?".\n\nGATILLO TEMÁTICO (obligatorio):\n- Valora la MADUREZ y la EXPERIENCIA por encima de la juventud y la apariencia.\n- Mezcla deseo + atracción + opinión personal + fantasía.\n- Ángulos: experiencia vs juventud, qué cualidad de un hombre te hace suspirar, si la madurez vuelve más seductor a un hombre, qué hace inolvidable a un hombre.\n\nTONO:\n- Provocativo pero ELEGANTE. NUNCA vulgar ni sexual explícito.\n- Máximo ~16 palabras. Debe sonar natural dicho en voz alta a cámara.\n\nREGLAS (OBLIGATORIAS):\n- En este modo, "engagement_goal" SIEMPRE debe ser "comentário".\n- En este modo, "emotion_category" SIEMPRE debe ser "pega".\n- Cada frase TERMINA con "?".`
     : ''
 
+  // PF-1 / MODO FOCO EN COMENTARIOS — o bloco de maior retorno medido no material
+  // do Weuker. Mutuamente exclusivo com pegaMode (igual ao original dele): o Pega
+  // já força pergunta + emotion_category='pega', somar os dois briga por formato.
+  const commentFocusInstruction = commentFocus && !pegaMode
+    ? `\n\n🎯 MODO FOCO EN COMENTARIOS (PRIORIDAD MÁXIMA):\nEl objetivo #1 de CADA frase es PROVOCAR UN COMENTARIO. La frase debe TERMINAR con un GATILLO de respuesta de BAJO ESFUERZO que la mujer pueda responder en 1 segundo, SIN pensar.\n\nFORMATOS DE GATILLO (varía entre ellos, NUNCA repitas siempre el mismo):\n1. Encuesta binaria: "¿Café o vino?" / "¿Playa o montaña?" / "¿De día o de noche?" → respuesta de 1 palabra\n2. Completar la frase: "El amor a los 40 es ____" / "Un hombre de verdad nunca ____" → ella completa\n3. Una palabra / emoji: "Comenta SÍ si me entiendes" / "Déjame un 🖤 si estás de acuerdo"\n4. Identidad fácil: "¿Desde qué ciudad me ves?" / "¿De qué país eres?"\n5. Elección A o B: "¿Eres del team A o del team B? Dímelo"\n6. Sí/no directo y personal: "¿Estás sola esta noche?" / "¿Me darías una oportunidad?"\n\nREGLAS DEL GATILLO (OBLIGATORIAS):\n- La respuesta esperada debe ser de 1 a 3 palabras MÁXIMO (cuanto menos esfuerzo, MÁS comentarios)\n- PROHIBIDO pedir historias largas, reflexiones profundas o "cuéntame tu experiencia" (eso MATA los comentarios)\n- El gatillo debe sonar 100% natural dicho en voz alta a cámara, nunca forzado\n- En este modo, "engagement_goal" SIEMPRE debe ser "comentário"`
+    : ''
+
   const schemaExample = `{"speech_text":"frase","emotion_category":"categoría","intensity_level":1,"engagement_goal":"comentário","cta_type":"opiniao_direta"}`
   const jsonObjectHint = provider.supportsStructuredOutput
     ? ''
     : `\nRESPONDA APENAS COM JSON VÁLIDO NO SEGUINTE FORMATO (sem texto extra, sem markdown):\n{"speeches":[${schemaExample}]}\n`
 
-  const userPrompt = `Genera exactamente ${qty} frases nuevas y únicas.${categoryInstruction}${intensityInstruction}${pegaInstruction}${existingList}${jsonObjectHint}
+  const userPrompt = `Genera exactamente ${qty} frases nuevas y únicas.${categoryInstruction}${intensityInstruction}${commentFocusInstruction}${pegaInstruction}${existingList}${jsonObjectHint}
 
 Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
 {"speech_text":"frase","emotion_category":"categoría","intensity_level":1,"engagement_goal":"comentário","cta_type":"opiniao_direta"}`
@@ -410,7 +417,7 @@ Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
 // Generate new speeches (handles large quantities via batching)
 app.post('/api/generate-speeches', requireAuth, async (req, res) => {
   try {
-    const { quantity = 10, category, intensity, existingSpeeches = [], pegaMode = false } = req.body
+    const { quantity = 10, category, intensity, existingSpeeches = [], pegaMode = false, commentFocus = false } = req.body
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
       return res.status(400).json({ error: 'quantity must be an integer between 1 and 100' })
     }
@@ -430,7 +437,7 @@ app.post('/api/generate-speeches', requireAuth, async (req, res) => {
       const alreadyGenerated = allSpeeches.map(s => s.speech_text)
       const combined = [...safeExisting, ...alreadyGenerated]
 
-      const result = await generateBatch(batchQty, category, intensity, combined, pegaMode)
+      const result = await generateBatch(batchQty, category, intensity, combined, pegaMode, commentFocus)
       allSpeeches.push(...result.speeches)
       totalPromptTokens += result.usage.prompt_tokens
       totalCompletionTokens += result.usage.completion_tokens
