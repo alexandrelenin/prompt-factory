@@ -28,12 +28,13 @@ RECORD = {
     'name': 'OpenCode Go',
     'base_url': 'https://opencode.ai/zen/go/v1',
     # Endpoint do plano OpenCode GO (não o zen/v1 pay-per-token, que responde
-    # CreditsError). TODOS os modelos daqui são de raciocínio: medido com o prompt
-    # real da PF-1, deepseek-v4-pro gasta 1455 tokens pensando + ~250 de saída, e é o
-    # único que coube no teto e cumpriu a doutrina (3/3 CTAs). kimi-k2.5 raciocina sem
-    # limite; kimi-k3 rejeita temperature 0.9; qwen3.7-max devolve 503.
-    # ⚠️ Exige o teto de tokens do commit 51ee56f (n*200 + 2500) para legendas.
-    'model': 'deepseek-v4-pro',
+    # CreditsError). Medido com o prompt real da PF-1 em 2026-08-16:
+    #   mimo-v2.5-pro   → 257 tokens, ZERO de raciocínio, 3/3 CTAs na doutrina  ← escolhido
+    #   deepseek-v4-pro → 1702 tokens (1455 de raciocínio), 3/3 CTAs
+    #   kimi-k2.5 raciocina sem limite · kimi-k3 rejeita temperature 0.9 · qwen3.7-max 503
+    # A maioria dos modelos daqui é de raciocínio (é um gateway p/ agentes de código),
+    # por isso o teto do commit 51ee56f (n*200 + 2500) — o mimo cabe até sem ele.
+    'model': 'mimo-v2.5-pro',
     'env_key_name': 'OPENCODE_GO_API_KEY',
     'generation_type': 'all',
     'is_active': True,
