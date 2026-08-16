@@ -216,17 +216,16 @@ const { prompt: indoorPrompt } = build({
 assert('(12) indoor: guard proíbe chuva/neve/vento',
   /\*\*environment_guard:\*\*.*NEVER add rain, snow, wind/.test(indoorPrompt))
 
-// ── (13) compatibilidade com os dois caminhos de EXPORT ──────────────────────
-// O parecer da revisão (REVISAO-PF-2026-08-15, §PF-2) exigiu que a interação
-// prompt↔export ficasse coberta por teste. `exportUtils.js` NÃO foi alterado —
-// estes asserts congelam o comportamento real dos dois caminhos:
+// ── (13) preservação das 3 linhas nos dois caminhos de EXPORT ────────────────
+// A revisão de código (REVISAO-CODIGO-PF-2026-08-15, §PF-2) classificou como
+// **Importante** o fato de `renderTemplate` descartar disclaimer e `camera_style`
+// (caíam em `header`/`meta`). Disclaimer e estilo de câmera são requisitos do
+// prompt entregue ao Veo3, não partes editáveis do template — então `exportUtils.js`
+// passou a reconhecê-los no parse e a emiti-los SEMPRE, logo após o cabeçalho.
+// Estes asserts exigem a preservação nos dois caminhos:
 //   • legacy `formatPromptForExport` (ProductionQueue.jsx:99-118, réplica abaixo —
-//     mesmo padrão de exportUtils.test.js:12-14): mantém as 3 linhas novas;
-//   • `renderTemplate` (usado só quando há export_templates cadastrados):
-//     `environment_guard` é acumulado no bloco técnico e SOBREVIVE; disclaimer e
-//     `camera_style` caem nos blocos `header`/`meta`, que o template descarta.
-//     ⚠️ Gap conhecido, registrado no handoff da PF-2 — se um dia isso passar a
-//     importar, o teste falha ao mudar e força a decisão explícita.
+//     mesmo padrão de exportUtils.test.js:12-14);
+//   • `renderTemplate` (usado quando há export_templates cadastrados).
 const euBundle = path.join(dir, 'exportUtils.bundle.mjs')
 execFileSync(path.join(root, 'node_modules/.bin/esbuild'), [
   path.join(root, 'src/lib/exportUtils.js'),
@@ -273,8 +272,38 @@ assert('(13) renderTemplate mantém environment_guard (acumulado no bloco técni
 assert('(13) renderTemplate: environment_guard entre technical_specifications e negative_rules',
   templated.indexOf('**technical_specifications:**') < templated.indexOf('**environment_guard:**')
   && templated.indexOf('**environment_guard:**') < templated.indexOf('**negative_rules:**'))
-assert('(13) GAP conhecido: renderTemplate descarta disclaimer e camera_style (blocos header/meta)',
-  !templated.includes(DISCLAIMER) && !templated.includes('**camera_style:**'))
+
+// exigência da revisão de código: as 3 linhas TÊM de sobreviver ao export por template
+assert('(13) renderTemplate PRESERVA o disclaimer', templated.includes(DISCLAIMER))
+assert('(13) renderTemplate PRESERVA o camera_style',
+  templated.includes('**camera_style:** cinematic tracking shot'))
+const tLines = templated.split('\n')
+assert('(13) renderTemplate: ordem cabeçalho → disclaimer → camera_style → resto',
+  tLines[0].startsWith('# ') && tLines[1] === DISCLAIMER
+  && tLines[2] === '**camera_style:** cinematic tracking shot'
+  && tLines[3].startsWith('**persona:**'))
+assert('(13) renderTemplate: disclaimer/camera_style não duplicam',
+  templated.split(DISCLAIMER).length - 1 === 1
+  && templated.split('**camera_style:**').length - 1 === 1)
+assert('(13) renderTemplate: persona_id/tipo seguem fora do export',
+  !templated.includes('**persona_id:**') && !templated.includes('**tipo:**'))
+
+// as 3 linhas são always-on: saem mesmo com todas as partes do template desligadas
+const noParts = renderTemplate(
+  { final_prompt: full, caption: 'CAP' },
+  { parts: DEFAULT_TEMPLATE_PARTS.map(p => ({ ...p, enabled: false })) },
+  { seq: 1, slot: '08:00', pageName: 'P' },
+)
+assert('(13) always-on: disclaimer e camera_style saem mesmo sem nenhuma parte ligada',
+  noParts.includes(DISCLAIMER) && noParts.includes('**camera_style:**')
+  && !noParts.includes('**persona:**'))
+
+// prompt antigo (sem as linhas novas) não ganha nada nem quebra
+const legado = '# Prompt Veo3 — X | Y\n\n**persona_id:** P01\n**tipo:** solo\n\n**persona:** desc\n\n**cenario:** cena'
+const templLegado = renderTemplate(
+  { final_prompt: legado, caption: '' }, { parts: DEFAULT_TEMPLATE_PARTS }, { seq: 2, slot: '11:30' })
+assert('(13) prompt legado sem as linhas novas → export inalterado',
+  templLegado === '# 11:30 - Prompt 2\n**persona:** desc\n**cenario:** cena')
 
 const parsed = parsePromptBlocks(full)
 assert('(13) parsePromptBlocks segue lendo os 6 campos canônicos',
