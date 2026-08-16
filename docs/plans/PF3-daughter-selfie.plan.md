@@ -150,7 +150,9 @@ Script novo: `scripts/patch-daughter-speaker.py` (modelo: `scripts/patch-image-c
   para este plano. **Nenhum material transcrito de terceiros (incluindo as falas do Weuker) será importado**
   sem autorização/licença explícita registrada antes do import — se houver reuso de material de terceiros,
   anexar ao plano o documento de autorização/licença e só então importar.
-- **Campo `speech_role`:** adicionado por **migração aditiva nova** (ver §3.4), nunca manualmente.
+- **Campo `speech_role`:** adicionado pela **migration versionada**
+  `deploy/pocketbase/pb_migrations/<timestamp>_add_speech_role.js` (up/down, aplicada no boot — ver §3.4),
+  nunca manualmente.
   Select **opcional** com valores `''` | `'daughter'`, default `''`. Necessário para isolar o pool sem
   poluir eixos existentes (não usar `emotion_category` — é eixo de slot; não usar `archetype` — é eixo de
   persona).
@@ -164,27 +166,40 @@ Script novo: `scripts/patch-daughter-speaker.py` (modelo: `scripts/patch-image-c
 - **Reimportação (correção 4 do parecer):** `--force` **não** reprocessa arquivos já movidos para
   `processados/`; reprocessar exige etapa explícita que devolva a fonte para `entrada/` antes de rodar.
 
-### 3.4 Migração aditiva de schema — `speeches.speech_role` (correção 1 do parecer)
+### 3.4 Migração aditiva de schema — `speeches.speech_role` (correção 1 do parecer — RODADA 2)
 
 `speech_role` é um campo novo persistido: **não será criado manualmente** e **nenhuma migration já aplicada
-será editada**. A migração é **aditiva nova**, seguindo o padrão real do repo (`scripts/provision-image-collections.py`:
-idempotente, roda no host via Python contra a API interna do PB, pois Cloudflare bloqueia escrita externa;
-creds superuser em `~/.pf-pb-superuser-*`):
+será editada**. O contrato do repositório é que o schema é **versionado em
+`deploy/pocketbase/pb_migrations/*.js` e aplicado no boot do container** (D-01,
+`1700000015_v4_schema_foundation.js:21-24`; deploy via `docker cp /app/pb_migrations/` + restart, D-03).
+Logo, o mecanismo obrigatório é uma **migration versionada JS**, no padrão real de
+`1700000014_speaker_field.js` (up/down, idempotente, `SelectField` opcional):
 
-- **Script novo:** `scripts/migrate-add-speech-role.py` (modelo: `provision-image-collections.py`),
-  idempotente, que **apenas adiciona** à coleção `speeches` o campo:
-  `{"name": "speech_role", "type": "select", "required": false, "maxSelect": 1,
-  "values": ["", "daughter"], "hidden": false, "system": false, "presentable": false}`
-  (select **opcional** `'' | 'daughter'`, default `''`). Não toca em nenhum outro campo/coleção e aborta se
-  `speeches` não existir.
-- **Rollout:** 1) **staging** (druska, `~/.pf-pb-superuser-staging`) com `--dry-run` → `--commit`;
-  2) validar em staging (import dry-run + geração de prompts, §7); 3) **prod** somente após aprovação do
-  Alex (`~/.pf-pb-superuser-prod`), mesma sequência dry-run → commit. Ambos os ambientes ficam com schema
-  idêntico, evitando divergência em ambientes reconstruídos.
-- **Rollback:** como a migração é aditiva e o campo é opcional, o rollback é **remover o campo via nova
-  migração aditiva reversa** (script `migrate-remove-speech-role.py`, dry-run → commit) **ou manter o campo
-  inerte** (default `''`; nada lê `speech_role` além do daughterPool). Nenhum dado existente é alterado e
-  nenhuma migration aplicada é reescrita.
+- **Migration nova (obrigatória, commitada e entregue pelo processo normal):**
+  `deploy/pocketbase/pb_migrations/<timestamp>_add_speech_role.js` — `<timestamp>` segue a sequência do
+  diretório (última atual: `1700000016_reviewer_seed.js` → próxima `1700000017`). Estrutura no padrão real
+  (`migrate((app) => {…}, (app) => {…})`):
+  - **up:** idempotente (`sc.fields.getByName("speech_role")` → skip se já existir) — adiciona à coleção
+    `speeches` um `SelectField` com `name: "speech_role"`, `required: false`, `maxSelect: 1`,
+    `values: ["", "daughter"]` (select **opcional** `'' | 'daughter'`, default `''`); aborta com erro se
+    `speeches` não existir. Não toca em nenhum outro campo/coleção.
+  - **down:** `sc.fields.removeByName("speech_role")` (mesmo padrão da down de `1700000014_speaker_field.js`).
+  - A migration entra no **mesmo commit** do restante do PF-3 e é aplicada automaticamente pelo boot em cada
+    ambiente — nada é aplicado por fora do fluxo de migrations.
+- **Helper opcional (complemento, NÃO substituto):** `scripts/migrate-add-speech-role.py` pode existir
+  (modelo: `provision-image-collections.py`), mas **não substitui a migration** — seu papel fica restrito a
+  conveniência operacional/verificação (ex.: conferir idempotência ou estado do campo via API); o schema é
+  sempre entregue pela migration JS no boot.
+- **Rollout (ordem corrigida — correção 2 do parecer, RODADA 2):**
+  1. **Staging:** commit da migration → deploy → boot aplica a migration em **staging** → validar em staging
+     (import dry-run → commit, geração/testes de prompts, §7);
+  2. **Aprovação do Alex** (gate explícito antes de qualquer passo de produção);
+  3. **Prod:** só então o mesmo commit/deploy → boot aplica a **mesma migration** em prod → mesma sequência
+     de import/validação. Ambos os ambientes ficam com schema idêntico, evitando divergência em ambientes
+     reconstruídos.
+- **Rollback:** a própria migration tem `down` (remove `speech_role`); como o campo é aditivo e opcional,
+  alternativa é **manter o campo inerte** (default `''`; nada lê `speech_role` além do daughterPool). Nenhum
+  dado existente é alterado e nenhuma migration aplicada é reescrita.
 
 ---
 
@@ -218,18 +233,29 @@ loop de TODOS os `src/lib/__tests__/*.test.js` com `node` — incluindo `generat
 
 ---
 
-## 5. Ordem de execução
+## 5. Ordem de execução (ordem corrigida — correção 2 do parecer, RODADA 2)
+
+**Princípio:** a migration + import + geração/testes acontecem **primeiro em staging**; a aprovação do Alex
+fecha a validação de staging; **só então** a mesma migration/import é aplicada em produção. Nada em prod
+antes da validação de staging estar concluída e aprovada.
 
 1. **Código (TDD):** `resolveSpeaker` + reordenação cenário→spec→fala + daughterPool + guard fail-closed →
    testes novos primeiro (red), depois a implementação (green) → rodar TODOS os `src/lib/__tests__/*.test.js`
-   (loop com `node`) → `npm run build`.
-2. **Dados (dry-run primeiro):** aplicar a **migração aditiva** `speech_role` em staging → prod (§3.4) →
-   `import-daughter-speeches.py` `--dry-run` → revisar → `--commit` (20 falas novas) → query §3.1 em dry-run
-   → revisão por caso com Alex → `patch-daughter-speaker.py` `--dry-run` → revisar diff → `--commit`
-   (30 cenários → `speaker='companion'`).
-3. **Verificação em staging/prod controlada** (§7) → handoff de volta para o Hermes registrar no MASTER_PLAN.
+   (loop com `node`) → `npm run build`. (Ainda sem deploy.)
+2. **STAGING — migration + import + dados (dry-run primeiro):** commit da migration versionada
+   `deploy/pocketbase/pb_migrations/<timestamp>_add_speech_role.js` (§3.4) → deploy → boot aplica a migration
+   **em staging** → conferir o campo `speech_role` presente (GET do schema) → `import-daughter-speeches.py`
+   `--dry-run` → revisar → `--commit` (20 falas novas) → query §3.1 em dry-run → revisão por caso com Alex →
+   `patch-daughter-speaker.py` `--dry-run` → revisar diff → `--commit` (30 cenários → `speaker='companion'`).
+3. **Validação em STAGING:** geração/testes em staging (§7) — prompts companion com `**fala (companion):**`,
+   fail-closed sem fala masculina, rotação do pool. **Aprovação do Alex** (gate explícito) para seguir a
+   produção.
+4. **PROD (somente após a aprovação):** o mesmo commit/deploy → boot aplica a **mesma migration** em prod →
+   mesmo import (`--dry-run` → revisar → `--commit`) → mesma query/PATCH dos 30 cenários (dry-run → diff →
+   commit) → verificação controlada (§7) → handoff de volta para o Hermes registrar no MASTER_PLAN.
 
-Restrições duras: só PATCH no PB; não tocar em outras PF; **nada em produção sem Alex aprovar plano E código**.
+Restrições duras: só PATCH no PB; não tocar em outras PF; **nada em produção sem Alex aprovar plano E código
+E a validação de staging concluída**.
 
 ---
 
@@ -253,10 +279,11 @@ Restrições duras: só PATCH no PB; não tocar em outras PF; **nada em produç�
 1. **Unit:** loop de TODOS os `src/lib/__tests__/*.test.js` com `node` (inclui o novo
    `promptEngine.daughterPool.test.js`) — 0 falhas.
 2. **Bundle:** `npm run build` sem erros.
-3. **Dados:** migração aditiva aplicada nos dois ambientes (campo `speech_role` select `''|'daughter'`
-   presente; conferir via GET do schema) — dry-runs dos dois scripts com diff revisado; conferir no PB 20
-   falas `speech_role='daughter'` ativas e 30 cenários com `speaker='companion'` (query §3.1 deve retornar
-   0 registros após o PATCH).
+3. **Dados:** campo `speech_role` (select `''|'daughter'`) presente via migration versionada aplicada no boot
+   — **em staging primeiro**; conferir via GET do schema; dry-runs dos scripts com diff revisado; conferir no
+   PB (staging) 20 falas `speech_role='daughter'` ativas e 30 cenários com `speaker='companion'` (query §3.1
+   deve retornar 0 registros após o PATCH). Somente após a aprovação do Alex (gate §5), repetir a conferência
+   em prod com a **mesma migration** aplicada no boot de prod.
 4. **Funcional (staging do app se houver `VITE_PB_URL` de staging — senão, teste controlado em prod com
    aprovação do Alex):** gerar ~10 prompts com cenários situational_character e conferir em cada um:
    - bloco `**fala (companion):**` presente;
@@ -276,7 +303,8 @@ Restrições duras: só PATCH no PB; não tocar em outras PF; **nada em produç�
 - **Rollback dos dados:** PATCH reverso (`speaker` original dos 30 registros, salvo no log do dry-run;
   falas da filha → `status='inactive'` em lote, sem DELETE). **Correção do parecer (item 4):** `--force`
   NÃO reprocessa arquivos em `processados/` — reimportar exige etapa explícita que devolva a fonte para
-  `entrada/` antes; rollback de schema via migração aditiva reversa (§3.4), nunca editar migration aplicada.
+  `entrada/` antes; rollback de schema via **`down` da própria migration versionada** (§3.4), nunca editar
+  migration aplicada.
 
 ---
 
@@ -319,7 +347,8 @@ com a persona.)*
 - [ ] Recomendação (a) pool vs (b) desativar, com custo/impacto — §1
 - [ ] Mudanças de código detalhadas (resolveSpeaker, reordenação, daughterPool, guard fail-closed) — §2
 - [ ] Query dos 30 cenários + estratégia PATCH por caso — §3
-- [ ] Migração aditiva `speeches.speech_role` com rollout staging/prod e rollback — §3.4
+- [ ] Migration versionada `pb_migrations/<timestamp>_add_speech_role.js` (up/down, commitada, aplicada no
+  boot) + rollout staging → aprovação → prod e rollback — §3.4
 - [ ] Falas novas originais (anexo A) + gate de autorização/licença — §3.3
 - [ ] Testes novos via bundle esbuild do módulo real (`promptEngine.daughterPool.test.js`) — §4
 - [ ] Rollback corrigido (`--force` não reprocessa `processados/`) — §8

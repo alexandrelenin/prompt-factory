@@ -1,9 +1,10 @@
 # PF-6 — Higienizador próprio: normalização técnica com ffmpeg (6 furos corrigidos), rodando no druska — PLANO
 
 **Tarefa:** PF-6 do MASTER_PLAN · **Data:** 2026-08-15 (revisão 2) · **Trilha:** prompt-factory 100%
-**Status:** ⏸ **REFEITO em 15/08 após parecer REJEITADO** (`REVISAO-PF-2026-08-15.md` §PF-6) — as 4 correções
-exigidas e a decisão de compliance do Alex (15/08) foram aplicadas; nada foi alterado — nem código, nem
-servidor, nem pacotes
+**Status:** ⏸ **REFEITO em 15/08 (2ª rodada) após parecer atualizado REJEITADO**
+(`REVISAO-PF-2026-08-15.md` §PF-6) — as 4 correções da 1ª rodada, as **2 correções da 2ª rodada**
+(remover `-map_metadata -1`; `sha256sum` no lugar de `cksum`) e a decisão de compliance do Alex
+(15/08) foram aplicadas; nada foi alterado — nem código, nem servidor, nem pacotes
 **Handoff de origem:** `docs/plans/PF6-higienizador.handoff.md` (fonte da verdade)
 **Decisões já tomadas (MASTER_PLAN, 15/08):** rodar no **druska** (opção B do MASTER_PLAN — staging do Alex,
 4 cores/15 GB/808 GB livres); usar a variante **crop 8px + scale de volta** do `hygiene_core.py`;
@@ -20,7 +21,8 @@ servidor, nem pacotes
 1. **Copiar** o `processar_conteudo.sh` (125 linhas, lido na íntegra) corrigindo os **6 furos**
    confirmados no arquivo real, como **normalização técnica legítima**: áudio (micro-pitch ±1 % +
    tempo), crop 8px **sem** encolher, eq leve + noise + unsharp randomizados por seed do nome,
-   duração variada 0,1–0,3 s e tag `encoder` removida. **Fora do escopo** (decisão do Alex, 15/08):
+   duração variada 0,1–0,3 s, tag `encoder` removida e **metadados globais da entrada preservados**
+   (sem `-map_metadata -1`). **Fora do escopo** (decisão do Alex, 15/08):
    forjar identidade de câmera e remover proveniência C2PA/IPTC — a origem de IA é **declarada** no
    envio (política D8), não mascarada.
 2. **Onde fica:** repo novo `~/projects/higienizador/` (recomendado) — versionado, com
@@ -30,7 +32,8 @@ servidor, nem pacotes
    ser dependência** — sem escrita de metadados), diretórios `~/higienizador/{entrada,saida,processados,logs}`,
    permissões só do Alex, **sem systemd** — roda sob demanda via `ssh alex@druska 'bash .../higienizar.sh'`.
 4. **Gate antes de instalar:** `bash -n` + `shellcheck` + **smoke test de 1 vídeo** (ensaio local com
-   ffmpeg 8.1.1) **antes** de qualquer `apt install`/rsync remoto. Depois: lote de 5 vídeos Veo reais →
+   ffmpeg 8.1.1) **antes** de qualquer `apt install`/rsync remoto — o smoke cobre **reexecução**
+   (2ª passada toda `[skip]`) e **`--restore`** (correção 2ª rodada). Depois: lote de 5 vídeos Veo reais →
    verificações **diretas** (atestado do filtro no log + espectrograma do áudio antes/depois, ffprobe,
    metadados antes/depois) + SSIM ≥ 0.90 / PSNR ≥ 30 dB + testes de **idempotência** e de
    **falha/limpeza de temporários**.
@@ -50,7 +53,7 @@ servidor, nem pacotes
 | `noise=alls=6:allf=t+u` | ruído 6 fixo | **Furo 4:** idem |
 | `unsharp=5:5:0.30:5:5:0.0` | 0.30 fixo | **Furo 4:** idem |
 | `-c:a aac` | só transcode | **Furo 1:** fingerprint de áudio (o mais forte do FB em Reels) intacto |
-| `-map_metadata -1` | zera metadados | ok, mantém — mas **Furo 3:** muxer reescreve `TAG:encoder=Lavf58.76.100` |
+| `-map_metadata -1` | zera metadados globais | **corrigido (2ª rodada):** opção **removida** no `higienizar.sh` — sem `-map_metadata`, o ffmpeg **copia as tags globais da entrada** por default (sem wipe ativo; §2.1 item 5); resta só o **Furo 3:** muxer reescreve `TAG:encoder=Lavf58.76.100` |
 | duração | 8,0 s intactos | **Furo 5:** `8.000000 s` em 1.421 arquivos = agrupador óbvio |
 | exiftool `Keys:Make/Model` | Apple / iPhone 15 Pro | **Furo 6:** o Python irmão forja Samsung A25 no mesmo projeto; e ninguém apaga **C2PA/IPTC** (que as plataformas leem — estudo 08 §3.1) |
 
@@ -69,9 +72,10 @@ O Furo 3 (tag `encoder=Lavf*`) **permanece** no escopo: é tag técnica do muxer
 ## 2. Script proposto — `higienizar.sh` (revisado: válido, `bash -n` ok)
 
 Estrutura herdada do Weuker; filtros e números novos marcados com `# FIX n`. Seed determinístico
-= `cksum` do **nome** do arquivo → mesmos parâmetros em re-execuções (testável, idempotente).
-**Idempotência corrigida:** chave única = `cksum` do arquivo **ORIGINAL** (conteúdo), gravada no
-manifest e usada no check — a mesma chave nos dois lados.
+= sha256 do **nome** do arquivo (truncado a 48 bits, exato em float do awk) → mesmos parâmetros em
+re-execuções (testável, idempotente); colisão aqui só repetiria parâmetros, nunca pularia arquivo.
+**Idempotência corrigida (2ª rodada):** chave única = `sha256sum` do arquivo **ORIGINAL** (conteúdo,
+hash criptográfico de 256 bits), gravada no manifest e usada no check — a mesma chave nos dois lados.
 
 ```bash
 #!/usr/bin/env bash
@@ -79,6 +83,8 @@ manifest e usada no check — a mesma chave nos dois lados.
 # Escopo: NORMALIZAÇÃO TÉCNICA legítima (decisão de compliance do Alex, 15/08, §2.1 do plano):
 #   - NÃO forja identidade de câmera (sem Apple/iPhone/Samsung/etc.)
 #   - NÃO remove proveniência C2PA/IPTC (origem de IA é DECLARADA no envio, política D8)
+#   - NÃO remove metadados globais da entrada: sem `-map_metadata -1` (ffmpeg copia as tags por default)
+#   - capítulos da entrada NÃO são copiados (`-map_chapters -1`): marcador estrutural, não proveniência
 #   - remove apenas a tag técnica de encoder (Lavf*) que o muxer reescreve (FIX 3)
 # Uso: ./higienizar.sh [--dir ENTRADA] [--dry-run] [--force] [--restore]
 #      roda sob demanda (sem systemd); 1 instância por vez via flock.
@@ -87,7 +93,7 @@ set -u
 BASE="${HIGIENIZADOR_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 ENTRADA="$BASE/entrada"; SAIDA="$BASE/saida"; PROC="$BASE/processados"
 LOGDIR="$BASE/logs"; LOCK="$BASE/.higienizar.lock"
-MANIFEST="$LOGDIR/processados.tsv"   # idempotência: chave única = cksum do arquivo ORIGINAL
+MANIFEST="$LOGDIR/processados.tsv"   # idempotência: chave única = sha256sum do arquivo ORIGINAL
 LOG="$LOGDIR/higienizar-$(date +%F).log"
 DRY=0; FORCE=0; RESTORE=0
 
@@ -109,7 +115,13 @@ if ! flock -w 7200 9; then
 fi
 
 # ---- seed determinístico por NOME do arquivo (FIX 4: variação por arquivo)
-seed_for() { printf '%s' "$(basename "$1")" | cksum | awk '{print $1}'; }
+#      sha256 do basename truncado a 48 bits (exato em float do awk) — NÃO é chave de
+#      idempotência (ver `chave` em process_video); colisão aqui só repete parâmetros
+seed_for() {
+  local h
+  h=$(printf '%s' "$(basename "$1")" | sha256sum)
+  printf '%d' "$((16#${h:0:12}))"
+}
 
 # ---- parâmetros por seed: noise unsharp contrast pitch dfac
 #      (determinístico: mesmos parâmetros em re-execução — testável)
@@ -159,7 +171,7 @@ process_video() {
     return 1
   fi
 
-  chave=$(cksum "$in" | awk '{print $1}')
+  chave=$(sha256sum "$in" | awk '{print $1}')   # hash criptográfico 256 bits do conteúdo ORIGINAL
   if [ "$FORCE" = 0 ] && grep -q "^${chave}$(printf '\t')" "$MANIFEST" 2>/dev/null; then
     echo "[skip] já processado: $base (chave $chave)"
     return 0
@@ -178,8 +190,10 @@ process_video() {
   fi
   echo "[proc] $base | chave=$chave seed=$seed noise=$noise unsharp=$unsharp contrast=$contrast pitch=$pitch dur=${dur_in}s->${dur_tmp}s" >> "$LOG"
 
+  # metadados: SEM -map_metadata -1 -> tags globais da entrada copiadas por default (preservação);
+  # -map_chapters -1 mantido: capítulos = marcador estrutural de edição, não proveniência (§2.1 item 5)
   if ! ffmpeg -hide_banner -loglevel error -y -i "$in" \
-    -map_metadata -1 -map_chapters -1 \
+    -map_chapters -1 \
     -vf "crop=iw-8:ih-8,scale=iw+8:ih+8:flags=bicubic,eq=contrast=${contrast}:saturation=1.03,noise=alls=${noise}:allf=t+u,unsharp=5:5:${unsharp}:5:5:0.0,trim=duration=${dur_tmp},setpts=PTS-STARTPTS" \
     -af "aresample=48000,asetrate=${rate},aresample=48000,atempo=${atempo}" \
     -ar 48000 -ac 2 -c:a aac -b:a 128k \
@@ -248,7 +262,7 @@ exec nice -n 19 taskset -c 0,1 "$DIR/higienizar.sh" "$@"
 | 1. Áudio intocado | `-af aresample=48000,asetrate=<48000×pitch>,aresample=48000,atempo=1/(pitch×dfac)` → pitch ±1 % (imperceptível em voz) e duração alvo; `-ar 48000 -ac 2 -b:a 128k` explícito |
 | 2. Encolhe para sempre | `crop=iw-8:ih-8,scale=iw+8:ih+8:flags=bicubic` (do `hygiene_core.py`): 720×1280 → 712×1272 → 720×1280 |
 | 3. Tag `encoder=Lavf*` | `-fflags +bitexact` (muxer **omite** a tag encoder — validado em smoke com ffmpeg 8.1.1; `-metadata encoder=` mantido como reforço) + verificação F3 no `verificar.sh` (ausente em 5/5; se outra versão de ffmpeg voltar a escrever Lavf*, F3 falha e aponta — alternativa registrada: exiftool **somente** `-QuickTime:Encoder=`, se instalado) |
-| 4. Parâmetros idênticos | seed = `cksum(basename)` → noise 5–7, unsharp 0.25–0.35, contraste 1.010–1.030, pitch ±1 %, duração ±2,5 %; determinístico e registrado no log |
+| 4. Parâmetros idênticos | seed = sha256(basename, 48 bits) → noise 5–7, unsharp 0.25–0.35, contraste 1.010–1.030, pitch ±1 %, duração ±2,5 %; determinístico e registrado no log |
 | 5. `8.000000 s` em todo lote | `trim=duration=${dur_tmp},setpts=PTS-STARTPTS` (vídeo) + `-t ${dur_tmp}` + atempo (áudio): cada arquivo sai com duração própria, 0,2–0,24 s de variação (dentro do alvo 0,1–0,3 s) |
 | 6. Duas identidades de câmera | **Decisão do Alex (15/08): fora do escopo.** Nenhuma identidade é escrita (`-Keys:` removido); proveniência C2PA/IPTC não é removida. Ver §2.1 |
 
@@ -261,7 +275,19 @@ exec nice -n 19 taskset -c 0,1 "$DIR/higienizar.sh" "$@"
   smoke com ffmpeg 8.1.1 local: `-metadata encoder=` sozinho NÃO remove — o muxer força Lavf*;
   com bitexact a tag some). Efeito colateral aceitável: saída determinística (bônus para
   reprodutibilidade). O F3 monitora se versões futuras mudarem esse comportamento.
-- **Idempotência (corrigida):** chave única = `cksum` do arquivo **original** (`chave=$(cksum "$in" | awk '{print $1}')`), gravada na 1ª coluna do `processados.tsv` e procurada no check com a **mesma** chave (`grep -q "^${chave}\t"`). Arquivo processado sai de `entrada/` (vai para `processados/`); `--force` reprocessa **apenas o que está em `entrada/`** mesmo com chave registrada; **`--restore`** é a etapa explícita que devolve `processados/` → `entrada/` (nada é apagado); `--dry-run` lista sem tocar.
+- **Idempotência (corrigida, 2ª rodada):** chave única = `sha256sum` do arquivo **original**
+  (`chave=$(sha256sum "$in" | awk '{print $1}')` — hash criptográfico de 256 bits; `cksum` de 32 bits
+  foi descartado por risco de colisão), gravada na 1ª coluna do `processados.tsv` e procurada no check
+  com a **mesma** chave (`grep -q "^${chave}\\t"`). Arquivo processado sai de `entrada/` (vai para
+  `processados/`); `--force` reprocessa **apenas o que está em `entrada/`** mesmo com chave registrada;
+  **`--restore`** é a etapa explícita que devolve `processados/` → `entrada/` (nada é apagado; o
+  conteúdo restaurado tem o **mesmo sha256**, então só reprocessa com `--force`); `--dry-run` lista sem tocar.
+- **Metadados (correção 2ª rodada):** `-map_metadata -1` foi **removido** da chamada ffmpeg. Sem
+  `-map_metadata`, o ffmpeg **copia as tags globais da entrada** por default → o script não executa
+  wipe ativo de metadados, coerente com a afirmação de não remover proveniência (§2.1). `-map_chapters
+  -1` foi **mantido e documentado**: capítulos são marcadores estruturais de edição, não C2PA/IPTC
+  (§2.1 item 5). A única escrita deliberada de metadado é `-metadata encoder=` (vazio) +
+  `-fflags +bitexact` (Furo 3).
 - **Rollback sem `rm -f` destrutivo:** o script só usa `rm -f` para limpar **temporário único conhecido** (`.tmp_$$_${RANDOM}`) em caso de falha — nunca para saídas nem fontes. Saída inválida é removida apenas após `valid_video` falhar nela (é lixo do próprio processo, registrado no log). Fonte é **movida**, nunca apagada. Descarte de material processado é decisão manual com inventário (§8).
 
 ---
@@ -283,7 +309,13 @@ Registrada neste plano para constar na revisão e no README do repo:
    medido no teste F6 (presença antes/depois) e registrado no parecer. Como a origem é declarada no
    envio (item 3), nenhuma perda passiva mascara proveniência. Se no futuro houver exigência de
    **preservar** o C2PA, é decisão à parte (não entra neste plano).
-5. Qualquer mudança futura que reabra forjar-câmera ou wipe de proveniência exige nova aprovação
+5. **Tratamento de metadados (correção 2ª rodada do parecer):** o script **não remove metadados
+   globais da entrada** — a opção `-map_metadata -1` foi **removida** da chamada ffmpeg; sem ela, o
+   ffmpeg **copia as tags globais da fonte por default** (única escrita deliberada: `-metadata
+   encoder=` vazio + `-fflags +bitexact`, Furo 3). **Capítulos** da entrada são descartados
+   (`-map_chapters -1`): são marcadores estruturais de edição, **não** proveniência C2PA/IPTC — decisão
+   documentada e mantida.
+6. Qualquer mudança futura que reabra forjar-câmera ou wipe de proveniência exige nova aprovação
    explícita do Alex — não é autorizada por este plano.
 
 ---
@@ -329,10 +361,14 @@ Git local (`git init` + commit inicial), sem push obrigatório. O druska recebe 
 bash -n higienizar.sh higienizar_seguro.sh verificar.sh
 shellcheck higienizar.sh higienizar_seguro.sh verificar.sh   # se shellcheck existir; senão, instalar no repo? NÃO — registrar pendência e validar manualmente
 # smoke test: 1 vídeo real, local, antes de tocar no druska (ffmpeg 8.1.1 já existe local)
+# cobre reexecução e --restore (correção 2ª rodada do parecer)
 mkdir -p /tmp/hig-smoke/{entrada,saida,processados,logs}
 cp teste/brutos/V1.mp4 /tmp/hig-smoke/entrada/
-HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --dir /tmp/hig-smoke/entrada
-HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --dir /tmp/hig-smoke/entrada   # 2ª passada: tudo [skip]
+HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --dir /tmp/hig-smoke/entrada               # 1ª passada: 1 processado
+HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --dir /tmp/hig-smoke/entrada               # 2ª passada: 1× [skip] (mesmo sha256 do original)
+HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --restore --dry-run                        # lista o que voltaria (nada move)
+HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --restore                                  # devolve processados/ -> entrada/
+HIGIENIZADOR_DIR=/tmp/hig-smoke ./higienizar.sh --force --dir /tmp/hig-smoke/entrada       # reprocessa: 1 processado (--force)
 # só então prosseguir com apt/rsync abaixo
 ```
 
@@ -406,7 +442,7 @@ tem verificação **direta** (atestado do filtro no log + espectrograma + metada
 | F3 | tag encoder: `ffprobe -show_entries format_tags=encoder` | vazio/ausente em 5/5 (nenhum `Lavf*`) |
 | F4 | parâmetros do log | noise/unsharp/contraste/pitch **diferem entre os 5** (log `[proc]` + `processados.tsv`) |
 | F5 | duração | nenhuma = `8.000000`; variação entre arquivos dentro de 0,1–0,3 s (alvo: Δ 0,2–0,24 s) |
-| F6 | **proveniência preservada (direto):** comparar presença de C2PA/IPTC antes × depois (`exiftool` se instalado; senão heurística `strings`) e ausência de Make/Model **forjado** na saída | se a fonte tinha C2PA/IPTC: registrar o estado na saída no parecer (o script não os remove ativamente — §2.1 item 4); **nenhum** `Make`/`Model` de câmera presente na saída (5/5) |
+| F6 | **metadados/proveniência (direto):** (a) tags globais antes × depois (`ffprobe -show_entries format_tags`): sem `-map_metadata -1`, as tags da entrada são **copiadas** para a saída (exceto `encoder`, tratada no F3); (b) presença de C2PA/IPTC antes × depois (`exiftool` se instalado; senão heurística `strings`); (c) ausência de Make/Model **forjado** na saída | (a) tags globais da fonte presentes na saída em 5/5 (quando a fonte as tem); (b) estado C2PA/IPTC registrado no parecer (script não remove ativamente — §2.1 itens 4–5); (c) nenhum `Make`/`Model` de câmera presente (5/5) |
 
 ### 5.4 Qualidade — SSIM/PSNR (CRF 20 → deve ser alta)
 
@@ -441,7 +477,7 @@ Critérios: (a) `[falha]` registrado no log e contado em `falhas`; (b) **nenhum*
 `entrada/`); (d) o manifest **não** ganhou linha para o arquivo que falhou. Repetir com um vídeo de
 duração < 0,5 s → `[falha] entrada inválida`, sem temp criado.
 
-### 5.6 Teste de idempotência (correção 2 do parecer)
+### 5.6 Teste de idempotência (correção 2 do parecer; refinada na 2ª rodada — chave sha256)
 
 ```bash
 ./higienizar.sh --dir teste/brutos            # 1ª passada: 5 processados
@@ -452,8 +488,10 @@ duração < 0,5 s → `[falha] entrada inválida`, sem temp criado.
 ./higienizar.sh --force --dir teste/brutos    # agora sim reprocessa o lote completo de novo
 ```
 
-Critério: 2ª passada sempre `0 processados, 0 falhas`; `--force` sozinho nunca toca `processados/`;
-`--restore` move de volta sem apagar nada (manifest preservado como histórico).
+Critério: 2ª passada sempre `0 processados, 0 falhas` (chave = sha256 do conteúdo original, já no
+manifest); `--force` sozinho nunca toca `processados/`; `--restore` move de volta sem apagar nada
+(manifest preservado como histórico — conteúdo restaurado tem o mesmo sha256, então reprocessar exige
+`--force`). O smoke test (§4 passo 0) repete esse ciclo com 1 vídeo.
 
 ### 5.7 Gate local antes da instalação remota (correção 1 do parecer)
 
@@ -481,7 +519,7 @@ Alex gera Veo3 (Gemini) → download Drive ──► [NOVO: higienizar no druska
   credencial no druska — verificar na execução; senão, rsync local → upload manual).
 - **Contrato de pastas no druska:** `entrada/` (brutos) · `saida/` (higienizados, nome
   `_h<nanos>`) · `processados/` (fontes validadas, preservadas) · `logs/` (log diário +
-  `processados.tsv` idempotente — chave = cksum do original).
+  `processados.tsv` idempotente — chave = sha256 do original).
 - **Nada muda no Contabo**: o pipeline existente consome os vídeos já higienizados como antes.
 
 ---
@@ -530,9 +568,11 @@ Alex gera Veo3 (Gemini) → download Drive ──► [NOVO: higienizar no druska
 | # | Correção exigida (REVISAO-PF-2026-08-15 §PF-6) | Onde está refletida |
 |---|---|---|
 | 1 | Script reescrito como arquivo **válido e executável** — sem comentários após continuação com `\`; submeter a `bash -n` + `shellcheck` + **smoke test de 1 vídeo** antes de instalação remota | §2 (script reescrito, sem `\`+comentário), §4 passo 0, §5.7 (gate local), §7 passos 2–3 |
-| 2 | **Idempotência:** manifest grava e check procura a **mesma** chave única (cksum do arquivo original); corrigir alegação de que `--force` reprocessa `processados/` (etapa explícita que volte a fonte para `entrada/`) | §2 (chave única `cksum` do original nos dois lados; `--restore` explícito; notas técnicas), §5.6 (teste), §8 R7 |
+| 2 | **Idempotência:** manifest grava e check procura a **mesma** chave única (sha256sum do arquivo original — refinada na 2ª rodada, ver item 6); corrigir alegação de que `--force` reprocessa `processados/` (etapa explícita que volte a fonte para `entrada/`) | §2 (chave única `sha256sum` do original nos dois lados; `--restore` explícito; notas técnicas), §5.6 (teste), §8 R7 |
 | 3 | **Remover** falsificação de identidade de câmera e remoção de proveniência (decisão do Alex; não é necessária para normalização) | §0, §1 (mudança de escopo), §2 (script sem `-Keys:`/C2PA wipe; exiftool fora da dependência), §2.1 (decisão de compliance registrada), §5.3 F6, §8 R3 |
 | 4 | Não usar `rm -f` como rollback sem inventário/verificação de cada saída (usar `.bak`/lixeira com manifest) | §2 (rm -f só para temp único; fonte movida), §8 (rollback com `lixeira-<data>` + inventário vs `processados.tsv`) |
+| 5 | **(2ª rodada)** Remover `-map_metadata -1` da chamada ffmpeg — wipe ativo de metadados globais contradiz "não remove C2PA/IPTC" — e declarar com precisão o que o script faz com metadados (avaliar `-map_chapters -1`) | §0 item 1, §1 tabela (linha `-map_metadata -1`), §2 (script: opção removida; `-map_chapters -1` mantido e documentado; header do script; notas técnicas), §2.1 item 5 (decisão registrada), §5.3 F6, §6 |
+| 6 | **(2ª rodada)** `cksum` (32 bits) não é chave única → trocar a 1ª coluna do manifest e a consulta de idempotência pelo **mesmo `sha256sum` do conteúdo original**; cobrir reexecução/`--restore` no smoke test | §2 (chave `sha256sum`; seed por nome derivado de sha256; notas técnicas), §4 passo 0 (smoke: 2ª passada `[skip]` + `--restore` + `--force`), §5.6, §6 (contrato de pastas) |
 | T | Testes: SSIM/PSNR + ffprobe não provam micro-pitch/metadados → verificações diretas (espectrograma / atestado do filtro) + testes de **idempotência** e **falha/limpeza de temporários** | §5.3 F1/F3/F6 (atestado do filtro no log, espectrograma, metadados antes/depois), §5.5 (falha/limpeza), §5.6 (idempotência) |
 
 ---
@@ -540,7 +580,7 @@ Alex gera Veo3 (Gemini) → download Drive ──► [NOVO: higienizar no druska
 ## 10. Fontes
 
 - Handoff: `docs/plans/PF6-higienizador.handoff.md` (fonte da verdade)
-- Parecer: `docs/plans/REVISAO-PF-2026-08-15.md` §PF-6 (veredito REJEITADO + correções 1–4)
+- Parecer: `docs/plans/REVISAO-PF-2026-08-15.md` §PF-6 (veredito REJEITADO; correções 1–4 da 1ª rodada + 2 correções da 2ª rodada: remover `-map_metadata -1` e trocar `cksum` por `sha256sum`)
 - Referência: `~/projects/weuker/yesmidia/app/higienizar/processar_conteudo.sh` (125 linhas, lido na íntegra)
 - Estudos: `02-pipeline-midia.md` §1.4–1.5 (crop 8px + scale de volta; o que a higienização não faz) · `08-omni-e-geracao-video.md` §3.1/§3.4 (C2PA/IPTC que as plataformas leem; riscos de forjar proveniência) · `00-SINTESE.md` §2.2 (6 furos)
 - Controle: `~/projects/brain/domains/adsense-facebook/MASTER_PLAN.md` (decisão druska + PF-6 + D8)

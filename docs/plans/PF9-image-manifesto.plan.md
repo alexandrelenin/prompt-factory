@@ -11,6 +11,12 @@
 > correções 1 (datetime derivado/estimado + amostra com dois slots + política de colisão),
 > 2 (teste/fixture `IMG-...` × `matchFileByCode`) e 3 (`imageTitleHook` = mesmo algoritmo do
 > `titleHook` + caption sem pergunta) aplicadas em §1.2, §3, §4, §6, §7 e §8.
+>
+> 🔁 **2ª rodada (parecer PF-9, 2026-08-15):** caminhos corrigidos (`src/lib/facebook-publish.ts` e
+> `src/workers/autopost.ts`; `workers/index.ts:456-457` é a fila DRIP, não autopost), conclusão de
+> colisão/jitter reescrita conforme o código REAL (jitter determinístico de escrita + teto por tick,
+> §7.4/R9) e teste §4.1 reescrito no padrão ESM do `generateCaption.test.js` (bundle esbuild
+> temporário + import dinâmico, sem `require`).
 
 ---
 
@@ -27,7 +33,7 @@
 ### 1.2 Formato e fuso
 
 - Formato emitido: `YYYY-MM-DDTHH:MM` — **espelho exato** do `formatDatetimeIso` dos vídeos (ProductionQueue.jsx:484-488). Sem timezone/offset; o fuso é resolvido no yesbot pelo `timezone` da página (`yb_pages`).
-- O contrato aceita `[T ]` e normaliza para `YYYY-MM-DD HH:MM:SS` (`normalizeManifestDatetime`, manifest.ts:40-48) — o `T` já é validado no teste contrato-alvo existente.
+- O contrato aceita `[T ]` e normaliza para `YYYY-MM-DD HH:MM:SS` (`normalizeManifestDatetime`, yesbot/src/lib/autopost/manifest.ts:38-48) — o `T` já é validado no teste contrato-alvo existente.
 
 > ⚠️ **Natureza do horário (parecer PF-9, correção 1):** `datetime` é **derivado/estimado**. O registro não
 > persiste qual slot gerou cada linha (payloads de `handleSave` :222-236 e `handleRunBulk` :439-453 não têm
@@ -50,7 +56,8 @@ function imageSlotTime(kind) {
   // Horário DERIVADO/ESTIMADO (parecer PF-9, correção 1): o record não persiste o slot que o criou;
   // usamos o horário do 1º slot ativo do kind — `find()` retorna sempre o primeiro (lista já ordenada
   // por horario, linha 136). Colisão conhecida: com 2+ slots ativos do MESMO kind, TODAS as linhas do
-  // kind caem no horário do primeiro slot (política do yesbot confirmada em §7.4 — sem jitter hoje).
+  // kind caem no horário do primeiro slot (política do yesbot verificada em §7.4 — o jitter
+  // determinístico de escrita espalha por item e o dispatch publica no máx. 3 por tick).
   const slot = activeImageSlots.find(s => s.image_kind === kind)
   const time = String(slot?.horario || '').match(/^\d{2}:\d{2}$/) ? slot.horario : ''
   return time || '12:00'   // fallback determinístico se não há slot ativo do kind / horário malformado
@@ -81,7 +88,7 @@ function handleExportImageJson() {
 
 ## 3. `title` (gancho — MESMO algoritmo do `titleHook` de vídeo) e `caption` — alinhar com o contrato
 
-- **Problema:** hoje o export emite `title: r.title`, que é o título **interno** `"Persona | Cenário (kind)"` (ImageStudio.jsx:221/438) — não é o gancho. O contrato dos vídeos (`legenda-*.json`) usa `titleHook(p)` (ProductionQueue.jsx:499-506) e o yesbot grava `row.title` direto (sync.ts:376/412, sem validação de formato).
+- **Problema:** hoje o export emite `title: r.title`, que é o título **interno** `"Persona | Cenário (kind)"` (ImageStudio.jsx:221/438) — não é o gancho. O contrato dos vídeos (`legenda-*.json`) usa `titleHook(p)` (ProductionQueue.jsx:499-506) e o yesbot grava `row.title` direto (yesbot/src/lib/autopost/sync.ts:376/412, sem validação de formato).
 - **Algoritmo (parecer PF-9, correção 3):** `imageTitleHook(caption)` implementa a **MESMA cadeia de fallback** do `titleHook` de vídeo: (1) span invertido `¿…?`; (2) frase terminada em `?`; (3) fallback = 4 primeiras palavras da caption (equivalente ao `captionTitle`, ProductionQueue.jsx:491-494). Para garantir identidade sem réplica inline, o helper vira **módulo puro exportado** (`src/lib/imageTitleHook.js`), usado pelo export do ImageStudio e exercitado via bundle esbuild (§4.1).
 - **⚠️ Não assumir pergunta em toda caption (parecer PF-9, correção 3):** a caption de imagem sai do **mesmo** `generateCaption` usado nos vídeos (imageEngine.js:51 → promptEngine.js:113-135), mas a foto comum chama `generateCaption({})` — sem `speech`, a caption monta `template.hook` + CTA e **pode não conter `¿…?` nem `?`**. O fallback (4 primeiras palavras) é parte obrigatória do algoritmo, não exceção.
 - **Proposta:** `title: imageTitleHook(r.caption)` no export. ⚠️ **Muda a saída visível do JSON** (title deixa de ser o interno) — flag para a revisão do Alex.
@@ -129,7 +136,7 @@ assert.equal(matchFileByCode('IMG-P-abc123', photoFiles), 'IMG-P-abc123.jpg');
 assert.equal(matchFileByCode('img-p-abc123', photoFiles), 'IMG-P-abc123.jpg'); // case-insensitive
 assert.equal(matchFileByCode('IMG-P-abc123', ['IMG-P-abc1230.jpg']), null);    // fronteira de prefixo
 assert.equal(matchFileByCode('IMG-P-abc123', ['c_a1b2_intro.mp4']), null);     // c_... NÃO casa IMG-...
-// join ponta-a-ponta (mesmo caminho do sync.ts:279): parse do fixture do export + match por code
+// join ponta-a-ponta (mesmo caminho do src/lib/autopost/sync.ts:279): parse do fixture do export + match por code
 const ri2 = parseManifest(JSON.stringify([{ code: 'IMG-P-abc123', page: 'Cartas de un Caballero',
   caption: 'Cada historia compartida crea lazos 🤝💞', datetime: '2026-07-08T08:00', type: 'photo' }]), 'json');
 assert.equal(ri2.errors.length, 0);
@@ -143,22 +150,50 @@ Rodar com `npm test` (vitest run) no yesbot — suíte inteira verde, incluindo 
 ### 4.1 Teste do `imageTitleHook` (prompt-factory) — parecer PF-9, correção 3
 
 O `imageTitleHook` vira módulo puro exportado (`src/lib/imageTitleHook.js`) usado pelo export do
-ImageStudio; o teste abaixo exercita o **módulo real via bundle esbuild** (mesmo padrão do
-`generateCaption.test.js` — sem réplica inline), cobrindo inclusive **caption SEM pergunta**:
+ImageStudio; o teste abaixo exercita o **módulo real** com o mesmo padrão do
+`generateCaption.test.js` (`src/lib/__tests__/generateCaption.test.js`): **bundle esbuild temporário
+criado e limpo pelo próprio teste + import dinâmico** — sem `require`, sem bundle pré-existente
+(repositório ESM: `"type": "module"` no package.json). Cobrindo inclusive caption **SEM pergunta**:
 
 ```js
-// src/lib/__tests__/imageTitleHook.test.js (prompt-factory — roda com node; lá não existe `npm test`)
-const assert = require('assert')
-const { imageTitleHook } = require('./imageTitleHook.bundle.js') // esbuild: src/lib/imageTitleHook.js
+// src/lib/__tests__/imageTitleHook.test.js (prompt-factory — roda com `node`; lá não há `npm test`)
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+
+const here = path.dirname(new URL(import.meta.url).pathname)
+const root = path.resolve(here, '../../..')
+const dir = mkdtempSync(path.join(tmpdir(), 'ith-'))
+const bundle = path.join(dir, 'imageTitleHook.bundle.mjs') // bundle TEMPORÁRIO — criado e limpo aqui
+
+execFileSync(path.join(root, 'node_modules/.bin/esbuild'), [
+  path.join(root, 'src/lib/imageTitleHook.js'),
+  '--bundle', '--format=esm', '--platform=node', `--outfile=${bundle}`,
+])
+
+const { imageTitleHook } = await import(bundle) // import dinâmico do módulo real
+
+let pass = 0, fail = 0
+function assert(label, condition) {
+  if (condition) { console.log('PASS:', label); pass++ }
+  else { console.error('FAIL:', label); fail++ }
+}
 
 // 1) caption com gancho invertido ¿…? (espanhol) → span invertido
-assert.equal(imageTitleHook('Cada historia compartida crea lazos 🤝💞\n\n¿Qué historia te gustaría contarme?'), '¿Qué historia te gustaría contarme?')
+assert('(1) ¿…? → span invertido',
+  imageTitleHook('Cada historia compartida crea lazos 🤝💞\n\n¿Qué historia te gustaría contarme?') === '¿Qué historia te gustaría contarme?')
 // 2) caption com pergunta sem ¿ (frase terminada em ?) → a frase da pergunta
-assert.equal(imageTitleHook('Te gusta la idea?\n\nCuéntame abajo 👇'), 'Te gusta la idea?')
+assert('(2) frase com ? → a pergunta',
+  imageTitleHook('Te gusta la idea?\n\nCuéntame abajo 👇') === 'Te gusta la idea?')
 // 3) caption SEM pergunta — foto comum chama generateCaption({}) e nem toda caption tem ¿…? nem ?
 //    → fallback: 4 primeiras palavras (mesmo captionTitle dos vídeos)
-assert.equal(imageTitleHook('Cada historia compartida crea lazos 🤝💞'), 'Cada historia compartida crea')
-console.log('imageTitleHook: todos os casos OK (incl. caption sem pergunta)')
+assert('(3) sem pergunta → 4 primeiras palavras',
+  imageTitleHook('Cada historia compartida crea lazos 🤝💞') === 'Cada historia compartida crea')
+
+rmSync(dir, { recursive: true, force: true })
+console.log('\nResult:', pass, 'passed,', fail, 'failed')
+if (fail > 0) process.exit(1)
 ```
 
 > A cadeia é a **MESMA** do `titleHook` de vídeo (ProductionQueue.jsx:499-506): `¿…?` → frase com `?` →
@@ -183,14 +218,19 @@ console.log('imageTitleHook: todos os casos OK (incl. caption sem pergunta)')
 | R6 | 580 registros sem migração → horas "fictícias" | Aceitável: derivado e determinístico; nada de reimport (ids `c_<id>` compartilhados). |
 | R7 | `image_kind='quote'` também vira `type:'photo'` | Decisão explícita: quote é imagem postada (foto). Revisar apenas se quote um dia virar vídeo/reel. |
 | R8 | Produção sem aprovação | Restrição dura: staging (druska) para validar; nada de prod sem Alex aprovar plano E código. |
-| R9 | Colisão: várias imagens do mesmo kind caem no MESMO horário (`find()` → 1º slot) e o yesbot posta tudo na mesma varredura, sem jitter | Política **confirmada** no yesbot (§7.4): sem jitter/espaçamento hoje — linhas com o mesmo `scheduled_at` saem na mesma varredura, em sequência (`ORDER BY scheduled_at`, workers/index.ts:456-457). Decisão registrada: aceitar a colisão (autopost de foto inativo; hora editável no JSON antes do drop); jitter/espaçamento entre posts do mesmo horário fica como **evolução futura** se o volume por horário crescer. |
+| R9 | Colisão: várias imagens do mesmo kind caem no MESMO `datetime` (`find()` → 1º slot) | Política **verificada** no código real (§7.4): (1) **jitter determinístico de escrita** espalha o `scheduled_time` por item (`src/lib/autopost/jitter.ts:46-71`, teto default 25 min em `src/lib/autopost/sync.ts:30-36`, aplicado em :373/:424-427; `'0'` desliga); (2) no dispatch (`src/workers/autopost.ts:551-615`) ordenação `scheduled_time ASC` + decisão por item (janela 90 min, `src/lib/autopost/dispatch.ts:20-31`) + teto de **3 por tick** de 30 s (:565/:594). Risco residual: colisão exata só com jitter desligado — e mesmo assim o teto serializa. Decisão: manter a política atual do yesbot (já espalha e limita; nada a mudar no worker); evolução futura só se a grade de foto exigir horários exatos. |
 
 ## 7. Verificação (staging) — inclui o aceite das correções do parecer PF-9
 
 1. `npm test` no yesbot — suíte inteira verde, incluindo os casos novos do parser e do `matchFileByCode` (§4).
 2. Exportar um lote real de `image-prompts-*.json` no staging e rodar o parse local com o `manifest.ts` (ou colar no teste): 0 erros, `type='photo'`, `datetime` `YYYY-MM-DDTHH:MM` normalizado.
 3. **Aceite — correção 1, amostra com DOIS slots ativos do mesmo kind:** com **dois slots ativos do MESMO `image_kind`** (ex.: `photo` com `horario` 08:00 e 12:00) e N linhas desse kind no lote, o export deriva **todas** as linhas do horário do **1º slot** (08:00) — `activeImageSlots.find()` retorna sempre o primeiro (lista ordenada por horario, ImageStudio.jsx:136) — e o JSON sai com várias linhas com o **mesmo `datetime`**. Registrar esse resultado como comportamento esperado do aceite e conferir o comentário de "derivado/estimado" no helper.
-4. **Aceite — correção 1, política de colisão/jitter no yesbot (CONFIRMAR):** confirmar no código real do yesbot o tratamento de linhas com o mesmo `datetime` — hoje: `row.datetime` vira `scheduled_time` (sync.ts:446); o worker posta tudo com `scheduled_at <= NOW()` na mesma varredura, `ORDER BY scheduled_at ASC` (workers/index.ts:456-457); sem `scheduledEpoch` o post sai imediatamente (quem decide o minuto é o worker — facebook-publish.ts:23-25). **Nenhum jitter/espaçamento encontrado.** Registrar a decisão: aceitar a colisão (autopost de foto inativo; hora editável no JSON); jitter como evolução futura (R9).
+4. **Aceite — correção 1, política de colisão/jitter no yesbot (VERIFICADA no código real, 2ª rodada):** o tratamento de linhas com o mesmo `datetime`, com referências confirmadas:
+   - **Escrita:** `row.datetime` vira `scheduled_time` no INSERT do manifest (`yesbot/src/lib/autopost/sync.ts:406-413`) e o **jitter determinístico** desloca em seguida o horário por item — `jitteredWallTime` (`sync.ts:45-69`) → `jitteredEpoch` (`yesbot/src/lib/autopost/jitter.ts:46-71`; hash item+dia + página+dia; amplitude ≤ min(teto `AUTOPOST_JITTER_MAX_MINUTES`, default 25 min, `sync.ts:30-36`, 40% da folga da grade)); aplicado na criação (`sync.ts:424-427`) e no backfill (`sync.ts:373`); `'0'` desliga.
+   - **Dispatch** (`yesbot/src/workers/autopost.ts:551-615`): varre `ORDER BY i.scheduled_time ASC` com `LIMIT 50` (:560-561), decide **por item** via `decideDispatch` (`yesbot/src/lib/autopost/dispatch.ts:20-31` — `wait`/`missed`/`publish`; janela de atraso default 90 min, :7) e publica no máximo `maxConcurrentPublish()` — default **3 por tick** de 30 s (`autopost.ts:548,565,594`; `dispatch.ts:40-43`) — com guarda de corrida por UPDATE (:597-600).
+   - **Publicação:** sem `scheduledEpoch` o post sai imediatamente; quem decide o minuto é o nosso worker (`yesbot/src/lib/facebook-publish.ts:23-25`).
+   - ⚠️ `yesbot/src/workers/index.ts:456-457` **NÃO é autopost** — é a fila de *drip* (`yb_drip_queue`, `processDripQueue`, index.ts:439-460); a conclusão da 1ª rodada apoiou-se nela por engano.
+   **Conclusão (2ª rodada):** não é "todos saem na mesma varredura, sem jitter". Linhas com o mesmo `datetime` são **espalhadas na escrita** pelo jitter determinístico (default ±25 min, ≤ 40% da folga da grade); no tick o dispatch é ordenado (`scheduled_time ASC`) e limitado a 3 publicações. Colisão exata no mesmo minuto só com jitter desligado (`'0'`) — e mesmo assim o teto serializa por tick. Decisão: **manter a política atual do yesbot** (já espalha e limita; nada a mudar no worker) — R9 atualizado.
 5. Rodar o teste do `imageTitleHook` no prompt-factory (`node src/lib/__tests__/imageTitleHook.test.js` ou o loop dos `src/lib/__tests__/*.test.js`), cobrindo caption **SEM pergunta** — foto comum chama `generateCaption({})` e nem toda caption tem `¿…?` (§4.1).
 6. Confirmar que o MD export e o consumo atual do JSON continuam intactos.
 7. Backwards: `legenda-*.json` (vídeos) continua passando sem mudança de schema (PF-7 restrição dura).
@@ -199,5 +239,5 @@ console.log('imageTitleHook: todos os casos OK (incl. caption sem pergunta)')
 
 - `prompt-factory/src/lib/imageTitleHook.js` — **novo**: helper puro exportado com o MESMO algoritmo do `titleHook` de vídeo (¿…? → ? → 4 primeiras palavras), usado pelo export (fonte única, testável via bundle).
 - `prompt-factory/src/pages/ImageStudio.jsx` — `handleExportImageJson` + helper `imageSlotTime` (datetime derivado/estimado) + uso do `imageTitleHook` (sem mudança de schema no PB).
-- `prompt-factory/src/lib/__tests__/imageTitleHook.test.js` — **novo**: bundle esbuild do módulo real, cobrindo caption com ¿…?, com ? e SEM pergunta.
+- `prompt-factory/src/lib/__tests__/imageTitleHook.test.js` — **novo**: mesmo padrão do `generateCaption.test.js` (ESM): bundle esbuild **temporário** criado e limpo pelo próprio teste + import dinâmico, cobrindo caption com ¿…?, com ? e SEM pergunta.
 - `yesbot/src/lib/autopost/manifest.test.mts` — casos novos: photo válido / date-only rejeitado + `matchFileByCode` com códigos `IMG-...` (fixture do export).
