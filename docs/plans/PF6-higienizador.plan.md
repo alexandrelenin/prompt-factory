@@ -481,12 +481,12 @@ duração < 0,5 s → `[falha] entrada inválida`, sem temp criado.
 ### 5.6 Teste de idempotência (correção 2 do parecer; refinada na 2ª rodada — chave sha256)
 
 ```bash
-./higienizar.sh --dir teste/brutos            # 1ª passada: 5 processados
-./higienizar.sh --dir teste/brutos            # 2ª passada: 0 processados, 0 falhas, 5× [skip]
-./higienizar.sh --force --dir teste/brutos    # reprocessa os de entrada/ (chave ignorada) — NÃO varre processados/
-./higienizar.sh --restore --dry-run           # lista o que voltaria de processados/ (nada é movido)
+./higienizar.sh --dir teste/brutos            # 1ª passada: 5 processados (fonte vai p/ processados/)
 ./higienizar.sh --restore                     # etapa EXPLÍCITA: devolve processados/ -> entrada/
-./higienizar.sh --force --dir teste/brutos    # agora sim reprocessa o lote completo de novo
+./higienizar.sh --dir teste/brutos            # 2ª passada (SEM --force): 0 processados, 0 falhas, 5× [skip]
+./higienizar.sh --restore --dry-run           # lista o que voltaria de processados/ (nada é movido)
+./higienizar.sh --restore                     # devolve de novo processados/ -> entrada/
+./higienizar.sh --force --dir teste/brutos    # reprocessa o lote completo (chave ignorada)
 ```
 
 Critério: 2ª passada sempre `0 processados, 0 falhas` (chave = sha256 do conteúdo original, já no

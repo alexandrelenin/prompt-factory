@@ -230,7 +230,13 @@ if (fail > 0) process.exit(1)
    - **Dispatch** (`yesbot/src/workers/autopost.ts:551-615`): varre `ORDER BY i.scheduled_time ASC` com `LIMIT 50` (:560-561), decide **por item** via `decideDispatch` (`yesbot/src/lib/autopost/dispatch.ts:20-31` — `wait`/`missed`/`publish`; janela de atraso default 90 min, :7) e publica no máximo `maxConcurrentPublish()` — default **3 por tick** de 30 s (`autopost.ts:548,565,594`; `dispatch.ts:40-43`) — com guarda de corrida por UPDATE (:597-600).
    - **Publicação:** sem `scheduledEpoch` o post sai imediatamente; quem decide o minuto é o nosso worker (`yesbot/src/lib/facebook-publish.ts:23-25`).
    - ⚠️ `yesbot/src/workers/index.ts:456-457` **NÃO é autopost** — é a fila de *drip* (`yb_drip_queue`, `processDripQueue`, index.ts:439-460); a conclusão da 1ª rodada apoiou-se nela por engano.
-   **Conclusão (2ª rodada):** não é "todos saem na mesma varredura, sem jitter". Linhas com o mesmo `datetime` são **espalhadas na escrita** pelo jitter determinístico (default ±25 min, ≤ 40% da folga da grade); no tick o dispatch é ordenado (`scheduled_time ASC`) e limitado a 3 publicações. Colisão exata no mesmo minuto só com jitter desligado (`'0'`) — e mesmo assim o teto serializa por tick. Decisão: **manter a política atual do yesbot** (já espalha e limita; nada a mudar no worker) — R9 atualizado.
+   **Conclusão (3ª rodada):** não é "todos saem na mesma varredura, sem jitter", mas também não há
+   garantia de timestamps distintos. O jitter determinístico (default ±25 min, ≤ 40% da folga da
+   grade) **REDUZ** colisões — offsets inteiros de hashes distintos ainda podem coincidir; e o teto
+   `maxConcurrentPublish()` **limita a 3 disparos por tick**, não serializa um a um. Aceite em
+   staging: registrar os `scheduled_time` resultantes do lote de mesmo horário e aceitar
+   explicitamente OU ajustar a política em caso de colisão real. Decisão: **manter a política
+   atual do yesbot** — R9 atualizado.
 5. Rodar o teste do `imageTitleHook` no prompt-factory (`node src/lib/__tests__/imageTitleHook.test.js` ou o loop dos `src/lib/__tests__/*.test.js`), cobrindo caption **SEM pergunta** — foto comum chama `generateCaption({})` e nem toda caption tem `¿…?` (§4.1).
 6. Confirmar que o MD export e o consumo atual do JSON continuam intactos.
 7. Backwards: `legenda-*.json` (vídeos) continua passando sem mudança de schema (PF-7 restrição dura).
