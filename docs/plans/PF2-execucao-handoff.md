@@ -141,6 +141,34 @@ O `exit 1` da prod **não é falso positivo**: são exatamente os 31 `movement` 
 seguem sem PATCH em produção (passo 5 dos gates, bloqueado por aprovação). A guarda já está
 medindo o estado real — quando o PATCH de prod rodar, esse comando passa a sair 0.
 
+### `scripts/pf2-guard-watch.py` + cron do Hermes — a guarda rodando sozinha
+
+O gate acima só protege se alguém rodar. Este watchdog é o "sozinho", no mesmo contrato dos
+outros crons do Alex (`--no-agent`, **silêncio = nada entregue**):
+
+- roda a guarda nos **dois** ambientes, compara com a execução anterior
+  (`~/.hermes/cron/pf2-guard-state.json`) e **só fala quando piora**;
+- **alerta** quando (a) surge câmera não-selfie nova com spec ativa **e** ela cria conflito —
+  o gatilho da spec `vehicle`; (b) o número de conflitos sobe; (c) a guarda não roda (script
+  ausente, credencial faltando, PB fora do ar);
+- **cala** quando o quadro está igual ou melhor, inclusive na primeira execução (só grava a
+  linha de base). Spec nova sobre catálogo limpo é mudança legítima, não incidente — não acorda
+  ninguém.
+
+Ponto de entrada do cron: `~/.hermes/scripts/pf2-guard-watch.py` (wrapper fino, fora do repo —
+mesmo arranjo de `war-room-watch.py` → `war-room.py`; a lógica fica versionada aqui).
+
+**Job criado e PAUSADO** — `pf2-guard-spec-cenario`, id `17d7d615ddf7`, `15 8 * * *`,
+`telegram:345839028`. Está pausado de propósito: o wrapper aponta para
+`/home/alex/projects/prompt-factory`, e `pf2-guard-vehicle-spec.mjs` **ainda não existe lá**
+(vive na branch `pf-2-fix13`). Ligar antes do merge só produziria o alerta "guarda ausente";
+ligar antes do PATCH de prod produziria alerta legítimo, porém já conhecido (os 31 `movement`).
+Ativação no passo 8 dos gates (§5).
+
+Caminhos de alerta exercitados contra os bancos reais antes de pausar: linha de base,
+segunda passada silenciosa, spec nova (simulada tirando `walk` da base → alertou só a prod, que
+tem os 31), conflitos subindo (5 → 31) e guarda ausente.
+
 ### `src/lib/__tests__/promptEngine.environmentGuard.test.js` (novo)
 
 Bundle esbuild do módulo **REAL** (padrão `generateCaption.test.js`), **sem réplica inline**.
@@ -315,7 +343,8 @@ Dry-run + commit + 2ª passada do script de dados: ver §2.
 | 4 | Validação **visual** em staging: 2-3 vídeos olhando câmera×cena, incluindo **1 `situational_character`** (o factory exige 1 secundário, mas `buildPrompt` descreve o companion genericamente — `promptEngine.js:200-202`; o contrato só se valida no vídeo) | Alex | pendente |
 | 5 | Auditoria + PATCH em **PROD** com o **mesmo mapa** (`--dry-run` → `--commit`) — os 31 ids existem lá e as descrições batem | Alex aprova, depois executar | **bloqueado por aprovação** |
 | 6 | Deploy de **prod** (manual, API/UI do Coolify — sobe o `main` HEAD) | Alex | **bloqueado por aprovação** |
-| 7 | Rodar `scripts/pf2-guard-vehicle-spec.mjs` contra prod **depois** do passo 5 — tem de sair `exit 0`; decidir se vira cron/alerta | Alex | pendente (hoje sai `1` pelos 31 `movement` não patchados) |
+| 7 | Rodar `scripts/pf2-guard-vehicle-spec.mjs` contra prod **depois** do passo 5 — tem de sair `exit 0` | Alex | pendente (hoje sai `1` pelos 31 `movement` não patchados) |
+| 8 | **Ligar o cron da guarda**: `hermes cron resume 17d7d615ddf7` — só depois do **merge** (o wrapper lê `~/projects/prompt-factory`) **e** do passo 5 | Alex | job criado e **pausado** |
 
 Comandos prontos:
 
@@ -337,6 +366,15 @@ PB_URL=https://prompt-factory-pb.readclarito.com \
 # guarda spec×cenário (só leitura; exit 1 = conflito)
 PB_URL=https://staging-prompt-factory-pb.readclarito.com node scripts/pf2-guard-vehicle-spec.mjs
 PB_URL=https://prompt-factory-pb.readclarito.com     node scripts/pf2-guard-vehicle-spec.mjs
+
+# watchdog (os dois ambientes de uma vez; --watch = só fala se piorou)
+python3 scripts/pf2-guard-watch.py           # relatório, para rodar à mão
+python3 scripts/pf2-guard-watch.py --watch   # o que o cron executa
+
+# ligar/desligar o cron (job já criado, hoje pausado)
+hermes cron resume 17d7d615ddf7     # depois do merge + PATCH de prod
+hermes cron pause  17d7d615ddf7
+hermes cron run    17d7d615ddf7     # dispara no próximo tick, para conferir
 
 # rollback (staging ou prod), se precisar
 PB_URL=<url> node scripts/pf2-fix-scenario-selfie.mjs \
