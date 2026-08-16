@@ -171,11 +171,13 @@ Branch pushada, merge do `main` (PF-2) sem conflito, suíte verde nas duas frent
 - [ ] Confirmar na fila do Coolify que rodou o deploy do **push** (`is_webhook=t`, `status=finished`).
 - [ ] Provar **por conteúdo** (hash local não serve): `grep -c 'Foco em comentários'` no bundle servido.
 
-### Gate 2 — aceite do modelo em staging (requisito 3c: o prompt correto **não garante** a saída)
-- [ ] **PRÉ-REQUISITO NOVO: recarregar crédito da OpenAI do staging** (hoje `insufficient_quota` —
-      ver §5). Sem isso nenhum passo abaixo roda. Vale considerar cadastrar um provider ativo para
-      `captions`/`speeches` em `ai_providers` em vez do fallback por env.
-- [ ] `POST /api/generate-captions` no staging e ler os 3 CTAs: uma só ação, termo de carinho + 👇 +
+### ~~Gate 2 — aceite do modelo em staging~~ ✅ FEITO (ver §3-bis)
+> **Decisão de provider (2026-08-16): o prompt-factory usa OpenCode Go. A OpenAI está fora** —
+> não é opção de contorno em lugar nenhum deste documento. O provider vive em `ai_providers`;
+> o `OPENAI_FALLBACK` do código é só a rede de segurança que ninguém quer acionar (ela leva a
+> 429 silencioso, porque aquela chave não tem crédito e não vai ter).
+
+- [x] `POST /api/generate-captions` no staging e ler os 3 CTAs: uma só ação, termo de carinho + 👇 +
       1-2 emojis, nada de história/experiência, sem repetição entre si.
       **Isto já pode ser feito ANTES do deploy** — o override do PB já está no ar (é o ponto do D-1).
       Rodado neste ciclo: ver §5 abaixo.
@@ -191,13 +193,18 @@ Branch pushada, merge do `main` (PF-2) sem conflito, suíte verde nas duas frent
 ### Gate 3 — produção (**só com OK explícito do Alex**)
 
 > 🚨 **Ordem importa na prod.** O `main` já contém a PF-1, então o próximo deploy manual da prod
-> sobe este código. Mas a prod tem `ai_providers` **vazia** e a chave OpenAI **sem crédito** (a
-> mesma do staging): se só o código subir, toda geração de IA na prod passa a falhar com 429
-> — como já falha hoje, mas agora com o prompt novo já ativo. Antes/junto do deploy da prod é
-> preciso decidir o provider dela:
-> - `PF1_PROD_OK=sim python3 docs/plans/pf1-rollback/apply-provider.py prod --yes` (OpenCode Go —
->   ⚠️ exige criar `OPENCODE_GO_API_KEY` no app de prod pelo Coolify **do Contabo** + 1 deploy), **ou**
-> - recarregar crédito na OpenAI (resolve os dois ambientes, sem provider novo).
+> sobe este código. Mas a prod tem `ai_providers` **vazia**, ou seja, ainda cai no `OPENAI_FALLBACK`
+> — e essa chave não tem crédito nem vai ter (decisão: **o provider é OpenCode Go**). Se só o
+> código subir, a geração de IA na prod segue falhando com 429.
+>
+> **Sequência da prod (nesta ordem):**
+> 1. Criar `OPENCODE_GO_API_KEY` no app de prod pelo Coolify do **Contabo** (uuid
+>    `marv90lu59ix8894wbjzqaqe`) — POST em `/applications/{uuid}/envs` **sem** `is_build_time`
+>    (o POST rejeita esse campo; ele cria a var runtime + o espelho de preview).
+> 2. `PF1_PROD_OK=sim python3 docs/plans/pf1-rollback/apply-provider.py prod --yes`
+>    (cria o registro `OpenCode Go` / `deepseek-v4-pro` / `generation_type=all`).
+> 3. Deploy da prod pela API (disparo único) — o mesmo deploy que faz a env var valer.
+> 4. Os dois `ai_prompts` (passo abaixo) e a revalidação do aceite.
 - [ ] Snapshot da prod (`docs/plans/pf1-rollback/prod-*.before.json`) + anotar o commit atual da prod.
 - [ ] Deploy da prod pela **API** do Coolify (uuid `marv90lu59ix8894wbjzqaqe`), disparo único.
 - [ ] PATCH dos dois `ai_prompts` da prod — comando **pronto, NÃO executado**:
@@ -308,16 +315,19 @@ o mesmo modelo devolveram **3/3 CTAs na doutrina** (provado offline, no orçamen
    (`nemotron-*`, `hy3-free`, `big-pickle`) queimam o orçamento pensando e falham sempre.
    `/api/generate-speeches` não sofre disso: usa `max_tokens: 4000` fixo (`api/server.js:372`).
 
-**Como destravar (escolha do Alex):**
-- **Recarregar a OpenAI** — resolve staging **e** prod de uma vez, mantém `json_schema`
-  (structured output) e o orçamento de 200 tokens/legenda que já funcionava. Depois, desligue
-  `is_active` do registro `7pkbzkxqtmwxsa0` (1 campo) para voltar ao fallback.
-- **Colocar crédito no Zen** e trocar o `model` do registro para um modelo **não-raciocinador**
-  barato (`gemini-3.5-flash-lite`, `claude-haiku-4-5`). Também é 1 campo, sem deploy (~60s de
-  `PROVIDER_CACHE_TTL`).
-- **Candidata a PF futura:** tornar `max_tokens` configurável por provider — hoje está cravado e
-  assume o perfil do gpt-4o-mini. Mesmo caso de `estimateCostUsd()` (`api/server.js:68-72`), que
-  tem o preço do gpt-4o-mini fixo e vai exibir custo errado com qualquer outro provider.
+**Como ficou resolvido:** endpoint `zen/go/v1` com a key do plano Go do Alex + `deepseek-v4-pro`
++ o teto de tokens do commit `51ee56f`. **Recarregar OpenAI não é caminho** — decisão do Alex,
+a conta está fora de uso.
+
+**Candidatas a PF futura (dívida deixada pela troca de provider):**
+- `max_tokens` configurável por provider — hoje é constante e foi calibrado para um modelo sem
+  raciocínio; o `+2500` do `51ee56f` é folga fixa, não solução geral.
+- `estimateCostUsd()` (`api/server.js:68-72`) tem o preço do gpt-4o-mini cravado → o custo
+  exibido está errado com o OpenCode Go.
+- `/api/health` (`api/server.js:1373`) devolve `model: 'gpt-4o-mini'` **literal**, o que faz
+  parecer que o app está na OpenAI quando não está. Deveria ler o provider ativo.
+- `OPENAI_FALLBACK` virou uma rede de segurança que só produz 429 silencioso: se o registro for
+  desativado ou a env var sumir, o app degrada sem dizer por quê. Falhar alto seria melhor.
 
 Script: `docs/plans/pf1-rollback/apply-provider.py` (dry-run por padrão; prod exige `PF1_PROD_OK=sim`).
 
@@ -344,7 +354,7 @@ legenda de IA sai do staging hoje, com ou sem a doutrina nova.
 (b) "toda legenda tem CTA de baixo esforço" estão **provados para o piso** (413 asserts sobre os 42
 CTAs do catálogo + inspeção humana), mas **não** para a saída da IA. O critério (c) — ajuste fino do
 override até o modelo obedecer — **não pôde nem começar**. Antes de qualquer promoção:
-**recarregar crédito no provider do staging** e então rodar os passos do Gate 2.
+**cadastrar o provider OpenCode Go** (feito em 2026-08-16, ver §5-bis) e então rodar os passos do Gate 2.
 
 ---
 
