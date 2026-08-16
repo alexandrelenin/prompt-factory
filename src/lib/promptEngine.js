@@ -20,57 +20,87 @@ export function pickDefaultTechSpec(technicalSpecs) {
 // com uma legenda única conexa à fala.
 // ═══════════════════════════════════════════════════════════════
 
-const captionTemplates = {
+/**
+ * PF-1 — doutrina de CTA (medida em +62.000 comentários analisados do material
+ * do Weuker, ver docs/plans/PF1-doutrina-cta.handoff.md §3):
+ *   • UMA ação por CTA → COMENTAR. Nunca guardar/compartilhar/etiquetar/seguir
+ *     no mesmo pedido (pedir várias coisas reduz a ação).
+ *   • BAIXO ESFORÇO: a resposta cabe em 1-3 palavras ou 1 emoji.
+ *   • Termo de carinho + 👇 + 1-2 emojis quentes, variando dentro do grupo.
+ *   • Sem '?' no CTA — 75,7% das falas da prod (2219/2930) já são pergunta;
+ *     um CTA interrogativo daria duas perguntas seguidas (motivo do plano 010).
+ * As frases são ORIGINAIS: a doutrina é copiada, o texto não.
+ * Exportado porque generateCaption.test.js valida o catálogo inteiro.
+ */
+export const captionTemplates = {
   'conexão emocional': [
-    { hook: 'El amor real no se busca… se siente. 🖤', cta: '¿Alguna vez sentiste esto? Comenta tu historia 👇' },
-    { hook: 'Hay conexiones que no se explican… solo se viven. ✨', cta: 'Etiqueta a alguien que te hace sentir así.' },
-    { hook: 'No todos entienden este sentimiento… pero tú sí. 💫', cta: '¿Verdad o mentira? Dime en los comentarios.' },
-    { hook: 'Cuando el corazón habla, las palabras sobran. 🤍', cta: 'Comenta un ❤️ si crees en las conexiones reales.' },
-    { hook: 'Esto es para ti… sí, para ti que estás leyendo. 🖤', cta: '¿Te identificas? Comenta "yo" 👇' },
-    { hook: 'Las mejores cosas de la vida no se compran… se sienten. 💭', cta: 'Comparte con alguien que necesita escuchar esto.' },
+    { hook: 'El amor real no se busca… se siente. 🖤', cta: 'Mi amor 😘 escríbeme algo bonito aquí 👇' },
+    { hook: 'Hay conexiones que no se explican… solo se viven. ✨', cta: 'Una palabra tuya en los comentarios, mi vida 👇❤️' },
+    { hook: 'No todos entienden este sentimiento… pero tú sí. 💫', cta: 'Comenta un ❤️ si me entiendes, mi reina 👇' },
+    { hook: 'Cuando el corazón habla, las palabras sobran. 🤍', cta: 'Preciosa ✨ déjame tu comentario aquí 👇' },
+    { hook: 'Esto es para ti… sí, para ti que estás leyendo. 🖤', cta: 'Quiero leer tu comentario, mi cielo 👇🥰' },
+    { hook: 'Las mejores cosas de la vida no se compran… se sienten. 💭', cta: 'Hermosa 💋 escríbeme una palabra aquí 👇' },
   ],
   'curiosidade': [
-    { hook: 'Hay algo que necesito decirte… 👀', cta: 'Comenta "dime" y te lo cuento en el próximo video.' },
-    { hook: 'No todos están listos para escuchar esto… 🔥', cta: '¿Tú sí? Déjame saber en los comentarios.' },
-    { hook: 'Esto que voy a decirte cambia todo… 💬', cta: 'Guarda este video y mañana te cuento más. 📌' },
-    { hook: 'Tengo una pregunta para ti… y quiero la verdad. 👇', cta: 'Responde con honestidad en los comentarios.' },
-    { hook: '¿Estás lista para escuchar algo diferente? 🎯', cta: 'Comenta "lista" si quieres saber más.' },
-    { hook: 'Solo los que entienden esto van a reaccionar… 🤫', cta: 'Comparte si te llegó al corazón.' },
+    { hook: 'Hay algo que necesito decirte… 👀', cta: 'Comenta SÍ y te cuento, mi amor 👇😏' },
+    { hook: 'No todos están listos para escuchar esto… 🔥', cta: 'Mi vida 😘 escríbeme "quiero" aquí 👇' },
+    { hook: 'Esto que voy a decirte cambia todo… 💬', cta: 'Mi reina ✨ deja tu comentario aquí 👇' },
+    { hook: 'Tengo una pregunta para ti… y quiero la verdad. 👇', cta: 'Preciosa 😏 comenta una palabra y sigo 👇' },
+    { hook: 'Prepárate para escuchar algo diferente. 🎯', cta: 'Mi cielo 💋 quiero verte en los comentarios 👇' },
+    { hook: 'Solo los que entienden esto van a reaccionar… 🤫', cta: 'Comenta un ❤️ si quieres saber, mi bella 👇' },
   ],
   'romance': [
-    { hook: 'El romance no murió… solo cambió de dirección. 🌹', cta: '¿Crees que aún existen hombres así? Comenta 👇' },
-    { hook: 'Esto es lo que una mujer de verdad merece escuchar. 💐', cta: 'Etiqueta a esa amiga que necesita esto hoy.' },
-    { hook: 'Si el amor fuera un lugar… sería aquí, contigo. 🤍', cta: '¿Dónde sería tu lugar ideal? Comenta.' },
-    { hook: 'No es un cuento de hadas… es lo que siento de verdad. 🖤', cta: 'Comenta "real" si crees en el amor auténtico.' },
-    { hook: 'Hay palabras que cambian todo cuando vienen del corazón. 💫', cta: '¿Qué es lo más bonito que te han dicho? Comenta.' },
-    { hook: 'Un hombre que ama de verdad… no se cansa de demostrarlo. 🌙', cta: '¿Estás de acuerdo? Dime tu opinión 👇' },
+    { hook: 'El romance no murió… solo cambió de dirección. 🌹', cta: 'Mi amor ❤️ dime una palabra en los comentarios 👇' },
+    { hook: 'Esto es lo que una mujer de verdad merece escuchar. 💐', cta: 'Comenta un 💋 si estás de acuerdo, mi vida 👇' },
+    { hook: 'Si el amor fuera un lugar… sería aquí, contigo. 🤍', cta: 'Mi reina 🥰 escríbeme aquí abajo 👇' },
+    { hook: 'No es un cuento de hadas… es lo que siento de verdad. 🖤', cta: 'Preciosa ✨ dos palabras en los comentarios 👇' },
+    { hook: 'Hay palabras que cambian todo cuando vienen del corazón. 💫', cta: 'Hermosa 😘 déjame un comentario aquí 👇' },
+    { hook: 'Un hombre que ama de verdad… no se cansa de demostrarlo. 🌙', cta: 'Comenta "sí" si lo sientes, mi bella 👇❤️' },
   ],
   'sedução leve': [
-    { hook: 'Hay miradas que dicen más que mil palabras… 🔥', cta: '¿Alguna vez sentiste esa tensión? Comenta 👇' },
-    { hook: 'Lo prohibido siempre atrae más… ¿verdad? 😏', cta: 'Comenta un 🔥 si sentiste algo viendo esto.' },
-    { hook: 'No necesito tocarte para que sientas algo… 🖤', cta: '¿Te llegó? Dime qué sentiste.' },
-    { hook: 'Esto no es para cualquiera… es para ti. 🤫', cta: 'Guarda este video en tu colección secreta 📌' },
-    { hook: 'La atracción real no se finge… se siente. 💫', cta: '¿Crees en la química a primera vista? Comenta.' },
+    { hook: 'Hay miradas que dicen más que mil palabras… 🔥', cta: 'Mi amor 😏 comenta un 🔥 si te llegó 👇' },
+    { hook: 'Lo prohibido siempre atrae más… 😏', cta: 'Una palabra en los comentarios, mi vida 😏👇' },
+    { hook: 'No necesito tocarte para que sientas algo… 🖤', cta: 'Preciosa 💋 escríbeme algo corto aquí 👇' },
+    { hook: 'Esto no es para cualquiera… es para ti. 🤫', cta: 'Mi cielo 😘 quiero leer tu comentario 👇' },
+    { hook: 'La atracción real no se finge… se siente. 💫', cta: 'Hermosa ✨ deja un comentario aquí 👇' },
   ],
   'vulnerabilidade': [
-    { hook: 'Ser fuerte no significa no sentir… 🤍', cta: '¿Tú también escondes lo que sientes? Comenta.' },
-    { hook: 'La vulnerabilidad de un hombre real es su mayor fortaleza. 💭', cta: '¿Estás de acuerdo o no? Dime tu opinión 👇' },
-    { hook: 'No siempre tenemos que estar bien… y eso está bien. 🖤', cta: 'Escribe algo bonito para alguien que lo necesita hoy.' },
-    { hook: 'Detrás de cada hombre fuerte hay batallas que nadie vio. ✊', cta: 'Comenta un 🤍 si respetas a los que siguen adelante.' },
-    { hook: 'La honestidad emocional es la nueva masculinidad. 💬', cta: '¿Prefieres un hombre vulnerable o uno que finge ser fuerte? Comenta A o B.' },
+    { hook: 'Ser fuerte no significa no sentir… 🤍', cta: 'Mi amor 🥰 una palabra tuya en los comentarios 👇' },
+    { hook: 'La vulnerabilidad de un hombre real es su mayor fortaleza. 💭', cta: 'Mi reina ❤️ escríbeme algo aquí 👇' },
+    { hook: 'No siempre tenemos que estar bien… y eso está bien. 🖤', cta: 'Preciosa 😘 comenta un ❤️ si te pasa 👇' },
+    { hook: 'Detrás de cada hombre fuerte hay batallas que nadie vio. ✊', cta: 'Mi cielo ✨ déjame tu comentario aquí 👇' },
+    { hook: 'La honestidad emocional es la nueva masculinidad. 💬', cta: 'Comenta "yo también" aquí, mi bella 👇💋' },
   ],
   'nostalgia': [
-    { hook: 'Hay recuerdos que duelen bonito… 🌅', cta: '¿Cuál es el tuyo? Cuéntame en los comentarios.' },
-    { hook: 'El pasado enseña, el presente duele, el futuro promete. 💭', cta: 'Comenta "adelante" si ya dejaste ir lo que no era para ti.' },
-    { hook: 'A veces extrañamos lo que nunca tuvimos… 🤍', cta: '¿Te pasa? Dime que no soy el único.' },
-    { hook: 'Los mejores capítulos aún no están escritos. 📖', cta: 'Guarda esto para recordarlo cuando lo necesites 📌' },
+    { hook: 'Hay recuerdos que duelen bonito… 🌅', cta: 'Mi amor ✨ comenta un emoji aquí 👇' },
+    { hook: 'El pasado enseña, el presente duele, el futuro promete. 💭', cta: 'Mi vida 🥰 déjame un comentario cortito 👇' },
+    { hook: 'A veces extrañamos lo que nunca tuvimos… 🤍', cta: 'Preciosa ❤️ comenta "yo" si te pasa 👇' },
+    { hook: 'Los mejores capítulos aún no están escritos. 📖', cta: 'Hermosa 😘 quiero verte en los comentarios 👇' },
   ],
   'pergunta direta': [
-    { hook: 'Necesito tu opinión honesta… 🎯', cta: 'Responde en los comentarios, leo todos 👇' },
-    { hook: 'Esto que voy a preguntarte dice mucho de ti… 👀', cta: 'No tengas miedo de responder. Comenta.' },
-    { hook: 'Tu respuesta me va a sorprender… estoy seguro. 💬', cta: 'Comenta y te respondo personalmente.' },
-    { hook: 'Una pregunta simple… pero la respuesta lo cambia todo. 🔥', cta: 'Dime la tuya sin pensarlo mucho 👇' },
-    { hook: 'Quiero conocerte mejor… y esto es el primer paso. ✨', cta: 'Responde y mañana te hago otra pregunta.' },
+    { hook: 'Necesito tu opinión honesta… 🎯', cta: 'Respóndeme en los comentarios, mi amor 👇❤️' },
+    { hook: 'Esto que voy a preguntarte dice mucho de ti… 👀', cta: 'Mi vida 😏 dos palabras en los comentarios 👇' },
+    { hook: 'Tu respuesta me va a sorprender… estoy seguro. 💬', cta: 'Mi reina 😘 comenta lo primero que pienses 👇' },
+    { hook: 'Una pregunta simple… pero la respuesta lo cambia todo. 🔥', cta: 'Mi cielo ✨ escríbeme tu respuesta aquí 👇' },
+    { hook: 'Quiero conocerte mejor… y esto es el primer paso. ✨', cta: 'Hermosa 💋 deja tu comentario aquí 👇' },
+  ],
+  // 'fé' é a MAIOR categoria da prod (520 falas) e até a PF-1 caía no fallback
+  // 'conexão emocional'. A fala de fé já traz CTA de palavra-chave; o CTA daqui
+  // reforça a MESMA ação (comentar), nunca uma segunda.
+  'fé': [
+    { hook: 'Hay días en que solo la fe sostiene. 🙏', cta: 'Comenta AMÉN si crees, mi amor 👇❤️' },
+    { hook: 'Dios no llega tarde… llega a tiempo. ✨', cta: 'Mi vida 🥰 escríbeme "yo creo" aquí 👇' },
+    { hook: 'Lo que se pide con fe, se recibe con calma. 🤍', cta: 'Mi reina ✨ deja tu AMÉN en los comentarios 👇' },
+    { hook: 'Cuando todo falla, la fe queda de pie. 🌅', cta: 'Preciosa ❤️ comenta "gracias, Dios" aquí 👇' },
+    { hook: 'Agradecer también es una forma de creer. 🙌', cta: 'Hermosa 😘 una palabra de fe en los comentarios 👇' },
+  ],
+  // 'pega' é gerada pelo Modo Pega da tela de Falas (emotion_category fixo).
+  'pega': [
+    { hook: 'Dime la verdad… la madurez enamora más. 😏', cta: 'Mi amor 😏 respóndeme en los comentarios 👇' },
+    { hook: 'La experiencia tiene un encanto que la edad no explica. ✨', cta: 'Mi vida 😘 dime una palabra en los comentarios 👇' },
+    { hook: 'Un hombre inolvidable no se hace en un día. 🖤', cta: 'Preciosa 💋 comenta lo que sientes, corto 👇' },
+    { hook: 'Sé sincera… la mirada dice más que la edad. 🔥', cta: 'Mi cielo ✨ déjame una palabra en los comentarios 👇' },
+    { hook: 'Lo que enamora no es la juventud… es la certeza. 💫', cta: 'Comenta un 😏 si te atreves, mi bella 👇' },
   ],
 }
 

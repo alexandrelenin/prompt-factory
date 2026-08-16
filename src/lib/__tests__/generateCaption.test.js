@@ -30,7 +30,7 @@ execFileSync(path.join(root, 'node_modules/.bin/esbuild'), [
   `--define:import.meta.env={"VITE_PB_URL":"http://localhost:8090"}`,
 ])
 
-const { generateCaption } = await import(bundle)
+const { generateCaption, captionTemplates } = await import(bundle)
 
 let pass = 0, fail = 0
 function assert(label, condition) {
@@ -100,6 +100,49 @@ assert('(7) emotion_category desconhecida → cai no default sem lançar',
 
 // (8) speech vazio (imageEngine chama com `speech || {}`)
 assert('(8) objeto vazio não lança e devolve legenda', generateCaption({}).trim().length > 0)
+
+// ─────────────────────────────────────────────────────────────────────────
+// (9) DOUTRINA DE CTA (PF-1) — regras medidas em +62k comentários do Weuker:
+// 1 ação por CTA (comentar), baixo esforço, termo de carinho + 👇 + emoji quente.
+// Estas asserções rodam sobre TODOS os CTAs do catálogo, não sobre amostras.
+// ─────────────────────────────────────────────────────────────────────────
+const TERMOS = ['mi amor', 'mi vida', 'mi reina', 'preciosa', 'mi cielo', 'hermosa', 'mi bella']
+const QUENTES = ['😘', '❤️', '💋', '😏', '✨', '🥰']
+// Multi-ação e resposta longa: as duas coisas que a doutrina proíbe.
+const PROIBIDO = /guarda|guardar|comparte|compartir|etiqueta|sigue|síguem|dale like|tu historia|tu experiencia|cuéntame|cuentame/i
+// Pedido explícito de comentário (o CTA não pode ser só "emoção da frase").
+const PEDE_COMENTARIO = /coment|escríbeme/i
+
+const GRUPOS = Object.keys(captionTemplates)
+assert('(9) catálogo tem os 9 grupos esperados',
+  GRUPOS.length === 9 &&
+  ['conexão emocional', 'curiosidade', 'romance', 'sedução leve', 'vulnerabilidade',
+   'nostalgia', 'pergunta direta', 'fé', 'pega'].every(g => GRUPOS.includes(g)))
+
+const TODOS = GRUPOS.flatMap(g => captionTemplates[g].map(t => ({ g, ...t })))
+
+for (const t of TODOS) {
+  const id = `${t.g}: "${t.cta}"`
+  assert(`(9) 1 ação — sem guardar/compartilhar/etiquetar/seguir — ${id}`, !PROIBIDO.test(t.cta))
+  assert(`(9) pede comentário explicitamente — ${id}`, PEDE_COMENTARIO.test(t.cta))
+  assert(`(9) tem a seta 👇 — ${id}`, t.cta.includes('👇'))
+  assert(`(9) tem 1+ emoji quente — ${id}`, QUENTES.some(e => t.cta.includes(e)))
+  assert(`(9) tem termo de carinho — ${id}`, TERMOS.some(x => t.cta.toLowerCase().includes(x)))
+  assert(`(9) CTA não é pergunta (senão duplica a pergunta da fala) — ${id}`, !t.cta.includes('?'))
+  assert(`(9) CTA cabe em 1 linha — ${id}`, !t.cta.includes('\n'))
+  assert(`(9) hook não virou CTA — ${id}`, !PEDE_COMENTARIO.test(t.hook))
+}
+
+assert('(9) nenhum CTA repetido no catálogo inteiro',
+  new Set(TODOS.map(t => t.cta)).size === TODOS.length)
+
+// Variedade dentro do grupo: dois CTAs do mesmo grupo nunca usam o mesmo termo de
+// carinho — é a regra "VARÍA el término de cariño" aplicada ao piso sem IA.
+for (const g of GRUPOS) {
+  const termos = captionTemplates[g].map(t => TERMOS.find(x => t.cta.toLowerCase().includes(x)))
+  assert(`(9) termos de carinho distintos dentro de "${g}"`,
+    new Set(termos).size === termos.length && !termos.includes(undefined))
+}
 
 rmSync(dir, { recursive: true, force: true })
 console.log('\nResult:', pass, 'passed,', fail, 'failed')
