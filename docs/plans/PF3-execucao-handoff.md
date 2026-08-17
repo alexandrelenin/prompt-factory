@@ -10,6 +10,49 @@
 | `3755967` | `feat(pf-3)` — motor: `resolveSpeaker`, reordenação cenário→spec→fala, `daughterPool`, guard fail-closed + teste novo |
 | `0338cfa` | `feat(pf-3)` — migration aditiva `speeches.speech_role` |
 | `7a866f2` | `feat(pf-3)` — scripts de dados (import das 20 falas, PATCH dos cenários) com gate de produção |
+| `ded82a0` | `fix(pf-3)` — Codex R1: gate RFC1918; fala da filha no path manual; `isCompanionSpec` único |
+| *(vários)* | `fix(pf-3)` — Codex R2–R6, ver §6 |
+
+---
+
+## 0. Revisão do Codex — 7 rodadas até limpo
+
+O `codex review --base main` rodou **7 vezes**; as 6 primeiras acharam defeito e a 7ª
+devolveu *"No actionable correctness issues were identified"*. Todos os achados foram
+**corrigidos** (nenhum ficou em aberto, nenhum foi contestado — todos procediam).
+
+Um padrão vale mais que a lista: **cinco dos achados eram a mesma causa raiz**. As 20
+falas da filha são um tipo NOVO de registro em `speeches`, e todo pool que lia essa
+coleção filtrando só por `language/status/archetype` passou a oferecê-las para o
+contexto errado. O plano tratou a porta de entrada (o motor); o import abre a porta de
+saída em todo lugar que consome falas. Por isso a regra virou **predicado exportado**
+(`isDaughterSpeech`, `isCompanionSpec`, `classifyScenarioPool`) em vez de filtro copiado:
+com cinco cópias, a divergência entre elas é que virava o defeito.
+
+| # | Achado | Onde | Correção |
+|---|---|---|---|
+| R1 | Gate de prod liberava IP público `172.x` (privado é só `172.16/12`) | `scripts/pf3_pb.py` | `ipaddress.is_private`; hostname não-IP segue no gate |
+| R1 | Gerador MANUAL casava fala da filha com spec não-companion → saía como fala do pai | `validatePromptSelection` | recusa a combinação |
+| R2 | Fila de IMAGEM idem: "Mi papá…" como overlay na foto do próprio pai | `imageEngine`, `ImageStudio` | filtro + teste contra o módulo real |
+| R3 | `checkPool` do Bulk contava as falas da filha como capacidade geral | `BulkGenerator` | conta por pool |
+| R3 | …e a correção acima passou a SUBcontar (página companion virava "0 de N") | `BulkGenerator` | modela os dois pools pelos cenários viáveis |
+| R4 | Cenário em conflito gastava o sorteio e inflava o preflight | motor + Bulk | `classifyScenarioPool`, usado pelos dois |
+| R5 | Bucket de horário inviável prendia a seleção e devolvia `null` | motor (etapa 3b) | viabilidade DENTRO de cada camada do ladder |
+| R6 | Repetidas da filha ignoravam o archetype da persona | motor | repete sobre match ∪ fallback |
+
+**Onde discordei do Codex (uma vez):** na R5 ele pediu para cair no **pool completo** quando
+os candidatos do bucket acabassem. Isso quebraria a coerência de horário (TIME-01/02), que é
+regra de produto — um slot da manhã receberia cena de noite. O caso real pedia outra coisa:
+aplicar a viabilidade **dentro de cada camada** do ladder que já existe. A ordem ficou
+`exato-viável → adjacente-viável → qualquer-viável → exato → adjacente → pool completo`, com as
+três últimas sendo o comportamento anterior como piso. Só se abre mão do horário quando a
+alternativa é não gerar nada. O Codex aceitou nas rodadas seguintes.
+
+**Uma armadilha de teste que quase passou:** o teste da R6 passou **verde sem o fix** na
+primeira tentativa — as duas falas empatavam no `use_count`, e o empate mantinha a ordem do
+array, escondendo o bug. Só apareceu porque rodei a prova vermelho→verde (reverter o fix e
+exigir que o teste falhe). Corrigida a fixture, o teste falha sem o fix. **Todo teste novo
+desta execução passou por essa prova** — teste que não fica vermelho não prova nada.
 
 ---
 
@@ -30,11 +73,37 @@
 
 O contrato de retorno não mudou: `{ speech, scenario, outfit, techSpec, prompt, caption }`.
 
+> ⚠️ **As linhas da tabela acima são do estado ANTES da revisão do Codex.** As 6 rodadas de
+> correção reestruturaram partes de `generateSlotPrompt` (a viabilidade migrou para a etapa
+> **3b**, junto do ladder de bucket, e toda a seleção de fala virou `selecionarFalas()`).
+> Para linha exata use `git show` do commit correspondente; a tabela vale como mapa do que
+> mudou e por quê, não como referência de linha.
+
+### Helpers exportados de `promptEngine.js` (a espinha das correções do Codex)
+
+Três predicados/classificadores existem para que motor, telas e preflight **concordem**.
+Não são conveniência: cinco cópias divergentes da mesma regra foram, literalmente, cinco
+achados do Codex.
+
+| Helper | Responde | Consumido por |
+|---|---|---|
+| `isDaughterSpeech(speech)` | a fala é da filha? | `promptEngine`, `imageEngine`, `ImageStudio`, `BulkGenerator` |
+| `isCompanionSpec(spec)` | a spec põe acompanhante em quadro? | `buildPrompt`, `generateSlotPrompt`, `validatePromptSelection` |
+| `classifyScenarioPool(cenário, specs)` | `general` \| `daughter` \| `conflict` \| `none` | `generateSlotPrompt` (candidatos), `BulkGenerator` (capacidade) |
+
+### Arquivos alterados fora do motor (todos vindos da revisão do Codex)
+
+| Arquivo | O quê |
+|---|---|
+| `src/lib/imageEngine.js` | fila de citação exclui fala da filha (a imagem de quote é do protagonista sozinho) |
+| `src/pages/ImageStudio.jsx` | mesma exclusão na lista manual de citação |
+| `src/pages/BulkGenerator.jsx` | `checkPool` conta os dois pools pelos cenários viáveis; quebra da capacidade por pool no modal; **declaração da limitação da camada 0 IA** (§2.2 do plano) |
+
 ### Arquivos novos
 
 | Arquivo | Linhas | O quê |
 |---|---|---|
-| `src/lib/__tests__/promptEngine.daughterPool.test.js` | 201 | Testes contra o **módulo REAL** via bundle esbuild (padrão de `generateCaption.test.js`). 40 asserções. |
+| `src/lib/__tests__/promptEngine.daughterPool.test.js` | 330 | Testes contra o **módulo REAL** via bundle esbuild (padrão de `generateCaption.test.js`). 67 asserções — casos (a)–(i) do plano §4 mais (j)–(s) vindos dos desvios e da revisão. Também bundla o `imageEngine` real, porque o `imageEngine.test.js` exercita um **espelho** da lógica e não provaria o filtro. |
 | `deploy/pocketbase/pb_migrations/1700000017_add_speech_role.js` | 71 | Migration aditiva versionada (up idempotente / down `removeByName`). |
 | `scripts/pf3_pb.py` | 157 | Alvo (`PB_URL`, sem default) + **gate de produção** + `auth/req/get_all/require_field`. |
 | `scripts/import-daughter-speeches.py` | 168 | Import das 20 falas do Anexo A. Dry-run padrão. |
@@ -54,7 +123,7 @@ formality.test.js:                   exit=0   18 passed, 0 failed
 generateCaption.test.js:             exit=0  413 passed, 0 failed
 imageEngine.test.js:                 exit=0  246 passed, 0 failed
 pbFieldErrors.test.js:               exit=0   12 passed, 0 failed
-promptEngine.daughterPool.test.js:   exit=0   40 passed, 0 failed   ← novo
+promptEngine.daughterPool.test.js:   exit=0   67 passed, 0 failed   ← novo
 promptEngine.environmentGuard.test.js: exit=0 45 passed, 0 failed
 promptEngine.falaPool.test.js:       exit=0    3 passed, 0 failed
 promptEngine.speechLayers.test.js:   exit=0    5 passed, 0 failed
@@ -62,13 +131,14 @@ userGuards.test.js:                  exit=0   17 passed, 0 failed
 vehicleSpecGuard.test.js:            exit=0   27 passed, 0 failed
 ```
 
-**12/12 arquivos verdes, 862 asserções, 0 falhas.**
+**12/12 arquivos verdes, 889 asserções, 0 falhas** (medido após a última rodada do Codex;
+o arquivo novo saiu de 40 para 67 asserções ao longo das 6 rodadas de correção).
 
 ```
 $ npm run build
 ✓ 1633 modules transformed.
-dist/assets/index-zMBiHjme.js   495.68 kB │ gzip: 132.84 kB
-✓ built in 1.87s
+dist/assets/index-Dz6QSGtB.js   497.42 kB │ gzip: 133.51 kB
+✓ built in 1.86s
 ```
 
 ### Cobertura do §4 no teste novo
@@ -150,8 +220,14 @@ Em produção, os mesmos comandos exigem **`PF3_PROD_OK=sim`** (o script também
 **A camada 0 (falas geradas por IA na sessão) é ignorada no caminho daughter.** As falas de IA da
 sessão pertencem ao pool geral (voz do pai) e não carregam `speech_role='daughter'`; sob spec
 companion o motor usa só o `daughterPool`. Consequência prática: **gerar falas por IA na sessão não
-muda nada nos prompts companion** — eles continuam sorteando as 20 falas da filha. Isso precisa
-aparecer para quem opera (BulkGenerator/PromptGenerator) e ser medido na validação de staging.
+muda nada nos prompts companion** — eles continuam sorteando as 20 falas da filha.
+
+✅ **A parte "declarar na UI" foi FEITA** (o Codex chegou nela pelo outro lado, R6: uma run
+companion gastando IA à toa). Duas declarações no `BulkGenerator`: um aviso dentro do bloco
+*"IA ativa"* dizendo que a IA não abastece slots companion, e a quebra da capacidade por pool
+(protagonista × filha) no modal de pool insuficiente, quando a página tem cenário companion.
+
+⬜ **A parte "medir em staging" continua pendente** — é gate de staging, item 4 da lista acima.
 Evolução futura possível: filtrar o `aiPool` por `speech_role='daughter'`.
 
 ### Riscos que seguem de pé
@@ -259,5 +335,47 @@ dry-run, foi apontado para staging ou produção**.
 ## 5. Fora de escopo (confirmado, nada tocado)
 
 PF-1 (doutrina de CTA — só **lida**, para justificar o D5), PF-2 (guarda spec×cenário), PF-5, PF-6,
-PF-8, PF-9, higienização. Nenhum `DELETE`, nenhum wipe, nenhum id `c_<id>` alterado. Nenhum merge,
-nenhum push — tudo vive em `pf-3-daughter`.
+PF-8, PF-9, higienização. Nenhum `DELETE`, nenhum wipe, nenhum id `c_<id>` alterado.
+**Nada foi pushado** — o `origin` segue sem estes commits.
+
+---
+
+## 6. Commits da branch, em ordem
+
+| Commit | O quê |
+|---|---|
+| `3755967` | motor: `resolveSpeaker`, reordenação cenário→spec→fala, `daughterPool`, guard fail-closed + teste |
+| `0338cfa` | migration aditiva `speeches.speech_role` |
+| `7a866f2` | scripts de dados com gate de produção |
+| `372439d` | este handoff (versão inicial) |
+| `ded82a0` | **Codex R1** — gate RFC1918 · fala da filha no path manual · `isCompanionSpec` único |
+| `6a328e0` | **Codex R2** — falas da filha fora da fila de imagem |
+| `2283293` | **Codex R2** — guard manual exige cenário companion; sorteio não gasta cenário sem pool |
+| `913e5aa` | **Codex R3** — `checkPool` não conta fala da filha como capacidade geral |
+| `2a02954` | **Codex R3** — viabilidade exata (dedup, não `length`); `selecionarFalas()` extraída |
+| `2dc78a3` | **Codex R3** — `checkPool` modela os dois pools pelos cenários viáveis |
+| `542ca9e` | **Codex R6** — declara na UI a limitação da camada 0 IA (fecha item do plano §2.2) |
+| `240c91b` | **Codex R4** — cenário em conflito sai do sorteio e do preflight; `classifyScenarioPool` |
+| `a5f1e35` | **Codex R5** — viabilidade dentro do ladder de bucket de horário |
+| `bb4fadb` | **Codex R6** — repetidas da filha respeitam o archetype |
+
+7ª rodada do `codex review --base main`: **limpa**.
+
+---
+
+## 7. Para quem pegar isto na próxima sessão
+
+O código está **fechado e revisado**; o que falta é **dado e ambiente**, e todo o resto é gate
+humano. A ordem é a do plano §5, e ela não pode ser encurtada:
+
+**staging (migration → import → PATCH → validar §7) → OK do Alex → prod (mesma sequência).**
+
+Dois avisos que custam caro se ignorados:
+
+1. **Entre o deploy e o import existe uma janela** em que o `daughterPool` está vazio. O motor
+   agora atravessa essa janela sem perder slot (ele deixa de sortear o cenário companion e usa
+   os demais), mas **nenhum prompt companion sai** até as 20 falas entrarem. Isso é esperado —
+   não é bug, é o fail-closed. Não "conserte" ligando fala do pai em cena companion.
+2. **O PATCH dos 30 cenários é o passo que exige revisão descrição-a-descrição** com o Alex
+   (caso B do §3.2 = `--exclude`). O dry-run já grava o log de rollback com o `speaker` original
+   de cada id — é ele que permite desfazer.
