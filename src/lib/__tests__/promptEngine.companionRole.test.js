@@ -315,6 +315,37 @@ assert('(D3) capacityPool: respeita archetype (específicas + genéricas, nunca 
 assert('(D4) BulkGenerator usa o classificador único (capacityPool), sem cópia local da regra',
   /capacityPool\(\{/.test(bulkSrc) && /poolsInPlay\(/.test(bulkSrc) && !/'daughter'/.test(bulkSrc))
 
+// ═══════════════════════════════════════════════════════════════════════════
+// (E) Caminho MANUAL (PromptGenerator): a fala escolhida à mão também tem que
+//     bater com o papel. A tela lista falas só por language — depois do import
+//     das 15 falas de mãe, casar "Mi hijo es mi orgullo" com a Daughter Selfie
+//     numa cena de filha é um clique. É o achado P2 do Codex na PF-3, com papel.
+// ═══════════════════════════════════════════════════════════════════════════
+
+const erroPapel = e => e.some(m => /speech_role=/.test(m))
+const sel = (o) => validatePromptSelection({ persona, outfit: outfits[0], ...o })
+
+assert('(E1) fala de mãe + Mother Selfie + cena de mãe → aceito',
+  !erroPapel(sel({ speech: MOTHERS[0], scenario: CENA_MAE, technicalSpec: SPEC_MOM })))
+assert('(E1) fala de mãe + spec NÃO-companion → recusado',
+  erroPapel(sel({ speech: MOTHERS[0], scenario: CENA_MAE, technicalSpec: SPEC_STD })))
+assert('(E1) fala de mãe + cena SOLO → recusado',
+  erroPapel(sel({ speech: MOTHERS[0], scenario: SOLO, technicalSpec: SPEC_MOM })))
+assert('(E2) fala de mãe numa cena de FILHA → recusado (papel trocado)',
+  erroPapel(sel({ speech: MOTHERS[0], scenario: CENA_FILHA, technicalSpec: SPEC_DAU })))
+assert('(E2) fala de filha numa cena de MÃE → recusado (papel trocado)',
+  erroPapel(sel({ speech: DAUGHTERS[0], scenario: CENA_MAE, technicalSpec: SPEC_MOM })))
+assert('(E3) sem regressão: fala de filha + Daughter Selfie + cena de filha → aceito',
+  !erroPapel(sel({ speech: DAUGHTERS[0], scenario: CENA_FILHA, technicalSpec: SPEC_DAU })))
+assert('(E3) sem regressão: fala de filha + cena companion sem papel → aceito',
+  !erroPapel(sel({ speech: DAUGHTERS[0], scenario: CENA_SEM_PAPEL, technicalSpec: SPEC_DAU })))
+assert('(E3) sem regressão: fala comum + spec companion NÃO é bloqueada (decisão §2.4 da PF-3)',
+  sel({ speech: MALES[0], scenario: CENA_MAE, technicalSpec: SPEC_MOM }).length === 0)
+assert('(E3) sem regressão: obrigatórios continuam sendo checados', validatePromptSelection({}).length === 5)
+assert('(E4) a mensagem diz QUAL papel está errado',
+  sel({ speech: MOTHERS[0], scenario: CENA_FILHA, technicalSpec: SPEC_DAU })
+    .some(m => /speech_role=mother/.test(m) && /daughter/.test(m)))
+
 rmSync(dir, { recursive: true, force: true })
 console.log('\nResult:', pass, 'passed,', fail, 'failed')
 if (fail > 0) process.exit(1)

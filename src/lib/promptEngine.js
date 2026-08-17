@@ -524,12 +524,27 @@ export function validatePromptSelection({ persona, scenario, speech, outfit, tec
   // spec ser companion, o cenário também precisa ter a filha falando. Spec companion
   // + cenário solo (ou `speaker='main'`) faz buildPrompt cair no `**fala:**` simples —
   // e a fala da filha sai como do protagonista do mesmo jeito. (2ª rodada do Codex.)
-  if (isCompanionSpeech(speech) && technicalSpec && scenario
-      && !(isCompanionSpec(technicalSpec) && resolveSpeaker(scenario) === 'companion')) {
-    errors.push(
-      'Fala da filha (speech_role=daughter) exige spec companion (ex.: Daughter Selfie) ' +
-      'E um cenário em que quem fala é o acompanhante. Nesta combinação o texto sairia ' +
-      'na boca do protagonista.')
+  //
+  // PF-3C: a checagem passa a incluir o PAPEL. Não basta ser cena de acompanhante —
+  // uma fala de MÃE numa cena de FILHA (ou vice-versa) é "trocar a fala", que é
+  // exatamente o que a decisão do Alex de 17/08 proíbe: o familiar pode falar, mas
+  // não pode receber a fala de outro. A tela lista falas só por language, então
+  // depois do import das 15 falas de mãe essa troca fica a um clique.
+  if (isCompanionSpeech(speech) && technicalSpec && scenario) {
+    const papelDaFala = speechRole(speech)
+    const papelDaCena = resolveCompanionRole(scenario)
+    const cenaTemAcompanhante = isCompanionSpec(technicalSpec) && resolveSpeaker(scenario) === 'companion'
+    if (!cenaTemAcompanhante) {
+      errors.push(
+        `Fala de acompanhante (speech_role=${papelDaFala}) exige spec companion ` +
+        '(ex.: Daughter Selfie / Mother Selfie) E um cenário em que quem fala é o ' +
+        'acompanhante. Nesta combinação o texto sairia na boca do protagonista.')
+    } else if (papelDaFala !== papelDaCena) {
+      errors.push(
+        `Fala de acompanhante (speech_role=${papelDaFala}) não pode ir para um cenário ` +
+        `de acompanhante "${papelDaCena}" — seria trocar a fala (a mãe dizendo o texto ` +
+        'da filha, ou o contrário).')
+    }
   }
 
   return errors
