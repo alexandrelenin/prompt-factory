@@ -23,7 +23,27 @@ REGRA DE ESCRITA (o que faltou nos FAM-*), obedecida por todos os 10:
 
 Campos por registro: scenario_code, scenario_name, scenario_description,
 scenario_type='situational_character', speaker='companion', status='active',
-archetype='' (genérico — serve a todas as personas), time_of_day, environment_type.
+archetype (POR ARQUÉTIPO — ver abaixo), time_of_day, environment_type.
+
+🚨 POR QUE `archetype` NÃO PODE SER VAZIO (correção do §6 do plano, achado do Codex):
+`generateSlotPrompt` monta o pool assim —
+
+    poolScenarios = matchScenarios.length > 0 ? matchScenarios : fallbackScenarios
+
+— é match **OU** fallback, NÃO a união. E na prod os 489 cenários ativos têm TODOS
+`archetype` preenchido, então `matchScenarios` nunca é vazio e `fallbackScenarios`
+NUNCA é alcançado. Com `archetype=''` estes cenários seriam invisíveis para todas as
+personas: importados, ativos e jamais sorteados. O §6 do plano dizia
+`archetype=''` ("genérico — serve a todas as personas"); está errado e foi
+desconsiderado.
+
+Então: **3 cenários por arquétipo × 11 arquétipos = 33 registros**, no mesmo padrão
+dos `FAM-*`. Os 10 textos DS-01..DS-10 do plano são rotacionados entre os 33 slots
+(todos os 10 entram em uso ao longo da frota). São 3 e não 10 por arquétipo para
+manter o pool não-solo equilibrado (33 DS + 33 FAM + 29 vehicle + 25 movement) — 10
+por arquétipo faria a Daughter Selfie dominar a cota.
+
+Código: `DS-<3 primeiras letras do arquétipo, maiúsculas>-01..03` (DS-RAN-01, DS-MAG-02…).
 
 Regras duras:
   • `--dry-run` é o PADRÃO. Escrever exige `--commit`.
@@ -55,14 +75,19 @@ VALID_TOD = ['sunrise', 'morning', 'midday', 'afternoon', 'sunset', 'dusk',
              'golden hour', 'twilight', 'early evening', 'evening', 'night']
 VALID_ENV = ['indoor', 'outdoor']
 
+# Os 11 arquétipos ativos (mesma lista de scripts/import-scenarios.py e da
+# migration 1700000002_add_archetype.js).
+ARCHETYPES = ['rancheiro', 'magnata', 'capitao', 'medico', 'vinhateiro', 'escritor',
+              'bombeiro', 'chef', 'musico', 'carpinteiro', 'arquiteto']
+POR_ARQUETIPO = 3   # 3 × 11 = 33, espelhando os FAM-*
+
 CAMPOS_FIXOS = {
     'scenario_type': 'situational_character',
     'speaker': 'companion',
     'status': 'active',
-    'archetype': '',   # genérico: serve a todas as personas (SelectField opcional)
 }
 
-# ── Os 10 cenários do §6 do plano ───────────────────────────────────────────
+# ── Os 10 TEXTOS do §6 do plano (rotacionados entre os 33 slots) ────────────
 CENARIOS = [
     ('DS-01', 'Airport Arrival', 'sunset', 'outdoor',
      "At the airport arrivals hall at sunset, an elegant young woman in her late twenties holds the "
@@ -108,14 +133,32 @@ CENARIOS = [
 ]
 
 
-def build(code, nome, tod, env, desc):
+def build(code, nome, tod, env, desc, archetype):
     rec = dict(CAMPOS_FIXOS)
     rec['scenario_code'] = code
     rec['scenario_name'] = nome
     rec['scenario_description'] = ' '.join(desc.split())
     rec['time_of_day'] = tod
     rec['environment_type'] = env
+    rec['archetype'] = archetype
     return rec
+
+
+def monta_lote():
+    """33 registros: 3 por arquétipo, rotacionando os 10 textos do plano.
+
+    A rotação é GLOBAL (contador corrido, não reiniciado por arquétipo) para que
+    todos os 10 textos entrem em uso — reiniciando em cada arquétipo, só os três
+    primeiros seriam usados e sete morreriam sem nunca virar cenário.
+    """
+    lote, n = [], 0
+    for arquetipo in ARCHETYPES:
+        prefixo = arquetipo[:3].upper()
+        for slot in range(1, POR_ARQUETIPO + 1):
+            _, nome, tod, env, desc = CENARIOS[n % len(CENARIOS)]
+            lote.append(build(f'DS-{prefixo}-{slot:02d}', nome, tod, env, desc, arquetipo))
+            n += 1
+    return lote
 
 
 def valida(registros):
@@ -134,6 +177,12 @@ def valida(registros):
             erros.append(f'{code}: scenario_description passa de 4000 chars')
         if rec['speaker'] == 'companion' and rec['scenario_type'] != 'situational_character':
             erros.append(f'{code}: speaker=companion exige scenario_type=situational_character')
+        # archetype VAZIO é o defeito que o Codex achou: `matchScenarios ||
+        # fallbackScenarios` nunca chega no fallback (todo cenário da prod tem
+        # archetype), então um DS-* genérico jamais seria sorteado.
+        if rec.get('archetype') not in ARCHETYPES:
+            erros.append(f'{code}: archetype inválido "{rec.get("archetype")}" — tem que ser um dos 11 '
+                         f'(archetype vazio deixa o cenário invisível para o motor)')
         # A regra de escrita do §6, na medida em que dá para checar por texto: a
         # cena tem que ser da FILHA ADULTA. Se alguém colar aqui uma cena de neto,
         # criança ou mãe idosa, ela pertence a family_moment, não a esta spec.
@@ -154,14 +203,17 @@ def main():
     ap.add_argument('--commit', action='store_true', help='escreve de verdade (padrão: dry-run)')
     args = ap.parse_args()
 
-    registros = [build(*c) for c in CENARIOS]
+    registros = monta_lote()
     erros = valida(registros)
     if erros:
         print(f'{len(erros)} ERRO(S) DE VALIDAÇÃO (nada foi enviado):')
         for e in erros:
             print('  ERR', e)
         raise SystemExit(1)
-    print(f'{len(registros)} cenários válidos (validação offline OK).\n')
+    usados = {r['scenario_name'] for r in registros}
+    print(f'{len(registros)} cenários válidos (validação offline OK) — '
+          f'{POR_ARQUETIPO} por arquétipo × {len(ARCHETYPES)} arquétipos, '
+          f'{len(usados)}/{len(CENARIOS)} textos do plano em uso.\n')
 
     url = target_url()
     guard_write(url, args.commit)
@@ -198,7 +250,8 @@ def main():
         print(f'  SKIP  {rec["scenario_code"]}: scenario_code já existe')
     for rec in novos:
         print(f'  {"INSERT" if args.commit else "[dry]"} {rec["scenario_code"]}  '
-              f'{rec["scenario_name"]}  | {rec["time_of_day"]} / {rec["environment_type"]}')
+              f'{rec["scenario_name"]}  | archetype={rec["archetype"]} '
+              f'| {rec["time_of_day"]} / {rec["environment_type"]}')
         print(f'         {rec["scenario_description"][:180]}…')
 
     print(f'\nA inserir: {len(novos)} | pulados: {len(pulados)}')
@@ -228,10 +281,22 @@ def main():
 
     conferencia = get_all(token, 'scenarios',
                           {'filter': 'scenario_type="situational_character" && status="active"',
-                           'fields': 'id,scenario_code,speaker'}, url=url)
+                           'fields': 'id,scenario_code,speaker,archetype'}, url=url)
     companion = [r for r in conferencia if r.get('speaker') == 'companion']
     print(f'\nConferência: {len(conferencia)} situational_character ativos neste ambiente, '
           f'{len(companion)} com speaker=companion.')
+    # O que o defeito do Codex teria escondido: cenário sem archetype é invisível
+    # para o motor (match OU fallback, e o fallback nunca é alcançado na prod).
+    orfaos = [r for r in conferencia if not (r.get('archetype') or '').strip()]
+    print(f'situational_character ativos SEM archetype (invisíveis ao motor): {len(orfaos)} (alvo: 0)')
+    if orfaos:
+        print('  ' + ', '.join(f'{x.get("scenario_code")}({x["id"]})' for x in orfaos))
+    por_arq = {}
+    for r in conferencia:
+        if (r.get('scenario_code') or '').startswith('DS-'):
+            por_arq[r.get('archetype') or '(vazio)'] = por_arq.get(r.get('archetype') or '(vazio)', 0) + 1
+    if por_arq:
+        print('DS-* por arquétipo: ' + ', '.join(f'{k}={v}' for k, v in sorted(por_arq.items())))
 
 
 if __name__ == '__main__':
