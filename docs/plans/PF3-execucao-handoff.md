@@ -1,0 +1,263 @@
+# PF-3 — Daughter Selfie: handoff de execução
+
+**Plano executado:** `docs/plans/PF3-daughter-selfie.plan.md` (aprovado) · **Data:** 2026-08-16
+**Branch:** `pf-3-daughter` (a partir de `main` @ `9163b73`) · **NÃO mergeada, NÃO pushada**
+**Estado:** código, testes, migration e scripts de dados **prontos e commitados**.
+**Nada foi executado contra staging ou produção.**
+
+| Commit | O quê |
+|---|---|
+| `3755967` | `feat(pf-3)` — motor: `resolveSpeaker`, reordenação cenário→spec→fala, `daughterPool`, guard fail-closed + teste novo |
+| `0338cfa` | `feat(pf-3)` — migration aditiva `speeches.speech_role` |
+| `7a866f2` | `feat(pf-3)` — scripts de dados (import das 20 falas, PATCH dos cenários) com gate de produção |
+
+---
+
+## 1. Arquivos e linhas que mudaram
+
+### `src/lib/promptEngine.js` (+177 / −42)
+
+| Linhas (arquivo final) | Mudança | Plano |
+|---|---|---|
+| 174-192 | **`resolveSpeaker(scenario)`** exportado. Valor explícito vence; vazio → `companion` se `scenario_type='situational_character'`, senão `main`. Puro e null-safe. | §2.1 |
+| 259 | `buildPrompt`: `speakerIsCompanion = isCompanion && resolveSpeaker(scenario) === 'companion'` (era `scenario?.speaker === 'companion'`). | §2.1 |
+| 583-607 | `isDaughter()` + **exclusão das falas da filha do pool geral** (`matchSpeeches`/`fallbackSpeeches`) + **`daughterPool`** (mesma regra de `language`/`status` do pool normal). | §2.3 (+ desvio D1) |
+| 617-620 | Null-check da etapa 2 passa a aceitar que só um dos pools de fala tenha conteúdo. | desvio D2 |
+| 646-674 | **Etapa 3c (nova):** sorteio do cenário + escolha da spec **antes** da fala; `specIsCompanion`; **guard fail-closed** (`console.warn` + `return null`) quando a spec é companion e o falante não é o acompanhante; `needsDaughterPool`. | §2.2, §2.4 |
+| 697-755 | `pickLadder` **içada** para o escopo da função (a mesma ladder roda nos dois pools) e camada de repetidas extraída em **`repeatOrder(pool)`** — parametrizada pelo pool, para que o caminho companion repita falas **da filha**. | §2.2, §2.3 |
+| 757-806 | Bifurcação: `needsDaughterPool` → ladder no `daughterPool` (específica-primeiro por archetype → genérica → repetidas com `allowRepeat`) e **`return null`** se vazio; senão o caminho antigo **inalterado** (camada 0 IA → match → fallback → repetidas). | §2.2, §2.3, §2.4 |
+| 807-813 | Etapa 5 só sorteia a fala — cenário e `techSpec` já vieram da 3c (o sorteio antigo foi **removido**, não duplicado). | §2.2 |
+
+O contrato de retorno não mudou: `{ speech, scenario, outfit, techSpec, prompt, caption }`.
+
+### Arquivos novos
+
+| Arquivo | Linhas | O quê |
+|---|---|---|
+| `src/lib/__tests__/promptEngine.daughterPool.test.js` | 201 | Testes contra o **módulo REAL** via bundle esbuild (padrão de `generateCaption.test.js`). 40 asserções. |
+| `deploy/pocketbase/pb_migrations/1700000017_add_speech_role.js` | 71 | Migration aditiva versionada (up idempotente / down `removeByName`). |
+| `scripts/pf3_pb.py` | 157 | Alvo (`PB_URL`, sem default) + **gate de produção** + `auth/req/get_all/require_field`. |
+| `scripts/import-daughter-speeches.py` | 168 | Import das 20 falas do Anexo A. Dry-run padrão. |
+| `scripts/patch-daughter-speaker.py` | 141 | Query §3.1 + PATCH `speaker='companion'` (caso A) + log de rollback. Dry-run padrão. |
+
+---
+
+## 2. Testes rodados (saída)
+
+**Não existe `npm run test`.** Cada arquivo roda com `node`:
+
+```
+$ for f in src/lib/__tests__/*.test.js; do node "$f"; done
+exportUtils.test.js:                 exit=0   16 passed, 0 failed
+exportVideos.test.js:                exit=0   20 passed, 0 failed
+formality.test.js:                   exit=0   18 passed, 0 failed
+generateCaption.test.js:             exit=0  413 passed, 0 failed
+imageEngine.test.js:                 exit=0  246 passed, 0 failed
+pbFieldErrors.test.js:               exit=0   12 passed, 0 failed
+promptEngine.daughterPool.test.js:   exit=0   40 passed, 0 failed   ← novo
+promptEngine.environmentGuard.test.js: exit=0 45 passed, 0 failed
+promptEngine.falaPool.test.js:       exit=0    3 passed, 0 failed
+promptEngine.speechLayers.test.js:   exit=0    5 passed, 0 failed
+userGuards.test.js:                  exit=0   17 passed, 0 failed
+vehicleSpecGuard.test.js:            exit=0   27 passed, 0 failed
+```
+
+**12/12 arquivos verdes, 862 asserções, 0 falhas.**
+
+```
+$ npm run build
+✓ 1633 modules transformed.
+dist/assets/index-zMBiHjme.js   495.68 kB │ gzip: 132.84 kB
+✓ built in 1.87s
+```
+
+### Cobertura do §4 no teste novo
+
+Todos os casos exigidos, mais três blocos extras. Cada um roda **60 sorteios** (o motor usa
+`Math.random`) — as invariantes são provadas por repetição, não por sorte.
+
+| Caso | Asserção |
+|---|---|
+| (a) | companion com pool masculino cheio → spec `Daughter Selfie`, fala do `daughterPool`, `**fala (companion):**`, nenhuma fala masculina no texto |
+| (b) | companion **sem** `daughterPool` → `null` (as falas do pai não entram) |
+| (c) | `speaker` vazio em `situational_character` → `daughterPool` |
+| (d) | `speaker` vazio em `solo`/`vehicle`/`movement` → pool normal, `**fala:**` sem dono companion (sem regressão) |
+| (e) | `speaker='main'` + spec companion → `null` + `console.warn` com o id do cenário |
+| (f) | `daughterPool` esgotado + `allowRepeat=false` → `null` |
+| (g) | esgotado + `allowRepeat=true` → repetidas **da filha**, menos usada primeiro (`use_count`) |
+| (h) | dedup: fala da filha já usada não volta |
+| (i) | daughter com archetype esgotado → daughter genérica (top-up) |
+| extra | `resolveSpeaker` unitário (8 asserções, inclui null-safety) |
+| extra | `buildPrompt` direto: `speaker` vazio + spec companion → `**fala (companion):**` + bloco `**companion:**` |
+| (j) extra | fala da filha **nunca** sai numa cena solo — nem na ladder normal, nem na camada de repetidas (ver desvio D1) |
+
+### Verificações fora da suíte (feitas nesta execução)
+
+1. **Migration em PocketBase real.** Container `coollabsio/pocketbase:0.38.2` (a mesma imagem da
+   prod) com `pb_data` vazio e `pb_migrations` montado: a cadeia `1700000000` → `1700000017`
+   aplicou sem erro —
+   `[migration 1700000017_add_speech_role] speech_role added to speeches`. O schema depois:
+   `('speech_role', ['daughter'])`, opcional.
+2. **Scripts de dados contra esse PocketBase local** (localhost, nunca staging/prod):
+   - import dry-run → 20 a inserir; `--commit` → 20 inseridas; re-run → `SKIP … já existe` nas 20
+     (idempotente);
+   - patch dry-run → lista com `speaker` atual e a descrição de cada cena + log de rollback;
+     `--commit --exclude SC-B` → 1 patchado, 1 pulado, conferência §7 batendo;
+   - a cena `inactive` e a `solo` **não** entram no filtro §3.1.
+3. **Gate de produção** (sem credenciais no ambiente, para garantir que nada sairia mesmo se
+   tentasse): `PB_URL` de prod + `--commit` → `BLOQUEADO`, `exit=1`, **antes de qualquer chamada de
+   rede**; host desconhecido → também bloqueado (fail-closed); staging → passa o gate; sem `PB_URL`
+   → recusa (não há default).
+
+O container e o `pb_data` de teste foram removidos/deixados no scratchpad; nada ficou rodando.
+
+---
+
+## 3. O que ficou pendente (gates de staging/prod — não são desta execução)
+
+Nada disto foi feito, por regra explícita do despacho:
+
+1. **Deploy do PocketBase de staging** para o boot aplicar `1700000017_add_speech_role.js`.
+   Conferir o campo: `GET /api/collections/speeches` → `speech_role` presente.
+   *(Os scripts abortam sozinhos se a migration não tiver rodado no ambiente — `require_field`.)*
+2. **Import das 20 falas em staging:** `--dry-run` → revisar → `--commit`.
+3. **Query §3.1 em staging + revisão descrição-a-descrição com o Alex** (caso B = `--exclude`) →
+   `patch-daughter-speaker.py --dry-run` → revisar o diff → `--commit`.
+4. **Validação funcional em staging (§7):** ~10 prompts `situational_character` — bloco
+   `**fala (companion):**`, texto em 3ª pessoa sobre o pai, spec `Daughter Selfie`, pai mudo,
+   nenhum `**fala:**` sem dono sob a spec daughter.
+5. **Aprovação do Alex** (gate explícito) e só então **produção**: mesmo commit/deploy → mesma
+   migration no boot → mesmo import → mesmo PATCH → verificação controlada.
+6. **Janela de observação de 2-3 dias** em `generated_prompts`: rotação das 20 falas e ausência de
+   fala masculina em cena companion.
+
+Comandos (staging):
+
+```bash
+set -a; . ~/.secrets/pb-superuser-staging.env; set +a
+export PB_URL=https://staging-prompt-factory-pb.readclarito.com
+python3 scripts/import-daughter-speeches.py              # dry-run
+python3 scripts/import-daughter-speeches.py --commit
+python3 scripts/patch-daughter-speaker.py                # dry-run + log de rollback
+python3 scripts/patch-daughter-speaker.py --commit
+```
+
+Em produção, os mesmos comandos exigem **`PF3_PROD_OK=sim`** (o script também aceita
+`PF1_PROD_OK=sim`) no ambiente, além do `--commit`.
+
+### Item a DECLARAR na UI/operação e MEDIR em staging (§2.2, decisão v1)
+
+**A camada 0 (falas geradas por IA na sessão) é ignorada no caminho daughter.** As falas de IA da
+sessão pertencem ao pool geral (voz do pai) e não carregam `speech_role='daughter'`; sob spec
+companion o motor usa só o `daughterPool`. Consequência prática: **gerar falas por IA na sessão não
+muda nada nos prompts companion** — eles continuam sorteando as 20 falas da filha. Isso precisa
+aparecer para quem opera (BulkGenerator/PromptGenerator) e ser medido na validação de staging.
+Evolução futura possível: filtrar o `aiPool` por `speech_role='daughter'`.
+
+### Riscos que seguem de pé
+
+- **Pool de 20 falas** → repetição alta nos companion. Mitigado por dedup + repetidas ordenadas por
+  `use_count`; o pool é extensível (basta marcar mais falas com `speech_role='daughter'`).
+- **Rollback dos dados:** falas → PATCH `status='inactive'` em lote (**nunca** DELETE); cenários →
+  PATCH de volta ao `speaker_antes` gravado em
+  `docs/plans/pf3-rollback/scenarios-speaker-before-<timestamp>.json` (o log é gravado inclusive no
+  dry-run). Schema → `down` da própria migration.
+- **`--force` não reprocessa `processados/`** (correção 4 do parecer): não há `--force` nestes
+  scripts; a reimportação é controlada por dedup de `speech_text`/`speech_code`.
+
+---
+
+## 4. Desvios do plano (com justificativa)
+
+### D1 — As falas da filha também saem do pool GERAL *(adição, não estava no plano)*
+
+**Plano (§2.2):** "senão → ladder atual intacta […], zero mudança".
+**Feito:** `matchSpeeches`/`fallbackSpeeches` passam a excluir `speech_role='daughter'`.
+
+**Por quê:** as 20 falas entram na mesma coleção `speeches`, com `language='Spanish'`,
+`status='active'`, `intensity_level=2` e `emotion_category='conexão emocional'` — ou seja, elegíveis
+nos slots 08:00 e 14:00 do pool geral. Sem a exclusão, uma cena **solo** podia sortear
+"*Mi papá es mi ejemplo*" e emiti-la como fala do protagonista: o defeito da PF-3 espelhado, criado
+pelo próprio import. O plano fecha a porta de entrada (spec companion só usa fala da filha) mas
+deixa a de saída aberta.
+
+**Risco de fazer:** nulo hoje — nenhum registro tem `speech_role` preenchido, então os pools são
+byte a byte os de antes até o import rodar. **Risco de não fazer:** ~0,7% dos prompts solo com fala
+errada, permanentemente.
+**Reversível em 1 linha:** tirar `&& !isDaughter(s)` dos quatro filtros. Coberto pelo caso (j).
+
+### D2 — Null-check da etapa 2 aceita "só um dos pools cheio"
+
+Consequência direta de D1: com `poolSpeeches` vazio e `daughterPool` cheio, o antigo
+`if (!poolSpeeches.length) return null` mataria a geração antes mesmo de saber qual pool se aplica.
+Passou a ser `(!poolSpeeches.length && !daughterPool.length)`. Nenhum caminho novo é aberto — quem
+não achar fala no seu pool ainda cai no `return null` mais adiante.
+
+### D3 — Guard fail-closed cobre *qualquer* falante ≠ companion, não só `main` explícito
+
+**Plano (§2.4):** "`speaker='main'` explícito + spec companion → fail-closed".
+**Feito:** `if (specIsCompanion && speakerOfScene !== 'companion') return null`.
+
+É a leitura literal da **invariante** do próprio §2.4 ("sob spec companion, toda fala emitida
+pertence ao daughterPool"). Cobre também o caso degenerado de uma cena `solo` receber a spec
+companion (acontece se a spec `standard` for desativada e a companion virar `active[0]`): em vez de
+emitir fala masculina sob a spec da filha, não gera e avisa no `console.warn` com o id do cenário.
+`main` explícito continua sendo o caso principal e está no teste (e).
+
+### D4 — `speech_role` como `values: ["daughter"]`, e não `["", "daughter"]`
+
+**Plano (§3.4):** `values: ["", "daughter"]`, default `''`.
+**Feito:** `required: false` + `values: ["daughter"]`.
+
+Em PocketBase o "vazio" de um select **opcional** é a ausência de valor, não uma opção da lista — é
+exatamente como `scenarios.speaker` foi criado em `1700000014_speaker_field.js` (`values:
+["main","companion"]`, sem `""`, e os 456 registros sem valor seguem válidos). O domínio efetivo
+é o mesmo `'' | 'daughter'` que o plano descreve; listar `""` como opção só poluiria o admin.
+Verificado no boot real: campo criado, opcional, `values: ['daughter']`.
+
+### D5 — `cta_type` fica VAZIO nas 20 falas (o plano apontava para o padrão do `import-faith`)
+
+O padrão do `import-faith-speeches.py` é `'opiniao_direta'` quando o texto embute CTA de
+palavra-chave e **`'experiencia'`** caso contrário. As 20 falas não embutem CTA → todas cairiam em
+`'experiencia'` — valor que a **PF-1 removeu** da lista válida (`api/server.js:178`,
+`VALID_CTA_TYPES = ['pergunta_ab','opiniao_direta','desafio']`; ele só sobrevive nos 279 registros
+legados). Criar registro novo com ele contrariaria a doutrina de CTA, que está **fora do escopo da
+PF-3**. Como `cta_type` é opcional no schema, o campo é **omitido** — o que também é a descrição
+honesta destas falas (elas não carregam CTA; o CTA vem do template da legenda). Há
+`--cta-type {pergunta_ab,opiniao_direta,desafio}` para o Alex decidir outra coisa sem editar código.
+
+### D6 — Um módulo compartilhado `scripts/pf3_pb.py` em vez de importar `fix_colleague_prompts`
+
+O plano manda modelar em `fix_colleague_prompts` (`auth`/`req`/`get_all`). Esse módulo tem a **URL
+de produção hardcoded no topo** (`PB = 'https://prompt-factory-pb.readclarito.com'`), ou seja,
+importar dele faz o script apontar para a prod por omissão — o oposto do que a revisão de código de
+15/08 exigiu. O `pf3_pb.py` mantém a mesma forma (urllib, retry, UA de curl, `auth/req/get_all`),
+mas: `PB_URL` obrigatório sem default, gate de produção fail-closed num lugar só, e
+`require_field()` para abortar quando a migration não rodou no ambiente.
+
+### D7 — Casos B e C do §3.2 não implementados no script
+
+Caso B (`status='inactive'`) e C (não mexer) dependem da revisão descrição-a-descrição com o Alex,
+que ainda não aconteceu. O script imprime a `scenario_description` de cada registro exatamente para
+essa revisão e oferece `--exclude <id|code>,…` para segurar um registro. Nenhuma inativação
+acontece por acidente; se depois da revisão houver casos B, eles se resolvem com um PATCH explícito.
+
+### D8 — Nome do gate: `PF3_PROD_OK`, aceitando `PF1_PROD_OK`
+
+O despacho diz "padrão `PF1_PROD_OK=sim`". A PF-2 leu isso como "o padrão do PF1", criando
+`PF2_PROD_OK`. Para não depender da interpretação, o gate aceita **`PF3_PROD_OK=sim` ou
+`PF1_PROD_OK=sim`** — ambos exigem ação humana explícita no ambiente.
+
+### Nota — dry-run contra produção é permitido pelo script
+
+O gate bloqueia **escrita**; a leitura (`--dry-run`, que é o padrão) roda em qualquer alvo, porque o
+§3.1 pede justamente rodar a query em prod para revisão. Nesta execução **nenhum comando, nem
+dry-run, foi apontado para staging ou produção**.
+
+---
+
+## 5. Fora de escopo (confirmado, nada tocado)
+
+PF-1 (doutrina de CTA — só **lida**, para justificar o D5), PF-2 (guarda spec×cenário), PF-5, PF-6,
+PF-8, PF-9, higienização. Nenhum `DELETE`, nenhum wipe, nenhum id `c_<id>` alterado. Nenhum merge,
+nenhum push — tudo vive em `pf-3-daughter`.
