@@ -33,7 +33,7 @@ execFileSync(path.join(root, 'node_modules/.bin/esbuild'), [
   `--define:import.meta.env={"VITE_PB_URL":"http://localhost:8090"}`,
 ])
 
-const { generateSlotPrompt, buildPrompt, resolveSpeaker } = await import(bundle)
+const { generateSlotPrompt, buildPrompt, resolveSpeaker, isCompanionSpec, validatePromptSelection } = await import(bundle)
 
 let pass = 0, fail = 0
 function assert(label, condition) {
@@ -195,6 +195,47 @@ assert('(j) camada de repetidas do pool geral também não devolve fala da filha
 const shape = gen({ scenarios: [SIT_COMPANION], speeches: [...MALES, ...DAUGHTERS] })
 assert('contrato: retorno mantém { speech, scenario, outfit, techSpec, prompt, caption }',
   ['speech', 'scenario', 'outfit', 'techSpec', 'prompt', 'caption'].every(k => k in shape))
+
+// ── (k) [achado P2 do Codex, 16/08] caminho MANUAL: fala da filha × spec ───
+// O gerador manual lista falas só por language — depois do import, uma fala da
+// filha pode ser casada à mão com uma spec não-companion. buildPrompt a emitiria
+// como `**fala:**` do protagonista. validatePromptSelection recusa antes disso.
+const sel = { persona, scenario: SIT_COMPANION, outfit: outfits[0] }
+const erroDaughter = e => e.some(m => /speech_role=daughter/.test(m))
+
+assert('(k) fala da filha + spec NÃO-companion → recusado',
+  erroDaughter(validatePromptSelection({ ...sel, speech: DAUGHTERS[0], technicalSpec: SPEC_STD })))
+assert('(k) fala da filha + spec companion → aceito',
+  !erroDaughter(validatePromptSelection({ ...sel, speech: DAUGHTERS[0], technicalSpec: SPEC_DAU })))
+assert('(k) fala comum + spec padrão → aceito (sem regressão)',
+  validatePromptSelection({ ...sel, speech: MALES[0], technicalSpec: SPEC_STD }).length === 0)
+// A direção inversa segue DELIBERADAMENTE liberada (plano §2.4: corrigida por dado).
+assert('(k) fala comum + spec companion → NÃO bloqueado (decisão do plano §2.4)',
+  validatePromptSelection({ ...sel, speech: MALES[0], technicalSpec: SPEC_DAU }).length === 0)
+// Campos obrigatórios continuam sendo checados antes de tudo.
+assert('(k) seleção vazia continua acusando os obrigatórios',
+  validatePromptSelection({}).length === 5)
+
+// ── (l) isCompanionSpec: regra única, usada por buildPrompt e generateSlotPrompt ──
+// Existia duplicada e divergente: buildPrompt normalizava com toLowerCase, o
+// gerador comparava a string crua. 'Companion' decidia diferente em cada caminho.
+assert('(l) camera_type canônico', isCompanionSpec(SPEC_DAU) && !isCompanionSpec(SPEC_STD))
+assert('(l) camera_type com caixa diferente conta como companion',
+  isCompanionSpec({ camera_type: 'Companion', name: 'x' }))
+assert('(l) fallback por nome só quando camera_type é vazio',
+  isCompanionSpec({ camera_type: '', name: 'Daughter Selfie' })
+  && !isCompanionSpec({ camera_type: 'standard', name: 'Daughter Selfie' }))
+assert('(l) null-safe', !isCompanionSpec(undefined) && !isCompanionSpec({}))
+
+// E o caminho automático concorda com o helper: spec companion por NOME (camera_type
+// vazio) também exige o daughterPool — antes o gerador dizia não, buildPrompt dizia sim.
+const SPEC_DAU_SEM_TIPO = { id: 't_dau2', name: 'Daughter Selfie', camera_type: '', status: 'active', technical_text: 'dau' }
+const resL = Array.from({ length: N }, () => generateSlotPrompt({
+  ...base, technicalSpecs: [SPEC_DAU_SEM_TIPO], scenarios: [SIT_COMPANION],
+  speeches: [...MALES, ...DAUGHTERS], usedSpeechIds: new Set(),
+}))
+assert('(l) spec companion só por nome também cai no daughterPool',
+  resL.every(r => r && r.speech.speech_role === 'daughter'))
 
 rmSync(dir, { recursive: true, force: true })
 console.log('\nResult:', pass, 'passed,', fail, 'failed')

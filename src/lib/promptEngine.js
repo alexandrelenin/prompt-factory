@@ -192,6 +192,23 @@ export function resolveSpeaker(scenario) {
   return scenario?.scenario_type === 'situational_character' ? 'companion' : 'main'
 }
 
+/**
+ * PF-3 — a spec técnica é companion (a cena tem acompanhante em quadro)?
+ *
+ * Regra ÚNICA, extraída porque estava escrita em dois lugares que divergiam:
+ * `buildPrompt` normalizava `camera_type` com toLowerCase e `generateSlotPrompt`
+ * comparava a string crua — uma spec com `camera_type='Companion'` seria companion
+ * num caminho e não no outro. Agora os dois (e `validatePromptSelection`) leem daqui.
+ *
+ * Passo 1: enum canônico pós-Phase 20. Passo 2: fallback substring transitório por
+ * nome, válido só enquanto houver spec com `camera_type` vazio.
+ */
+export function isCompanionSpec(technicalSpec) {
+  const cameraType = (technicalSpec?.camera_type || '').toLowerCase()
+  if (cameraType) return cameraType === 'companion'
+  return /daughter/i.test(technicalSpec?.name || '')
+}
+
 export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, leanMode = false }) {
   // Modo @character: se a persona tem um Character cadastrado no Flow, referencia
   // por @nome (o Flow injeta o rosto consistente) em vez de redescrever a aparência.
@@ -216,7 +233,7 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
   let cameraStyle = 'selfie'
   let isCompanion = false
 
-  if (cameraType === 'companion') {
+  if (isCompanionSpec(technicalSpec)) {
     tipo = 'cena com acompanhante (acompanhante filma selfie com protagonista)'
     cameraStyle = 'companion selfie — both in frame'
     isCompanion = true
@@ -231,12 +248,9 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
     cameraStyle = 'in-vehicle intimate POV shot'
   } else if (cameraType === '' || !cameraType) {
     // Fallback substring transitório: specs com camera_type ainda vazio (remover quando todas as specs estiverem preenchidas)
+    // O caso 'daughter' saiu daqui: virou o passo 2 de isCompanionSpec, testado no topo do if.
     const techName = (technicalSpec?.name || '').toLowerCase()
-    if (techName.includes('daughter')) {
-      tipo = 'cena com acompanhante (acompanhante filma selfie com protagonista)'
-      cameraStyle = 'companion selfie — both in frame'
-      isCompanion = true
-    } else if (techName.includes('mini scene') || techName.includes('dialogue')) {
+    if (techName.includes('mini scene') || techName.includes('dialogue')) {
       tipo = 'mini-cena diálogo (voz off-camera + protagonista responde)'
       cameraStyle = 'cinematic close-up dialogue scene'
     } else if (techName.includes('cinematic walk') || techName.includes('action')) {
@@ -347,6 +361,24 @@ export function validatePromptSelection({ persona, scenario, speech, outfit, tec
   if (!speech) errors.push('Fala é obrigatória')
   if (!outfit) errors.push('Roupa é obrigatória')
   if (!technicalSpec) errors.push('Technical specifications é obrigatória')
+
+  // PF-3 / achado P2 do Codex (16/08) — o gerador MANUAL (PromptGenerator) lista as
+  // falas só por language, então o import das 20 falas da filha passa a oferecer
+  // "Mi papá es mi ejemplo" para qualquer spec. Casada com uma spec NÃO-companion,
+  // buildPrompt a emite como `**fala:**` do protagonista: o defeito da PF-3 espelhado,
+  // e criado pelo próprio import. O caminho automático já fail-close nisso; aqui o
+  // equivalente é recusar a seleção antes de gerar.
+  //
+  // Só esta direção é bloqueada. A inversa (fala comum + spec companion) é a que o
+  // plano §2.4 decidiu tratar POR DADO (PATCH dos cenários), não por trava: bloqueá-la
+  // deixaria o caminho companion manual inutilizável enquanto não houver fala da filha
+  // importada no ambiente. Ver PF3-execucao-handoff.md §4.
+  if (speech?.speech_role === 'daughter' && technicalSpec && !isCompanionSpec(technicalSpec)) {
+    errors.push(
+      'Fala da filha (speech_role=daughter) exige uma spec companion (ex.: Daughter Selfie). ' +
+      'Com spec não-companion o texto sairia na boca do protagonista.')
+  }
+
   return errors
 }
 
@@ -656,10 +688,8 @@ export function generateSlotPrompt({
     || pickDefaultTechSpec(technicalSpecs)
   if (!techSpec) return null
 
-  // A spec é companion quando o camera_type canônico diz isso; o teste por nome é o
-  // mesmo fallback transitório de buildPrompt (specs com camera_type ainda vazio).
-  const specIsCompanion = techSpec.camera_type === 'companion'
-    || (!techSpec.camera_type && /daughter/i.test(techSpec.name || ''))
+  // Mesma regra que buildPrompt usa para decidir isCompanion — helper único.
+  const specIsCompanion = isCompanionSpec(techSpec)
   const speakerOfScene = resolveSpeaker(scenario)
 
   // Guard fail-closed (§2.4) — invariante: sob spec companion, TODA fala emitida

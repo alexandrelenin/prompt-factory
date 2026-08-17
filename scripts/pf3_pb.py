@@ -22,6 +22,7 @@ Credenciais (superuser) vêm do ambiente — o padrão de uso é:
 
 Aceita `PB_SUPERUSER_EMAIL`/`PB_SUPERUSER_PASSWORD` ou `PB_ADMIN_EMAIL`/`PB_ADMIN_PASSWORD`.
 """
+import ipaddress
 import json
 import os
 import sys
@@ -47,6 +48,21 @@ def target_url():
     return url
 
 
+def _is_private_ip(host):
+    """True só para IP literal em faixa RFC1918/loopback.
+
+    Um nome que NÃO é IP devolve False (cai no gate) — `ip_address` levanta
+    ValueError para hostname, e é isso que mantém o comportamento fail-closed.
+    Antes isto era um `startswith('172.')`, que liberava indevidamente endereços
+    PÚBLICOS como 172.8.1.2: privado é só 172.16.0.0/12, não o /8 inteiro.
+    (Achado P1 da revisão do Codex, 16/08.)
+    """
+    try:
+        return ipaddress.ip_address(host).is_private
+    except ValueError:
+        return False
+
+
 def looks_like_prod(url):
     """Fail-closed: só hosts reconhecidamente de laboratório escapam do gate."""
     host = urllib.parse.urlparse(url).hostname or ''
@@ -55,7 +71,7 @@ def looks_like_prod(url):
         return False
     if host.startswith(SAFE_PREFIXES):
         return False
-    if host.startswith('10.') or host.startswith('192.168.') or host.startswith('172.'):
+    if _is_private_ip(host):
         return False
     return True
 
