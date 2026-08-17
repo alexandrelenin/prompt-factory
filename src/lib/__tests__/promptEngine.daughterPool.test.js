@@ -237,6 +237,40 @@ const resL = Array.from({ length: N }, () => generateSlotPrompt({
 assert('(l) spec companion só por nome também cai no daughterPool',
   resL.every(r => r && r.speech.speech_role === 'daughter'))
 
+// ── (n) [2ª rodada do Codex] P1: fala da filha exige spec companion E cenário ──
+// Spec companion + cenário solo faz buildPrompt cair no `**fala:**` simples: a fala
+// da filha sairia na boca do protagonista mesmo com a spec certa.
+assert('(n) fala da filha + spec companion + cenário SOLO → recusado',
+  erroDaughter(validatePromptSelection({
+    persona, outfit: outfits[0], speech: DAUGHTERS[0],
+    scenario: SOLO_VAZIO, technicalSpec: SPEC_DAU })))
+assert('(n) fala da filha + spec companion + cenário companion → aceito',
+  !erroDaughter(validatePromptSelection({
+    persona, outfit: outfits[0], speech: DAUGHTERS[0],
+    scenario: SIT_COMPANION, technicalSpec: SPEC_DAU })))
+
+// ── (o) [2ª rodada do Codex] P2: não gastar o sorteio em cenário sem pool ──
+// A janela real: deploy feito, import das 20 falas ainda não — daughterPool vazio.
+// Sem o filtro, sortear o cenário companion devolve null e o slot é perdido.
+const resO = Array.from({ length: N }, () => generateSlotPrompt({
+  ...base, scenarios: [SIT_COMPANION, SOLO_VAZIO], speeches: [...MALES], usedSpeechIds: new Set(),
+}))
+assert('(o) daughterPool vazio: sempre gera pelo cenário solo, nunca null',
+  resO.every(r => r !== null))
+assert('(o) e o que sai é sempre fala comum, jamais da filha',
+  resO.every(r => r.speech.speech_role !== 'daughter'))
+// Espelho: só pool da filha disponível → escolhe o cenário companion.
+const resO2 = Array.from({ length: N }, () => generateSlotPrompt({
+  ...base, scenarios: [SIT_COMPANION, SOLO_VAZIO], speeches: [...DAUGHTERS], usedSpeechIds: new Set(),
+}))
+assert('(o) só daughterPool: sempre gera pelo cenário companion, nunca null',
+  resO2.every(r => r !== null && r.speech.speech_role === 'daughter'))
+// Sem candidato viável, o fail-closed continua valendo (não inventa fala).
+const resO3 = generateSlotPrompt({
+  ...base, scenarios: [SIT_COMPANION], speeches: [...MALES], usedSpeechIds: new Set(),
+})
+assert('(o) nenhum candidato viável → null (fail-closed preservado)', resO3 === null)
+
 // ── (m) [2ª rodada do Codex, 16/08] fila de IMAGEM não pega fala da filha ──
 // A imagem de citação é do protagonista sozinho — imageEngine nem tem camera_type.
 // Sem o filtro, o import faria "Mi papá…" virar overlay na foto do próprio pai.

@@ -387,10 +387,17 @@ export function validatePromptSelection({ persona, scenario, speech, outfit, tec
   // plano §2.4 decidiu tratar POR DADO (PATCH dos cenários), não por trava: bloqueá-la
   // deixaria o caminho companion manual inutilizável enquanto não houver fala da filha
   // importada no ambiente. Ver PF3-execucao-handoff.md §4.
-  if (speech?.speech_role === 'daughter' && technicalSpec && !isCompanionSpec(technicalSpec)) {
+  //
+  // A condição espelha exatamente o `speakerIsCompanion` de buildPrompt: NÃO basta a
+  // spec ser companion, o cenário também precisa ter a filha falando. Spec companion
+  // + cenário solo (ou `speaker='main'`) faz buildPrompt cair no `**fala:**` simples —
+  // e a fala da filha sai como do protagonista do mesmo jeito. (2ª rodada do Codex.)
+  if (isDaughterSpeech(speech) && technicalSpec && scenario
+      && !(isCompanionSpec(technicalSpec) && resolveSpeaker(scenario) === 'companion')) {
     errors.push(
-      'Fala da filha (speech_role=daughter) exige uma spec companion (ex.: Daughter Selfie). ' +
-      'Com spec não-companion o texto sairia na boca do protagonista.')
+      'Fala da filha (speech_role=daughter) exige spec companion (ex.: Daughter Selfie) ' +
+      'E um cenário em que quem fala é o acompanhante. Nesta combinação o texto sairia ' +
+      'na boca do protagonista.')
   }
 
   return errors
@@ -693,6 +700,29 @@ export function generateSlotPrompt({
   // Até aqui a fala era sorteada primeiro; mas quem pode falar (pai ou filha) é
   // função do cenário e da spec, então a ordem tinha que ser cenário → spec → fala.
   // `availableScenarios` nunca está vazio neste ponto (fallback da etapa 3).
+
+  // Qual pool este cenário exigiria? (mesma cadeia spec→companion→speaker usada abaixo)
+  const exigeDaughterPool = (s) => {
+    const t = pickCompatibleTechSpec(s?.scenario_type, technicalSpecs) || pickDefaultTechSpec(technicalSpecs)
+    return !!t && isCompanionSpec(t) && resolveSpeaker(s) === 'companion'
+  }
+
+  // Não gastar o sorteio num cenário cujo pool exigido está VAZIO. Sem isto, o
+  // sorteio é uma loteria de um tiro só: sai um cenário companion, o daughterPool
+  // está vazio, e a função devolve null mesmo havendo cenário solo perfeitamente
+  // gerável — o Bulk perde o slot sem motivo. Morde de verdade na janela entre o
+  // DEPLOY e o import das 20 falas, quando o daughterPool está vazio em todo lugar
+  // e TODO situational_character viraria null. (P2 da 2ª rodada do Codex, 16/08.)
+  //
+  // Só filtra por pool VAZIO, não por esgotamento de dedup — e nunca esvazia o
+  // conjunto: se nenhum candidato for viável, mantém-se o comportamento anterior
+  // (sorteia e deixa o fail-closed decidir). O conflito de dados
+  // (speaker='main' + spec companion) segue fora daqui de propósito: ele tem que
+  // continuar chegando no guard e emitindo o warn, senão o dado errado fica invisível.
+  const candidatos = availableScenarios.filter(s =>
+    exigeDaughterPool(s) ? daughterPool.length > 0 : poolSpeeches.length > 0)
+  if (candidatos.length > 0) availableScenarios = candidatos
+
   const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
 
   // CR-01 / VAR-05: spec compatível com o scenario_type do cenário sorteado.
