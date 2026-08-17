@@ -6,7 +6,7 @@ import { mapPbError } from '../lib/pbError'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import { buildImagePrompt, generateImageSlotPrompt } from '../lib/imageEngine'
-import { deriveSlotBucket, isDaughterSpeech } from '../lib/promptEngine'
+import { deriveSlotBucket, isCompanionSpeech } from '../lib/promptEngine'
 import { addItem, updateItem, deleteItem } from '../lib/storage'
 import { copyToClipboard, exportAsJson, exportAsMarkdown } from '../lib/exportUtils'
 import { pbDateOnly } from '../lib/dates'
@@ -153,10 +153,11 @@ export default function ImageStudio() {
   const matchOutfits = persona ? outfits.filter(o => o.archetype === persona.archetype) : []
   const fallbackOutfits = persona ? outfits.filter(o => !o.archetype) : []
   const filteredOutfits = matchOutfits.length > 0 ? matchOutfits : fallbackOutfits
-  // PF-3: falas da filha ficam FORA da lista de citação — a imagem de quote é do
-  // protagonista sozinho, e "Mi papá…" sobreposto à foto do próprio pai não faz
-  // sentido. Mesmo motivo do filtro em imageEngine.generateImageSlotPrompt.
-  const speechesParaCitacao = speeches.filter(s => !isDaughterSpeech(s))
+  // PF-3 / PF-3C: TODA fala de acompanhante (filha, mãe, …) fica FORA da lista de
+  // citação — a imagem de quote é do protagonista sozinho, e "Mi papá…" / "Mi hijo…"
+  // sobreposto à foto dele não faz sentido. Mesmo motivo (e mesmo predicado) do
+  // filtro em imageEngine.generateImageSlotPrompt.
+  const speechesParaCitacao = speeches.filter(s => !isCompanionSpeech(s))
   const filteredSpeeches = selectedPage
     ? speechesParaCitacao.filter(s => s.language === selectedPage.language)
     : speechesParaCitacao
