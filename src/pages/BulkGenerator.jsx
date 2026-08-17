@@ -7,7 +7,7 @@ import { checkForbiddenWords } from '../lib/reviewerUtils'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec, isNonSolo } from '../lib/promptEngine'
+import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec, isNonSolo, isDaughterSpeech, classifyScenarioPool } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2, Scissors, ClipboardList } from 'lucide-react'
 
@@ -139,11 +139,36 @@ export default function BulkGenerator() {
       // BOTH count toward eligibility — generics now top-up when the archetype-specific
       // ones are exhausted by dedup (mirrors generateSlotPrompt's pickLadder specific-first
       // then generic-top-up; see promptEngine.js poolSpeeches union).
+      // PF-3: existem DOIS pools de fala, e a capacidade real depende de quais
+      // cenários a página consegue usar. Contar tudo junto inflava a capacidade
+      // (o aviso de pool baixo não aparecia e a geração dropava slots em silêncio);
+      // contar só o pool geral subconta (uma página com cenário companion e falas da
+      // filha frescas apareceria como "0 de N" e abriria o modal de repetição à toa).
+      // Então modela-se igual ao motor: só entra o pool que algum cenário viável exige.
+      const matchScenarios = scenarios.filter(s => s.archetype === persona.archetype)
+      const fallbackScenarios = scenarios.filter(s => !s.archetype)
+      const poolScenarios = matchScenarios.length > 0 ? matchScenarios : fallbackScenarios
+      // classifyScenarioPool é o MESMO classificador que o motor usa para escolher
+      // candidato — preflight e geração têm que concordar. 'conflict' (speaker='main'
+      // sob spec companion) e 'none' não contam capacidade nenhuma: o motor fail-close
+      // neles, então prometer slot por causa deles é prometer o que não sai.
+      const poolDoCenario = poolScenarios.map(s => classifyScenarioPool(s, technicalSpecs))
+      const temCenarioCompanion = poolDoCenario.includes('daughter')
+      const temCenarioComum = poolDoCenario.includes('general')
+
       const allActive = (speechesRaw ?? []).filter(s =>
         s.status === 'active' && s.language === page.language
       )
-      const matchPool = allActive.filter(s => s.archetype === persona.archetype)
-      const pool = [...matchPool, ...allActive.filter(s => !s.archetype)]
+      const gerais = allActive.filter(s => !isDaughterSpeech(s))
+      const filhas = allActive.filter(isDaughterSpeech)
+      const porArchetype = (arr) => [
+        ...arr.filter(s => s.archetype === persona.archetype),
+        ...arr.filter(s => !s.archetype),
+      ]
+      const pool = [
+        ...(temCenarioComum ? porArchetype(gerais) : []),
+        ...(temCenarioCompanion ? porArchetype(filhas) : []),
+      ]
 
       // Eligible = speeches in the engine pool that have not been used yet.
       // Use fresh PB seed when available (same source of truth as the engine) to avoid
@@ -154,7 +179,14 @@ export default function BulkGenerator() {
 
       const needed = qty > 0 ? qty : (page.daily_video_goal || 5)
       if (eligible.length < needed) {
-        gaps.push({ pageName: page.page_name, available: eligible.length, needed })
+        // PF-3: quebrar por pool para o operador saber DE ONDE falta fala — o modal
+        // dizia só um número agregado, e com dois pools isso vira adivinhação.
+        gaps.push({
+          pageName: page.page_name, available: eligible.length, needed,
+          geral: eligible.filter(s => !isDaughterSpeech(s)).length,
+          filha: eligible.filter(isDaughterSpeech).length,
+          usaCompanion: temCenarioCompanion,
+        })
       }
     }
     return gaps
@@ -859,6 +891,12 @@ export default function BulkGenerator() {
             {useAi && (
               <div className="mb-4 p-3 bg-brand-yellow/5 border border-brand-yellow/20 rounded-lg text-xs text-gray-400">
                 <span className="text-brand-yellow font-medium">IA ativa:</span> Antes de gerar, o sistema vai criar falas novas com GPT-4o-mini e salvar no banco. Custo: ~$0.002 por 50 falas.
+                {/* PF-3 §2.2 — limitação v1 declarada na UI, como o plano exige: as falas
+                    criadas pela IA entram no pool geral (voz do protagonista) e não são
+                    marcadas como fala da filha, então slots companion não as aproveitam. */}
+                <div className="mt-2 pt-2 border-t border-brand-yellow/20">
+                  <span className="text-brand-yellow font-medium">Slots companion (Daughter Selfie):</span> a IA não abastece esses slots — as falas geradas entram no pool do protagonista. Slots companion usam só as falas cadastradas na voz da filha.
+                </div>
               </div>
             )}
 
@@ -1043,9 +1081,16 @@ export default function BulkGenerator() {
             <p className="text-sm text-gray-400 mb-3">Algumas páginas não têm falas únicas suficientes:</p>
             <div className="space-y-1 mb-4">
               {poolGaps.map(gap => (
-                <div key={gap.pageName} className="flex justify-between text-sm py-1 border-b border-dark-700">
-                  <span className="text-gray-300">{gap.pageName}</span>
-                  <span className="text-brand-red font-medium">{gap.available} de {gap.needed}</span>
+                <div key={gap.pageName} className="py-1 border-b border-dark-700">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-300">{gap.pageName}</span>
+                    <span className="text-brand-red font-medium">{gap.available} de {gap.needed}</span>
+                  </div>
+                  {gap.usaCompanion && (
+                    <div className="text-xs text-gray-500 mt-0.5">
+                      protagonista: {gap.geral} · filha (companion): {gap.filha}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

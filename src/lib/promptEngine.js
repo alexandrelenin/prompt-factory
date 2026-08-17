@@ -171,6 +171,80 @@ export function generateCaption(speech, { fromSpeechText = CAPTION_FROM_SPEECH_T
   return `${parts.join('\n\n')}\n\n.\n.\n.\n${hashtags}`
 }
 
+/**
+ * PF-3 — resolveSpeaker: quem fala nesta cena, com default seguro.
+ *
+ * `scenarios.speaker` é opcional e está vazio em 456/489 registros da prod. Sem
+ * default, a cena companion (spec `Daughter Selfie`) emitia um bloco `**fala:**`
+ * SEM DONO — e o texto, escrito em 1ª pessoa masculina, saía na boca da filha.
+ *
+ * O tipo da cena decide quando o campo está vazio:
+ *   situational_character → a cena tem acompanhante → o acompanhante (a filha) fala.
+ *   solo / vehicle / movement → não há acompanhante → o protagonista (main) fala.
+ *
+ * Valor explícito no registro SEMPRE vence (inclusive `main`, que sob spec
+ * companion vira conflito de dados e é tratado fail-closed em generateSlotPrompt).
+ * Função pura e null-safe.
+ */
+export function resolveSpeaker(scenario) {
+  const raw = (scenario?.speaker || '').trim()
+  if (raw) return raw
+  return scenario?.scenario_type === 'situational_character' ? 'companion' : 'main'
+}
+
+/**
+ * PF-3 — a fala é da FILHA (3ª pessoa sobre o pai)?
+ *
+ * Predicado único, exportado, porque a regra é consumida por TODO pool que lê
+ * `speeches`: o pool geral e o daughterPool aqui, a fila de imagem em
+ * `imageEngine.js` e as listas manuais das telas. Qualquer pool que filtre só por
+ * language/status/archetype e esqueça disto passa a oferecer "Mi papá…" para uma
+ * cena sem filha nenhuma — o defeito da PF-3 espelhado, criado pelo próprio import
+ * das 20 falas. Foi o que a revisão do Codex de 16/08 achou duas vezes seguidas.
+ */
+export function isDaughterSpeech(speech) {
+  return speech?.speech_role === 'daughter'
+}
+
+/**
+ * PF-3 — de qual pool de fala este cenário precisa?
+ *
+ *   'general'  → pool normal (voz do protagonista)
+ *   'daughter' → pool da filha (spec companion + acompanhante falando)
+ *   'conflict' → cenário declara `speaker='main'` sob spec companion. É erro de DADO:
+ *                o motor fail-close nele e nunca gera. Quem faz preflight de capacidade
+ *                tem que tratá-lo como inutilizável, senão promete slot que não sai.
+ *   'none'     → não há spec técnica utilizável.
+ *
+ * Classificador ÚNICO, exportado, porque motor e UI precisam concordar: o Bulk conta
+ * capacidade por aqui e o gerador escolhe candidato por aqui. Duas cópias divergiriam,
+ * e a divergência aparece como slot dropado sem explicação.
+ */
+export function classifyScenarioPool(scenario, technicalSpecs) {
+  const spec = pickCompatibleTechSpec(scenario?.scenario_type, technicalSpecs)
+    || pickDefaultTechSpec(technicalSpecs)
+  if (!spec) return 'none'
+  if (!isCompanionSpec(spec)) return 'general'
+  return resolveSpeaker(scenario) === 'companion' ? 'daughter' : 'conflict'
+}
+
+/**
+ * PF-3 — a spec técnica é companion (a cena tem acompanhante em quadro)?
+ *
+ * Regra ÚNICA, extraída porque estava escrita em dois lugares que divergiam:
+ * `buildPrompt` normalizava `camera_type` com toLowerCase e `generateSlotPrompt`
+ * comparava a string crua — uma spec com `camera_type='Companion'` seria companion
+ * num caminho e não no outro. Agora os dois (e `validatePromptSelection`) leem daqui.
+ *
+ * Passo 1: enum canônico pós-Phase 20. Passo 2: fallback substring transitório por
+ * nome, válido só enquanto houver spec com `camera_type` vazio.
+ */
+export function isCompanionSpec(technicalSpec) {
+  const cameraType = (technicalSpec?.camera_type || '').toLowerCase()
+  if (cameraType) return cameraType === 'companion'
+  return /daughter/i.test(technicalSpec?.name || '')
+}
+
 export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, leanMode = false }) {
   // Modo @character: se a persona tem um Character cadastrado no Flow, referencia
   // por @nome (o Flow injeta o rosto consistente) em vez de redescrever a aparência.
@@ -195,7 +269,7 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
   let cameraStyle = 'selfie'
   let isCompanion = false
 
-  if (cameraType === 'companion') {
+  if (isCompanionSpec(technicalSpec)) {
     tipo = 'cena com acompanhante (acompanhante filma selfie com protagonista)'
     cameraStyle = 'companion selfie — both in frame'
     isCompanion = true
@@ -210,12 +284,9 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
     cameraStyle = 'in-vehicle intimate POV shot'
   } else if (cameraType === '' || !cameraType) {
     // Fallback substring transitório: specs com camera_type ainda vazio (remover quando todas as specs estiverem preenchidas)
+    // O caso 'daughter' saiu daqui: virou o passo 2 de isCompanionSpec, testado no topo do if.
     const techName = (technicalSpec?.name || '').toLowerCase()
-    if (techName.includes('daughter')) {
-      tipo = 'cena com acompanhante (acompanhante filma selfie com protagonista)'
-      cameraStyle = 'companion selfie — both in frame'
-      isCompanion = true
-    } else if (techName.includes('mini scene') || techName.includes('dialogue')) {
+    if (techName.includes('mini scene') || techName.includes('dialogue')) {
       tipo = 'mini-cena diálogo (voz off-camera + protagonista responde)'
       cameraStyle = 'cinematic close-up dialogue scene'
     } else if (techName.includes('cinematic walk') || techName.includes('action')) {
@@ -231,7 +302,11 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
   // WR-01: gateado por isCompanion — só dispara quando a spec técnica é de fato companion;
   // speaker='companion' com spec solo degradaria para fala de acompanhante inexistente na cena
   // (conflito direto com negative_rules tipo "no other people visible").
-  const speakerIsCompanion = isCompanion && scenario?.speaker === 'companion'
+  // PF-3: `speaker` vazio deixa de significar "protagonista por omissão" — quem fala
+  // vem de resolveSpeaker (default por scenario_type). Sob spec companion, cena
+  // situational_character com o campo vazio passa a marcar a fala como do acompanhante
+  // em vez de emitir `**fala:**` sem dono.
+  const speakerIsCompanion = isCompanion && resolveSpeaker(scenario) === 'companion'
   const speechBlock = speakerIsCompanion
     ? `**fala (companion):**\n"${speech.speech_text}"\n*(o acompanhante fala; protagonista reage ou confirma com gesto/olhar)*`
     : `**fala:**\n"${speech.speech_text}"`
@@ -322,6 +397,31 @@ export function validatePromptSelection({ persona, scenario, speech, outfit, tec
   if (!speech) errors.push('Fala é obrigatória')
   if (!outfit) errors.push('Roupa é obrigatória')
   if (!technicalSpec) errors.push('Technical specifications é obrigatória')
+
+  // PF-3 / achado P2 do Codex (16/08) — o gerador MANUAL (PromptGenerator) lista as
+  // falas só por language, então o import das 20 falas da filha passa a oferecer
+  // "Mi papá es mi ejemplo" para qualquer spec. Casada com uma spec NÃO-companion,
+  // buildPrompt a emite como `**fala:**` do protagonista: o defeito da PF-3 espelhado,
+  // e criado pelo próprio import. O caminho automático já fail-close nisso; aqui o
+  // equivalente é recusar a seleção antes de gerar.
+  //
+  // Só esta direção é bloqueada. A inversa (fala comum + spec companion) é a que o
+  // plano §2.4 decidiu tratar POR DADO (PATCH dos cenários), não por trava: bloqueá-la
+  // deixaria o caminho companion manual inutilizável enquanto não houver fala da filha
+  // importada no ambiente. Ver PF3-execucao-handoff.md §4.
+  //
+  // A condição espelha exatamente o `speakerIsCompanion` de buildPrompt: NÃO basta a
+  // spec ser companion, o cenário também precisa ter a filha falando. Spec companion
+  // + cenário solo (ou `speaker='main'`) faz buildPrompt cair no `**fala:**` simples —
+  // e a fala da filha sai como do protagonista do mesmo jeito. (2ª rodada do Codex.)
+  if (isDaughterSpeech(speech) && technicalSpec && scenario
+      && !(isCompanionSpec(technicalSpec) && resolveSpeaker(scenario) === 'companion')) {
+    errors.push(
+      'Fala da filha (speech_role=daughter) exige spec companion (ex.: Daughter Selfie) ' +
+      'E um cenário em que quem fala é o acompanhante. Nesta combinação o texto sairia ' +
+      'na boca do protagonista.')
+  }
+
   return errors
 }
 
@@ -555,16 +655,30 @@ export function generateSlotPrompt({
   const fallbackScenarios = scenarios.filter(s => !s.archetype && s.status === 'active')
   const poolScenarios = matchScenarios.length > 0 ? matchScenarios : fallbackScenarios
 
+  // PF-3: as falas da filha vivem no MESMO recordset `speeches`, marcadas com
+  // `speech_role='daughter'`. O isolamento vale nos DOIS sentidos:
+  //   • elas saem do pool geral — senão "Mi papá es mi ejemplo" sairia na boca do
+  //     protagonista numa cena solo (o defeito da PF-3 espelhado);
+  //   • elas formam o daughterPool, o ÚNICO pool permitido sob spec companion (§2.4).
+  // Enquanto nenhum registro estiver marcado (estado anterior ao import), isDaughter
+  // é sempre false e os pools abaixo são idênticos ao comportamento anterior.
+  const isDaughter = isDaughterSpeech
+
   // Falas: SEMPRE com status==='active' (corrige bug do path página do Bulk).
   // Filtro de language só quando há página (path persona-only não tem language).
   let matchSpeeches, fallbackSpeeches
   if (page) {
-    matchSpeeches = speeches.filter(s => s.language === page.language && s.archetype === persona.archetype && s.status === 'active')
-    fallbackSpeeches = speeches.filter(s => s.language === page.language && !s.archetype && s.status === 'active')
+    matchSpeeches = speeches.filter(s => s.language === page.language && s.archetype === persona.archetype && s.status === 'active' && !isDaughter(s))
+    fallbackSpeeches = speeches.filter(s => s.language === page.language && !s.archetype && s.status === 'active' && !isDaughter(s))
   } else {
-    matchSpeeches = speeches.filter(s => s.archetype === persona.archetype && s.status === 'active')
-    fallbackSpeeches = speeches.filter(s => !s.archetype && s.status === 'active')
+    matchSpeeches = speeches.filter(s => s.archetype === persona.archetype && s.status === 'active' && !isDaughter(s))
+    fallbackSpeeches = speeches.filter(s => !s.archetype && s.status === 'active' && !isDaughter(s))
   }
+
+  // Pool companion (PF-3 §2.3): mesma regra de language/status do pool normal.
+  const daughterPool = speeches.filter(s =>
+    isDaughter(s) && s.status === 'active' && (!page || s.language === page.language)
+  )
   // poolSpeeches é a UNIÃO (específicas + genéricas; pools disjuntos, concat = união sem dups).
   // Usada SÓ pelo null-check, pela camada 0 IA e pela camada de repetidas. A ladder de seleção
   // roda via pickLadder(matchSpeeches) primeiro e só cai em pickLadder(fallbackSpeeches) quando
@@ -580,27 +694,97 @@ export function generateSlotPrompt({
   const hasActiveTechSpec = (technicalSpecs || []).some(t => t.status === 'active')
 
   // 2. Null-check: pool insuficiente → retornar null.
-  if (!poolScenarios.length || !poolSpeeches.length || !poolOutfits.length || !hasActiveTechSpec) return null
+  // PF-3: basta UM dos pools de fala (geral ou da filha) ter conteúdo — qual deles
+  // se aplica só é decidido depois do sorteio do cenário/spec (etapa 3c).
+  if (!poolScenarios.length || (!poolSpeeches.length && !daughterPool.length) || !poolOutfits.length || !hasActiveTechSpec) return null
 
   // 3. Pool de cenários disponíveis: limitar repetição a 2 por dia.
   let availableScenarios = poolScenarios.filter(s => (usedScenarioCount[s.id] || 0) < 2)
   if (availableScenarios.length === 0) availableScenarios = poolScenarios
 
-  // 3b. Sub-filtro de bucket (Phase 14 / TIME-02):
-  //     1ª: cenas do bucket exato do slot
-  //     2ª: cenas dos buckets adjacentes (±1, sem wrap)
-  //     3ª: qualquer cena disponível (comportamento anterior — inclui cenas sem bucket)
-  if (slotBucket) {
-    const exactBucket = availableScenarios.filter(s => sceneBucket(s) === slotBucket)
-    if (exactBucket.length > 0) {
-      availableScenarios = exactBucket
-    } else {
-      const adj = getAdjacentBuckets(slotBucket)
-      const adjacentBucket = availableScenarios.filter(s => adj.includes(sceneBucket(s)))
-      if (adjacentBucket.length > 0) availableScenarios = adjacentBucket
-      // else: camada 3 = availableScenarios inalterado (pool completo, inclui null-bucket)
+  // slotEmotions vive aqui (e não na etapa 4) porque pickLadder — usada logo abaixo
+  // para provar candidatos — a lê por closure.
+  const slotEmotions = Array.isArray(emotionCategories) ? emotionCategories : []
+
+  // viavel(cenário): este cenário CONSEGUE gerar um prompt?
+  //
+  // A prova é EXATA: usa `selecionarFalas`, a mesma função que faz a seleção de verdade,
+  // então leva em conta dedup, ladder de emoção/intensidade, camada 0 IA e repetidas.
+  // Uma checagem por `pool.length` erraria o caso mais comum em produção — o pool tem
+  // falas, mas todas já usadas. Sem isso o sorteio vira loteria de um tiro só: sai o
+  // cenário companion, o pool da filha não tem fala utilizável, e a função devolve null
+  // mesmo havendo cenário solo perfeitamente gerável — o Bulk perde o slot à toa.
+  //
+  // 'conflict' (speaker='main' sob spec companion) e 'none' nunca geram: ficam de fora.
+  // Memoizado por referência porque o ladder de bucket abaixo consulta o mesmo cenário
+  // em mais de uma camada.
+  const memoViab = new Map()
+  const viavel = (s) => {
+    if (!memoViab.has(s)) {
+      const pool = classifyScenarioPool(s, technicalSpecs)
+      memoViab.set(s, (pool === 'conflict' || pool === 'none')
+        ? false
+        : selecionarFalas(pool === 'daughter').availableSpeeches.length > 0)
     }
+    return memoViab.get(s)
   }
+
+  // 3b. Sub-filtro de bucket (Phase 14 / TIME-02) × viabilidade (PF-3).
+  //
+  // A coerência de horário continua sendo a preferência: bucket exato, depois
+  // adjacentes, depois qualquer cena. O que mudou é que a viabilidade é aplicada DENTRO
+  // de cada camada, e não depois do estreitamento. Antes, um bucket exato composto só de
+  // cenas companion sem fala de filha disponível prendia a seleção nele e devolvia null
+  // — mesmo havendo cena adjacente perfeitamente gerável. (P2 da 5ª rodada do Codex.)
+  //
+  // Ordem: exato-viável → adjacente-viável → qualquer-viável → (nada viável) exato →
+  // adjacente → pool completo, que é exatamente o comportamento anterior como piso.
+  // Só se abre mão do horário quando a alternativa é não gerar nada.
+  if (slotBucket) {
+    const adj = getAdjacentBuckets(slotBucket)
+    const exato = availableScenarios.filter(s => sceneBucket(s) === slotBucket)
+    const adjacente = availableScenarios.filter(s => adj.includes(sceneBucket(s)))
+    const camadas = [
+      exato.filter(viavel), adjacente.filter(viavel), availableScenarios.filter(viavel),
+      exato, adjacente,
+    ]
+    const escolhida = camadas.find(c => c.length > 0)
+    if (escolhida) availableScenarios = escolhida
+    // else: pool completo inalterado (inclui cenas sem bucket)
+  } else {
+    // Sem bucket de slot: preferir viáveis, sem nunca esvaziar o conjunto.
+    const viaveis = availableScenarios.filter(viavel)
+    if (viaveis.length > 0) availableScenarios = viaveis
+  }
+
+  // 3c. PF-3 — o sorteio do CENÁRIO e a escolha da SPEC vêm ANTES da fala.
+  // Até aqui a fala era sorteada primeiro; mas quem pode falar (pai ou filha) é
+  // função do cenário e da spec, então a ordem tinha que ser cenário → spec → fala.
+  // A viabilidade já foi aplicada na etapa 3b; aqui é só o sorteio.
+  // `availableScenarios` nunca está vazio neste ponto (fallback da etapa 3).
+  const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
+
+  // CR-01 / VAR-05: spec compatível com o scenario_type do cenário sorteado.
+  // scenario_type vazio/desconhecido → pickCompatibleTechSpec cai para standard;
+  // pickDefaultTechSpec é o último fallback (paridade com o comportamento anterior).
+  const techSpec = pickCompatibleTechSpec(scenario?.scenario_type, technicalSpecs)
+    || pickDefaultTechSpec(technicalSpecs)
+  if (!techSpec) return null
+
+  // Mesma regra que buildPrompt usa para decidir isCompanion — helper único.
+  const specIsCompanion = isCompanionSpec(techSpec)
+  const speakerOfScene = resolveSpeaker(scenario)
+
+  // Guard fail-closed (§2.4) — invariante: sob spec companion, TODA fala emitida
+  // pertence ao daughterPool. Cenário que declara o protagonista falando (ou um tipo
+  // de cena sem acompanhante) sob spec companion é conflito de dados: não se gera
+  // nada, e nunca se cai na ladder masculina. A correção é por PATCH no cenário.
+  if (specIsCompanion && speakerOfScene !== 'companion') {
+    console.warn(`[promptEngine] PF-3: cenário ${scenario?.id ?? '?'} (${scenario?.scenario_code ?? scenario?.scenario_name ?? '?'}) ` +
+      `tem speaker="${speakerOfScene}" sob spec companion "${techSpec.name}" — prompt não gerado (fail-closed).`)
+    return null
+  }
+  const needsDaughterPool = specIsCompanion && speakerOfScene === 'companion'
 
   // 4. Pool de falas disponíveis com fallbacks em camadas (COH-03 + ladder de intensidade existente).
   //
@@ -621,29 +805,15 @@ export function generateSlotPrompt({
   //   retornaram vazio. Ordena por use_count crescente, empate por last_used_at crescente (vazio=0).
   // Nota: se allowRepeat=false e o pool deduplicado esgotar, availableSpeeches ficará vazio
   //   e generateSlotPrompt retorna null (D-07: gera só o que dá e para).
-  const slotEmotions = Array.isArray(emotionCategories) ? emotionCategories : []
+  // (slotEmotions foi declarada antes da etapa 3c — a ladder é usada lá para provar candidatos.)
 
-  // [Camada 0 — D-08, D-09, D-10] Falas IA da sessão (prioridade máxima)
-  let availableSpeeches
-  let speechLayerResolved = false
-  let repeatLayerActive = false
-  if (aiSessionSpeechIds.size > 0) {
-    const aiPool = poolSpeeches.filter(s => aiSessionSpeechIds.has(s.id) && !usedSpeechIds.has(s.id))
-    // D-10: respeita filtros de slot normais (emoção + intensidade)
-    const aiFiltered = slotEmotions.length > 0
-      ? aiPool.filter(s => slotEmotions.includes(s.emotion_category) && intensities.includes(s.intensity_level))
-      : aiPool.filter(s => intensities.includes(s.intensity_level))
-    if (aiFiltered.length > 0) {
-      availableSpeeches = aiFiltered
-      speechLayerResolved = true
-    }
-  }
-
-  if (!speechLayerResolved) {
   // pickLadder(pool): roda a ladder de camadas SOBRE o pool recebido (em vez de poolSpeeches)
   // e retorna o array candidato. Closures slotEmotions/intensities/usedSpeechIds vêm do escopo.
   // Lógica preservada EXATAMENTE; só o pool de entrada é parametrizado (específica-primeiro).
-  const pickLadder = (pool) => {
+  // PF-3: içada para o escopo da função — a MESMA ladder roda no daughterPool.
+  // Declaração de função (não arrow const) porque é HASTEADA: a etapa 3c a chama
+  // antes deste ponto do arquivo para provar a viabilidade de cada cenário candidato.
+  function pickLadder(pool) {
     let avail
     if (slotEmotions.length > 0) {
       // COH-03: ladder com eixo emoção — dedup (D-04/D-09) mantido em TODAS as camadas
@@ -681,43 +851,101 @@ export function generateSlotPrompt({
     return avail
   }
 
-  // Específica-primeiro: roda a ladder no pool ESPECÍFICO (archetype). Se esgotou por dedup
-  // (ou matchSpeeches vazio desde o início), roda a MESMA ladder no pool GENÉRICO (top-up).
-  availableSpeeches = pickLadder(matchSpeeches)
-  if (availableSpeeches.length === 0) availableSpeeches = pickLadder(fallbackSpeeches)
-
-  // [Camada de repetidas — D-06] Só ativa com allowRepeat=true quando ladder normal esgota.
-  // Com allowRepeat=false e pool esgotado, availableSpeeches=[]: generateSlotPrompt retorna null (D-07).
-  if (availableSpeeches.length === 0 && allowRepeat) {
+  // [Camada de repetidas — D-06] Ordenação parametrizada pelo pool (PF-3): menos usada
+  // primeiro, empate por last_used_at mais antigo. Antes lia poolSpeeches direto; agora
+  // recebe o pool para que o caminho companion repita falas DA FILHA, nunca as do pai.
+  // Também hasteada, pelo mesmo motivo de pickLadder.
+  function repeatOrder(pool) {
     const dateOrMin = s => s.last_used_at ? new Date(s.last_used_at).getTime() : 0
     // Falas sorteadas apenas nesta sessão ainda têm use_count local 0 (só atualiza no save).
     // Contam como 1 uso "agora": empatam com as menos usadas do banco mas ordenam por último
     // (D-06: menos usada primeiro, empate por last_used_at mais antigo).
     const effCount = s => s.use_count > 0 ? s.use_count : 1
     const effDate = s => s.use_count > 0 ? dateOrMin(s) : Number.MAX_SAFE_INTEGER
-    availableSpeeches = poolSpeeches
+    return pool
       .filter(s => usedSpeechIds.has(s.id))
       .sort((a, b) => (effCount(a) - effCount(b)) || (effDate(a) - effDate(b)))
-    repeatLayerActive = true
   }
-  } // end !speechLayerResolved
+
+  // selecionarFalas — TODA a seleção de fala num só lugar, hasteada.
+  //
+  // Existe como função (e não inline) porque é chamada DUAS vezes com propósitos
+  // diferentes: na etapa 3c para PROVAR que um cenário candidato consegue gerar, e
+  // aqui para selecionar de verdade. Como é a mesma função nos dois usos, a prova é
+  // exata — inclui dedup, ladder de emoção/intensidade, camada 0 IA e repetidas.
+  // Uma aproximação por `pool.length` erraria justamente o caso do pool esgotado por
+  // dedup. É pura e sem efeito colateral, então chamá-la para provar não custa nada
+  // além de CPU (pools são de centenas de itens, candidatos são dezenas).
+  function selecionarFalas(needsDaughter) {
+    let availableSpeeches = []
+    let repeatLayerActive = false
+
+    if (needsDaughter) {
+      // ── Caminho companion (PF-3 §2.3) ───────────────────────────────────────
+      // MESMA ladder, outro pool. A camada 0 (falas IA da sessão) é ignorada aqui:
+      // as falas geradas por IA na sessão pertencem ao pool geral (voz do pai) e não
+      // carregam speech_role='daughter'. Decisão v1 — declarada na UI/operação e
+      // medida na validação de staging (§2.2 do plano).
+      const daughterMatch = daughterPool.filter(s => s.archetype === persona.archetype)
+      const daughterFallback = daughterPool.filter(s => !s.archetype)
+      availableSpeeches = pickLadder(daughterMatch)
+      if (availableSpeeches.length === 0) availableSpeeches = pickLadder(daughterFallback)
+      if (availableSpeeches.length === 0 && allowRepeat) {
+        // Repetidas ficam DENTRO do archetype, igual ao pool geral (que repete sobre
+        // poolSpeeches = match ∪ fallback, já filtrado). Passar o daughterPool cru
+        // deixava entrar fala da filha marcada com archetype de OUTRA persona —
+        // justamente a que as duas ladders acima acabaram de excluir.
+        availableSpeeches = repeatOrder([...daughterMatch, ...daughterFallback])
+        repeatLayerActive = true
+      }
+      // Fail-closed (§2.4): pool da filha vazio ou esgotado → nada. NUNCA cai na
+      // ladder masculina, mesmo com centenas de falas do pai disponíveis.
+      return { availableSpeeches, repeatLayerActive }
+    }
+
+    // ── Caminho normal (inalterado) ─────────────────────────────────────────
+    // [Camada 0 — D-08, D-09, D-10] Falas IA da sessão (prioridade máxima)
+    let speechLayerResolved = false
+    if (aiSessionSpeechIds.size > 0) {
+      const aiPool = poolSpeeches.filter(s => aiSessionSpeechIds.has(s.id) && !usedSpeechIds.has(s.id))
+      // D-10: respeita filtros de slot normais (emoção + intensidade)
+      const aiFiltered = slotEmotions.length > 0
+        ? aiPool.filter(s => slotEmotions.includes(s.emotion_category) && intensities.includes(s.intensity_level))
+        : aiPool.filter(s => intensities.includes(s.intensity_level))
+      if (aiFiltered.length > 0) {
+        availableSpeeches = aiFiltered
+        speechLayerResolved = true
+      }
+    }
+
+    if (!speechLayerResolved) {
+      // Específica-primeiro: roda a ladder no pool ESPECÍFICO (archetype). Se esgotou por dedup
+      // (ou matchSpeeches vazio desde o início), roda a MESMA ladder no pool GENÉRICO (top-up).
+      availableSpeeches = pickLadder(matchSpeeches)
+      if (availableSpeeches.length === 0) availableSpeeches = pickLadder(fallbackSpeeches)
+
+      // [Camada de repetidas — D-06] Só ativa com allowRepeat=true quando ladder normal esgota.
+      // Com allowRepeat=false e pool esgotado, availableSpeeches=[]: generateSlotPrompt retorna null (D-07).
+      if (availableSpeeches.length === 0 && allowRepeat) {
+        availableSpeeches = repeatOrder(poolSpeeches)
+        repeatLayerActive = true
+      }
+    }
+
+    return { availableSpeeches, repeatLayerActive }
+  }
+
+  const { availableSpeeches, repeatLayerActive } = selecionarFalas(needsDaughterPool)
 
   // 5. Sortear aleatoriamente dos pools disponíveis.
   // D-06: na camada de repetidas a seleção é determinística (menos usada primeiro) — sem random.
   const speech = repeatLayerActive
     ? availableSpeeches[0]
     : availableSpeeches[Math.floor(Math.random() * availableSpeeches.length)]
-  const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
 
   // D-07: pool de falas esgotado sem allowRepeat → retornar null (gera só o que dá e para).
+  // (PF-3: cenário e techSpec já foram sorteados na etapa 3c, antes da fala.)
   if (!speech) return null
-
-  // CR-01 / VAR-05: spec compatível com o scenario_type do cenário sorteado.
-  // scenario_type vazio/desconhecido → pickCompatibleTechSpec cai para standard;
-  // pickDefaultTechSpec é o último fallback (paridade com o comportamento anterior).
-  const techSpec = pickCompatibleTechSpec(scenario?.scenario_type, technicalSpecs)
-    || pickDefaultTechSpec(technicalSpecs)
-  if (!techSpec) return null
 
   // 5b. Pipeline de seleção de outfit com fallback auto-desativável (COH-04 + COH-05 / D-16-11).
   //

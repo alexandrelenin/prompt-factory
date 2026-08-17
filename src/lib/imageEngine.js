@@ -1,5 +1,5 @@
 import { personaAppearance } from './personaText.js'
-import { generateCaption, sceneBucket, getAdjacentBuckets } from './promptEngine.js' // reuso read-only (legenda ES + bucket helpers)
+import { generateCaption, sceneBucket, getAdjacentBuckets, isDaughterSpeech } from './promptEngine.js' // reuso read-only (legenda ES + bucket helpers + predicado PF-3)
 import { filterByFormality } from './formality.js' // reuso read-only (formalidade de outfit)
 
 // Linguagem só-de-vídeo que vaza pro prompt de imagem via o texto de aparência
@@ -142,13 +142,17 @@ export function generateImageSlotPrompt({
   // 7. Fala — só para kind === 'quote'; ladder simples (emoção/intensidade).
   let speech = null
   if (kind === 'quote') {
+    // PF-3: a imagem de citação é sempre do protagonista sozinho — não existe
+    // acompanhante em quadro aqui (imageEngine não tem camera_type). Fala marcada
+    // com speech_role='daughter' NUNCA pode entrar: viraria um overlay "Mi papá…"
+    // sobre a foto do próprio pai. (Achado da 2ª rodada do Codex, 16/08.)
     let matchSpeeches, fallbackSpeeches
     if (page) {
-      matchSpeeches = speeches.filter(s => s.language === page.language && s.archetype === persona.archetype && s.status === 'active')
-      fallbackSpeeches = speeches.filter(s => s.language === page.language && !s.archetype && s.status === 'active')
+      matchSpeeches = speeches.filter(s => s.language === page.language && s.archetype === persona.archetype && s.status === 'active' && !isDaughterSpeech(s))
+      fallbackSpeeches = speeches.filter(s => s.language === page.language && !s.archetype && s.status === 'active' && !isDaughterSpeech(s))
     } else {
-      matchSpeeches = speeches.filter(s => s.archetype === persona.archetype && s.status === 'active')
-      fallbackSpeeches = speeches.filter(s => !s.archetype && s.status === 'active')
+      matchSpeeches = speeches.filter(s => s.archetype === persona.archetype && s.status === 'active' && !isDaughterSpeech(s))
+      fallbackSpeeches = speeches.filter(s => !s.archetype && s.status === 'active' && !isDaughterSpeech(s))
     }
     const poolSpeeches = [...matchSpeeches, ...fallbackSpeeches]
     const slotEmotions = Array.isArray(emotionCategories) ? emotionCategories : []
