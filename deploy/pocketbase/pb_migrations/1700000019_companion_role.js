@@ -200,13 +200,19 @@ migrate((app) => {
   console.log(`[migration ${MID}] reverting`);
 
   // Inativa (NUNCA apaga) a spec seeded — generated_prompts a referenciam.
+  //
+  // Busca por `legacy_id`, NÃO por `name`: a up pula quando já existe uma spec com
+  // este nome, então uma "Mother Selfie" criada à mão pelo operador NÃO foi criada
+  // por esta migration — inativá-la no rollback desligaria trabalho de outra pessoa.
+  // Só o registro que carrega o nosso legacy_id é nosso. (P2 da revisão do Codex.)
   try {
-    const spec = app.findFirstRecordByFilter("technical_specs", "name = {:name}", { name: SPEC_NAME });
+    const spec = app.findFirstRecordByFilter("technical_specs", "legacy_id = {:legacy}", { legacy: SPEC_LEGACY_ID });
     spec.set("status", "inactive");
     app.save(spec);
-    console.log(`[migration ${MID}] down: spec "${SPEC_NAME}" inativada (${spec.id}) — NÃO apagada`);
+    console.log(`[migration ${MID}] down: spec "${SPEC_NAME}" inativada (${spec.id}, legacy_id=${SPEC_LEGACY_ID}) — NÃO apagada`);
   } catch (e) {
-    console.log(`[migration ${MID}] down: spec "${SPEC_NAME}" não encontrada — skipping (${e})`);
+    console.log(`[migration ${MID}] down: nenhuma spec com legacy_id=${SPEC_LEGACY_ID} — skipping. ` +
+      `Se existe uma "${SPEC_NAME}" sem esse legacy_id, ela é do operador e fica INTOCADA, de propósito. (${e})`);
   }
 
   // Remove os campos/values na ordem inversa da up.

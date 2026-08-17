@@ -36,7 +36,7 @@ function bundleOf(src, out) {
 
 const {
   generateSlotPrompt, resolveCompanionRole, isCompanionSpeech, isDaughterSpeech,
-  pickCompatibleTechSpec, classifyScenarioPool, poolsInPlay, capacityPool, validatePromptSelection,
+  pickCompatibleTechSpec, classifyScenarioPool, poolsInPlay, capacityPool, validatePromptSelection, companionRoleOfSpec,
 } = await import(bundleOf('src/lib/promptEngine.js', 'promptEngine.bundle.mjs'))
 const { generateImageSlotPrompt } = await import(bundleOf('src/lib/imageEngine.js', 'imageEngine.bundle.mjs'))
 
@@ -345,6 +345,28 @@ assert('(E3) sem regressão: obrigatórios continuam sendo checados', validatePr
 assert('(E4) a mensagem diz QUAL papel está errado',
   sel({ speech: MOTHERS[0], scenario: CENA_FILHA, technicalSpec: SPEC_DAU })
     .some(m => /speech_role=mother/.test(m) && /daughter/.test(m)))
+
+// ── (E4) [P2 do Codex] a SPEC também tem que casar com o papel da cena ────
+// Fala e cenário podem concordar e a spec discordar: mãe falando numa cena de mãe,
+// mas sob a Daughter Selfie — o texto técnico desenharia "a beautiful young woman
+// (25-32)" no lugar da mãe idosa e mandaria a filha ser a única voz.
+const erroSpec = e => e.some(m => /texto técnico descreveria o acompanhante errado/.test(m))
+
+assert('(E4) fala+cena de mãe sob Daughter Selfie → recusado',
+  erroSpec(sel({ speech: MOTHERS[0], scenario: CENA_MAE, technicalSpec: SPEC_DAU })))
+assert('(E4) fala+cena de mãe sob Mother Selfie → aceito',
+  !erroSpec(sel({ speech: MOTHERS[0], scenario: CENA_MAE, technicalSpec: SPEC_MOM })))
+assert('(E4) fala+cena de filha sob Mother Selfie → recusado',
+  erroSpec(sel({ speech: DAUGHTERS[0], scenario: CENA_FILHA, technicalSpec: SPEC_MOM })))
+assert('(E4) fala+cena de filha sob Daughter Selfie → aceito',
+  !erroSpec(sel({ speech: DAUGHTERS[0], scenario: CENA_FILHA, technicalSpec: SPEC_DAU })))
+// Spec legada (sem companion_role) conta como da filha — retrocompatível.
+assert('(E4) spec legada sem companion_role serve à cena de filha',
+  !erroSpec(sel({ speech: DAUGHTERS[0], scenario: CENA_FILHA, technicalSpec: SPEC_DAU_LEGADA })))
+assert('(E4) companionRoleOfSpec: vazio → daughter, explícito vence, null-safe',
+  companionRoleOfSpec(SPEC_DAU_LEGADA) === 'daughter'
+  && companionRoleOfSpec(SPEC_MOM) === 'mother'
+  && companionRoleOfSpec(undefined) === 'daughter')
 
 rmSync(dir, { recursive: true, force: true })
 console.log('\nResult:', pass, 'passed,', fail, 'failed')

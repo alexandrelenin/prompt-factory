@@ -205,6 +205,19 @@ export function resolveCompanionRole(scenario) {
 }
 
 /**
+ * PF-3C — para qual acompanhante esta SPEC foi escrita?
+ *
+ * Mesma regra do cenário (vazio → `'daughter'`), porque a `Daughter Selfie` já existia
+ * sem o campo. Exportada para que `pickCompatibleTechSpec` (escolha automática) e
+ * `validatePromptSelection` (caminho manual) leiam a MESMA regra — foi uma cópia
+ * divergente dessa mesma ideia que gerou metade dos achados do Codex na PF-3.
+ */
+export function companionRoleOfSpec(technicalSpec) {
+  const raw = (technicalSpec?.companion_role || '').trim()
+  return raw || 'daughter'
+}
+
+/**
  * PF-3 / PF-3C — a fala é de um ACOMPANHANTE (filha, mãe, …) em vez do protagonista?
  *
  * Predicado único, exportado, porque a regra é consumida por TODO pool que lê
@@ -544,6 +557,16 @@ export function validatePromptSelection({ persona, scenario, speech, outfit, tec
         `Fala de acompanhante (speech_role=${papelDaFala}) não pode ir para um cenário ` +
         `de acompanhante "${papelDaCena}" — seria trocar a fala (a mãe dizendo o texto ` +
         'da filha, ou o contrário).')
+    } else if (companionRoleOfSpec(technicalSpec) !== papelDaCena) {
+      // Terceira ponta: fala e cenário podem concordar e a SPEC discordar. Mãe falando
+      // numa cena de mãe, mas sob a `Daughter Selfie`, faz o texto técnico desenhar
+      // "a beautiful young woman (25-32)" no lugar da mãe idosa e mandar a filha ser a
+      // única voz. As três pontas — fala, cenário e spec — têm que concordar.
+      // (P2 da revisão do Codex da PF-3C.)
+      errors.push(
+        `A spec "${technicalSpec.name}" é do acompanhante ` +
+        `"${companionRoleOfSpec(technicalSpec)}", mas o cenário é de "${papelDaCena}". ` +
+        'O texto técnico descreveria o acompanhante errado.')
     }
   }
 
@@ -694,8 +717,8 @@ export function pickCompatibleTechSpec(scenarioType, technicalSpecs, companionRo
   // Passo 0: desempate por papel entre as specs companion.
   if (targetCamera === 'companion') {
     const role = (companionRole || '').trim() || 'daughter'
-    // Spec sem `companion_role` é da filha por default — mesma regra do cenário (§2).
-    const specRole = t => ((t.companion_role || '').trim() || 'daughter')
+    // Spec sem `companion_role` é da filha por default — regra única em companionRoleOfSpec.
+    const specRole = companionRoleOfSpec
     const companions = active.filter(t => t.camera_type === 'companion')
     const doPapel = companions.find(t => specRole(t) === role)
     if (doPapel) return doPapel
