@@ -30,14 +30,14 @@ Regras duras:
   • `--dry-run` é o PADRÃO. Escrever exige `--commit`.
   • Produção exige `PF3_PROD_OK=sim` (ou `PF1_PROD_OK=sim`) — ver `scripts/pf3_pb.py`.
     Host desconhecido conta como produção (fail-closed).
-  • Só PATCH de `scenario_type`, `speaker` e — nos 8 listados em DESCRICOES —
+  • Só PATCH de `scenario_type`, `speaker` e — nos 5 listados em DESCRICOES —
     `scenario_description`. Nenhum DELETE, nenhum wipe, nenhum outro campo — os ids
     `c_<id>` são compartilhados com o autopost do yesbot.
   • Grava SEMPRE (inclusive no dry-run) o log de rollback com `scenario_type`,
     `speaker` e a `scenario_description` ORIGINAIS de cada id, em
     `docs/plans/pf3b-rollback/`. O texto anterior só existe nesse log — o PocketBase
     não versiona campo.
-  • O dry-run imprime ANTES e DEPOIS **inteiros** das 8 descrições reescritas: é o
+  • O dry-run imprime ANTES e DEPOIS **inteiros** das 5 descrições reescritas: é o
     único ponto em que dá para pegar um erro de conteúdo antes de virar vídeo.
   • Aborta se o PRIMEIRO PATCH for rejeitado.
   • Idempotente: quem já está no valor-alvo é pulado.
@@ -105,26 +105,28 @@ def checa_spec_family(token, url=None):
     print()
 
 
-# ── Descrições reescritas: o FAMILIAR fica MUDO ──────────────────────────────
+# ── Descrições reescritas ────────────────────────────────────────────────────
 #
-# Decisão do Alex (17/08): "não quero ninguém cantando; se tem isso, tá errado."
+# Regra do Alex (17/08), depois de eu ter corrigido DEMAIS numa primeira passada:
+#   • o familiar PODE falar — "a mãe dar um conselho ao filho, por exemplo, pode";
+#   • o que NÃO pode é **cantar** nem **trocar a fala**.
 #
-# A varredura dos 33 achou 8 registros cuja DESCRIÇÃO dá voz ao familiar — e a
-# re-tipagem para `family_moment` sozinha não resolve, ela AGRAVA: o motor passa a
-# fazer o protagonista falar (speaker='main') enquanto o texto do cenário manda o
-# familiar entregar a fala. É o defeito de origem da PF-3 invertido.
+# Por isso NÃO estão aqui (a 1ª passada tinha silenciado os três à toa, e foi
+# revertida): FAM-RAN-03 ("the child squeals with delight"), FAM-BOM-02 ("giggling")
+# e FAM-ESC-03 (o protagonista lê em voz alta). Risada e gritinho não são fala nem
+# canto, e quem lê em voz alta ali é o próprio protagonista.
 #
-# Os 5 primeiros tinham `speaker='companion'` e o familiar ENTREGANDO a fala:
-# a filha adolescente cantando a fala como letra (FAM-MUS-02), o neto pequeno
-# dizendo a fala (FAM-MAG-03) e a mãe idosa falando (FAM-VIN-03/CAR-03/CHE-03).
-# Os 3 últimos só vocalizavam (squeal/giggle) ou punham o protagonista lendo em voz
-# alta ALÉM de falar à câmera — dois atos de voz em 8 segundos.
+# Os 5 que ficam são os que **trocam a fala**: têm `speaker='companion'`, então o
+# familiar receberia uma fala do pool da FILHA ("Mi papá es mi ejemplo") —
+# impossível na boca de uma MÃE IDOSA (VIN-03, CAR-03, CHE-03) ou de um NETO
+# pequeno (MAG-03). E FAM-MUS-02 soma o segundo problema: a filha **canta** a fala
+# como letra de música.
 #
-# Regra das reescritas, alinhada à spec "Family Moment Selfie":
-#   • o familiar está presente e caloroso, mas SILENCIOSO e sem endereçar a câmera;
-#   • o protagonista é a ÚNICA voz;
-#   • a mão livre do protagonista age dentro do gesto da cena (uma mão segura o
-#     telefone) — por isso "rests one hand on the keys" em vez de tocar piano.
+# ⚠️ Estas 5 reescritas são a solução CONSERVADORA (familiar mudo, protagonista fala).
+# Elas resolvem o "não trocar a fala" calando o familiar, mas o Alex quer que ele
+# possa falar. A solução completa exige pools de fala por voz (`speech_role='mother'`
+# etc.) — está registrada como decisão pendente no handoff da PF-3B. Enquanto não
+# houver pool para a voz da mãe, calar é a única saída que não troca a fala.
 DESCRICOES = {
     'FAM-MUS-02': (
         'At sunset by a grand piano, a handsome musician rests one hand on the keys while his '
@@ -154,23 +156,6 @@ DESCRICOES = {
         'elderly mother\'s old recipe and rests a hand beside her plate. She takes the first bite '
         'without a word, her eyes bright, as he leans toward the camera and speaks about the '
         'recipes worth keeping.'
-    ),
-    'FAM-RAN-03': (
-        'In the afternoon at a sunlit corral, a silver-haired rancher lifts his small grandchild '
-        'onto a gentle pony, steadying them with a strong, careful arm. The child beams with '
-        'delight, silent and wide-eyed, as the grandfather laughs toward the phone about the joy '
-        'of a new generation.'
-    ),
-    'FAM-BOM-02': (
-        'In warm evening light outside the station, a handsome firefighter kneels as his little '
-        'daughter tries on his oversized helmet, grinning silently as it slips over her eyes. He '
-        'tilts it back to see her face, smiles at the camera, and speaks about protecting the '
-        'ones you love.'
-    ),
-    'FAM-ESC-03': (
-        'In a golden-hour parlor with soft linen curtains, a handsome writer holds his newly '
-        'published book open beside his elderly mother, who looks on with proud, glistening eyes. '
-        'He closes it, takes her hand, and tells the camera that every word was written for her.'
     ),
 }
 
