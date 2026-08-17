@@ -1,0 +1,40 @@
+{
+  "target": "https://staging-prompt-factory-pb.readclarito.com",
+  "mode": "dry-run",
+  "filter": "(scenario_type=\"situational_character\" && status=\"active\")",
+  "grupo1_prefixo": "FAM-",
+  "grupo2_codes": [
+    "BOM-S6",
+    "WKS035"
+  ],
+  "grupo3_companion_role": {
+    "FAM-VIN-03": "mother",
+    "FAM-CAR-03": "mother",
+    "FAM-CHE-03": "mother",
+    "FAM-MUS-02": "daughter"
+  },
+  "registros": [
+    {
+      "id": "pwiefsawoadam9b",
+      "scenario_code": "BOM-S6",
+      "scenario_name": "Community BBQ",
+      "scenario_type_antes": "situational_character",
+      "speaker_antes": "",
+      "companion_role_antes": "",
+      "scenario_type_depois": "solo",
+      "speaker_depois": "",
+      "companion_role_depois": ""
+    },
+    {
+      "id": "j3g3vse9jtqatyj",
+      "scenario_code": "WKS035",
+      "scenario_name": "Sushi Bar Counter",
+      "scenario_type_antes": "situational_character",
+      "speaker_antes": "",
+      "companion_role_antes": "",
+      "scenario_type_depois": "solo",
+      "speaker_depois": "",
+      "companion_role_depois": ""
+    }
+  ]
+}

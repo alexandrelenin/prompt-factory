@@ -1,0 +1,21 @@
+{
+  "target": "https://staging-prompt-factory-pb.readclarito.com",
+  "mode": "dry-run",
+  "filter": "(scenario_type=\"situational_character\" && status=\"active\" && speaker!=\"companion\")",
+  "registros": [
+    {
+      "id": "pwiefsawoadam9b",
+      "scenario_code": "BOM-S6",
+      "scenario_name": "Community BBQ",
+      "speaker_antes": "",
+      "speaker_depois": "companion"
+    },
+    {
+      "id": "j3g3vse9jtqatyj",
+      "scenario_code": "WKS035",
+      "scenario_name": "Sushi Bar Counter",
+      "speaker_antes": "",
+      "speaker_depois": "companion"
+    }
+  ]
+}

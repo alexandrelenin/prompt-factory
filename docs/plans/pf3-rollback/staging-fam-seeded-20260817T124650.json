@@ -1,0 +1,139 @@
+{
+  "target": "https://staging-prompt-factory-pb.readclarito.com",
+  "origem": "produção (leitura autorizada 17/08)",
+  "rollback": "PATCH status='inactive' nestes ids — NUNCA DELETE",
+  "criados": [
+    {
+      "id": "ecgcgv8idcyhgoy",
+      "scenario_code": "FAM-ESC-01"
+    },
+    {
+      "id": "72twd74d0rpww7o",
+      "scenario_code": "FAM-ESC-02"
+    },
+    {
+      "id": "un0iosdcmvus04v",
+      "scenario_code": "FAM-ESC-03"
+    },
+    {
+      "id": "jjmg5ba1cp5ep4u",
+      "scenario_code": "FAM-MAG-01"
+    },
+    {
+      "id": "c8ba2h2e6uwg09b",
+      "scenario_code": "FAM-MAG-02"
+    },
+    {
+      "id": "fhjzwgyfeifilt0",
+      "scenario_code": "FAM-MAG-03"
+    },
+    {
+      "id": "56t1j01kfdhmkqk",
+      "scenario_code": "FAM-MUS-01"
+    },
+    {
+      "id": "mkp6tgoien0ogda",
+      "scenario_code": "FAM-MUS-02"
+    },
+    {
+      "id": "vdd0qis6q07qus1",
+      "scenario_code": "FAM-MUS-03"
+    },
+    {
+      "id": "ysgijg5x6n9kkhj",
+      "scenario_code": "FAM-MED-01"
+    },
+    {
+      "id": "5cxi41cc54uzx45",
+      "scenario_code": "FAM-MED-02"
+    },
+    {
+      "id": "v0ygb2ou0kaitim",
+      "scenario_code": "FAM-MED-03"
+    },
+    {
+      "id": "qk73lnygtnr1f1s",
+      "scenario_code": "FAM-VIN-01"
+    },
+    {
+      "id": "f7orvroukvs8jfb",
+      "scenario_code": "FAM-VIN-02"
+    },
+    {
+      "id": "6zz5ci9fabfuvyu",
+      "scenario_code": "FAM-VIN-03"
+    },
+    {
+      "id": "ko9y1wmpdgxacs6",
+      "scenario_code": "FAM-RAN-01"
+    },
+    {
+      "id": "vrdzdfkasvmpibj",
+      "scenario_code": "FAM-RAN-02"
+    },
+    {
+      "id": "7ocnopsj7qlf1eb",
+      "scenario_code": "FAM-RAN-03"
+    },
+    {
+      "id": "81pzfej707b5wbj",
+      "scenario_code": "FAM-CAR-01"
+    },
+    {
+      "id": "pbuw347pli4rub3",
+      "scenario_code": "FAM-CAR-02"
+    },
+    {
+      "id": "lcocyiscnequ3a5",
+      "scenario_code": "FAM-CAR-03"
+    },
+    {
+      "id": "fd8y5r7lkmq61fo",
+      "scenario_code": "FAM-CAP-01"
+    },
+    {
+      "id": "82u7qsjgfnytcr2",
+      "scenario_code": "FAM-CAP-02"
+    },
+    {
+      "id": "7iedps2klhv01v3",
+      "scenario_code": "FAM-CAP-03"
+    },
+    {
+      "id": "opo70wtn4y9tddc",
+      "scenario_code": "FAM-CHE-01"
+    },
+    {
+      "id": "46nz47pzid6oszc",
+      "scenario_code": "FAM-CHE-02"
+    },
+    {
+      "id": "wv4dh8xw65gnl3m",
+      "scenario_code": "FAM-CHE-03"
+    },
+    {
+      "id": "lqypxdpsjzo2rtg",
+      "scenario_code": "FAM-ARQ-01"
+    },
+    {
+      "id": "4gn96ke22khs7r8",
+      "scenario_code": "FAM-ARQ-02"
+    },
+    {
+      "id": "kwhohiztnygbd6c",
+      "scenario_code": "FAM-ARQ-03"
+    },
+    {
+      "id": "gsdcohnu2kl1giz",
+      "scenario_code": "FAM-BOM-01"
+    },
+    {
+      "id": "fljspd0eurhu9zq",
+      "scenario_code": "FAM-BOM-02"
+    },
+    {
+      "id": "0rbxxta55ukng8x",
+      "scenario_code": "FAM-BOM-03"
+    }
+  ]
+}
