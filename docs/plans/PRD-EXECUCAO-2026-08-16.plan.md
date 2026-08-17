@@ -171,8 +171,10 @@ Copiadas do PRD §5 e dos planos aprovados. Todo requisito de tarefa inclui esta
 - **Não tocar na doutrina de CTA** (PF-1, em prod). Fora do escopo de todas as etapas.
 - **Não mudar o provider ativo** (`mimo-v2.5-pro`) sem medir antes.
 - **Não ligar D10** (`AUTOPOST_DIRECT_PUBLISH`) — decisão do Alex, fora deste PRD.
-- **Não forjar metadados de câmera** na higienização (compliance, D8) — **isto contraria o
-  item 6 do handoff antigo da PF-6; o PRD vence.** Ver E2, passo 2.
+- **Não forjar metadados de câmera** na higienização (compliance, D8) — e não remover C2PA/IPTC.
+  ⚠️ O **handoff antigo** da PF-6 (§3 item 6) manda forjar iPhone 15 Pro: está **obsoleto**. O
+  **plano** (`PF6-higienizador.plan.md:267`) já registra a decisão do Alex de 15/08 de não
+  forjar. Reexaminado e reconfirmado em 16/08 — ver E2, passo 2.
 - **Não tocar no estoque de vídeos** (decidido: usar estoque, gerador pausado).
 - **Suíte inteira verde antes de qualquer merge.** Verde da suíte **não** autoriza promoção:
   staging e aceite visual/de modelo são gates separados.
@@ -310,17 +312,36 @@ intocado, parâmetros idênticos em todo lote, duas identidades de câmera).
 cd /home/alex/projects/prompt-factory && git checkout main && git checkout -b pf-6-higienizador
 ```
 
-- [ ] **Passo 2 — ⚠️ Resolver o conflito PRD × handoff ANTES de codar**
+- [ ] **Passo 2 — ✅ Metadados: questão já FECHADA, não reabrir**
 
-O handoff antigo (`PF6-higienizador.handoff.md` §3 item 6) manda **forjar uma identidade de
-câmera** (iPhone 15 Pro) via exiftool. **O PRD §5 proíbe:** "Não forjar metadados de câmera na
-higienização (decisão de compliance, D8)". **O PRD vence.**
+Verificado em 16/08: o **plano já está alinhado ao PRD** — não há conflito a resolver.
+`PF6-higienizador.plan.md:267` registra *"Duas identidades de câmera — **Decisão do Alex
+(15/08): fora do escopo**"*, e a 2ª rodada de revisão ainda removeu o `-map_metadata -1`
+(wipe ativo contradizia "não remove C2PA/IPTC"). O script:
 
-Leia `PF6-higienizador.plan.md` e verifique qual dos dois ele seguiu:
-- Se o plano **não forja** (só limpa metadados) → siga o plano.
-- Se o plano **forja** → o escopo vira **limpar** metadados (`-map_metadata -1`, remover
-  `encoder`, apagar C2PA/IPTC) **sem escrever Make/Model falsos**. Registre esse desvio no
-  handoff, citando o PRD §5. Os outros 5 furos continuam valendo.
+- **não** escreve identidade de câmera (sem `-Keys:Make/Model`; exiftool saiu das dependências),
+- **não** remove proveniência C2PA/IPTC — a origem de IA é **declarada** no envio (D8).
+
+Reaberto e reexaminado em 16/08 a pedido do Alex ("a câmera do iPhone não seria o
+diferencial dele?"). **Resposta: não.** Em uma linha cada:
+
+1. **Experimento natural nulo:** o pipeline do Weuker forja *duas* identidades conflitantes
+   (iPhone no shell, Samsung A25 no Python). Se a tag movesse o ponteiro, haveria diferença
+   entre os dois caminhos — nunca houve.
+2. **A tag se autodesmente no arquivo real dele** (estudo 08 §4.2): `encoder=Lavf58.76.100`
+   convivendo com `com.apple.quicktime.make=Apple`. O par é assinatura mais distintiva que
+   metadado limpo, não menos.
+3. **Sem mecanismo:** o FB transcodifica no ingest; não há evidência de leitura de
+   `Make/Model` como sinal. O que a Meta comprovadamente lê é **C2PA/IPTC** (estudo 08 §3.1)
+   — e forjar `Make/Model` não apaga manifesto C2PA.
+4. **Atribuição:** os resultados dele estão medidos em qualidade de vídeo, pack de fé, padrão
+   de legenda, templates UTILITY e escala de tráfego 48×. Nada aponta para metadado.
+5. **Assimetria:** upside não medido (e hoje **não mensurável** — sem `read_insights`) contra
+   strike → hold → suspensão em enforcement **page-level**, com 106 páginas de inventário.
+
+⚠️ **Se alguém quiser reabrir isto de novo**, `PF6-higienizador.plan.md:318` já exige nova
+aprovação explícita. O que *é* clonagem legítima do que ele faz continua no escopo: crop sem
+encolher, tratamento de áudio, parâmetros variáveis por arquivo e duração variada.
 
 - [ ] **Passo 3 — Despachar o subagente** (prompt verbatim)
 
@@ -332,11 +353,15 @@ Leia o plano na íntegra antes de escrever qualquer linha. Ele é a autoridade t
 ENTREGA: repo novo em ~/projects/higienizador/ (git init, commits conforme avança), com o
 script de higienização em lote e seu README.
 
-CORREÇÃO OBRIGATÓRIA AO PLANO (decisão de compliance D8, PRD §5): é PROIBIDO forjar
-metadados de câmera. Nada de exiftool escrevendo Make/Model/Copyright falsos (iPhone,
-Samsung ou qualquer outro). O escopo de metadados é LIMPAR: -map_metadata -1,
--map_chapters -1, remover a tag encoder, apagar C2PA/IPTC quando presentes. Os demais furos
-do plano continuam valendo integralmente:
+METADADOS — questão FECHADA, não reabra e não "melhore" (plano §2.1, §267, §318; PRD §5):
+o script NÃO escreve identidade de câmera (nada de exiftool com Make/Model, seja Apple,
+iPhone 15 Pro, Samsung A25 ou qualquer outra) e NÃO remove proveniência C2PA/IPTC — a
+origem de IA é DECLARADA no envio (D8). O -map_metadata -1 foi removido de propósito na 2ª
+rodada de revisão. exiftool não é dependência de instalação. Se você achar que forjar câmera
+ajudaria: já foi reexaminado em 16/08 e rejeitado (sem mecanismo, experimento natural nulo,
+risco page-level em 106 páginas). Reabrir exige aprovação nova do Alex — não é sua.
+
+Os furos que VOCÊ corrige continuam valendo integralmente:
 - crop SEM encolher (crop=iw-8:ih-8,scale de volta — mantém 720x1280)
 - áudio também tratado (micro-pitch/tempo), não só transcode AAC
 - parâmetros variáveis por arquivo (seed derivada do nome): noise 5-7, unsharp 0.25-0.35,
