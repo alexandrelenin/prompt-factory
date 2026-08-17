@@ -193,6 +193,20 @@ export function resolveSpeaker(scenario) {
 }
 
 /**
+ * PF-3 — a fala é da FILHA (3ª pessoa sobre o pai)?
+ *
+ * Predicado único, exportado, porque a regra é consumida por TODO pool que lê
+ * `speeches`: o pool geral e o daughterPool aqui, a fila de imagem em
+ * `imageEngine.js` e as listas manuais das telas. Qualquer pool que filtre só por
+ * language/status/archetype e esqueça disto passa a oferecer "Mi papá…" para uma
+ * cena sem filha nenhuma — o defeito da PF-3 espelhado, criado pelo próprio import
+ * das 20 falas. Foi o que a revisão do Codex de 16/08 achou duas vezes seguidas.
+ */
+export function isDaughterSpeech(speech) {
+  return speech?.speech_role === 'daughter'
+}
+
+/**
  * PF-3 — a spec técnica é companion (a cena tem acompanhante em quadro)?
  *
  * Regra ÚNICA, extraída porque estava escrita em dois lugares que divergiam:
@@ -619,7 +633,7 @@ export function generateSlotPrompt({
   //   • elas formam o daughterPool, o ÚNICO pool permitido sob spec companion (§2.4).
   // Enquanto nenhum registro estiver marcado (estado anterior ao import), isDaughter
   // é sempre false e os pools abaixo são idênticos ao comportamento anterior.
-  const isDaughter = s => s.speech_role === 'daughter'
+  const isDaughter = isDaughterSpeech
 
   // Falas: SEMPRE com status==='active' (corrige bug do path página do Bulk).
   // Filtro de language só quando há página (path persona-only não tem language).

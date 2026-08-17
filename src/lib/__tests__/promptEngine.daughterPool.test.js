@@ -237,6 +237,42 @@ const resL = Array.from({ length: N }, () => generateSlotPrompt({
 assert('(l) spec companion só por nome também cai no daughterPool',
   resL.every(r => r && r.speech.speech_role === 'daughter'))
 
+// ── (m) [2ª rodada do Codex, 16/08] fila de IMAGEM não pega fala da filha ──
+// A imagem de citação é do protagonista sozinho — imageEngine nem tem camera_type.
+// Sem o filtro, o import faria "Mi papá…" virar overlay na foto do próprio pai.
+// Testado contra o imageEngine REAL (o imageEngine.test.js usa um espelho da
+// lógica, então uma asserção lá não provaria nada sobre este filtro).
+const imgBundle = path.join(dir, 'imageEngine.bundle.mjs')
+execFileSync(path.join(root, 'node_modules/.bin/esbuild'), [
+  path.join(root, 'src/lib/imageEngine.js'),
+  '--bundle', '--format=esm', '--platform=node', `--outfile=${imgBundle}`,
+  `--define:import.meta.env={"VITE_PB_URL":"http://localhost:8090"}`,
+])
+const { generateImageSlotPrompt } = await import(imgBundle)
+
+const imgArgs = {
+  persona, page, kind: 'quote',
+  scenarios: [{ id: 'is1', scenario_description: 'praia', status: 'active', archetype: 'A' }],
+  outfits: [{ id: 'io1', outfit_description: 'linen', status: 'active', archetype: 'A', dress_code: 'casual' }],
+  gestures: [{ id: 'g1', gesture_description: 'sorri', status: 'active' }],
+  imageSpecs: [{ id: 'isp1', name: 'std', status: 'active', technical_text: 'img' }],
+  intensities: [2],
+}
+// Pool onde a ÚNICA fala de archetype 'A' é da filha: sem o filtro ela seria sorteada.
+const resM = Array.from({ length: N }, () => generateImageSlotPrompt({
+  ...imgArgs, speeches: [...DAUGHTERS, ...MALES],
+}))
+assert('(m) imagem de citação nunca sorteia fala com speech_role=daughter',
+  resM.every(r => r === null || !r.speech || r.speech.speech_role !== 'daughter'))
+assert('(m) sem regressão: a fila de imagem continua sorteando fala comum',
+  resM.some(r => r && r.speech))
+// Só falas da filha disponíveis → nenhuma citação (fail-closed), nunca uma delas.
+const resM2 = Array.from({ length: N }, () => generateImageSlotPrompt({
+  ...imgArgs, speeches: [...DAUGHTERS],
+}))
+assert('(m) só com falas da filha, a citação fica sem fala em vez de usar uma',
+  resM2.every(r => r === null || !r.speech))
+
 rmSync(dir, { recursive: true, force: true })
 console.log('\nResult:', pass, 'passed,', fail, 'failed')
 if (fail > 0) process.exit(1)
