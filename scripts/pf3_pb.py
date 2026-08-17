@@ -76,8 +76,38 @@ def looks_like_prod(url):
     return True
 
 
+PROD_READ_VAR = 'PF3_PROD_READ'
+
+
+def _prod_read_liberado():
+    """Autorização explícita para SEQUER TOCAR produção (inclusive só lendo)."""
+    if os.environ.get(PROD_READ_VAR) == 'sim':
+        return True
+    # Quem já autorizou ESCRITA obviamente autorizou leitura.
+    return any(os.environ.get(v) == 'sim' for v in PROD_GATE_VARS)
+
+
 def guard_write(url, commit):
-    """Chame ANTES de qualquer escrita. Dry-run nunca é bloqueado."""
+    """Chame ANTES de qualquer rede.
+
+    Duas travas, não uma:
+      1. TOCAR produção — mesmo só lendo, mesmo em dry-run — exige `PF3_PROD_READ=sim`.
+      2. ESCREVER em produção exige, além disso, `PF3_PROD_OK=sim` E o `--commit`.
+
+    A trava 1 nasceu de um incidente real (17/08, PF-3C): um dry-run apontado para o
+    PocketBase de produção passou pelo gate — porque o gate só olhava escrita — e
+    chegou a tentar autenticar lá com credencial de laboratório. O login foi recusado
+    e nada foi lido nem escrito, mas o desenho permitia. Ler produção é legítimo (o
+    §3.1 da PF-3 pede exatamente isso para revisar os cenários); o que não pode é
+    acontecer POR ACIDENTE, só porque a variável de ambiente errada ficou exportada.
+    """
+    if looks_like_prod(url) and not _prod_read_liberado():
+        raise SystemExit(
+            f'BLOQUEADO: {url} é (ou parece ser) PRODUÇÃO.\n'
+            f'  Até para LER (dry-run) é preciso autorizar: {PROD_READ_VAR}=sim\n'
+            f'  Para escrever, além disso: {PROD_GATE_VARS[0]}=sim + --commit.\n'
+            '  Se você não queria produção, confira o PB_URL exportado — os arquivos\n'
+            '  ~/.secrets/pb-superuser-*.env definem PB_URL e podem ter sobrescrito o seu.')
     if not commit:
         return
     if not looks_like_prod(url):
