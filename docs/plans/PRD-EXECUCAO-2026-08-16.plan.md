@@ -22,13 +22,14 @@ Coolify (deploy staging druska / prod Contabo), `codex` CLI 0.147.0 para revisã
 
 ## FASE ATUAL
 
-> **▶ Próxima etapa: E1 (PF-3 Daughter Selfie).**
-> E0 está **fechada** — verificada e medida em 16/08 nesta sessão (ver §1).
+> **▶ Próxima etapa: E2 (PF-6 Higienizador).**
+> E1 está **mergeada na `main`** (16/08), com Codex limpo. Faltam só os gates humanos
+> dela (staging e prod) — ver o bloco "Aguardando o Alex" logo abaixo.
 
 | Etapa | Tarefa | Branch | Estado |
 |---|---|---|---|
 | **E0** | Baseline: pull, suíte, PF-1 fechado | `main` | ✅ **FEITA** (16/08) |
-| **E1** | PF-3 Daughter Selfie | `pf-3-daughter` | ⬜ a fazer |
+| **E1** | PF-3 Daughter Selfie | `pf-3-daughter` | ✅ **CÓDIGO FEITO E MERGEADO** (16/08) · ⬜ gates de staging/prod pendentes |
 | **E2** | PF-6 Higienizador (ffmpeg) | `pf-6-higienizador` | ⬜ a fazer |
 | **E3** | PF-8 Style-guide + ai_reviewer | `pf-8-styleguide` | ⬜ a fazer |
 | **E4** | PF-5 Fé no vídeo | `pf-5-fe` | ⬜ **bloqueada: exige OK do Alex** |
@@ -37,6 +38,16 @@ Coolify (deploy staging druska / prod Contabo), `codex` CLI 0.147.0 para revisã
 
 E1, E2 e E3 são independentes entre si — podem rodar em qualquer ordem, ou em paralelo se o
 Alex quiser 3 subagentes ao mesmo tempo. **A ordem de merge na `main` é E1 → E2 → E3.**
+
+### ⏸ Aguardando o Alex (bloqueia o fim da E1, não a E2)
+
+1. **Deploy do PocketBase de staging** (aplica a migration `1700000017_add_speech_role.js` no
+   boot) → import das 20 falas → revisão descrição-a-descrição dos 30 cenários → PATCH →
+   validação §7 do plano da PF-3.
+2. **Depois disso, o OK para produção** (mesma sequência lá).
+3. `git push origin main` — hoje **20 commits** à frente do `origin/main`.
+
+Detalhe de cada passo, com os comandos prontos: `docs/plans/PF3-execucao-handoff.md` §3.
 
 ---
 
@@ -197,7 +208,7 @@ Registrada em §1. Só refaça se estiver retomando depois de muito tempo ou des
 
 ---
 
-### ⬜ E1 — PF-3 Daughter Selfie (30 cenários com fala masculina)
+### ✅ E1 — PF-3 Daughter Selfie (código FEITO e mergeado em 16/08; gates pendentes)
 
 **Problema:** a spec `Daughter Selfie` diz "a filha é a ÚNICA voz; o pai NÃO fala", mas 30
 cenários ativos entregam a cantada do pai **sem dono** — a filha acaba dando a cantada. É o
@@ -215,7 +226,7 @@ staging §7, e as **20 falas novas no Anexo A**.
   existe; é criado nesta etapa, conforme o plano**)
 - Dados PB: PATCH por caso nos 30 cenários (§3.2) + import das 20 falas (§3.3)
 
-- [ ] **Passo 1 — Preparar a branch**
+- [x] **Passo 1 — Preparar a branch** *(feito 16/08: `pf-3-daughter` criada a partir da `main` em `9163b73`; working tree limpo fora dos untracked conhecidos)*
 
 ```bash
 cd /home/alex/projects/prompt-factory
@@ -223,7 +234,7 @@ git checkout main && git status --short   # tem que estar limpo (fora os untrack
 git checkout -b pf-3-daughter
 ```
 
-- [ ] **Passo 2 — Despachar o subagente** (prompt verbatim)
+- [x] **Passo 2 — Despachar o subagente** *(feito; o 1º despacho travou por watchdog e foi retomado — ver handoff)*
 
 ```
 Você vai IMPLEMENTAR a PF-3 (Daughter Selfie) no prompt-factory, no diretório
@@ -262,7 +273,7 @@ testes rodados com a saída, o que ficou pendente (gates de staging/prod), e des
 com justificativa. Devolva um resumo curto e PARE.
 ```
 
-- [ ] **Passo 3 — Revisar o diff você mesmo**
+- [x] **Passo 3 — Revisar o diff você mesmo** *(feito; achei sozinho o furo do `172.` no gate, que o Codex confirmou depois)*
 
 ```bash
 git diff --stat main && git diff main -- src/lib/promptEngine.js
@@ -271,24 +282,24 @@ git diff --stat main && git diff main -- src/lib/promptEngine.js
 Cheque em especial: o guard §2.4 é **fail-closed** (na dúvida não sorteia fala masculina) e o
 default de `speaker` vazio (456/489 cenários) não muda o comportamento de quem já funciona.
 
-- [ ] **Passo 4 — Suíte inteira** (comando em §0.5). Esperado: **todos OK**, incluindo os novos.
-- [ ] **Passo 5 — `npm run build`** sem erro.
-- [ ] **Passo 6 — Revisão do Codex** — `codex review --base main` (protocolo em §0.4).
-- [ ] **Passo 7 — Corrigir bloqueantes/importantes**, re-rodar suíte, re-revisar se mexeu em código.
-- [ ] **Passo 8 — Merge na `main`**
+- [x] **Passo 4 — Suíte inteira** — **12/12 arquivos, 889 asserções, 0 falhas** (`daughterPool` 67/67).
+- [x] **Passo 5 — `npm run build`** — ok, 1633 módulos, sem erro.
+- [x] **Passo 6 — Revisão do Codex** — rodou **7 vezes**; 6 acharam defeito, a 7ª voltou limpa.
+- [x] **Passo 7 — Corrigir bloqueantes/importantes** — **todos os achados corrigidos**, nenhum em aberto. Discordei do Codex uma vez (R5, coerência de horário) e a divergência está argumentada no handoff §0.
+- [x] **Passo 8 — Merge na `main`** — `197e4d9`, suíte 12/12 verde pós-merge.
 
 ```bash
 git checkout main && git merge --no-ff pf-3-daughter -m "merge: PF-3 daughter selfie"
 for t in src/lib/__tests__/*.test.js; do node "$t" >/dev/null || echo "FALHOU: $t"; done
 ```
 
-- [ ] **Passo 9 — Gate de staging** — deploy do staging e validação §7 do plano.
+- [ ] **Passo 9 — Gate de staging** ⏸ **AGUARDANDO O ALEX** — deploy do staging e validação §7 do plano.
       ⚠️ **Staging do prompt-factory é API-only** (webhook desligado em 20/07). Dispare **um**
       deploy pela API do Coolify do druska (uuid `nlcuerhphhsx5colix4qteam`) e confirme
       1 container + 200 no domínio. Ver `~/projects/CLAUDE.md`.
-- [ ] **Passo 10 — Gate de prod: PARE.** Monte o comando pronto + rollback e **peça o OK do
+- [ ] **Passo 10 — Gate de prod: PARE.** ⏸ **AGUARDANDO O ALEX** Monte o comando pronto + rollback e **peça o OK do
       Alex**. Não promova sozinho.
-- [ ] **Passo 11 — Handoff + marcar esta etapa** neste arquivo, commitar, **limpar contexto**.
+- [x] **Passo 11 — Handoff + marcar esta etapa** — `PF3-execucao-handoff.md` escrito e atualizado com as 7 rodadas.
 
 **Aceite da E1:** suíte verde na `main` pós-merge · Codex sem bloqueante em aberto ·
 `PF3-execucao-handoff.md` escrito · nenhum PATCH aplicado em prod sem OK.
