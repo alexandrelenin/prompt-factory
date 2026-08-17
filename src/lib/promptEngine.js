@@ -273,6 +273,13 @@ export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, 
     tipo = 'cena com acompanhante (acompanhante filma selfie com protagonista)'
     cameraStyle = 'companion selfie — both in frame'
     isCompanion = true
+  } else if (cameraType === 'family') {
+    // PF-3B — Family Moment: o PROTAGONISTA segura o telefone e fala; UM familiar
+    // está em quadro, mudo e sem endereçar a câmera. `isCompanion` fica FALSE de
+    // propósito: quem fala é o protagonista, então o bloco `**fala:**` sai sem
+    // marcação de acompanhante — que é o correto (o oposto da Daughter Selfie).
+    tipo = 'cena de família (um familiar em quadro, mudo; o protagonista fala em selfie)'
+    cameraStyle = 'family selfie — protagonist and one family member in frame'
   } else if (cameraType === 'dialogue') {
     tipo = 'mini-cena diálogo (voz off-camera + protagonista responde)'
     cameraStyle = 'cinematic close-up dialogue scene'
@@ -534,7 +541,11 @@ export function buildEnvironmentGuard(scenario) {
 // pública daqui não muda.
 // ═══════════════════════════════════════════════════════════════
 
-export const NON_SOLO_SCENARIO_TYPES = ['situational_character', 'vehicle', 'movement']
+// PF-3B: `family_moment` entra aqui porque isNonSolo é o que dá COTA ao formato —
+// o BulkGenerator força entre TARGET_NON_SOLO_MIN e TARGET_NON_SOLO_MAX cenários
+// não-solo por run. Fora desta lista, os 33 FAM-* seguiriam no ~1% histórico do
+// volume e não haveria dado novo para julgar o formato. Não é cosmético.
+export const NON_SOLO_SCENARIO_TYPES = ['situational_character', 'family_moment', 'vehicle', 'movement']
 
 export function isNonSolo(scenario) {
   return NON_SOLO_SCENARIO_TYPES.includes(scenario?.scenario_type)

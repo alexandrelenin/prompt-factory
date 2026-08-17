@@ -129,6 +129,7 @@ export default function TechnicalSpecs() {
                   <option value="">Não classificado</option>
                   <option value="standard">Standard (selfie)</option>
                   <option value="companion">Acompanhante (ambos no frame)</option>
+                  <option value="family">Família (protagonista + 1 familiar mudo)</option>
                   <option value="dialogue">Diálogo (close-up cinematográfico)</option>
                   <option value="walk">Caminhada (tracking shot)</option>
                   <option value="vehicle">Veículo (POV interno)</option>

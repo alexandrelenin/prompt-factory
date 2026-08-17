@@ -38,6 +38,8 @@ const SPECS_HOJE = [
   { id: 't4', name: 'Cinematic Walk / Action', camera_type: 'walk', status: 'active' },
 ]
 const SPEC_VEHICLE = { id: 't5', name: 'Vehicle POV', camera_type: 'vehicle', status: 'active' }
+// PF-3B — o terceiro formato de selfie: protagonista fala, UM familiar em quadro.
+const SPEC_FAMILY = { id: 't6', name: 'Family Moment Selfie', camera_type: 'family', status: 'active' }
 
 const S = (id, type, desc, status = 'active') => ({
   id, scenario_code: id, scenario_name: id, scenario_type: type,
@@ -79,8 +81,8 @@ assert('(3) situational_character (spec companion = selfie da acompanhante) não
   !comVehicle.conflicts.some(c => c.scenario_code === 'WKS035'))
 assert('(3) solo (spec standard = selfie) não é conflito',
   !comVehicle.conflicts.some(c => c.scenario_code === 'S01'))
-assert('(3) SELFIE_CAMERA_TYPES é standard + companion',
-  JSON.stringify([...SELFIE_CAMERA_TYPES].sort()) === JSON.stringify(['companion', 'standard']))
+assert('(3) SELFIE_CAMERA_TYPES é standard + companion + family',
+  JSON.stringify([...SELFIE_CAMERA_TYPES].sort()) === JSON.stringify(['companion', 'family', 'standard']))
 
 // ── (4) movement: a spec walk JÁ existe, então selfie ali é conflito hoje ────
 const comWalkSujo = findSpecSelfieConflicts({
@@ -151,6 +153,37 @@ assert('(9b) sem spec vehicle → pickCompatibleTechSpec("vehicle") devolve a st
   pickCompatibleTechSpec('vehicle', SPECS_HOJE)?.camera_type === 'standard')
 assert('(9b) com spec vehicle → o motor passa a entregar a vehicle (e a guarda acusa)',
   pickCompatibleTechSpec('vehicle', [...SPECS_HOJE, SPEC_VEHICLE])?.camera_type === 'vehicle')
+
+// ── (10) PF-3B: o formato `family` É selfie ─────────────────────────────────
+// ESTE É O TESTE QUE PROTEGE OS 33 `FAM-*`. As descrições deles dizem "looks to
+// the phone" / "laughs toward the phone"; se `family` ficar de fora de
+// SELFIE_CAMERA_TYPES, ativar a spec "Family Moment Selfie" faz a guarda acusar
+// os 33 de uma vez — que é exatamente o erro mais provável desta mudança.
+const FAM_SELFIE = S('FAM-MUS-01', 'family_moment',
+  'In a warm living room at dusk, he guides his young son\'s fingers onto the frets and laughs toward the phone.')
+const FAM_LIMPO = S('FAM-RAN-03', 'family_moment',
+  'At the corral at sunrise, he lifts his small grandchild onto a gentle pony.')
+
+assert('(10) family_moment mapeia para camera_type=family',
+  SCENARIO_TYPE_TO_CAMERA_TYPE['family_moment'] === 'family')
+assert('(10) "family" está em SELFIE_CAMERA_TYPES',
+  SELFIE_CAMERA_TYPES.includes('family'))
+
+const comFamily = findSpecSelfieConflicts({
+  technicalSpecs: [...SPECS_HOJE, SPEC_FAMILY],
+  scenarios: [FAM_SELFIE, FAM_LIMPO, CAR_SELFIE, SOLO_SELFIE],
+})
+assert('(10) spec family ativa + cenário family_moment com linguagem de selfie → NÃO é conflito',
+  comFamily.ok === true && comFamily.conflicts.length === 0)
+assert('(10) family não entra em activeNonSelfieCameras',
+  !comFamily.activeNonSelfieCameras.includes('family'))
+
+// E o motor entrega a spec certa (o mapa e o pick concordam).
+assert('(10) com spec family ativa → pickCompatibleTechSpec("family_moment") devolve a family',
+  pickCompatibleTechSpec('family_moment', [...SPECS_HOJE, SPEC_FAMILY])?.camera_type === 'family')
+// Rede de segurança do plano §2: sem a spec, degrada para standard (não quebra).
+assert('(10) sem spec family → cai no fallback standard (degrada, não quebra)',
+  pickCompatibleTechSpec('family_moment', SPECS_HOJE)?.camera_type === 'standard')
 
 rmSync(dir, { recursive: true, force: true })
 console.log('\nvehicleSpecGuard.test.js:', pass, 'passed,', fail, 'failed')
