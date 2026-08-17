@@ -14,6 +14,83 @@ feita num PocketBase local descartável (`coollabsio/pocketbase:0.38.2`, contain
 | `eda746f` | `feat(pf-3b)` — migration `1700000018_family_moment.js` (§4) |
 | `4f7518f` | `feat(pf-3b)` — `scripts/patch-family-moment.py` (§5) |
 | `e7a2828` | `feat(pf-3b)` — `scripts/import-daughter-scenarios.py` (§6) |
+| `6cc19dd` | `fix(pf-3b)` — **P1-a do Codex**: DS-* por arquétipo (33 registros) |
+| `fe7d0fc` | `fix(pf-3b)` — **P1-b do Codex**: `scripts/patch-ai-prompt-scenarios.py` |
+
+---
+
+## 0. Revisão do Codex — 2 achados P1, ambos procedentes, ambos corrigidos
+
+O `codex review --base main` achou **dois P1**. O orquestrador conferiu os dois contra dados reais
+de produção e **ambos procediam**. Nenhum foi contestado; os dois estão corrigidos.
+
+O padrão que une os dois vale mais que a lista: **em ambos, o código estava certo e invisível.**
+Nem o teste nem o build pegariam — o primeiro porque o defeito só aparece com o *dado* da prod
+(todo cenário tem `archetype`), o segundo porque o defeito está em qual das duas fontes o runtime
+escolhe. Foi preciso medir a prod para vê-los.
+
+### P1-a — os cenários DS-* nunca seriam sorteados
+
+`generateSlotPrompt` monta o pool como
+`poolScenarios = matchScenarios.length > 0 ? matchScenarios : fallbackScenarios` — match **OU**
+fallback, não a união. Medido na prod: dos **489 cenários ativos, ZERO têm `archetype` vazio**,
+logo `matchScenarios` nunca é vazio e o ramo de fallback **nunca é alcançado**. Com `archetype=''`
+os DS-* teriam sido importados, ficado `active` e **jamais sorteados** — invisíveis para todas as
+personas, sem erro nenhum em lugar nenhum.
+
+A origem é o **§6 do plano**, que mandava `archetype=''` ("genérico — serve a todas as personas").
+O autor do plano assumiu o erro; a linha foi desconsiderada.
+
+**Correção (commit `6cc19dd`):** os DS-* passam a ser **3 por arquétipo × 11 = 33 registros**, no
+padrão dos `FAM-*`, com códigos `DS-RAN-01..03`, `DS-MAG-01..03` … `DS-ARQ-01..03`. Os 10 textos
+do plano são rotacionados por um **contador global** (não reiniciado a cada arquétipo — senão só os
+3 primeiros textos seriam usados e 7 morreriam sem virar cenário): distribuição 4/4/4/3×7, todos
+os 10 em uso. São 3 e não 10 por arquétipo para manter o pool não-solo equilibrado
+(33 DS + 33 FAM + 29 vehicle + 25 movement). **Nenhum texto de descrição foi alterado.**
+
+O validador offline passa a **recusar** `archetype` fora dos 11, com a explicação do porquê no
+próprio erro, para que ninguém "simplifique" de volta para vazio. A conferência final conta
+`situational_character` ativos sem `archetype` (alvo: 0).
+
+**Prova, motor REAL sobre snapshot de PocketBase local** (3.000 sorteios, persona de arquétipo
+`musico`, base com cenários de fundo **todos** com `archetype`, como a prod):
+
+```
+COM archetype (a correção)         DS sorteados:  485 | nulls: 0
+COM archetype="" (o defeito P1-a)  DS sorteados:    0 | nulls: 0
+```
+
+### P1-b — o prompt do gerador que a PF-3B editou não é o que roda em produção
+
+```
+api/server.js:710   getSystemPrompt('scenarios', SCENARIOS_FACTORY) + guideSection
+api/server.js:908   return promptCacheData?.get(key) ?? factory
+```
+
+**O banco vence a constante.** Existe registro `ai_prompts` com `key='scenarios'` e é ele que vai
+para o modelo. A edição de `SCENARIOS_FACTORY` (commit `a0a3afa`) é correta e fica, mas **sozinha
+não muda nada em produção** — a mesma armadilha que já mordeu a PF-1.
+
+**Correção (commit `fe7d0fc`):** `scripts/patch-ai-prompt-scenarios.py`. Ele **extrai** o texto de
+`api/server.js` em tempo de execução em vez de duplicá-lo — com duas cópias, a próxima edição da
+constante deixaria o script desatualizado em silêncio, que é a mesma classe de bug. Aborta se a
+constante ganhar interpolação `${…}` ou crase (casos em que a extração literal deixaria de ser
+fiel). Dry-run padrão com **diff unificado**, PATCH em `content` **e** `default_content`, gate
+`PF3_PROD_OK`, aborta se o registro não existir (quem semeia é a migration `1700000015`), log de
+rollback sempre.
+
+> 🚨 **Achado que muda o tamanho da decisão — leia antes de rodar com `--commit`.**
+> O `content` da prod (**2.616 chars**) é, palavra por palavra, o **SEED original** da migration
+> `1700000015` — nunca foi atualizado. A constante evoluiu desde então (a regra de
+> *COHERENCIA DE ENCUADRE* da PF-2, entre outras) e hoje tem **4.346 chars**. **Sincronizar traz
+> TODAS essas mudanças de uma vez, não só o `family_moment`** (diff atual: +8/−5 linhas).
+> Provavelmente é o desejado — a constante é a fonte mantida e o registro é que está velho — mas é
+> **decisão humana**. O script imprime o diff inteiro e avisa alto quando ele é maior que a adição
+> do `family_moment`. Querendo só o `family_moment`, edite o registro pela UI.
+
+Validado num PocketBase local cujo seed reproduz a prod byte a byte (2.616 chars): dry-run mostra
+diff e aviso; `--commit` deixa os dois campos em 4.346 e confere; 2ª rodada diz "nada a fazer";
+chave inexistente aborta sem escrever.
 
 ---
 
@@ -55,7 +132,8 @@ familiar em quadro, mudo, vínculo **generacional** e nunca de casal, e que o `s
 |---|---|---|
 | `deploy/pocketbase/pb_migrations/1700000018_family_moment.js` | 185 | enum `family_moment` + enum `family` + seed da spec |
 | `scripts/patch-family-moment.py` | 264 | re-tipa os 33 `FAM-*`, corrige os 2 mal-tipados |
-| `scripts/import-daughter-scenarios.py` | 238 | importa DS-01..DS-10 |
+| `scripts/import-daughter-scenarios.py` | 268 | importa os 33 DS-* (3 por arquétipo) |
+| `scripts/patch-ai-prompt-scenarios.py` | 186 | sincroniza `ai_prompts[scenarios]` com a constante (P1-b) |
 | `src/lib/__tests__/promptEngine.familyMoment.test.js` | 203 | teste novo do formato |
 
 `src/lib/__tests__/vehicleSpecGuard.test.js`: +37/−2 (fixture `SPEC_FAMILY`, bloco (10), e a
@@ -228,7 +306,8 @@ Nada disto é desta execução — é gate humano, deploy ou ambiente.
 | 2 | **Migration aplicada em staging** | roda no boot do container do PocketBase — precisa do deploy |
 | 3 | **Ativar a spec `Family Moment Selfie`** e conferir | ela nasce `active` no seed, mas **confirme** antes do PATCH |
 | 4 | **`patch-family-moment.py --commit` em staging** | depois do item 3. Ordem invertida = os 33 caem no fallback `standard` |
-| 5 | **`import-daughter-scenarios.py --commit` em staging** | independente do 4; precisa da spec companion ativa para gerar |
+| 5 | **`import-daughter-scenarios.py --commit` em staging** | independente do 4; precisa da spec companion ativa para gerar. São **33** registros (3 por arquétipo), não 10 |
+| 5b | **`patch-ai-prompt-scenarios.py` em staging** | **P1-b.** Sem ele o gerador de cenários por IA continua com o prompt velho do banco. **Leia o diff**: ele é maior que o `family_moment` (o registro está defasado desde o seed de 2026) |
 | 6 | **`import-daughter-speeches.py` (PF-3) em prod** | pendência herdada: prod ainda não tem `speech_role` nem as 20 falas |
 | 7 | **Mesma sequência em prod**, com `PF3_PROD_OK=sim` | só após OK do Alex sobre o staging |
 | 8 | **Amostras de vídeo — 8 a 10, com os casos de DUAS mãos** | **gate do Alex** (§9/§10). É o risco nº 1 do formato: a exceção da mão livre enfraquece a regra anti-gesticulação, e mão é o calcanhar do Veo. Se sair artefato, os cenários de duas mãos voltam a `status='inactive'` |
@@ -290,6 +369,17 @@ Adição minha: o validador offline recusa descrição com `grandchild`/`son`/`t
 impede o erro de raiz do lote FAM (escrever a cena primeiro, encaixar na spec depois) de se repetir
 neste lote. Os 10 cenários do plano passam sem alteração de texto.
 
+### D9 — `archetype` dos DS-* contraria o §6 do plano *(P1-a do Codex)*
+
+O plano mandava `archetype=''`; a implementação usa os 11 arquétipos, 3 cada. Justificativa
+completa no §0 acima — com `archetype=''` os cenários seriam invisíveis para o motor. O autor do
+plano assumiu o erro. É o único ponto em que esta execução **contraria** o plano em vez de segui-lo.
+
+### D10 — Um script a mais do que o plano previa *(P1-b do Codex)*
+
+`scripts/patch-ai-prompt-scenarios.py` não está no plano. Sem ele, a edição do §3.5 no prompt do
+gerador de cenários não tem efeito nenhum em produção — o banco vence a constante.
+
 ### D8 — Testes extras além do §7
 
 Spec `family` **inativa** não pode ser escolhida; convivência dos dois formatos no mesmo sorteio.
@@ -303,8 +393,8 @@ está idêntico ao do despacho, conferido byte a byte contra o PB.
 
 ## 6. Fora de escopo (confirmado, nada tocado)
 
-- A spec **`Daughter Selfie`** — não foi editada. Ela **ganha** cenários (DS-01..DS-10), que é o
-  §6 do plano; o texto dela segue intacto.
+- A spec **`Daughter Selfie`** — não foi editada. Ela **ganha** cenários (os 33 DS-*, dos 10
+  textos do §6 do plano); o texto dela segue intacto.
 - **Doutrina de CTA (PF-1)**, PF-2, PF-5..PF-9 — nenhum arquivo tocado.
 - **`resolveSpeaker`, `classifyScenarioPool`, `isCompanionSpec`, `isDaughterSpeech`, `daughterPool`,
   guard fail-closed** — inalterados (§3.4), e agora cobertos por asserções que travam o
