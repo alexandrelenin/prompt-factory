@@ -253,7 +253,7 @@ export function speechRole(speech) {
  * e a divergência aparece como slot dropado sem explicação.
  */
 export function classifyScenarioPool(scenario, technicalSpecs) {
-  const spec = pickCompatibleTechSpec(scenario?.scenario_type, technicalSpecs)
+  const spec = pickCompatibleTechSpec(scenario?.scenario_type, technicalSpecs, resolveCompanionRole(scenario))
     || pickDefaultTechSpec(technicalSpecs)
   if (!spec) return 'none'
   if (!isCompanionSpec(spec)) return 'general'
@@ -270,11 +270,17 @@ export function classifyScenarioPool(scenario, technicalSpecs) {
  *
  * Passo 1: enum canônico pós-Phase 20. Passo 2: fallback substring transitório por
  * nome, válido só enquanto houver spec com `camera_type` vazio.
+ *
+ * PF-3C: o passo 2 passa a reconhecer "Mother" além de "Daughter". Sem isso, uma
+ * `Mother Selfie` com `camera_type` vazio seria escolhida por
+ * `pickCompatibleTechSpec` e, ao mesmo tempo, classificada como NÃO-companion aqui —
+ * a cena da mãe cairia no pool geral e o protagonista falaria sob uma spec que diz
+ * que a voz da mãe é a única. É o vazamento da PF-3 por outra porta.
  */
 export function isCompanionSpec(technicalSpec) {
   const cameraType = (technicalSpec?.camera_type || '').toLowerCase()
   if (cameraType) return cameraType === 'companion'
-  return /daughter/i.test(technicalSpec?.name || '')
+  return /daughter|mother/i.test(technicalSpec?.name || '')
 }
 
 export function buildPrompt({ persona, scenario, speech, outfit, technicalSpec, leanMode = false }) {
@@ -586,17 +592,45 @@ export function isNonSolo(scenario) {
 /**
  * pickCompatibleTechSpec — seleciona a spec técnica compatível com o scenario_type.
  *
+ * Passo 0 (PF-3C): sendo o alvo `companion`, o PAPEL do acompanhante decide entre as
+ *   specs companion — mother→"Mother Selfie", daughter→"Daughter Selfie". Sem isto,
+ *   "a primeira spec companion ativa" vira loteria assim que existe mais de uma, e
+ *   metade das cenas de mãe sai com o texto que descreve uma filha de 25-32 anos.
  * Passo 1: match direto por camera_type (pós-canonização).
  * Passo 2: fallback substring por nome (transitório — specs com camera_type='').
  * Passo 3: fallback para spec standard ou primeira ativa.
  *
  * @param {string} scenarioType — valor do enum scenario_type
  * @param {Array} technicalSpecs — array de tech specs (todas as ativas + inativas)
+ * @param {string|null} [companionRole] — papel do acompanhante da CENA ('' → 'daughter').
+ *   Parâmetro OPCIONAL de propósito: a assinatura de 2 args continua válida (há outros
+ *   chamadores e testes que a usam) e se comporta como antes da PF-3C.
  * @returns {object|null}
  */
-export function pickCompatibleTechSpec(scenarioType, technicalSpecs) {
+export function pickCompatibleTechSpec(scenarioType, technicalSpecs, companionRole = null) {
   const active = (technicalSpecs || []).filter(t => t.status === 'active')
   const targetCamera = SCENARIO_TYPE_TO_CAMERA_TYPE[scenarioType] || 'standard'
+
+  // Passo 0: desempate por papel entre as specs companion.
+  if (targetCamera === 'companion') {
+    const role = (companionRole || '').trim() || 'daughter'
+    // Spec sem `companion_role` é da filha por default — mesma regra do cenário (§2).
+    const specRole = t => ((t.companion_role || '').trim() || 'daughter')
+    const companions = active.filter(t => t.camera_type === 'companion')
+    const doPapel = companions.find(t => specRole(t) === role)
+    if (doPapel) return doPapel
+    // Ainda transitório: spec com `camera_type` vazio, reconhecida pelo NOME. Vem
+    // antes do default de papel porque uma "Mother Selfie" sem camera_type descreve
+    // o papel certo, e a Daughter Selfie descreve o errado.
+    const porNome = active.find(t => !(t.camera_type || '') && new RegExp(role, 'i').test(t.name || ''))
+    if (porNome) return porNome
+    // Sem spec do papel: cai na de papel vazio/daughter (§3.3 do plano) e só então
+    // nos fallbacks de sempre. Degrada, não quebra — mas o texto passa a descrever
+    // outro acompanhante, então a Mother Selfie da migration 1700000019 precisa
+    // existir e estar ATIVA no ambiente. (Registrado no handoff como risco residual.)
+    const doDefault = companions.find(t => specRole(t) === 'daughter')
+    if (doDefault) return doDefault
+  }
 
   // Passo 1: match por camera_type (forma canônica)
   const byCamera = active.find(t => t.camera_type === targetCamera)
@@ -604,6 +638,11 @@ export function pickCompatibleTechSpec(scenarioType, technicalSpecs) {
 
   // Passo 2: fallback substring transitório (specs com camera_type ainda vazio)
   if (targetCamera === 'companion') {
+    const role = (companionRole || '').trim() || 'daughter'
+    if (role === 'mother') {
+      const m = active.find(t => /mother/i.test(t.name || ''))
+      if (m) return m
+    }
     const r = active.find(t => /daughter/i.test(t.name || ''))
     if (r) return r
   }
@@ -815,7 +854,9 @@ export function generateSlotPrompt({
   // CR-01 / VAR-05: spec compatível com o scenario_type do cenário sorteado.
   // scenario_type vazio/desconhecido → pickCompatibleTechSpec cai para standard;
   // pickDefaultTechSpec é o último fallback (paridade com o comportamento anterior).
-  const techSpec = pickCompatibleTechSpec(scenario?.scenario_type, technicalSpecs)
+  // PF-3C: o papel do acompanhante entra aqui — com duas specs companion ativas,
+  // "a primeira ativa" mandaria metade das cenas de mãe para a Daughter Selfie.
+  const techSpec = pickCompatibleTechSpec(scenario?.scenario_type, technicalSpecs, resolveCompanionRole(scenario))
     || pickDefaultTechSpec(technicalSpecs)
   if (!techSpec) return null
 

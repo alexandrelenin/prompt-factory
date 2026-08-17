@@ -159,6 +159,58 @@ const bulkSrc = readFileSync(path.join(root, 'src/pages/BulkGenerator.jsx'), 'ut
 assert('(A5) BulkGenerator não usa mais o predicado só-de-filha',
   /isCompanionSpeech/.test(bulkSrc) && !/isDaughterSpeech/.test(bulkSrc))
 
+// ═══════════════════════════════════════════════════════════════════════════
+// (B) A SPEC segue o papel — com duas specs companion ativas, "a primeira ativa"
+//     virava loteria: metade das cenas de mãe sairia com o texto da Daughter Selfie
+//     ("filmed by the DAUGHTER … a beautiful young woman 25-32").
+// ═══════════════════════════════════════════════════════════════════════════
+
+const SIT = 'situational_character'
+assert('(B1) papel mother → Mother Selfie',
+  pickCompatibleTechSpec(SIT, technicalSpecs, 'mother')?.id === 't_mom')
+assert('(B1) papel daughter → Daughter Selfie',
+  pickCompatibleTechSpec(SIT, technicalSpecs, 'daughter')?.id === 't_dau')
+assert('(B1) sem papel (assinatura antiga, 2 args) → Daughter Selfie (default)',
+  pickCompatibleTechSpec(SIT, technicalSpecs)?.id === 't_dau')
+assert('(B1) papel vazio/null → default daughter',
+  pickCompatibleTechSpec(SIT, technicalSpecs, '')?.id === 't_dau'
+  && pickCompatibleTechSpec(SIT, technicalSpecs, null)?.id === 't_dau')
+assert('(B2) spec companion LEGADA (companion_role vazio) vale como daughter',
+  pickCompatibleTechSpec(SIT, [SPEC_STD, SPEC_DAU_LEGADA], 'daughter')?.id === 't_leg')
+assert('(B2) papel sem spec própria cai na de papel vazio/daughter (§3.3), não em outra companion',
+  pickCompatibleTechSpec(SIT, [SPEC_STD, SPEC_DAU_LEGADA], 'mother')?.id === 't_leg')
+assert('(B2) sem NENHUMA spec companion → fallback standard (comportamento atual)',
+  pickCompatibleTechSpec(SIT, [SPEC_STD], 'mother')?.id === 't_std')
+// Passo 2 (transitório): specs com camera_type vazio são reconhecidas por nome.
+const SPEC_MOM_SEM_TIPO = { id: 't_mom2', name: 'Mother Selfie', camera_type: '', status: 'active', technical_text: 'mom' }
+assert('(B2) camera_type vazio: "Mother Selfie" é achada por nome quando o papel é mother',
+  pickCompatibleTechSpec(SIT, [SPEC_STD, SPEC_DAU_LEGADA, SPEC_MOM_SEM_TIPO], 'mother')?.id === 't_mom2')
+assert('(B2) spec INATIVA nunca é escolhida',
+  pickCompatibleTechSpec(SIT, [SPEC_STD, { ...SPEC_MOM, status: 'inactive' }], 'mother')?.id === 't_std')
+// Sem regressão nos outros scenario_types (a assinatura de 2 args é a de sempre).
+assert('(B3) sem regressão: solo continua caindo na standard',
+  pickCompatibleTechSpec('solo', technicalSpecs)?.id === 't_std')
+
+// (B5) e a Mother Selfie sem camera_type tem que ser reconhecida como COMPANION —
+// senão ela é escolhida pelo passo 2 e classificada como não-companion, e a cena da
+// mãe cai no pool geral (o protagonista falando sob a spec que diz "a voz da mãe é a
+// única"). É o vazamento da PF-3 entrando por outra porta.
+const cenaMaeSemTipo = Array.from({ length: N }, () => generateSlotPrompt({
+  ...base, technicalSpecs: [SPEC_STD, SPEC_MOM_SEM_TIPO], scenarios: [CENA_MAE],
+  speeches: [...MALES, ...MOTHERS], usedSpeechIds: new Set(),
+}))
+assert('(B5) Mother Selfie sem camera_type → cena da mãe usa o pool da MÃE, nunca o geral',
+  cenaMaeSemTipo.every(r => r && r.speech.speech_role === 'mother'))
+
+// ── (B4) no motor: o cenário escolhe a spec do seu papel ───────────────────
+const specMae = many({ scenarios: [CENA_MAE], speeches: [...MALES, ...DAUGHTERS, ...MOTHERS] })
+assert('(B4) cena de mãe → spec Mother Selfie', specMae.every(r => r && r.techSpec.id === 't_mom'))
+const specFilha = many({ scenarios: [CENA_FILHA], speeches: [...MALES, ...DAUGHTERS, ...MOTHERS] })
+assert('(B4) cena de filha → spec Daughter Selfie', specFilha.every(r => r && r.techSpec.id === 't_dau'))
+const specVazio = many({ scenarios: [CENA_SEM_PAPEL], speeches: [...MALES, ...DAUGHTERS, ...MOTHERS] })
+assert('(B4) cena companion sem papel declarado → Daughter Selfie (sem regressão PF-3)',
+  specVazio.every(r => r && r.techSpec.id === 't_dau'))
+
 rmSync(dir, { recursive: true, force: true })
 console.log('\nResult:', pass, 'passed,', fail, 'failed')
 if (fail > 0) process.exit(1)
