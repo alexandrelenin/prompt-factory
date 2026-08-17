@@ -207,6 +207,28 @@ export function isDaughterSpeech(speech) {
 }
 
 /**
+ * PF-3 — de qual pool de fala este cenário precisa?
+ *
+ *   'general'  → pool normal (voz do protagonista)
+ *   'daughter' → pool da filha (spec companion + acompanhante falando)
+ *   'conflict' → cenário declara `speaker='main'` sob spec companion. É erro de DADO:
+ *                o motor fail-close nele e nunca gera. Quem faz preflight de capacidade
+ *                tem que tratá-lo como inutilizável, senão promete slot que não sai.
+ *   'none'     → não há spec técnica utilizável.
+ *
+ * Classificador ÚNICO, exportado, porque motor e UI precisam concordar: o Bulk conta
+ * capacidade por aqui e o gerador escolhe candidato por aqui. Duas cópias divergiriam,
+ * e a divergência aparece como slot dropado sem explicação.
+ */
+export function classifyScenarioPool(scenario, technicalSpecs) {
+  const spec = pickCompatibleTechSpec(scenario?.scenario_type, technicalSpecs)
+    || pickDefaultTechSpec(technicalSpecs)
+  if (!spec) return 'none'
+  if (!isCompanionSpec(spec)) return 'general'
+  return resolveSpeaker(scenario) === 'companion' ? 'daughter' : 'conflict'
+}
+
+/**
  * PF-3 — a spec técnica é companion (a cena tem acompanhante em quadro)?
  *
  * Regra ÚNICA, extraída porque estava escrita em dois lugares que divergiam:
@@ -705,12 +727,6 @@ export function generateSlotPrompt({
   // para provar candidatos — a lê por closure.
   const slotEmotions = Array.isArray(emotionCategories) ? emotionCategories : []
 
-  // Qual pool este cenário exigiria? (mesma cadeia spec→companion→speaker usada abaixo)
-  const exigeDaughterPool = (s) => {
-    const t = pickCompatibleTechSpec(s?.scenario_type, technicalSpecs) || pickDefaultTechSpec(technicalSpecs)
-    return !!t && isCompanionSpec(t) && resolveSpeaker(s) === 'companion'
-  }
-
   // Não gastar o sorteio num cenário que não consegue gerar. Sem isto o sorteio é uma
   // loteria de um tiro só: sai o cenário companion, o pool da filha não tem fala
   // utilizável, e a função devolve null mesmo havendo cenário solo perfeitamente
@@ -725,12 +741,18 @@ export function generateSlotPrompt({
   // filha vazio em todo ambiente, TODO situational_character viraria null) e o fim de
   // uma run de Bulk, quando um dos pools esgota antes do outro.
   //
+  // O conflito de dados (speaker='main' + spec companion) também sai daqui: ele NUNCA
+  // gera, então mantê-lo no sorteio só derruba slots. Continua chegando no guard — e
+  // emitindo o warn — quando é a única opção, que é quando o dado errado precisa
+  // mesmo aparecer.
+  //
   // Nunca esvazia o conjunto: sem candidato viável, mantém-se o comportamento anterior
-  // (sorteia e deixa o fail-closed decidir). O conflito de dados (speaker='main' + spec
-  // companion) segue fora daqui de propósito — tem que continuar chegando no guard e
-  // emitindo o warn, senão o dado errado fica invisível.
-  const candidatos = availableScenarios.filter(s =>
-    selecionarFalas(exigeDaughterPool(s)).availableSpeeches.length > 0)
+  // (sorteia e deixa o fail-closed decidir).
+  const candidatos = availableScenarios.filter(s => {
+    const pool = classifyScenarioPool(s, technicalSpecs)
+    if (pool === 'conflict' || pool === 'none') return false
+    return selecionarFalas(pool === 'daughter').availableSpeeches.length > 0
+  })
   if (candidatos.length > 0) availableScenarios = candidatos
 
   const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]

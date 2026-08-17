@@ -7,7 +7,7 @@ import { checkForbiddenWords } from '../lib/reviewerUtils'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec, pickCompatibleTechSpec, isNonSolo, isDaughterSpeech, isCompanionSpec, resolveSpeaker } from '../lib/promptEngine'
+import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec, isNonSolo, isDaughterSpeech, classifyScenarioPool } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2, Scissors, ClipboardList } from 'lucide-react'
 
@@ -148,12 +148,13 @@ export default function BulkGenerator() {
       const matchScenarios = scenarios.filter(s => s.archetype === persona.archetype)
       const fallbackScenarios = scenarios.filter(s => !s.archetype)
       const poolScenarios = matchScenarios.length > 0 ? matchScenarios : fallbackScenarios
-      const exigeDaughter = (s) => {
-        const t = pickCompatibleTechSpec(s?.scenario_type, technicalSpecs) || pickDefaultTechSpec(technicalSpecs)
-        return !!t && isCompanionSpec(t) && resolveSpeaker(s) === 'companion'
-      }
-      const temCenarioCompanion = poolScenarios.some(exigeDaughter)
-      const temCenarioComum = poolScenarios.some(s => !exigeDaughter(s))
+      // classifyScenarioPool é o MESMO classificador que o motor usa para escolher
+      // candidato — preflight e geração têm que concordar. 'conflict' (speaker='main'
+      // sob spec companion) e 'none' não contam capacidade nenhuma: o motor fail-close
+      // neles, então prometer slot por causa deles é prometer o que não sai.
+      const poolDoCenario = poolScenarios.map(s => classifyScenarioPool(s, technicalSpecs))
+      const temCenarioCompanion = poolDoCenario.includes('daughter')
+      const temCenarioComum = poolDoCenario.includes('general')
 
       const allActive = (speechesRaw ?? []).filter(s =>
         s.status === 'active' && s.language === page.language

@@ -33,7 +33,7 @@ execFileSync(path.join(root, 'node_modules/.bin/esbuild'), [
   `--define:import.meta.env={"VITE_PB_URL":"http://localhost:8090"}`,
 ])
 
-const { generateSlotPrompt, buildPrompt, resolveSpeaker, isCompanionSpec, validatePromptSelection } = await import(bundle)
+const { generateSlotPrompt, buildPrompt, resolveSpeaker, isCompanionSpec, validatePromptSelection, classifyScenarioPool } = await import(bundle)
 
 let pass = 0, fail = 0
 function assert(label, condition) {
@@ -288,6 +288,26 @@ const resP2 = Array.from({ length: N }, () => generateSlotPrompt({
 }))
 assert('(p) daughterPool esgotado por dedup: gera pelo solo, nunca null',
   resP2.every(r => r !== null && r.speech.speech_role !== 'daughter'))
+
+// ── (q) [4ª rodada do Codex] cenário em CONFLITO não gasta o sorteio ──────
+// speaker='main' sob spec companion nunca gera (fail-closed). Mantê-lo no sorteio
+// derrubava slots à toa — e o preflight do Bulk contava capacidade por ele.
+const CONFLITO = scn({ id: 'sx', scenario_type: 'situational_character', speaker: 'main' })
+assert('(q) classifyScenarioPool rotula o conflito',
+  classifyScenarioPool(CONFLITO, technicalSpecs) === 'conflict'
+  && classifyScenarioPool(SIT_COMPANION, technicalSpecs) === 'daughter'
+  && classifyScenarioPool(SOLO_VAZIO, technicalSpecs) === 'general')
+const resQ = Array.from({ length: N }, () => generateSlotPrompt({
+  ...base, scenarios: [CONFLITO, SOLO_VAZIO], speeches: [...MALES, ...DAUGHTERS],
+  usedSpeechIds: new Set(),
+}))
+assert('(q) havendo cenário viável, o conflito nunca é sorteado (zero slot dropado)',
+  resQ.every(r => r !== null && r.scenario.id === SOLO_VAZIO.id))
+// Sozinho, o conflito continua chegando no guard: null + warn (o dado errado aparece).
+const resQ2 = generateSlotPrompt({
+  ...base, scenarios: [CONFLITO], speeches: [...MALES, ...DAUGHTERS], usedSpeechIds: new Set(),
+})
+assert('(q) conflito sozinho → null (guard preservado)', resQ2 === null)
 
 // ── (m) [2ª rodada do Codex, 16/08] fila de IMAGEM não pega fala da filha ──
 // A imagem de citação é do protagonista sozinho — imageEngine nem tem camera_type.
