@@ -421,6 +421,79 @@ spec nova**, que é trabalho de dado + possivelmente de mapeamento `scenario_typ
 
 ---
 
+## 6.6 Simulação contra dados REAIS de prod + recomendação (17/08)
+
+### Medição: o motor real rodado 3.000× sobre um snapshot de produção
+
+Motor de verdade (bundle esbuild do commit indicado) × snapshot read-only da prod
+(489 cenários ativos, 2.969 falas, 4 specs, 11 personas). Uma página em espanhol.
+
+| Mundo | nulls | `situational_character` usados | mix do tipo |
+|---|---|---|---|
+| **1.** prod HOJE (`62ea854`, pré-PF-3) | **0**/3000 | 3 de 35 | 124/3000 = **4,1%** |
+| **2.** PF-3 deployada **sem** migration no PB | **0**/3000 | **0** de 35 | **0%** |
+| **3.** PF-3 + migration + 20 falas | **0**/3000 | 1 de 35 | 67/3000 = **2,2%** |
+
+**A conclusão que muda a urgência: ZERO slots perdidos nos três mundos.** O fail-closed não
+derruba a produção — o motor simplesmente sorteia outro cenário. O custo é **variedade**, não
+volume. Nenhuma fila quebra, nenhum vídeo deixa de ser pedido.
+
+### Estado de deploy (medido no Coolify)
+
+- **Prod roda `62ea854`** — anterior ao merge da PF-3. **Nada quebrado em produção hoje.**
+- Prod tem `git_commit_sha=HEAD`: **o próximo deploy manual sobe a PF-3**, seja qual for o motivo.
+- **Staging já roda a PF-3** (`b85f70f`) — chegou lá sozinho: os pushes dispararam webhook.
+- PB de prod **não** tem `speech_role`; PB de staging tem, com as 20 falas.
+
+⚠️ **Armadilha:** deployar a prod por qualquer outro motivo (PF-8, etc.) sobe a PF-3 **sem** a
+migration → cai no Mundo 2 e o tipo `situational_character` some **em silêncio**.
+
+### Recomendação (após conselho de um agente Opus, verificado no código)
+
+**Fazer a opção (C) antes de deployar a prod** — criar o formato que os 33 cenários realmente
+descrevem, em vez de encaixá-los à força na Daughter Selfie.
+
+O delta real entre (B) e (C) não é o acompanhante — a descrição do cenário já o coloca em cena.
+É a **mão livre**: a Standard Selfie manda `NEVER gesticulating, NEVER waving, NEVER pointing,
+NEVER raised`, e metade dos FAM-* exige as duas mãos ("guia os dedos do filho no violão", "ergue
+o neto no pônei"). (B) põe essa contradição dentro do prompt.
+
+**Achado do conselho que eu não tinha visto:** hoje a Daughter Selfie tem **ZERO cenários que a
+descrevem**. Os 5 `speaker='companion'` são neto, adolescente e três mães idosas — nenhum é
+"filha adulta 25-32 apresentando o pai". Então **os 5 também vão para o formato novo (33 no
+total)**, e a Daughter Selfie precisa de **cenários próprios escritos para ela** (~8-12). O erro
+de raiz do FAM foi escrever cenários primeiro e tentar encaixá-los numa spec de outro formato.
+
+**Descartadas:** (A) é a pior — contradiz a descrição *e* põe fala de filha na boca de menino,
+neto e mãe idosa; o guard da PF-3 é o sensor que impediu isso, não um obstáculo. (E) dilui a
+Daughter Selfie, cuja força é justamente a especificidade (prova social triangulada: ele não se
+vende sozinho, o que mata a leitura de "velho dando em cima").
+
+**Fallback natural:** se a spec nova não existir/ativar, `pickCompatibleTechSpec` cai em
+`standard` — ou seja, **o modo de falha de (C) é virar (B)**. Degrada, não quebra.
+
+### Valores exatos para (C) (conferidos no código)
+
+| Onde | Mudança |
+|---|---|
+| `scenarios.scenario_type` | novo valor `family_moment` (migration aditiva no SelectField) |
+| `technical_specs.camera_type` | novo valor `family` |
+| `vehicleSpecGuard.js` → `SCENARIO_TYPE_TO_CAMERA_TYPE` | `'family_moment': 'family'` |
+| `vehicleSpecGuard.js` → `SELFIE_CAMERA_TYPES` | **adicionar `'family'`** — hoje é `['standard','companion']`; sem isso a guarda acusa os 33 de uma vez |
+| `buildPrompt` | ramo `family` → acompanhante em quadro, mudo; protagonista fala |
+| `resolveSpeaker` | **não muda** — só `situational_character` devolve `companion`; `family_moment` já cai em `main` |
+| spec nova | "Family Moment Selfie" — texto no relatório do conselho (exceção limitada da mão livre + acompanhante mudo e sem endereçar a câmera) |
+
+**Risco principal a testar antes de liberar:** a exceção da mão livre enfraquece a regra
+anti-gesticulação, que existe porque mão é o calcanhar do Veo. Renderizar **8-10 amostras** (com
+os casos de duas mãos) antes de soltar os 33. Se sair artefato, os de duas mãos voltam a inativos.
+
+**Condição de valor:** os FAM-* são ~1,3% do volume histórico (32 de 3.640 prompts). Sem uma
+**cota de slots** (sugestão: 8-12% por ciclo), eles continuarão em ~1% e não haverá dado novo
+para julgar o formato. Sem a cota, o conselho é fazer (B) e parar.
+
+---
+
 ## 7. Para quem pegar isto na próxima sessão
 
 O código está **fechado e revisado**; o que falta é **dado e ambiente**, e todo o resto é gate
