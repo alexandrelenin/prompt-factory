@@ -891,7 +891,11 @@ export function generateSlotPrompt({
       availableSpeeches = pickLadder(daughterMatch)
       if (availableSpeeches.length === 0) availableSpeeches = pickLadder(daughterFallback)
       if (availableSpeeches.length === 0 && allowRepeat) {
-        availableSpeeches = repeatOrder(daughterPool)
+        // Repetidas ficam DENTRO do archetype, igual ao pool geral (que repete sobre
+        // poolSpeeches = match ∪ fallback, já filtrado). Passar o daughterPool cru
+        // deixava entrar fala da filha marcada com archetype de OUTRA persona —
+        // justamente a que as duas ladders acima acabaram de excluir.
+        availableSpeeches = repeatOrder([...daughterMatch, ...daughterFallback])
         repeatLayerActive = true
       }
       // Fail-closed (§2.4): pool da filha vazio ou esgotado → nada. NUNCA cai na

@@ -329,6 +329,21 @@ const resR2 = Array.from({ length: N }, () => generateSlotPrompt({
 assert('(r) bucket exato viável continua tendo preferência sobre o adjacente',
   resR2.every(r => r !== null && r.scenario.id === 'bc'))
 
+// ── (s) [6ª rodada do Codex] repetidas da filha respeitam o archetype ──────
+// O pool geral repete sobre match ∪ fallback (já filtrado por archetype). O caminho
+// da filha passava o daughterPool cru: deixava voltar, na camada de repetidas, a
+// fala de OUTRA persona que as duas ladders acima tinham acabado de excluir.
+// use_count menor faz a fala do archetype errado ordenar PRIMEIRO em repeatOrder —
+// sem isso o empate mantinha a ordem do array e o teste passaria mesmo com o bug.
+const DAU_OUTRA = daughter('dX', { archetype: 'B', use_count: 1 })
+const DAU_MINHA = daughter('d1', { archetype: 'A', use_count: 9 })
+const resS = generateSlotPrompt({
+  ...base, scenarios: [SIT_COMPANION], speeches: [DAU_MINHA, DAU_OUTRA],
+  usedSpeechIds: new Set(['d1', 'dX']), allowRepeat: true,
+})
+assert('(s) repetidas da filha não trazem fala de outro archetype',
+  resS !== null && resS.speech.id === 'd1')
+
 // ── (m) [2ª rodada do Codex, 16/08] fila de IMAGEM não pega fala da filha ──
 // A imagem de citação é do protagonista sozinho — imageEngine nem tem camera_type.
 // Sem o filtro, o import faria "Mi papá…" virar overlay na foto do próprio pai.
