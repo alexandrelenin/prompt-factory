@@ -1,0 +1,164 @@
+/**
+ * PF-3C — Voz do acompanhante: o pool de fala e a spec seguem o PAPEL do acompanhante.
+ *
+ * Testa o MÓDULO REAL (`src/lib/promptEngine.js` e `src/lib/imageEngine.js`)
+ * empacotado por esbuild — mesmo padrão de `promptEngine.daughterPool.test.js`
+ * (o módulo não importa em node puro por causa da cadeia Vite `./storage` → `./pb`).
+ *
+ * Invariante sob teste (plano §2, generalização da PF-3): **sob spec companion, toda
+ * fala emitida pertence ao pool do PAPEL do acompanhante daquela cena.** Nunca uma
+ * fala de filha na boca da mãe, nunca uma fala de mãe na boca da filha, nunca uma
+ * fala de acompanhante na boca do protagonista.
+ *
+ * O defeito que este arquivo existe para impedir (§3.2 do plano): se
+ * `isCompanionSpeech` continuar testando `=== 'daughter'`, as 15 falas de mãe vazam
+ * para o pool geral e o protagonista passa a dizer "Mi hijo es mi orgullo" numa cena
+ * solo. Foi a MESMA causa raiz de 5 dos 7 achados do Codex na PF-3.
+ */
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+
+const here = path.dirname(new URL(import.meta.url).pathname)
+const root = path.resolve(here, '../../..')
+const dir = mkdtempSync(path.join(tmpdir(), 'pe3c-'))
+
+function bundleOf(src, out) {
+  const file = path.join(dir, out)
+  execFileSync(path.join(root, 'node_modules/.bin/esbuild'), [
+    path.join(root, src),
+    '--bundle', '--format=esm', '--platform=node', `--outfile=${file}`,
+    `--define:import.meta.env={"VITE_PB_URL":"http://localhost:8090"}`,
+  ])
+  return file
+}
+
+const {
+  generateSlotPrompt, resolveCompanionRole, isCompanionSpeech, isDaughterSpeech,
+  pickCompatibleTechSpec, classifyScenarioPool, poolsInPlay, validatePromptSelection,
+} = await import(bundleOf('src/lib/promptEngine.js', 'promptEngine.bundle.mjs'))
+const { generateImageSlotPrompt } = await import(bundleOf('src/lib/imageEngine.js', 'imageEngine.bundle.mjs'))
+
+let pass = 0, fail = 0
+function assert(label, condition) {
+  if (condition) { console.log('PASS:', label); pass++ }
+  else { console.error('FAIL:', label); fail++ }
+}
+
+// ── Fixtures ───────────────────────────────────────────────────────────────
+const persona = {
+  id: 'p1', persona_code: 'P01', persona_name: 'Sol', archetype: 'A',
+  appearance: 'Latin man, 55.', negative_rules: 'no other people visible',
+}
+const page = { id: 'pg1', language: 'Spanish', persona_id: 'p1' }
+const outfits = [{ id: 'o1', outfit_description: 'linen shirt', status: 'active', archetype: 'A' }]
+
+const SPEC_STD = { id: 't_std', name: 'Standard Veo3 Selfie', camera_type: 'standard', status: 'active', technical_text: 'std' }
+const SPEC_DAU = { id: 't_dau', name: 'Daughter Selfie', camera_type: 'companion', companion_role: 'daughter', status: 'active', technical_text: 'dau' }
+const SPEC_MOM = { id: 't_mom', name: 'Mother Selfie', camera_type: 'companion', companion_role: 'mother', status: 'active', technical_text: 'mom' }
+// Spec companion LEGADA: `companion_role` vazio = daughter por default (§2 do plano).
+const SPEC_DAU_LEGADA = { id: 't_leg', name: 'Daughter Selfie', camera_type: 'companion', status: 'active', technical_text: 'leg' }
+const technicalSpecs = [SPEC_STD, SPEC_DAU, SPEC_MOM]
+
+const scn = (o) => ({
+  scenario_name: 'cena', scenario_description: 'descrição da cena',
+  status: 'active', archetype: 'A', ...o,
+})
+const CENA_FILHA = scn({ id: 'sc_dau', scenario_type: 'situational_character', speaker: 'companion', companion_role: 'daughter' })
+const CENA_MAE = scn({ id: 'sc_mom', scenario_type: 'situational_character', speaker: 'companion', companion_role: 'mother' })
+const CENA_SEM_PAPEL = scn({ id: 'sc_vazio', scenario_type: 'situational_character', speaker: 'companion', companion_role: '' })
+const SOLO = scn({ id: 'sc_solo', scenario_type: 'solo', speaker: '' })
+
+const male = (id, extra = {}) => ({
+  id, speech_code: id, speech_text: `Te espero, mi amor (${id}).`, language: 'Spanish',
+  status: 'active', archetype: 'A', intensity_level: 2, emotion_category: 'conexão emocional',
+  use_count: 0, last_used_at: '', ...extra,
+})
+const daughter = (id, extra = {}) => male(id, { speech_role: 'daughter', speech_text: `Mi papá es mi ejemplo (${id}).`, ...extra })
+const mother = (id, extra = {}) => male(id, { speech_role: 'mother', speech_text: `Mi hijo es mi orgullo (${id}).`, ...extra })
+
+const MALES = [male('m1'), male('m2'), male('m3')]
+const DAUGHTERS = [daughter('d1'), daughter('d2'), daughter('d3')]
+const MOTHERS = [mother('o1'), mother('o2'), mother('o3')]
+
+const base = {
+  persona, page, outfits, technicalSpecs,
+  intensities: [2], usedScenarioCount: {}, emotionCategories: [],
+}
+const gen = (o) => generateSlotPrompt({ ...base, usedSpeechIds: new Set(), ...o })
+const N = 60
+const many = (o) => Array.from({ length: N }, () => gen(o))
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (A) O predicado generalizado — a causa raiz dos 5 achados do Codex na PF-3
+// ═══════════════════════════════════════════════════════════════════════════
+
+assert('(A1) isCompanionSpeech: fala de filha conta', isCompanionSpeech(DAUGHTERS[0]) === true)
+assert('(A1) isCompanionSpeech: fala de MÃE conta (o vazamento que o plano avisa)', isCompanionSpeech(MOTHERS[0]) === true)
+assert('(A1) isCompanionSpeech: fala do protagonista NÃO conta', isCompanionSpeech(MALES[0]) === false)
+assert('(A1) isCompanionSpeech: papel futuro qualquer conta (não é lista fechada)',
+  isCompanionSpeech({ speech_role: 'son' }) === true)
+assert('(A1) isCompanionSpeech: null-safe', !isCompanionSpeech(null) && !isCompanionSpeech(undefined) && !isCompanionSpeech({}))
+assert('(A1) isDaughterSpeech continua exportado (alias, para não quebrar import)',
+  typeof isDaughterSpeech === 'function' && isDaughterSpeech(MOTHERS[0]) === true)
+
+assert('(A2) resolveCompanionRole: vazio → daughter (default retrocompatível)',
+  resolveCompanionRole({ companion_role: '' }) === 'daughter')
+assert('(A2) resolveCompanionRole: ausente → daughter', resolveCompanionRole({}) === 'daughter')
+assert('(A2) resolveCompanionRole: mother explícito vence', resolveCompanionRole({ companion_role: 'mother' }) === 'mother')
+assert('(A2) resolveCompanionRole: trim', resolveCompanionRole({ companion_role: '  mother  ' }) === 'mother')
+assert('(A2) resolveCompanionRole: null-safe',
+  resolveCompanionRole(null) === 'daughter' && resolveCompanionRole(undefined) === 'daughter')
+
+// ── (A3) motor: cena SOLO nunca emite fala de acompanhante (teste (j) da PF-3,
+// generalizado para a mãe). Determinístico: só há falas de mãe no recordset, então
+// o pool geral tem que ficar VAZIO e o motor devolver null — jamais "Mi hijo…".
+const soloSoMaes = Array.from({ length: N }, () => gen({ scenarios: [SOLO], speeches: [...MOTHERS] }))
+assert('(A3) cena solo com só falas de mãe → null (nunca a mãe na boca do protagonista)',
+  soloSoMaes.every(r => r === null))
+const soloMisto = many({ scenarios: [SOLO], speeches: [...MALES, ...MOTHERS, ...DAUGHTERS] })
+assert('(A3) cena solo em pool misto nunca emite fala com speech_role preenchido',
+  soloMisto.every(r => r && !r.speech.speech_role))
+const soloRepetidas = Array.from({ length: N }, () => generateSlotPrompt({
+  ...base, scenarios: [SOLO], speeches: [...MALES, ...MOTHERS],
+  usedSpeechIds: new Set(MALES.map(m => m.id)), allowRepeat: true,
+}))
+assert('(A3) camada de repetidas do pool geral também não devolve fala de mãe',
+  soloRepetidas.every(r => r && !r.speech.speech_role))
+
+// ── (A4) fila de IMAGEM: a citação é do protagonista sozinho — fala de mãe fora.
+const imgArgs = {
+  persona, page, kind: 'quote',
+  scenarios: [{ id: 'is1', scenario_description: 'praia', status: 'active', archetype: 'A' }],
+  outfits: [{ id: 'io1', outfit_description: 'linen', status: 'active', archetype: 'A', dress_code: 'casual' }],
+  gestures: [{ id: 'g1', gesture_description: 'sorri', status: 'active' }],
+  imageSpecs: [{ id: 'isp1', name: 'std', status: 'active', technical_text: 'img' }],
+  intensities: [2],
+}
+const imgSoMaes = Array.from({ length: N }, () => generateImageSlotPrompt({ ...imgArgs, speeches: [...MOTHERS] }))
+assert('(A4) imagem de citação com só falas de mãe → sem fala (nunca overlay "Mi hijo…")',
+  imgSoMaes.every(r => r === null || !r.speech))
+const imgMisto = Array.from({ length: N }, () => generateImageSlotPrompt({
+  ...imgArgs, speeches: [...MOTHERS, ...DAUGHTERS, ...MALES],
+}))
+assert('(A4) imagem de citação nunca sorteia fala com speech_role preenchido',
+  imgMisto.every(r => r === null || !r.speech || !r.speech.speech_role))
+assert('(A4) sem regressão: a fila de imagem continua sorteando fala comum',
+  imgMisto.some(r => r && r.speech))
+
+// ── (A5) telas: os dois pontos de vazamento que não são testáveis por bundle
+// (ImageStudio é componente React; a lista de citação é local ao componente).
+// A asserção é de FONTE: a tela tem que usar o predicado generalizado — usar
+// `isDaughterSpeech` ali deixaria a leitura errada mesmo com o alias apontando
+// para a função certa, e a próxima pessoa "consertaria" o alias de volta.
+const imageStudioSrc = readFileSync(path.join(root, 'src/pages/ImageStudio.jsx'), 'utf8')
+assert('(A5) ImageStudio filtra a lista de citação com isCompanionSpeech',
+  /isCompanionSpeech/.test(imageStudioSrc) && !/isDaughterSpeech/.test(imageStudioSrc))
+const bulkSrc = readFileSync(path.join(root, 'src/pages/BulkGenerator.jsx'), 'utf8')
+assert('(A5) BulkGenerator não usa mais o predicado só-de-filha',
+  /isCompanionSpeech/.test(bulkSrc) && !/isDaughterSpeech/.test(bulkSrc))
+
+rmSync(dir, { recursive: true, force: true })
+console.log('\nResult:', pass, 'passed,', fail, 'failed')
+if (fail > 0) process.exit(1)

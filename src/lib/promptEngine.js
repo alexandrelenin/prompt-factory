@@ -193,17 +193,49 @@ export function resolveSpeaker(scenario) {
 }
 
 /**
- * PF-3 — a fala é da FILHA (3ª pessoa sobre o pai)?
+ * PF-3C — qual é o PAPEL do acompanhante desta cena?
+ *
+ * `scenarios.companion_role` é opcional. Vazio → `'daughter'`, que é o único papel
+ * que existia até a PF-3C: o default preserva o comportamento de todo registro
+ * anterior sem precisar tocar em nenhum deles. Função pura e null-safe.
+ */
+export function resolveCompanionRole(scenario) {
+  const raw = (scenario?.companion_role || '').trim()
+  return raw || 'daughter'   // default retrocompatível
+}
+
+/**
+ * PF-3 / PF-3C — a fala é de um ACOMPANHANTE (filha, mãe, …) em vez do protagonista?
  *
  * Predicado único, exportado, porque a regra é consumida por TODO pool que lê
- * `speeches`: o pool geral e o daughterPool aqui, a fila de imagem em
+ * `speeches`: o pool geral e o companionPool aqui, a fila de imagem em
  * `imageEngine.js` e as listas manuais das telas. Qualquer pool que filtre só por
  * language/status/archetype e esqueça disto passa a oferecer "Mi papá…" para uma
  * cena sem filha nenhuma — o defeito da PF-3 espelhado, criado pelo próprio import
  * das 20 falas. Foi o que a revisão do Codex de 16/08 achou duas vezes seguidas.
+ *
+ * ⚠️ PF-3C: o teste é `!!speech_role`, NUNCA `=== 'daughter'`. Com as 15 falas de
+ * mãe importadas, um predicado preso na filha deixa a mãe VAZAR para o pool geral e
+ * o protagonista passa a dizer "Mi hijo es mi orgullo" numa cena solo. É a mesma
+ * causa raiz de 5 dos 7 achados do Codex na PF-3 — só que com um papel a mais.
+ * Papel novo (`son`, `wife`, …) já nasce isolado por esta forma.
  */
-export function isDaughterSpeech(speech) {
-  return speech?.speech_role === 'daughter'
+export function isCompanionSpeech(speech) {
+  return !!speech?.speech_role
+}
+
+/**
+ * Alias histórico da PF-3 — mantido só para não quebrar import externo.
+ * @deprecated use `isCompanionSpeech`. Ele NÃO é mais "só a filha": desde a PF-3C
+ * responde por qualquer papel de acompanhante (é exatamente o que mantém a mãe fora
+ * do pool geral). Ler `isDaughterSpeech` e "consertar" o alias para `=== 'daughter'`
+ * reintroduz o vazamento — por isso todos os chamadores internos já foram migrados.
+ */
+export const isDaughterSpeech = isCompanionSpeech
+
+/** Papel declarado numa fala de acompanhante ('' quando é fala do protagonista). */
+export function speechRole(speech) {
+  return (speech?.speech_role || '').trim()
 }
 
 /**
@@ -421,7 +453,7 @@ export function validatePromptSelection({ persona, scenario, speech, outfit, tec
   // spec ser companion, o cenário também precisa ter a filha falando. Spec companion
   // + cenário solo (ou `speaker='main'`) faz buildPrompt cair no `**fala:**` simples —
   // e a fala da filha sai como do protagonista do mesmo jeito. (2ª rodada do Codex.)
-  if (isDaughterSpeech(speech) && technicalSpec && scenario
+  if (isCompanionSpeech(speech) && technicalSpec && scenario
       && !(isCompanionSpec(technicalSpec) && resolveSpeaker(scenario) === 'companion')) {
     errors.push(
       'Fala da filha (speech_role=daughter) exige spec companion (ex.: Daughter Selfie) ' +
@@ -666,30 +698,33 @@ export function generateSlotPrompt({
   const fallbackScenarios = scenarios.filter(s => !s.archetype && s.status === 'active')
   const poolScenarios = matchScenarios.length > 0 ? matchScenarios : fallbackScenarios
 
-  // PF-3: as falas da filha vivem no MESMO recordset `speeches`, marcadas com
-  // `speech_role='daughter'`. O isolamento vale nos DOIS sentidos:
-  //   • elas saem do pool geral — senão "Mi papá es mi ejemplo" sairia na boca do
-  //     protagonista numa cena solo (o defeito da PF-3 espelhado);
-  //   • elas formam o daughterPool, o ÚNICO pool permitido sob spec companion (§2.4).
-  // Enquanto nenhum registro estiver marcado (estado anterior ao import), isDaughter
-  // é sempre false e os pools abaixo são idênticos ao comportamento anterior.
-  const isDaughter = isDaughterSpeech
+  // PF-3 / PF-3C: as falas de ACOMPANHANTE (filha, mãe, …) vivem no MESMO recordset
+  // `speeches`, marcadas com `speech_role`. O isolamento vale nos DOIS sentidos:
+  //   • TODAS elas saem do pool geral — senão "Mi papá es mi ejemplo" (ou
+  //     "Mi hijo es mi orgullo") sairia na boca do protagonista numa cena solo;
+  //   • elas formam o companionPool do PAPEL da cena, o único pool permitido sob
+  //     spec companion (§2 do plano da PF-3C).
+  // Enquanto nenhum registro estiver marcado (estado anterior ao import),
+  // isCompanionSpeech é sempre false e os pools abaixo são idênticos ao anterior.
 
   // Falas: SEMPRE com status==='active' (corrige bug do path página do Bulk).
   // Filtro de language só quando há página (path persona-only não tem language).
   let matchSpeeches, fallbackSpeeches
   if (page) {
-    matchSpeeches = speeches.filter(s => s.language === page.language && s.archetype === persona.archetype && s.status === 'active' && !isDaughter(s))
-    fallbackSpeeches = speeches.filter(s => s.language === page.language && !s.archetype && s.status === 'active' && !isDaughter(s))
+    matchSpeeches = speeches.filter(s => s.language === page.language && s.archetype === persona.archetype && s.status === 'active' && !isCompanionSpeech(s))
+    fallbackSpeeches = speeches.filter(s => s.language === page.language && !s.archetype && s.status === 'active' && !isCompanionSpeech(s))
   } else {
-    matchSpeeches = speeches.filter(s => s.archetype === persona.archetype && s.status === 'active' && !isDaughter(s))
-    fallbackSpeeches = speeches.filter(s => !s.archetype && s.status === 'active' && !isDaughter(s))
+    matchSpeeches = speeches.filter(s => s.archetype === persona.archetype && s.status === 'active' && !isCompanionSpeech(s))
+    fallbackSpeeches = speeches.filter(s => !s.archetype && s.status === 'active' && !isCompanionSpeech(s))
   }
 
-  // Pool companion (PF-3 §2.3): mesma regra de language/status do pool normal.
-  const daughterPool = speeches.filter(s =>
-    isDaughter(s) && s.status === 'active' && (!page || s.language === page.language)
+  // Pool de acompanhante (PF-3 §2.3, generalizado na PF-3C): mesma regra de
+  // language/status do pool normal. `companionPool(papel)` recorta por papel — quem
+  // decide o papel é o CENÁRIO sorteado (etapa 3c), então o recorte é tardio.
+  const companionSpeeches = speeches.filter(s =>
+    isCompanionSpeech(s) && s.status === 'active' && (!page || s.language === page.language)
   )
+  const companionPool = (role) => companionSpeeches.filter(s => speechRole(s) === role)
   // poolSpeeches é a UNIÃO (específicas + genéricas; pools disjuntos, concat = união sem dups).
   // Usada SÓ pelo null-check, pela camada 0 IA e pela camada de repetidas. A ladder de seleção
   // roda via pickLadder(matchSpeeches) primeiro e só cai em pickLadder(fallbackSpeeches) quando
@@ -705,9 +740,9 @@ export function generateSlotPrompt({
   const hasActiveTechSpec = (technicalSpecs || []).some(t => t.status === 'active')
 
   // 2. Null-check: pool insuficiente → retornar null.
-  // PF-3: basta UM dos pools de fala (geral ou da filha) ter conteúdo — qual deles
-  // se aplica só é decidido depois do sorteio do cenário/spec (etapa 3c).
-  if (!poolScenarios.length || (!poolSpeeches.length && !daughterPool.length) || !poolOutfits.length || !hasActiveTechSpec) return null
+  // PF-3: basta UM dos pools de fala (geral ou de acompanhante) ter conteúdo — qual
+  // deles se aplica só é decidido depois do sorteio do cenário/spec (etapa 3c).
+  if (!poolScenarios.length || (!poolSpeeches.length && !companionSpeeches.length) || !poolOutfits.length || !hasActiveTechSpec) return null
 
   // 3. Pool de cenários disponíveis: limitar repetição a 2 por dia.
   let availableScenarios = poolScenarios.filter(s => (usedScenarioCount[s.id] || 0) < 2)
@@ -733,9 +768,11 @@ export function generateSlotPrompt({
   const viavel = (s) => {
     if (!memoViab.has(s)) {
       const pool = classifyScenarioPool(s, technicalSpecs)
+      // PF-3C: a prova roda no pool do PAPEL da cena — provar no pool errado
+      // devolveria "viável" para uma cena de mãe só porque há fala de filha.
       memoViab.set(s, (pool === 'conflict' || pool === 'none')
         ? false
-        : selecionarFalas(pool === 'daughter').availableSpeeches.length > 0)
+        : selecionarFalas(pool === 'general' ? null : resolveCompanionRole(s)).availableSpeeches.length > 0)
     }
     return memoViab.get(s)
   }
@@ -787,15 +824,18 @@ export function generateSlotPrompt({
   const speakerOfScene = resolveSpeaker(scenario)
 
   // Guard fail-closed (§2.4) — invariante: sob spec companion, TODA fala emitida
-  // pertence ao daughterPool. Cenário que declara o protagonista falando (ou um tipo
-  // de cena sem acompanhante) sob spec companion é conflito de dados: não se gera
-  // nada, e nunca se cai na ladder masculina. A correção é por PATCH no cenário.
+  // pertence ao pool do PAPEL do acompanhante. Cenário que declara o protagonista
+  // falando (ou um tipo de cena sem acompanhante) sob spec companion é conflito de
+  // dados: não se gera nada, e nunca se cai na ladder masculina. Correção é por PATCH.
   if (specIsCompanion && speakerOfScene !== 'companion') {
     console.warn(`[promptEngine] PF-3: cenário ${scenario?.id ?? '?'} (${scenario?.scenario_code ?? scenario?.scenario_name ?? '?'}) ` +
       `tem speaker="${speakerOfScene}" sob spec companion "${techSpec.name}" — prompt não gerado (fail-closed).`)
     return null
   }
-  const needsDaughterPool = specIsCompanion && speakerOfScene === 'companion'
+  // PF-3C: null = pool geral (voz do protagonista); string = pool daquele papel.
+  const companionRole = specIsCompanion && speakerOfScene === 'companion'
+    ? resolveCompanionRole(scenario)
+    : null
 
   // 4. Pool de falas disponíveis com fallbacks em camadas (COH-03 + ladder de intensidade existente).
   //
@@ -887,30 +927,32 @@ export function generateSlotPrompt({
   // Uma aproximação por `pool.length` erraria justamente o caso do pool esgotado por
   // dedup. É pura e sem efeito colateral, então chamá-la para provar não custa nada
   // além de CPU (pools são de centenas de itens, candidatos são dezenas).
-  function selecionarFalas(needsDaughter) {
+  function selecionarFalas(role) {
     let availableSpeeches = []
     let repeatLayerActive = false
 
-    if (needsDaughter) {
-      // ── Caminho companion (PF-3 §2.3) ───────────────────────────────────────
+    if (role) {
+      // ── Caminho companion (PF-3 §2.3, por PAPEL desde a PF-3C) ──────────────
       // MESMA ladder, outro pool. A camada 0 (falas IA da sessão) é ignorada aqui:
       // as falas geradas por IA na sessão pertencem ao pool geral (voz do pai) e não
-      // carregam speech_role='daughter'. Decisão v1 — declarada na UI/operação e
-      // medida na validação de staging (§2.2 do plano).
-      const daughterMatch = daughterPool.filter(s => s.archetype === persona.archetype)
-      const daughterFallback = daughterPool.filter(s => !s.archetype)
-      availableSpeeches = pickLadder(daughterMatch)
-      if (availableSpeeches.length === 0) availableSpeeches = pickLadder(daughterFallback)
+      // carregam `speech_role`. Decisão v1 — declarada na UI/operação e medida na
+      // validação de staging (§2.2 do plano da PF-3).
+      const doPapel = companionPool(role)
+      const papelMatch = doPapel.filter(s => s.archetype === persona.archetype)
+      const papelFallback = doPapel.filter(s => !s.archetype)
+      availableSpeeches = pickLadder(papelMatch)
+      if (availableSpeeches.length === 0) availableSpeeches = pickLadder(papelFallback)
       if (availableSpeeches.length === 0 && allowRepeat) {
         // Repetidas ficam DENTRO do archetype, igual ao pool geral (que repete sobre
-        // poolSpeeches = match ∪ fallback, já filtrado). Passar o daughterPool cru
-        // deixava entrar fala da filha marcada com archetype de OUTRA persona —
-        // justamente a que as duas ladders acima acabaram de excluir.
-        availableSpeeches = repeatOrder([...daughterMatch, ...daughterFallback])
+        // poolSpeeches = match ∪ fallback, já filtrado). Passar o pool cru deixava
+        // entrar fala marcada com archetype de OUTRA persona — justamente a que as
+        // duas ladders acima acabaram de excluir.
+        availableSpeeches = repeatOrder([...papelMatch, ...papelFallback])
         repeatLayerActive = true
       }
-      // Fail-closed (§2.4): pool da filha vazio ou esgotado → nada. NUNCA cai na
-      // ladder masculina, mesmo com centenas de falas do pai disponíveis.
+      // Fail-closed (§2.4): pool do papel vazio ou esgotado → nada. NUNCA cai no
+      // pool de OUTRO papel nem na ladder masculina, mesmo com centenas de falas
+      // do pai (ou da filha) disponíveis.
       return { availableSpeeches, repeatLayerActive }
     }
 
@@ -946,7 +988,7 @@ export function generateSlotPrompt({
     return { availableSpeeches, repeatLayerActive }
   }
 
-  const { availableSpeeches, repeatLayerActive } = selecionarFalas(needsDaughterPool)
+  const { availableSpeeches, repeatLayerActive } = selecionarFalas(companionRole)
 
   // 5. Sortear aleatoriamente dos pools disponíveis.
   // D-06: na camada de repetidas a seleção é determinística (menos usada primeiro) — sem random.

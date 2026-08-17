@@ -7,7 +7,7 @@ import { checkForbiddenWords } from '../lib/reviewerUtils'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec, isNonSolo, isDaughterSpeech, classifyScenarioPool } from '../lib/promptEngine'
+import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec, isNonSolo, isCompanionSpeech, classifyScenarioPool } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2, Scissors, ClipboardList } from 'lucide-react'
 
@@ -159,8 +159,8 @@ export default function BulkGenerator() {
       const allActive = (speechesRaw ?? []).filter(s =>
         s.status === 'active' && s.language === page.language
       )
-      const gerais = allActive.filter(s => !isDaughterSpeech(s))
-      const filhas = allActive.filter(isDaughterSpeech)
+      const gerais = allActive.filter(s => !isCompanionSpeech(s))
+      const filhas = allActive.filter(isCompanionSpeech)
       const porArchetype = (arr) => [
         ...arr.filter(s => s.archetype === persona.archetype),
         ...arr.filter(s => !s.archetype),
@@ -183,8 +183,8 @@ export default function BulkGenerator() {
         // dizia só um número agregado, e com dois pools isso vira adivinhação.
         gaps.push({
           pageName: page.page_name, available: eligible.length, needed,
-          geral: eligible.filter(s => !isDaughterSpeech(s)).length,
-          filha: eligible.filter(isDaughterSpeech).length,
+          geral: eligible.filter(s => !isCompanionSpeech(s)).length,
+          filha: eligible.filter(isCompanionSpeech).length,
           usaCompanion: temCenarioCompanion,
         })
       }
