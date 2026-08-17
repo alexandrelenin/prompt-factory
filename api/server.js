@@ -51,6 +51,31 @@ const OPENAI_FALLBACK = {
   apiKey: process.env.OPENAI_API_KEY,
   model: 'gpt-4o-mini',
   supportsStructuredOutput: true,
+  isFallback: true,
+}
+
+/**
+ * O provider de IA é o OpenCode Go, cadastrado em `ai_providers` no PocketBase.
+ * A conta OpenAI está FORA DE USO (sem crédito, e é decisão não recarregar), então
+ * cair no OPENAI_FALLBACK não é "degradar": é quebrar em silêncio — o operador via
+ * "provider rate limit" (429) sem nenhuma pista de que o provider real sumiu.
+ *
+ * Agora falha ALTO: erro com a causa exata, que as rotas já propagam no corpo do 500.
+ * Quem quiser mesmo a OpenAI precisa pedir de propósito: ALLOW_OPENAI_FALLBACK=true.
+ */
+function resolveProviderFallback(reason, type) {
+  if (process.env.ALLOW_OPENAI_FALLBACK === 'true' && process.env.OPENAI_API_KEY) {
+    console.warn(`[provider] ${reason} — usando OPENAI_FALLBACK (ALLOW_OPENAI_FALLBACK=true)`)
+    return OPENAI_FALLBACK
+  }
+  const err = new Error(
+    `Provider de IA indisponível para '${type}': ${reason}. ` +
+    `Cadastre/reative um provider em ai_providers (PocketBase) e confira a env var da chave no container. ` +
+    `Para usar a OpenAI de propósito, defina ALLOW_OPENAI_FALLBACK=true.`
+  )
+  err.code = 'PROVIDER_NOT_CONFIGURED'
+  console.error(`[provider] ${err.message}`)
+  throw err
 }
 
 function inferStructuredOutputSupport(base_url) {
@@ -75,13 +100,14 @@ function estimateCostUsd(promptTokens, completionTokens) {
 async function getActiveProvider(type) {
   // CR-01: só aceita tipos conhecidos antes de interpolar no filtro PB.
   if (!VALID_GENERATION_TYPES.includes(type)) {
-    console.warn(`[provider] invalid generation type '${type}' — using OpenAI fallback`)
-    return OPENAI_FALLBACK
+    return resolveProviderFallback(`tipo de geração inválido '${type}'`, type)
   }
   const cached = _providerCache.get(type)
   if (cached && Date.now() - cached.ts < PROVIDER_CACHE_TTL) {
     return cached.data
   }
+
+  let record
   try {
     const filter = encodeURIComponent(`(is_active=true&&(generation_type='${type}'||generation_type='all'))`)
     const url = `${PB_URL}/api/collections/ai_providers/records?filter=${filter}&perPage=1`
@@ -90,30 +116,33 @@ async function getActiveProvider(type) {
     })
     if (!r.ok) throw new Error(`PB responded ${r.status}`)
     const data = await r.json()
-    const record = (data.items ?? [])[0]
-    if (!record) {
-      console.log(`[provider] no active provider for type=${type} — using OpenAI fallback`)
-      _providerCache.set(type, { data: OPENAI_FALLBACK, ts: Date.now() })
-      return OPENAI_FALLBACK
-    }
-    const apiKey = process.env[record.env_key_name]
-    if (!apiKey) {
-      console.warn(`[provider] env var ${record.env_key_name} not set — falling back to OpenAI`)
-      _providerCache.set(type, { data: OPENAI_FALLBACK, ts: Date.now() })
-      return OPENAI_FALLBACK
-    }
-    const provider = {
-      baseURL: record.base_url,
-      apiKey,
-      model: record.model,
-      supportsStructuredOutput: inferStructuredOutputSupport(record.base_url),
-    }
-    _providerCache.set(type, { data: provider, ts: Date.now() })
-    return provider
+    record = (data.items ?? [])[0]
   } catch (err) {
-    console.warn(`[provider] fetch failed (${err.message}) — using OpenAI fallback`)
-    return OPENAI_FALLBACK
+    // Só a consulta ao PB entra neste try — antes ele engolia TODOS os erros abaixo,
+    // inclusive o de configuração, e devolvia a OpenAI sem ninguém perceber.
+    return resolveProviderFallback(`falha ao consultar ai_providers em ${PB_URL} (${err.message})`, type)
   }
+
+  if (!record) {
+    return resolveProviderFallback('nenhum provider ativo em ai_providers', type)
+  }
+  const apiKey = process.env[record.env_key_name]
+  if (!apiKey) {
+    return resolveProviderFallback(
+      `o provider '${record.name || record.model}' aponta para a env var ${record.env_key_name}, que não existe no container`, type)
+  }
+  const provider = {
+    baseURL: record.base_url,
+    apiKey,
+    model: record.model,
+    name: record.name,
+    supportsStructuredOutput: inferStructuredOutputSupport(record.base_url),
+    isFallback: false,
+  }
+  // Só sucesso é cacheado: erro de configuração deve reaparecer na chamada seguinte,
+  // e a correção (reativar o registro / criar a env var) vale na hora.
+  _providerCache.set(type, { data: provider, ts: Date.now() })
+  return provider
 }
 
 // Middleware: validate the PB JWT the user already has (D-08).
@@ -478,7 +507,9 @@ ESTILO DEL CTA (OBLIGATORIO): íntimo, cálido y DIRECTO, como hablándole a UNA
 REGLAS:
 - Hook emocional: máximo 1 línea, debe atrapar en 1 segundo, incluir emoji
 - CTA: UNA SOLA acción → COMENTAR. NUNCA pidas guardar/compartir/seguir al mismo tiempo (pedir varias cosas reduce la acción)
-- El CTA DEBE contener EXPLÍCITAMENTE un verbo de comentar/escribir: "comenta", "coméntame", "escríbeme", "déjame un comentario", "quiero leer tu comentario". Insinuaciones como "deja tu huella", "déjame tu señal" o "quiero leerte" NO valen: ella tiene que entender que se le pide un COMENTARIO
+- OBLIGATORIO: el CTA tiene que NOMBRAR la acción — contener literalmente "comenta", "coméntame", "comentario", "comentarios" o "escríbeme". Si no aparece ninguna de esas palabras, el CTA está MAL y hay que reescribirlo
+- Dentro de esa regla, VARÍA la construcción de verdad (no uses siempre la misma): "comenta X", "coméntame X", "escríbeme X", "déjame un comentario", "quiero leer tu comentario", "te leo en los comentarios", "dime X en los comentarios", "comenta un ❤️ si X". Dos legendas seguidas NUNCA deben usar la misma construcción
+- Insinuaciones NO cuentan como CTA: "quiero leerte", "deja tu huella", "déjame tu señal", "dime algo" — ninguna nombra la acción. Ella tiene que leer la palabra COMENTAR/ESCRIBIR
 - El CTA debe ser de BAJO ESFUERZO: la mujer debe poder responder en 1 a 3 palabras o 1 emoji
 - VARÍA el término de cariño, las palabras y los emojis en cada CTA para que NO se repitan entre sí (mismo gatillo, distinta redacción)
 - PROHIBIDO: "cuéntame tu historia", "comparte tu experiencia" o cualquier respuesta larga (MATAN los comentarios)
@@ -1369,8 +1400,26 @@ app.post('/api/review-pending', requireAuth, async (req, res) => {
 })
 
 // Health check
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', model: 'gpt-4o-mini' })
+// O 'model' daqui era a string literal 'gpt-4o-mini', que continuava sendo devolvida
+// mesmo com outro provider ativo — e fazia parecer que o app estava na OpenAI quando não
+// estava. Agora reporta o provider REAL. Nunca lança: `status` segue 'ok' para o
+// healthcheck do container mesmo com o provider quebrado; quem diz isso é `provider.ok`.
+app.get('/api/health', async (req, res) => {
+  let provider = { ok: false, error: null, model: null, base_url: null, name: null, fallback: null }
+  try {
+    const p = await getActiveProvider('captions')
+    provider = {
+      ok: true,
+      error: null,
+      model: p.model,
+      base_url: p.baseURL,
+      name: p.name ?? null,
+      fallback: p.isFallback === true,
+    }
+  } catch (err) {
+    provider.error = err.message
+  }
+  res.json({ status: 'ok', model: provider.model, provider })
 })
 
 // Serve the front-end build (same origin as the API)

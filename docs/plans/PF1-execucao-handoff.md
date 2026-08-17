@@ -1,16 +1,58 @@
 # PF-1 — Doutrina de CTA — Handoff de EXECUÇÃO
 
-**Branch:** `pf-1-doutrina-cta` (worktree `/home/alex/projects/pf1`) — **sem merge, sem push.**
+**Branch:** `pf-1-doutrina-cta` (worktree `/home/alex/projects/pf1`) — pushada e **mergeada em `main`**
+(`53f0dd3`) com autorização explícita do Alex em 16/08.
 **Plano seguido:** `docs/plans/PF1-doutrina-cta.plan.md` (APROVADO em `REVISAO-PF-2026-08-15.md`).
-**Data:** 2026-08-15.
+**Data:** 2026-08-15, concluído em 2026-08-16.
 
 ## Estado em uma linha
 
-Fase A (código, Tasks 1-5) **feita e testada**; Fase B (PATCH `ai_prompts` no **staging**, Task 6)
-**feita e verificada byte a byte**. Fases C e D (push/deploy do staging e promoção da prod)
-**não foram feitas** — dependem de push/aprovação, fora do mandato deste agente.
-⚠️ O aceite da saída da IA (Gate 2) **não pôde ser rodado**: a chave OpenAI do staging está
-**sem crédito** (`insufficient_quota`) — ver §5.
+**PF-1 no ar no staging, aceite fechado.** Fases A (código), B (PATCH `ai_prompts`), C (deploy do
+staging + validação ponta a ponta) **feitas**; **falta só a Fase D — promoção da prod**, que exige
+OK do Alex e tem uma ordem específica (§Gate 3: provider **antes** do deploy).
+
+> **Provider:** o app usa **OpenCode Go** (`ai_providers` no PB). A conta OpenAI está **fora de
+> uso** por decisão do Alex — não é caminho de contorno em nenhum passo deste documento.
+> Cuidado: `/api/health` e `estimateCostUsd()` dizem `gpt-4o-mini` **cravado no código** e mentem
+> sobre qual provider está ativo.
+
+Leitura rápida: §3-bis (aceite fechado) · §5-bis (provider) · §Gate 3 (o que falta).
+
+## ✅ PRODUÇÃO — promovida em 2026-08-16
+
+| Passo | Estado |
+|---|---|
+| Env var `OPENCODE_GO_API_KEY` no app de prod | ✅ já existia (criada pelo Alex; mesma key do staging, conferido por hash) |
+| Registro em `ai_providers` da prod | ✅ já existia — `OpenCode Zen (Alex)` / `zen/go/v1` / **`mimo-v2.5-pro`** / `all` / ativo |
+| Deploy da prod | ✅ `f5oezl00j7w3oyj6xer38lvn`, API, disparo único, commit `8577a783`, `finished`. Raiz 200. |
+| `ai_prompts` da prod (`captions` + `speeches`) | ✅ `content` **e** `default_content` = constantes, byte a byte |
+| Health da prod | ✅ `{"model":"mimo-v2.5-pro","provider":{"ok":true,"name":"OpenCode Zen (Alex)","fallback":false}}` |
+| Staging alinhado ao mesmo modelo | ✅ `mimo-v2.5-pro` nos dois ambientes |
+
+**Rollback:** `docs/plans/pf1-rollback/prod-{captions,speeches}.before.json` (567 B / 2014 B, doutrina
+velha) · commit anterior da prod: `53f0dd3671`.
+
+**`mimo-v2.5-pro` foi a melhor escolha medida:** 257 tokens de saída, **zero de raciocínio**, 3/3 na
+doutrina — cabe até no teto antigo, ao contrário de todos os outros modelos do endpoint Go.
+
+### Ajuste fino do override na prod (3 iterações, medidas)
+
+| Formulação da regra | Resultado |
+|---|---|
+| Lista **negra** ("quiero leerte" proibido por escrito) | ❌ 1 em 3 CTAs saiu **com a frase proibida** |
+| Lista **branca** de 4 formas literais | ✅ 9/9 conformes, mas **variedade colapsou** (3 amostras repetindo as mesmas frases) |
+| Lista branca por **palavra** + exigência de variar a construção | ✅ **9/9 conformes e 9 construções distintas** ← em vigor |
+
+Lição registrada: proibir uma frase não impede o modelo de usá-la; exigir uma palavra funciona,
+mas sem uma regra explícita de variação ele trava numa única construção.
+
+⚠️ **Pendência menor:** a constante `CAPTIONS_FACTORY` no código da prod é a da versão anterior
+(o deploy foi antes das duas últimas iterações). O comportamento **não** muda — o PB sobrescreve, e
+`default_content` também já é o texto final — mas o próximo deploy da prod sincroniza o código.
+
+⚠️ **Observação (não é falha):** o CTA gerado pode conter pergunta curta ("¿qué eliges tú?"). A
+proibição de `?` vale para os templates de **piso** (onde a fala já é pergunta); para a IA nada no
+requisito proíbe.
 
 ---
 
@@ -130,19 +172,54 @@ python3 docs/plans/pf1-rollback/apply-ai-prompts.py staging --yes    # aplica  (
 
 ---
 
+## 3-bis. ACEITE FECHADO NO STAGING (2026-08-16, pós-deploy)
+
+`main` = `53f0dd3` (merge da PF-1 sobre o `1afa36b` da PF-2). Deploy `b33o8z3ja0c6hznmmwrpocav`,
+`is_webhook=t`, **um único** (sem o par push+API), `finished` 15:33. Bundle servido tem
+`Foco em comentários` (PF-1) **e** `camera_style` (PF-2).
+
+**Legendas — `POST /api/generate-captions`, 3 falas — 3/3 ESTRITO, 3/3 únicos:**
+```
+Déjame un comentario con un 'amén', mi amor 😘👇❤️
+Comenta 'declaración' o 'acción', preciosa 💋👇😘
+Escríbeme un 🔥 si ya lo sentiste, mi vida 😍👇🥰
+```
+2213 tokens de saída — cabe no teto novo (3100) e **não** caberia no antigo (600).
+Os CTAs casam com a fala (o A/B virou "declaración o acción"; a de fé virou "amén").
+
+**Falas — `POST /api/generate-speeches` com `commentFocus:true` — 6/6, zero `experiencia`.**
+Primeira execução com o parâmetro de fato no código. Gatilhos: enquete binária
+("¿café tranquilo o vino y conversación?"), 1 palavra ("Comenta 'sí'", "Dímela").
+
+| Critério de aceite | Estado final |
+|---|---|
+| (a) nenhuma legenda pede mais de UMA ação | ✅ piso (413 asserts) + IA (3/3 pelo app) |
+| (b) toda legenda tem CTA de baixo esforço | ✅ idem |
+| (c) ajuste fino do override antes de promover | ✅ exercido (commit `ef75dde`) e revalidado |
+| (d) `CAPTION_FROM_SPEECH_TEXT` intacto | ✅ |
+| (e) testes passam | ✅ **822 asserts / 11 arquivos**, 0 falhas (inclui os 72 da PF-2) |
+
+---
+
 ## 4. O que falta (gates)
 
-### Gate 1 — staging (código)
+### ~~Gate 1 — staging (código)~~ ✅ FEITO (2026-08-16)
+Branch pushada, merge do `main` (PF-2) sem conflito, suíte verde nas duas frentes, push em `main`
+→ webhook deployou. Verificado por conteúdo no bundle servido, não por hash local.
+
+### Gate 1 (original) — staging (código)
 - [ ] `git push` da branch / merge em `main` → o staging **deploya sozinho** (GitHub App).
       **Não** disparar o curl da API no mesmo ciclo (push OU API, nunca os dois — 503 registrado no `CLAUDE.md`).
 - [ ] Confirmar na fila do Coolify que rodou o deploy do **push** (`is_webhook=t`, `status=finished`).
 - [ ] Provar **por conteúdo** (hash local não serve): `grep -c 'Foco em comentários'` no bundle servido.
 
-### Gate 2 — aceite do modelo em staging (requisito 3c: o prompt correto **não garante** a saída)
-- [ ] **PRÉ-REQUISITO NOVO: recarregar crédito da OpenAI do staging** (hoje `insufficient_quota` —
-      ver §5). Sem isso nenhum passo abaixo roda. Vale considerar cadastrar um provider ativo para
-      `captions`/`speeches` em `ai_providers` em vez do fallback por env.
-- [ ] `POST /api/generate-captions` no staging e ler os 3 CTAs: uma só ação, termo de carinho + 👇 +
+### ~~Gate 2 — aceite do modelo em staging~~ ✅ FEITO (ver §3-bis)
+> **Decisão de provider (2026-08-16): o prompt-factory usa OpenCode Go. A OpenAI está fora** —
+> não é opção de contorno em lugar nenhum deste documento. O provider vive em `ai_providers`;
+> o `OPENAI_FALLBACK` do código é só a rede de segurança que ninguém quer acionar (ela leva a
+> 429 silencioso, porque aquela chave não tem crédito e não vai ter).
+
+- [x] `POST /api/generate-captions` no staging e ler os 3 CTAs: uma só ação, termo de carinho + 👇 +
       1-2 emojis, nada de história/experiência, sem repetição entre si.
       **Isto já pode ser feito ANTES do deploy** — o override do PB já está no ar (é o ponto do D-1).
       Rodado neste ciclo: ver §5 abaixo.
@@ -156,6 +233,20 @@ python3 docs/plans/pf1-rollback/apply-ai-prompts.py staging --yes    # aplica  (
       Express). Critério verde é requisito **antes** de promover.
 
 ### Gate 3 — produção (**só com OK explícito do Alex**)
+
+> 🚨 **Ordem importa na prod.** O `main` já contém a PF-1, então o próximo deploy manual da prod
+> sobe este código. Mas a prod tem `ai_providers` **vazia**, ou seja, ainda cai no `OPENAI_FALLBACK`
+> — e essa chave não tem crédito nem vai ter (decisão: **o provider é OpenCode Go**). Se só o
+> código subir, a geração de IA na prod segue falhando com 429.
+>
+> **Sequência da prod (nesta ordem):**
+> 1. Criar `OPENCODE_GO_API_KEY` no app de prod pelo Coolify do **Contabo** (uuid
+>    `marv90lu59ix8894wbjzqaqe`) — POST em `/applications/{uuid}/envs` **sem** `is_build_time`
+>    (o POST rejeita esse campo; ele cria a var runtime + o espelho de preview).
+> 2. `PF1_PROD_OK=sim python3 docs/plans/pf1-rollback/apply-provider.py prod --yes`
+>    (cria o registro `OpenCode Go` / `deepseek-v4-pro` / `generation_type=all`).
+> 3. Deploy da prod pela API (disparo único) — o mesmo deploy que faz a env var valer.
+> 4. Os dois `ai_prompts` (passo abaixo) e a revalidação do aceite.
 - [ ] Snapshot da prod (`docs/plans/pf1-rollback/prod-*.before.json`) + anotar o commit atual da prod.
 - [ ] Deploy da prod pela **API** do Coolify (uuid `marv90lu59ix8894wbjzqaqe`), disparo único.
 - [ ] PATCH dos dois `ai_prompts` da prod — comando **pronto, NÃO executado**:
@@ -266,16 +357,19 @@ o mesmo modelo devolveram **3/3 CTAs na doutrina** (provado offline, no orçamen
    (`nemotron-*`, `hy3-free`, `big-pickle`) queimam o orçamento pensando e falham sempre.
    `/api/generate-speeches` não sofre disso: usa `max_tokens: 4000` fixo (`api/server.js:372`).
 
-**Como destravar (escolha do Alex):**
-- **Recarregar a OpenAI** — resolve staging **e** prod de uma vez, mantém `json_schema`
-  (structured output) e o orçamento de 200 tokens/legenda que já funcionava. Depois, desligue
-  `is_active` do registro `7pkbzkxqtmwxsa0` (1 campo) para voltar ao fallback.
-- **Colocar crédito no Zen** e trocar o `model` do registro para um modelo **não-raciocinador**
-  barato (`gemini-3.5-flash-lite`, `claude-haiku-4-5`). Também é 1 campo, sem deploy (~60s de
-  `PROVIDER_CACHE_TTL`).
-- **Candidata a PF futura:** tornar `max_tokens` configurável por provider — hoje está cravado e
-  assume o perfil do gpt-4o-mini. Mesmo caso de `estimateCostUsd()` (`api/server.js:68-72`), que
-  tem o preço do gpt-4o-mini fixo e vai exibir custo errado com qualquer outro provider.
+**Como ficou resolvido:** endpoint `zen/go/v1` com a key do plano Go do Alex + `deepseek-v4-pro`
++ o teto de tokens do commit `51ee56f`. **Recarregar OpenAI não é caminho** — decisão do Alex,
+a conta está fora de uso.
+
+**Candidatas a PF futura (dívida deixada pela troca de provider):**
+- `max_tokens` configurável por provider — hoje é constante e foi calibrado para um modelo sem
+  raciocínio; o `+2500` do `51ee56f` é folga fixa, não solução geral.
+- `estimateCostUsd()` (`api/server.js:68-72`) tem o preço do gpt-4o-mini cravado → o custo
+  exibido está errado com o OpenCode Go.
+- `/api/health` (`api/server.js:1373`) devolve `model: 'gpt-4o-mini'` **literal**, o que faz
+  parecer que o app está na OpenAI quando não está. Deveria ler o provider ativo.
+- `OPENAI_FALLBACK` virou uma rede de segurança que só produz 429 silencioso: se o registro for
+  desativado ou a env var sumir, o app degrada sem dizer por quê. Falhar alto seria melhor.
 
 Script: `docs/plans/pf1-rollback/apply-provider.py` (dry-run por padrão; prod exige `PF1_PROD_OK=sim`).
 
@@ -302,7 +396,7 @@ legenda de IA sai do staging hoje, com ou sem a doutrina nova.
 (b) "toda legenda tem CTA de baixo esforço" estão **provados para o piso** (413 asserts sobre os 42
 CTAs do catálogo + inspeção humana), mas **não** para a saída da IA. O critério (c) — ajuste fino do
 override até o modelo obedecer — **não pôde nem começar**. Antes de qualquer promoção:
-**recarregar crédito no provider do staging** e então rodar os passos do Gate 2.
+**cadastrar o provider OpenCode Go** (feito em 2026-08-16, ver §5-bis) e então rodar os passos do Gate 2.
 
 ---
 
