@@ -363,6 +363,64 @@ PF-8, PF-9, higienização. Nenhum `DELETE`, nenhum wipe, nenhum id `c_<id>` alt
 
 ---
 
+## 6.5 🚨 ACHADO 17/08 — o "caso A" do §3.2 NÃO se aplica a 28 dos 30 cenários
+
+Staging foi até o fim (migration aplicada, 20 falas importadas). **O PATCH dos cenários foi
+interrompido** — a revisão descrição-a-descrição que o §3.2 exige mostrou que a premissa do
+plano não bate com o dado de produção.
+
+### O que foi medido (prod, leitura pura, 17/08)
+
+| | |
+|---|---|
+| `situational_character` ativos | **35** — 5 `companion`, **28 `main` explícito**, 2 vazio |
+| Specs companion ativas | **só a `Daughter Selfie`** (as outras: standard, dialogue, walk) |
+| No filtro §3.1 (os "30") | **28 são `FAM-*`** + `BOM-S6` + `WKS035` |
+
+### Por que o PATCH está errado para os 28
+
+Os `FAM-*` têm `speaker='main'` **explícito** e a descrição diz, em todos, que **o pai fala**:
+
+> *"He turns to the camera with a confident, warm smile and **speaks** about…"* (FAM-MAG-01)
+> *"He kneels to fix her collar, smiles at the phone, and **shares**…"* (FAM-MED-01)
+
+Patchear para `speaker='companion'` **cala o pai** em 28 cenas cujo texto diz que ele fala. Pior:
+**as cenas não são todas de filha.** Tem `his young son` (FAM-ESC-02, MUS-01, MED-02, RAN-01,
+CAR-01, CAP-02), `his elderly mother` (ESC-03, MUS-03, MED-03) e `his small grandchild` (RAN-03).
+As 20 falas do Anexo A são todas em voz de **filha** — *"Dicen que el primer amor de una hija es
+su papá"* na boca de um **filho de 8 anos** ou da **mãe idosa** do protagonista.
+
+Os 2 restantes (`BOM-S6` Community BBQ, `WKS035` Sushi Bar Counter) também não são cena
+pai+filha: são o protagonista sozinho falando à câmera. Pelo §3.2, são **caso B**, não A.
+
+### O defeito real, redescrito
+
+Não é "falta marcar quem fala". É que **`situational_character` casa com a única spec companion
+ativa (`Daughter Selfie`), cuja spec diz "a filha é a ÚNICA voz; o pai NÃO fala"** — enquanto 28
+cenários descrevem exatamente o contrário. O conflito é **spec × cenário**, não o campo `speaker`.
+
+### Efeito do código já mergeado (importante, mas NÃO é perda de slot)
+
+`speaker='main'` + spec companion é classificado como **`conflict`**: esses 28 cenários **deixam de
+gerar**. Como a etapa 3b já exclui inviáveis antes do sorteio, **nenhum slot é perdido** — o motor
+usa os outros cenários. O efeito é **perda de variedade**: 28 dos 35 `situational_character`
+ficam fora até a questão ser decidida. Antes da PF-3 eles geravam com o pai falando (e com o
+prompt contradizendo a própria spec — que é o defeito original).
+
+### Decisão do Alex, pendente
+
+- **(A)** Caso A do plano — PATCH nos 30 → filha fala, pai mudo. *Contradiz 28 descrições e põe
+  fala de filha na boca de filho/mãe/neto.*
+- **(B)** Manter `speaker='main'` e **criar uma spec companion em que o protagonista fala**
+  (acompanhante em quadro, mudo), fazendo `situational_character` casar com ela. Os 5 cenários
+  `companion` de verdade continuam na `Daughter Selfie`. *É o que o dado sugere.*
+- **(C)** Inativar os 28. *Perde 80% do tipo.*
+
+Nada disto muda o código já mergeado — ele fail-close em qualquer cenário — mas **(B) exige uma
+spec nova**, que é trabalho de dado + possivelmente de mapeamento `scenario_type → camera_type`.
+
+---
+
 ## 7. Para quem pegar isto na próxima sessão
 
 O código está **fechado e revisado**; o que falta é **dado e ambiente**, e todo o resto é gate
