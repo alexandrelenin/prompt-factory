@@ -701,26 +701,36 @@ export function generateSlotPrompt({
   // função do cenário e da spec, então a ordem tinha que ser cenário → spec → fala.
   // `availableScenarios` nunca está vazio neste ponto (fallback da etapa 3).
 
+  // slotEmotions vive aqui (e não na etapa 4) porque pickLadder — usada logo abaixo
+  // para provar candidatos — a lê por closure.
+  const slotEmotions = Array.isArray(emotionCategories) ? emotionCategories : []
+
   // Qual pool este cenário exigiria? (mesma cadeia spec→companion→speaker usada abaixo)
   const exigeDaughterPool = (s) => {
     const t = pickCompatibleTechSpec(s?.scenario_type, technicalSpecs) || pickDefaultTechSpec(technicalSpecs)
     return !!t && isCompanionSpec(t) && resolveSpeaker(s) === 'companion'
   }
 
-  // Não gastar o sorteio num cenário cujo pool exigido está VAZIO. Sem isto, o
-  // sorteio é uma loteria de um tiro só: sai um cenário companion, o daughterPool
-  // está vazio, e a função devolve null mesmo havendo cenário solo perfeitamente
-  // gerável — o Bulk perde o slot sem motivo. Morde de verdade na janela entre o
-  // DEPLOY e o import das 20 falas, quando o daughterPool está vazio em todo lugar
-  // e TODO situational_character viraria null. (P2 da 2ª rodada do Codex, 16/08.)
+  // Não gastar o sorteio num cenário que não consegue gerar. Sem isto o sorteio é uma
+  // loteria de um tiro só: sai o cenário companion, o pool da filha não tem fala
+  // utilizável, e a função devolve null mesmo havendo cenário solo perfeitamente
+  // gerável — o Bulk perde o slot à toa.
   //
-  // Só filtra por pool VAZIO, não por esgotamento de dedup — e nunca esvazia o
-  // conjunto: se nenhum candidato for viável, mantém-se o comportamento anterior
-  // (sorteia e deixa o fail-closed decidir). O conflito de dados
-  // (speaker='main' + spec companion) segue fora daqui de propósito: ele tem que
-  // continuar chegando no guard e emitindo o warn, senão o dado errado fica invisível.
+  // A viabilidade é EXATA: usa `selecionarFalas`, a mesma função que faz a seleção de
+  // verdade, então leva em conta dedup, ladder de emoção/intensidade, camada 0 IA e
+  // repetidas. Uma checagem por `pool.length` erraria o caso mais comum em produção —
+  // o pool tem falas, mas todas já usadas (esgotado por dedup).
+  //
+  // Dois casos que isto cobre: a janela entre o DEPLOY e o import das 20 falas (pool da
+  // filha vazio em todo ambiente, TODO situational_character viraria null) e o fim de
+  // uma run de Bulk, quando um dos pools esgota antes do outro.
+  //
+  // Nunca esvazia o conjunto: sem candidato viável, mantém-se o comportamento anterior
+  // (sorteia e deixa o fail-closed decidir). O conflito de dados (speaker='main' + spec
+  // companion) segue fora daqui de propósito — tem que continuar chegando no guard e
+  // emitindo o warn, senão o dado errado fica invisível.
   const candidatos = availableScenarios.filter(s =>
-    exigeDaughterPool(s) ? daughterPool.length > 0 : poolSpeeches.length > 0)
+    selecionarFalas(exigeDaughterPool(s)).availableSpeeches.length > 0)
   if (candidatos.length > 0) availableScenarios = candidatos
 
   const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
@@ -766,13 +776,15 @@ export function generateSlotPrompt({
   //   retornaram vazio. Ordena por use_count crescente, empate por last_used_at crescente (vazio=0).
   // Nota: se allowRepeat=false e o pool deduplicado esgotar, availableSpeeches ficará vazio
   //   e generateSlotPrompt retorna null (D-07: gera só o que dá e para).
-  const slotEmotions = Array.isArray(emotionCategories) ? emotionCategories : []
+  // (slotEmotions foi declarada antes da etapa 3c — a ladder é usada lá para provar candidatos.)
 
   // pickLadder(pool): roda a ladder de camadas SOBRE o pool recebido (em vez de poolSpeeches)
   // e retorna o array candidato. Closures slotEmotions/intensities/usedSpeechIds vêm do escopo.
   // Lógica preservada EXATAMENTE; só o pool de entrada é parametrizado (específica-primeiro).
   // PF-3: içada para o escopo da função — a MESMA ladder roda no daughterPool.
-  const pickLadder = (pool) => {
+  // Declaração de função (não arrow const) porque é HASTEADA: a etapa 3c a chama
+  // antes deste ponto do arquivo para provar a viabilidade de cada cenário candidato.
+  function pickLadder(pool) {
     let avail
     if (slotEmotions.length > 0) {
       // COH-03: ladder com eixo emoção — dedup (D-04/D-09) mantido em TODAS as camadas
@@ -813,7 +825,8 @@ export function generateSlotPrompt({
   // [Camada de repetidas — D-06] Ordenação parametrizada pelo pool (PF-3): menos usada
   // primeiro, empate por last_used_at mais antigo. Antes lia poolSpeeches direto; agora
   // recebe o pool para que o caminho companion repita falas DA FILHA, nunca as do pai.
-  const repeatOrder = (pool) => {
+  // Também hasteada, pelo mesmo motivo de pickLadder.
+  function repeatOrder(pool) {
     const dateOrMin = s => s.last_used_at ? new Date(s.last_used_at).getTime() : 0
     // Falas sorteadas apenas nesta sessão ainda têm use_count local 0 (só atualiza no save).
     // Contam como 1 uso "agora": empatam com as menos usadas do banco mas ordenam por último
@@ -825,28 +838,39 @@ export function generateSlotPrompt({
       .sort((a, b) => (effCount(a) - effCount(b)) || (effDate(a) - effDate(b)))
   }
 
-  let availableSpeeches
-  let repeatLayerActive = false
+  // selecionarFalas — TODA a seleção de fala num só lugar, hasteada.
+  //
+  // Existe como função (e não inline) porque é chamada DUAS vezes com propósitos
+  // diferentes: na etapa 3c para PROVAR que um cenário candidato consegue gerar, e
+  // aqui para selecionar de verdade. Como é a mesma função nos dois usos, a prova é
+  // exata — inclui dedup, ladder de emoção/intensidade, camada 0 IA e repetidas.
+  // Uma aproximação por `pool.length` erraria justamente o caso do pool esgotado por
+  // dedup. É pura e sem efeito colateral, então chamá-la para provar não custa nada
+  // além de CPU (pools são de centenas de itens, candidatos são dezenas).
+  function selecionarFalas(needsDaughter) {
+    let availableSpeeches = []
+    let repeatLayerActive = false
 
-  if (needsDaughterPool) {
-    // ── Caminho companion (PF-3 §2.3) ─────────────────────────────────────────
-    // MESMA ladder, outro pool. A camada 0 (falas IA da sessão) é ignorada aqui:
-    // as falas geradas por IA na sessão pertencem ao pool geral (voz do pai) e não
-    // carregam speech_role='daughter'. Decisão v1 — declarada na UI/operação e
-    // medida na validação de staging (§2.2 do plano).
-    const daughterMatch = daughterPool.filter(s => s.archetype === persona.archetype)
-    const daughterFallback = daughterPool.filter(s => !s.archetype)
-    availableSpeeches = pickLadder(daughterMatch)
-    if (availableSpeeches.length === 0) availableSpeeches = pickLadder(daughterFallback)
-    if (availableSpeeches.length === 0 && allowRepeat) {
-      availableSpeeches = repeatOrder(daughterPool)
-      repeatLayerActive = true
+    if (needsDaughter) {
+      // ── Caminho companion (PF-3 §2.3) ───────────────────────────────────────
+      // MESMA ladder, outro pool. A camada 0 (falas IA da sessão) é ignorada aqui:
+      // as falas geradas por IA na sessão pertencem ao pool geral (voz do pai) e não
+      // carregam speech_role='daughter'. Decisão v1 — declarada na UI/operação e
+      // medida na validação de staging (§2.2 do plano).
+      const daughterMatch = daughterPool.filter(s => s.archetype === persona.archetype)
+      const daughterFallback = daughterPool.filter(s => !s.archetype)
+      availableSpeeches = pickLadder(daughterMatch)
+      if (availableSpeeches.length === 0) availableSpeeches = pickLadder(daughterFallback)
+      if (availableSpeeches.length === 0 && allowRepeat) {
+        availableSpeeches = repeatOrder(daughterPool)
+        repeatLayerActive = true
+      }
+      // Fail-closed (§2.4): pool da filha vazio ou esgotado → nada. NUNCA cai na
+      // ladder masculina, mesmo com centenas de falas do pai disponíveis.
+      return { availableSpeeches, repeatLayerActive }
     }
-    // Fail-closed (§2.4): pool da filha vazio ou esgotado → não gera. NUNCA cai na
-    // ladder masculina, mesmo com centenas de falas do pai disponíveis.
-    if (availableSpeeches.length === 0) return null
-  } else {
-    // ── Caminho normal (inalterado) ───────────────────────────────────────────
+
+    // ── Caminho normal (inalterado) ─────────────────────────────────────────
     // [Camada 0 — D-08, D-09, D-10] Falas IA da sessão (prioridade máxima)
     let speechLayerResolved = false
     if (aiSessionSpeechIds.size > 0) {
@@ -874,7 +898,11 @@ export function generateSlotPrompt({
         repeatLayerActive = true
       }
     }
+
+    return { availableSpeeches, repeatLayerActive }
   }
+
+  const { availableSpeeches, repeatLayerActive } = selecionarFalas(needsDaughterPool)
 
   // 5. Sortear aleatoriamente dos pools disponíveis.
   // D-06: na camada de repetidas a seleção é determinística (menos usada primeiro) — sem random.

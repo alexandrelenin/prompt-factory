@@ -271,6 +271,24 @@ const resO3 = generateSlotPrompt({
 })
 assert('(o) nenhum candidato viável → null (fail-closed preservado)', resO3 === null)
 
+// ── (p) [3ª rodada do Codex] viabilidade tem que ser por DEDUP, não por length ──
+// O caso que uma checagem por pool.length erraria: os dois pools TÊM falas, mas as
+// do pool geral já foram todas usadas. O cenário solo é inviável na prática; sem
+// olhar o dedup, ele seria sorteado e derrubaria o slot em ~metade das vezes.
+const resP = Array.from({ length: N }, () => generateSlotPrompt({
+  ...base, scenarios: [SIT_COMPANION, SOLO_VAZIO], speeches: [...MALES, ...DAUGHTERS],
+  usedSpeechIds: new Set(MALES.map(m => m.id)),
+}))
+assert('(p) pool geral esgotado por dedup: gera pelo companion, nunca null',
+  resP.every(r => r !== null && r.speech.speech_role === 'daughter'))
+// Espelho: pool da filha esgotado por dedup → vai pelo solo.
+const resP2 = Array.from({ length: N }, () => generateSlotPrompt({
+  ...base, scenarios: [SIT_COMPANION, SOLO_VAZIO], speeches: [...MALES, ...DAUGHTERS],
+  usedSpeechIds: new Set(DAUGHTERS.map(d => d.id)),
+}))
+assert('(p) daughterPool esgotado por dedup: gera pelo solo, nunca null',
+  resP2.every(r => r !== null && r.speech.speech_role !== 'daughter'))
+
 // ── (m) [2ª rodada do Codex, 16/08] fila de IMAGEM não pega fala da filha ──
 // A imagem de citação é do protagonista sozinho — imageEngine nem tem camera_type.
 // Sem o filtro, o import faria "Mi papá…" virar overlay na foto do próprio pai.
