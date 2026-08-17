@@ -36,7 +36,7 @@ function bundleOf(src, out) {
 
 const {
   generateSlotPrompt, resolveCompanionRole, isCompanionSpeech, isDaughterSpeech,
-  pickCompatibleTechSpec, classifyScenarioPool, poolsInPlay, validatePromptSelection,
+  pickCompatibleTechSpec, classifyScenarioPool, poolsInPlay, capacityPool, validatePromptSelection,
 } = await import(bundleOf('src/lib/promptEngine.js', 'promptEngine.bundle.mjs'))
 const { generateImageSlotPrompt } = await import(bundleOf('src/lib/imageEngine.js', 'imageEngine.bundle.mjs'))
 
@@ -210,6 +210,110 @@ assert('(B4) cena de filha → spec Daughter Selfie', specFilha.every(r => r && 
 const specVazio = many({ scenarios: [CENA_SEM_PAPEL], speeches: [...MALES, ...DAUGHTERS, ...MOTHERS] })
 assert('(B4) cena companion sem papel declarado → Daughter Selfie (sem regressão PF-3)',
   specVazio.every(r => r && r.techSpec.id === 't_dau'))
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (C) O POOL segue o papel — invariante do §2: sob spec companion, toda fala
+//     emitida pertence ao pool do papel do acompanhante DAQUELA cena.
+// ═══════════════════════════════════════════════════════════════════════════
+
+const todasAsFalas = [...MALES, ...DAUGHTERS, ...MOTHERS]
+
+const resMae = many({ scenarios: [CENA_MAE], speeches: todasAsFalas })
+assert('(C1) cena de mãe: sempre gera', resMae.every(r => r !== null))
+assert('(C1) cena de mãe: TODA fala vem do pool de mãe', resMae.every(r => r.speech.speech_role === 'mother'))
+assert('(C1) cena de mãe: nenhuma fala de filha ("Mi papá…" na boca da mãe)',
+  resMae.every(r => !r.prompt.includes('Mi papá')))
+assert('(C1) cena de mãe: nenhuma fala do protagonista', resMae.every(r => !r.prompt.includes('mi amor')))
+assert('(C1) cena de mãe: o prompt marca o dono da fala',
+  resMae.every(r => r.prompt.includes('**fala (companion):**')))
+
+const resFilha = many({ scenarios: [CENA_FILHA], speeches: todasAsFalas })
+assert('(C2) cena de filha: TODA fala vem do pool da filha (sem regressão da PF-3)',
+  resFilha.every(r => r && r.speech.speech_role === 'daughter'))
+const resSemPapel = many({ scenarios: [CENA_SEM_PAPEL], speeches: todasAsFalas })
+assert('(C2) cena companion sem papel declarado → pool da filha (default)',
+  resSemPapel.every(r => r && r.speech.speech_role === 'daughter'))
+
+// (C3) fail-closed por PAPEL: papel sem pool devolve null, nunca cai em OUTRO pool.
+const maeSemPool = Array.from({ length: N }, () => gen({ scenarios: [CENA_MAE], speeches: [...MALES, ...DAUGHTERS] }))
+assert('(C3) cena de mãe sem fala de mãe → null (não usa a fala da filha nem a do pai)',
+  maeSemPool.every(r => r === null))
+const filhaSemPool = Array.from({ length: N }, () => gen({ scenarios: [CENA_FILHA], speeches: [...MALES, ...MOTHERS] }))
+assert('(C3) cena de filha sem fala de filha → null (não usa a fala da mãe)',
+  filhaSemPool.every(r => r === null))
+
+// (C4) dedup e repetidas ficam DENTRO do papel.
+const maeDedup = Array.from({ length: N }, () => generateSlotPrompt({
+  ...base, scenarios: [CENA_MAE], speeches: todasAsFalas, usedSpeechIds: new Set(['o1', 'o2']),
+}))
+assert('(C4) dedup: só a fala de mãe não usada é sorteada', maeDedup.every(r => r && r.speech.id === 'o3'))
+const MAES_USADAS = [mother('o1', { use_count: 5 }), mother('o2', { use_count: 1 }), mother('o3', { use_count: 9 })]
+const maeRepetidas = Array.from({ length: N }, () => generateSlotPrompt({
+  ...base, scenarios: [CENA_MAE], speeches: [...MALES, ...DAUGHTERS, ...MAES_USADAS],
+  usedSpeechIds: new Set(MAES_USADAS.map(m => m.id)), allowRepeat: true,
+}))
+assert('(C4) repetidas: vêm do pool de MÃE, menos usada primeiro',
+  maeRepetidas.every(r => r !== null && r.speech.speech_role === 'mother' && r.speech.id === 'o2'))
+
+// (C5) com as duas cenas no sorteio, cada uma puxa o seu pool — nunca cruza.
+const misto = many({ scenarios: [CENA_MAE, CENA_FILHA, SOLO], speeches: todasAsFalas })
+assert('(C5) cada cena puxa o pool do SEU papel (zero cruzamento em 60 sorteios)',
+  misto.every(r => r && (
+    r.scenario.id === 'sc_mom' ? r.speech.speech_role === 'mother'
+      : r.scenario.id === 'sc_dau' ? r.speech.speech_role === 'daughter'
+        : !r.speech.speech_role)))
+// E o motor não gasta o sorteio numa cena cujo pool está vazio (viabilidade por papel).
+const soMaes = Array.from({ length: N }, () => gen({ scenarios: [CENA_MAE, CENA_FILHA], speeches: [...MOTHERS] }))
+assert('(C5) só há fala de mãe → sempre a cena de mãe, nunca null',
+  soMaes.every(r => r !== null && r.scenario.id === 'sc_mom'))
+
+// ═══════════════════════════════════════════════════════════════════════════
+// (D) classifyScenarioPool devolve o PAPEL, e o preflight do Bulk conta por papel.
+//     Classificador único: motor e Bulk têm que concordar (5 achados do Codex na
+//     PF-3 nasceram de cópias divergentes da mesma regra).
+// ═══════════════════════════════════════════════════════════════════════════
+
+assert('(D1) classifyScenarioPool: cena de mãe → companion:mother',
+  classifyScenarioPool(CENA_MAE, technicalSpecs) === 'companion:mother')
+assert('(D1) classifyScenarioPool: cena de filha → companion:daughter',
+  classifyScenarioPool(CENA_FILHA, technicalSpecs) === 'companion:daughter')
+assert('(D1) classifyScenarioPool: companion sem papel → companion:daughter (default)',
+  classifyScenarioPool(CENA_SEM_PAPEL, technicalSpecs) === 'companion:daughter')
+assert('(D1) classifyScenarioPool: cena solo → general',
+  classifyScenarioPool(SOLO, technicalSpecs) === 'general')
+assert('(D1) classifyScenarioPool: speaker=main sob spec companion → conflict',
+  classifyScenarioPool(scn({ id: 'x', scenario_type: SIT, speaker: 'main', companion_role: 'mother' }), technicalSpecs) === 'conflict')
+assert('(D1) classifyScenarioPool: sem spec nenhuma → none',
+  classifyScenarioPool(SOLO, []) === 'none')
+
+const emJogo = poolsInPlay([SOLO, CENA_MAE, CENA_FILHA], technicalSpecs)
+assert('(D2) poolsInPlay: enxerga o pool geral e os DOIS papéis',
+  emJogo.general === true && emJogo.companionRoles.includes('mother') && emJogo.companionRoles.includes('daughter'))
+const soMae = poolsInPlay([CENA_MAE], technicalSpecs)
+assert('(D2) poolsInPlay: página só com cena de mãe não conta o pool geral nem o da filha',
+  soMae.general === false && soMae.companionRoles.length === 1 && soMae.companionRoles[0] === 'mother')
+assert('(D2) poolsInPlay: conflito e none não contam capacidade',
+  poolsInPlay([scn({ id: 'x', scenario_type: SIT, speaker: 'main' })], technicalSpecs).companionRoles.length === 0)
+
+// (D3) capacityPool — o preflight do BulkGenerator conta o pool CERTO por papel.
+// Subcontar abre o modal de repetição à toa; supercontar promete slot que não sai.
+const capMae = capacityPool({ speeches: todasAsFalas, scenarios: [CENA_MAE], technicalSpecs, archetype: 'A' })
+assert('(D3) capacityPool: página só com cena de mãe conta SÓ as falas de mãe',
+  capMae.length === MOTHERS.length && capMae.every(s => s.speech_role === 'mother'))
+const capMista = capacityPool({ speeches: todasAsFalas, scenarios: [SOLO, CENA_MAE], technicalSpecs, archetype: 'A' })
+assert('(D3) capacityPool: geral + mãe conta os dois, e NUNCA a filha',
+  capMista.length === MALES.length + MOTHERS.length && capMista.every(s => s.speech_role !== 'daughter'))
+assert('(D3) capacityPool: sem cenário viável, capacidade zero',
+  capacityPool({ speeches: todasAsFalas, scenarios: [], technicalSpecs, archetype: 'A' }).length === 0)
+const capOutroArch = capacityPool({
+  speeches: [...MOTHERS, mother('oB', { archetype: 'B' }), mother('oG', { archetype: '' })],
+  scenarios: [CENA_MAE], technicalSpecs, archetype: 'A',
+})
+assert('(D3) capacityPool: respeita archetype (específicas + genéricas, nunca de outra persona)',
+  capOutroArch.length === MOTHERS.length + 1 && !capOutroArch.some(s => s.archetype === 'B'))
+
+assert('(D4) BulkGenerator usa o classificador único (capacityPool), sem cópia local da regra',
+  /capacityPool\(\{/.test(bulkSrc) && /poolsInPlay\(/.test(bulkSrc) && !/'daughter'/.test(bulkSrc))
 
 rmSync(dir, { recursive: true, force: true })
 console.log('\nResult:', pass, 'passed,', fail, 'failed')

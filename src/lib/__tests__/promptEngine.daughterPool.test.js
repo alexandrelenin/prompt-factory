@@ -293,9 +293,11 @@ assert('(p) daughterPool esgotado por dedup: gera pelo solo, nunca null',
 // speaker='main' sob spec companion nunca gera (fail-closed). Mantê-lo no sorteio
 // derrubava slots à toa — e o preflight do Bulk contava capacidade por ele.
 const CONFLITO = scn({ id: 'sx', scenario_type: 'situational_character', speaker: 'main' })
+// PF-3C (§3.4): o rótulo do pool companion passou a carregar o PAPEL —
+// 'daughter' virou 'companion:daughter'. 'conflict'/'general' não mudaram.
 assert('(q) classifyScenarioPool rotula o conflito',
   classifyScenarioPool(CONFLITO, technicalSpecs) === 'conflict'
-  && classifyScenarioPool(SIT_COMPANION, technicalSpecs) === 'daughter'
+  && classifyScenarioPool(SIT_COMPANION, technicalSpecs) === 'companion:daughter'
   && classifyScenarioPool(SOLO_VAZIO, technicalSpecs) === 'general')
 const resQ = Array.from({ length: N }, () => generateSlotPrompt({
   ...base, scenarios: [CONFLITO, SOLO_VAZIO], speeches: [...MALES, ...DAUGHTERS],

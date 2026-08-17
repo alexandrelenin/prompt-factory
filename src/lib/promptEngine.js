@@ -238,11 +238,25 @@ export function speechRole(speech) {
   return (speech?.speech_role || '').trim()
 }
 
+/** Prefixo dos rótulos de pool de acompanhante devolvidos por classifyScenarioPool. */
+export const COMPANION_POOL_PREFIX = 'companion:'
+
+/** Papel embutido num rótulo de pool ('companion:mother' → 'mother'); null se não for companion. */
+export function companionRoleOfPool(pool) {
+  return typeof pool === 'string' && pool.startsWith(COMPANION_POOL_PREFIX)
+    ? pool.slice(COMPANION_POOL_PREFIX.length)
+    : null
+}
+
 /**
  * PF-3 — de qual pool de fala este cenário precisa?
  *
- *   'general'  → pool normal (voz do protagonista)
- *   'daughter' → pool da filha (spec companion + acompanhante falando)
+ *   'general'            → pool normal (voz do protagonista)
+ *   'companion:<papel>'  → pool do acompanhante daquele papel (`companion:daughter`,
+ *                          `companion:mother`, …). PF-3C: o rótulo carrega o PAPEL
+ *                          porque quem consome precisa contar/provar no pool CERTO —
+ *                          um 'daughter' genérico faria a cena da mãe parecer viável
+ *                          só porque existe fala de filha.
  *   'conflict' → cenário declara `speaker='main'` sob spec companion. É erro de DADO:
  *                o motor fail-close nele e nunca gera. Quem faz preflight de capacidade
  *                tem que tratá-lo como inutilizável, senão promete slot que não sai.
@@ -257,7 +271,58 @@ export function classifyScenarioPool(scenario, technicalSpecs) {
     || pickDefaultTechSpec(technicalSpecs)
   if (!spec) return 'none'
   if (!isCompanionSpec(spec)) return 'general'
-  return resolveSpeaker(scenario) === 'companion' ? 'daughter' : 'conflict'
+  return resolveSpeaker(scenario) === 'companion'
+    ? `${COMPANION_POOL_PREFIX}${resolveCompanionRole(scenario)}`
+    : 'conflict'
+}
+
+/**
+ * PF-3C — quais pools estão EM JOGO para um conjunto de cenários?
+ *
+ * Extraído do `checkPool` do BulkGenerator para que o preflight e o motor leiam a
+ * MESMA regra (a doutrina da PF-3: cinco cópias divergentes do mesmo filtro foram,
+ * literalmente, cinco achados do Codex). 'conflict' e 'none' não entram: o motor
+ * fail-close neles, então contar capacidade por eles é prometer slot que não sai.
+ *
+ * @returns {{ general: boolean, companionRoles: string[] }}
+ */
+export function poolsInPlay(scenarios, technicalSpecs) {
+  const classes = (scenarios || []).map(s => classifyScenarioPool(s, technicalSpecs))
+  const roles = []
+  for (const c of classes) {
+    const role = companionRoleOfPool(c)
+    if (role && !roles.includes(role)) roles.push(role)
+  }
+  return { general: classes.includes('general'), companionRoles: roles }
+}
+
+/**
+ * PF-3C — capacidade de falas de uma página, modelada como o motor a enxerga.
+ *
+ * Só entra o pool que ALGUM cenário viável da página exige: contar tudo junto inflava
+ * a capacidade (o aviso de pool baixo não aparecia e a geração dropava slots em
+ * silêncio); contar só o pool geral subconta (uma página com cena de mãe e falas de
+ * mãe frescas apareceria como "0 de N" e abriria o modal de repetição à toa).
+ *
+ * @param {object} o
+ * @param {Array} o.speeches — já filtradas por status/idioma pelo chamador
+ * @param {Array} o.scenarios — cenários candidatos da página
+ * @param {Array} o.technicalSpecs
+ * @param {string} o.archetype — arquétipo da persona (específicas primeiro, genéricas depois)
+ */
+export function capacityPool({ speeches, scenarios, technicalSpecs, archetype }) {
+  const { general, companionRoles } = poolsInPlay(scenarios, technicalSpecs)
+  const todas = speeches || []
+  const porArchetype = (arr) => [
+    ...arr.filter(s => s.archetype === archetype),
+    ...arr.filter(s => !s.archetype),
+  ]
+  const pool = []
+  if (general) pool.push(...porArchetype(todas.filter(s => !isCompanionSpeech(s))))
+  for (const role of companionRoles) {
+    pool.push(...porArchetype(todas.filter(s => speechRole(s) === role)))
+  }
+  return pool
 }
 
 /**
@@ -811,7 +876,7 @@ export function generateSlotPrompt({
       // devolveria "viável" para uma cena de mãe só porque há fala de filha.
       memoViab.set(s, (pool === 'conflict' || pool === 'none')
         ? false
-        : selecionarFalas(pool === 'general' ? null : resolveCompanionRole(s)).availableSpeeches.length > 0)
+        : selecionarFalas(companionRoleOfPool(pool)).availableSpeeches.length > 0)
     }
     return memoViab.get(s)
   }

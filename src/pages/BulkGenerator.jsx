@@ -7,7 +7,7 @@ import { checkForbiddenWords } from '../lib/reviewerUtils'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec, isNonSolo, isCompanionSpeech, classifyScenarioPool } from '../lib/promptEngine'
+import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec, isNonSolo, isCompanionSpeech, poolsInPlay, capacityPool } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2, Scissors, ClipboardList } from 'lucide-react'
 
@@ -127,6 +127,10 @@ export default function BulkGenerator() {
     return [formatDate(new Date())]
   }
 
+  // PF-3C: rótulo PT-BR dos papéis de acompanhante no modal de pool. Papel novo sem
+  // rótulo aqui aparece com o próprio valor (degrada, não quebra).
+  const PAPEL_LABEL = { daughter: 'filha', mother: 'mãe' }
+
   // WR-03: accepts optional usedIdsSeed (Set of PB ids) for accurate eligibility check.
   // Falls back to s.use_count === 0 when seed is not available (e.g. PB fetch failed).
   function checkPool(pagesToGenerate, qty, usedIdsSeed = null) {
@@ -139,36 +143,27 @@ export default function BulkGenerator() {
       // BOTH count toward eligibility — generics now top-up when the archetype-specific
       // ones are exhausted by dedup (mirrors generateSlotPrompt's pickLadder specific-first
       // then generic-top-up; see promptEngine.js poolSpeeches union).
-      // PF-3: existem DOIS pools de fala, e a capacidade real depende de quais
-      // cenários a página consegue usar. Contar tudo junto inflava a capacidade
-      // (o aviso de pool baixo não aparecia e a geração dropava slots em silêncio);
-      // contar só o pool geral subconta (uma página com cenário companion e falas da
-      // filha frescas apareceria como "0 de N" e abriria o modal de repetição à toa).
-      // Então modela-se igual ao motor: só entra o pool que algum cenário viável exige.
+      // PF-3 / PF-3C: existe mais de UM pool de fala (geral + um por papel de
+      // acompanhante), e a capacidade real depende de quais cenários a página
+      // consegue usar. Contar tudo junto inflava a capacidade (o aviso de pool baixo
+      // não aparecia e a geração dropava slots em silêncio); contar só o pool geral
+      // subconta (uma página com cena de mãe e falas de mãe frescas apareceria como
+      // "0 de N" e abriria o modal de repetição à toa).
+      // `capacityPool`/`poolsInPlay` moram no promptEngine e usam o MESMO
+      // classificador do motor — preflight e geração têm que concordar (cópia local
+      // divergente da regra foi, na PF-3, cinco achados do Codex).
       const matchScenarios = scenarios.filter(s => s.archetype === persona.archetype)
       const fallbackScenarios = scenarios.filter(s => !s.archetype)
       const poolScenarios = matchScenarios.length > 0 ? matchScenarios : fallbackScenarios
-      // classifyScenarioPool é o MESMO classificador que o motor usa para escolher
-      // candidato — preflight e geração têm que concordar. 'conflict' (speaker='main'
-      // sob spec companion) e 'none' não contam capacidade nenhuma: o motor fail-close
-      // neles, então prometer slot por causa deles é prometer o que não sai.
-      const poolDoCenario = poolScenarios.map(s => classifyScenarioPool(s, technicalSpecs))
-      const temCenarioCompanion = poolDoCenario.includes('daughter')
-      const temCenarioComum = poolDoCenario.includes('general')
+      const { companionRoles } = poolsInPlay(poolScenarios, technicalSpecs)
 
       const allActive = (speechesRaw ?? []).filter(s =>
         s.status === 'active' && s.language === page.language
       )
-      const gerais = allActive.filter(s => !isCompanionSpeech(s))
-      const filhas = allActive.filter(isCompanionSpeech)
-      const porArchetype = (arr) => [
-        ...arr.filter(s => s.archetype === persona.archetype),
-        ...arr.filter(s => !s.archetype),
-      ]
-      const pool = [
-        ...(temCenarioComum ? porArchetype(gerais) : []),
-        ...(temCenarioCompanion ? porArchetype(filhas) : []),
-      ]
+      const pool = capacityPool({
+        speeches: allActive, scenarios: poolScenarios, technicalSpecs,
+        archetype: persona.archetype,
+      })
 
       // Eligible = speeches in the engine pool that have not been used yet.
       // Use fresh PB seed when available (same source of truth as the engine) to avoid
@@ -180,12 +175,15 @@ export default function BulkGenerator() {
       const needed = qty > 0 ? qty : (page.daily_video_goal || 5)
       if (eligible.length < needed) {
         // PF-3: quebrar por pool para o operador saber DE ONDE falta fala — o modal
-        // dizia só um número agregado, e com dois pools isso vira adivinhação.
+        // dizia só um número agregado, e com vários pools isso vira adivinhação.
+        // PF-3C: a quebra é por PAPEL (filha, mãe, …), não mais "geral × filha".
         gaps.push({
           pageName: page.page_name, available: eligible.length, needed,
           geral: eligible.filter(s => !isCompanionSpeech(s)).length,
-          filha: eligible.filter(isCompanionSpeech).length,
-          usaCompanion: temCenarioCompanion,
+          porPapel: companionRoles.map(role => ({
+            role, count: eligible.filter(s => (s.speech_role || '').trim() === role).length,
+          })),
+          usaCompanion: companionRoles.length > 0,
         })
       }
     }
@@ -1088,7 +1086,8 @@ export default function BulkGenerator() {
                   </div>
                   {gap.usaCompanion && (
                     <div className="text-xs text-gray-500 mt-0.5">
-                      protagonista: {gap.geral} · filha (companion): {gap.filha}
+                      protagonista: {gap.geral}
+                      {(gap.porPapel ?? []).map(p => ` · ${PAPEL_LABEL[p.role] ?? p.role} (companion): ${p.count}`)}
                     </div>
                   )}
                 </div>
