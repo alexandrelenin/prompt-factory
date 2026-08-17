@@ -182,7 +182,10 @@ Copiadas do PRD §5 e dos planos aprovados. Todo requisito de tarefa inclui esta
 - **Não tocar na doutrina de CTA** (PF-1, em prod). Fora do escopo de todas as etapas.
 - **Não mudar o provider ativo** (`mimo-v2.5-pro`) sem medir antes.
 - **Não ligar D10** (`AUTOPOST_DIRECT_PUBLISH`) — decisão do Alex, fora deste PRD.
-- **Não forjar metadados de câmera** na higienização (compliance, D8) — e não remover C2PA/IPTC.
+- 🚨 **CONTESTADA — pergunte ao Alex antes da E2.** ~~**Não forjar metadados de câmera** na
+  higienização (compliance, D8)~~ — adendos não commitados em `PF6-higienizador.plan.md` e
+  `PRD-EXECUCAO-2026-08-16.md` **revertem isto** com evidência de produção (25 comentários vs 0).
+  Ver o Passo 2 da E2. O resto do item abaixo segue valendo enquanto não houver decisão:
   ⚠️ O **handoff antigo** da PF-6 (§3 item 6) manda forjar iPhone 15 Pro: está **obsoleto**. O
   **plano** (`PF6-higienizador.plan.md:267`) já registra a decisão do Alex de 15/08 de não
   forjar. Reexaminado e reconfirmado em 16/08 — ver E2, passo 2.
@@ -323,7 +326,36 @@ intocado, parâmetros idênticos em todo lote, duas identidades de câmera).
 cd /home/alex/projects/prompt-factory && git checkout main && git checkout -b pf-6-higienizador
 ```
 
-- [ ] **Passo 2 — ✅ Metadados: questão já FECHADA, não reabrir**
+- [ ] **Passo 2 — 🚨 PARE: a questão do metadado FOI REABERTA e os documentos se CONTRADIZEM**
+
+> **Achado em 16/08, ao fechar a E1 — não resolva sozinho, é decisão do Alex.**
+>
+> Existem, **não commitados** na working tree, dois adendos que **revertem** a decisão que o
+> resto deste passo descreve:
+>
+> - `docs/plans/PF6-higienizador.plan.md` — adendo no topo: *"o PF-6 **VOLTA a forjar
+>   identidade de câmera** no padrão Weuker (`Make=Apple` / `iPhone 15 Pro` + copyright via
+>   exiftool)"*, com evidência de produção: post do Weuker higienizado = **25 comentários /
+>   22 reações**; 24+ posts do yesbot sem higienização real = **0 / 0**.
+> - `docs/plans/PRD-EXECUCAO-2026-08-16.md` §5 — a restrição virou *"D8 REVISTA … forjar
+>   identidade de câmera **VOLTOU ao escopo**"*.
+>
+> Ou seja: **o texto abaixo (e a restrição de §2) está OBSOLETO se esses adendos valem.** Eles
+> chegaram depois que este plano foi escrito e trazem medição de produção, que o reexame de
+> 16/08 registrado abaixo não tinha — o argumento "sem mecanismo / experimento natural nulo"
+> foi construído sem esse dado.
+>
+> **Antes de despachar a E2, pergunte ao Alex qual das duas vale**, e alinhe §2, este passo e
+> o prompt do Passo 3 à resposta. Despachar o subagente com os documentos brigando entre si
+> entrega a coisa errada com convicção — o prompt do Passo 3 hoje manda *não* forjar e diz que
+> reabrir "não é sua decisão".
+>
+> *(Os dois arquivos seguem sem commit; não os commitei porque a decisão não é minha.)*
+
+<details>
+<summary>Texto anterior do Passo 2 (mantido para referência — pode estar obsoleto)</summary>
+
+**✅ Metadados: questão já FECHADA, não reabrir**
 
 Verificado em 16/08: o **plano já está alinhado ao PRD** — não há conflito a resolver.
 `PF6-higienizador.plan.md:267` registra *"Duas identidades de câmera — **Decisão do Alex
@@ -353,6 +385,8 @@ diferencial dele?"). **Resposta: não.** Em uma linha cada:
 ⚠️ **Se alguém quiser reabrir isto de novo**, `PF6-higienizador.plan.md:318` já exige nova
 aprovação explícita. O que *é* clonagem legítima do que ele faz continua no escopo: crop sem
 encolher, tratamento de áudio, parâmetros variáveis por arquivo e duração variada.
+
+</details>
 
 - [ ] **Passo 3 — Despachar o subagente** (prompt verbatim)
 
