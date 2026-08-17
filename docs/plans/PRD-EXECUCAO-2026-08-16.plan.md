@@ -182,10 +182,10 @@ Copiadas do PRD §5 e dos planos aprovados. Todo requisito de tarefa inclui esta
 - **Não tocar na doutrina de CTA** (PF-1, em prod). Fora do escopo de todas as etapas.
 - **Não mudar o provider ativo** (`mimo-v2.5-pro`) sem medir antes.
 - **Não ligar D10** (`AUTOPOST_DIRECT_PUBLISH`) — decisão do Alex, fora deste PRD.
-- 🚨 **CONTESTADA — pergunte ao Alex antes da E2.** ~~**Não forjar metadados de câmera** na
-  higienização (compliance, D8)~~ — adendos não commitados em `PF6-higienizador.plan.md` e
-  `PRD-EXECUCAO-2026-08-16.md` **revertem isto** com evidência de produção (25 comentários vs 0).
-  Ver o Passo 2 da E2. O resto do item abaixo segue valendo enquanto não houver decisão:
+- ✅ **RESOLVIDA em 17/08 pelo Alex: o PF-6 FORJA a identidade de câmera** (`Make=Apple` /
+  `iPhone 15 Pro` + copyright), seguindo a receita do app do Weuker. O lote de hoje existe para
+  **medir** se isso faz diferença. Ver o Passo 2 da E2. ~~Não forjar metadados de câmera~~ está
+  revogado. Segue valendo do item original:
   ⚠️ O **handoff antigo** da PF-6 (§3 item 6) manda forjar iPhone 15 Pro: está **obsoleto**. O
   **plano** (`PF6-higienizador.plan.md:267`) já registra a decisão do Alex de 15/08 de não
   forjar. Reexaminado e reconfirmado em 16/08 — ver E2, passo 2.
@@ -326,7 +326,39 @@ intocado, parâmetros idênticos em todo lote, duas identidades de câmera).
 cd /home/alex/projects/prompt-factory && git checkout main && git checkout -b pf-6-higienizador
 ```
 
-- [ ] **Passo 2 — 🚨 PARE: a questão do metadado FOI REABERTA e os documentos se CONTRADIZEM**
+- [x] **Passo 2 — ✅ DECIDIDO pelo Alex em 17/08: FORJA a identidade de câmera**
+
+> **Decisão do Alex (17/08), encerrando a questão:** *"vamos rodar um teste hoje para saber se
+> faz ou não diferença forjar a câmera. hoje a ideia é seguir o que o app do Weuker faz e ele
+> forja a câmera."*
+>
+> Ou seja: **o adendo de 16/08 vale.** O PF-6 implementa a receita completa do Weuker — crop e
+> re-encode com alteração de geometria **mais** `exiftool` escrevendo `Make=Apple` /
+> `Model=iPhone 15 Pro` / `Copyright`. O objetivo do lote de hoje é justamente **medir** se o
+> metadado move o ponteiro; portanto o script tem que escrever o metadado, senão não há o que medir.
+>
+> Isto **substitui** o texto anterior deste passo (reproduzido abaixo), que mandava não forjar.
+>
+> **Três defeitos que eu corrigi no `PF6-higienizador.plan.md` em 17/08** — os três quebrariam o
+> teste de hoje, e vieram de o adendo ter atualizado a prosa sem atualizar as partes executáveis:
+>
+> 1. **`apt install -y ffmpeg exiftool` falha.** No Debian/Ubuntu não existe pacote `exiftool`
+>    (`apt-cache policy exiftool` no druska → `Candidate: (none)`). O pacote é
+>    **`libimage-exiftool-perl`** (12.76 disponível no druska). Corrigido no §4 item 3.
+> 2. **O script nunca chamava o exiftool.** O cabeçalho declarava que forjava; o corpo só tinha a
+>    chamada do `ffmpeg`. Todo o lote sairia sem `Make`/`Model` e o critério F6(c) falharia em
+>    100%. Adicionei a etapa entre o `ffmpeg` e a validação, com **falha bloqueando o move** —
+>    vídeo sem identidade passa despercebido no lote, o que é pior do que não entregar.
+> 3. **Duas linhas obsoletas** ainda diziam *"exiftool não é mais instalado"* e *"sem exiftool no
+>    pipeline"*. Marcadas como obsoletas.
+>
+> **O que continua fora do escopo:** remover proveniência C2PA/IPTC (sem wipe ativo) e
+> `SEND_AI_DISCLOSURE`, que segue `false` por decisão separada do MASTER_PLAN.
+
+<details>
+<summary>Texto anterior deste passo (OBSOLETO — mandava não forjar; mantido só como histórico)</summary>
+
+**🚨 A questão do metadado foi reaberta e os documentos se contradiziam**
 
 > **Achado em 16/08, ao fechar a E1 — não resolva sozinho, é decisão do Alex.**
 >
@@ -398,13 +430,22 @@ Leia o plano na íntegra antes de escrever qualquer linha. Ele é a autoridade t
 ENTREGA: repo novo em ~/projects/higienizador/ (git init, commits conforme avança), com o
 script de higienização em lote e seu README.
 
-METADADOS — questão FECHADA, não reabra e não "melhore" (plano §2.1, §267, §318; PRD §5):
-o script NÃO escreve identidade de câmera (nada de exiftool com Make/Model, seja Apple,
-iPhone 15 Pro, Samsung A25 ou qualquer outra) e NÃO remove proveniência C2PA/IPTC — a
-origem de IA é DECLARADA no envio (D8). O -map_metadata -1 foi removido de propósito na 2ª
-rodada de revisão. exiftool não é dependência de instalação. Se você achar que forjar câmera
-ajudaria: já foi reexaminado em 16/08 e rejeitado (sem mecanismo, experimento natural nulo,
-risco page-level em 106 páginas). Reabrir exige aprovação nova do Alex — não é sua.
+METADADOS — o script FORJA identidade de câmera. Decisão do Alex de 17/08, encerrada:
+seguir a receita do app do Weuker, que forja. O script DEVE escrever, via exiftool,
+Keys:Make="Apple", Keys:Model="iPhone 15 Pro" e Keys:Copyright, entre o ffmpeg e a validação
+ffprobe, e a FALHA dessa etapa tem que BLOQUEAR o move do arquivo (vídeo sem identidade
+passa despercebido no lote — pior que não entregar). O objetivo do lote de hoje é MEDIR se o
+metadado faz diferença; sem a escrita não há o que medir.
+
+Duas armadilhas já corrigidas no plano, não as reintroduza:
+- o pacote apt é `libimage-exiftool-perl`, NÃO `exiftool` (este não existe no Debian/Ubuntu;
+  `apt install exiftool` falha). O binário é que se chama exiftool.
+- o plano já traz a chamada do exiftool no corpo do script; antes só a tinha no comentário
+  de cabeçalho, e todo o lote saía sem Make/Model.
+
+O que segue FORA do escopo: remover proveniência C2PA/IPTC (sem wipe ativo; o
+-map_metadata -1 foi removido de propósito) e SEND_AI_DISCLOSURE, que continua false por
+decisão separada do MASTER_PLAN.
 
 Os furos que VOCÊ corrige continuam valendo integralmente:
 - crop SEM encolher (crop=iw-8:ih-8,scale de volta — mantém 720x1280)

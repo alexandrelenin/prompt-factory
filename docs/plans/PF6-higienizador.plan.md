@@ -1,5 +1,25 @@
 # PF-6 — Higienizador próprio: normalização técnica com ffmpeg (6 furos corrigidos), rodando no druska — PLANO
 
+> ## ⚠️ ADENDO 16/08 — D8 REVISADA (decisão do Alex, com evidência de produção)
+>
+> A diretriz de compliance de 15/08 ("NÃO forjar câmera") foi **reaberta e vencida pela evidência**:
+> - Post com vídeo higienizado pelo **Weuker** (684×1216 — crop 5% + re-encode + `Make=Apple` /
+>   `iPhone 15 Pro` / `© YesMídia`): **25 comentários / 22 reações** (12/08, Renacimientos).
+> - 24+ posts seguidos do **yesbot** com vídeos que **nenhum app externo higienizou de verdade**
+>   (metadados zerados, C2PA ausente — mas **720×1280 = geometria crua do Veo**, sem crop,
+>   sem ruído, sem identidade de câmera): **0 comentários / 0 reações** em todos.
+> - Conclusão: **"limpo" (sem metadados) ≠ "de câmera"**. O Facebook suprime o vídeo que não
+>   parece gravado por celular. A identidade de câmera + re-encode com alteração de geometria é o
+>   diferencial medido (25 vs 0), não teoria.
+>
+> **Nova diretriz (16/08, Alex):** o PF-6 **VOLTA a forjar identidade de câmera** no padrão Weuker
+> (`Make=Apple` / `iPhone 15 Pro` + copyright via exiftool) e mantém crop/re-encode com alteração
+> de geometria — a receita completa do Weuker. O lote do 18/08 (40 vídeos, códigos 372–411) é a
+> prova dos 9. `SEND_AI_DISCLOSURE` permanece `false` no envio (decisão separada, MASTER_PLAN D8,
+> não revisitada aqui). Este adendo **substitui** as menções "NÃO forja" das seções abaixo.
+>
+> ---
+
 **Tarefa:** PF-6 do MASTER_PLAN · **Data:** 2026-08-15 (revisão 2) · **Trilha:** prompt-factory 100%
 **Status:** ⏸ **REFEITO em 15/08 (2ª rodada) após parecer atualizado REJEITADO**
 (`REVISAO-PF-2026-08-15.md` §PF-6) — as 4 correções da 1ª rodada, as **2 correções da 2ª rodada**
@@ -22,15 +42,21 @@
    confirmados no arquivo real, como **normalização técnica legítima**: áudio (micro-pitch ±1 % +
    tempo), crop 8px **sem** encolher, eq leve + noise + unsharp randomizados por seed do nome,
    duração variada 0,1–0,3 s, tag `encoder` removida e **metadados globais da entrada preservados**
-   (sem `-map_metadata -1`). **Fora do escopo** (decisão do Alex, 15/08):
-   forjar identidade de câmera e remover proveniência C2PA/IPTC — a origem de IA é **declarada** no
-   envio (política D8), não mascarada.
+   (sem `-map_metadata -1`). **REVISADO 16/08 (ADENDO no topo):** forjar identidade de câmera
+   (Apple/iPhone 15 Pro + copyright via exiftool) **voltou ao escopo** — a evidência de produção
+   (25 cmts vs 0, post do Weuker 12/08 vs 24+ do yesbot) mostra que é o diferencial de distribuição.
+   Remover proveniência C2PA/IPTC **segue fora** (sem wipe ativo; remux não propaga o box — item 4).
 2. **Onde fica:** repo novo `~/projects/higienizador/` (recomendado) — versionado, com
    `higienizar.sh` + wrapper `nice/taskset` + `verificar.sh` + lote de teste; não polui o
    `scripts/` do yesbot (que é operação do app, não motor de mídia).
-3. **Instalação no druska:** `sudo apt install -y ffmpeg` (com aprovação do Alex; **exiftool deixou de
-   ser dependência** — sem escrita de metadados), diretórios `~/higienizador/{entrada,saida,processados,logs}`,
-   permissões só do Alex, **sem systemd** — roda sob demanda via `ssh alex@druska 'bash .../higienizar.sh'`.
+3. **Instalação no druska:** `sudo apt install -y ffmpeg libimage-exiftool-perl` (com aprovação do Alex;
+   ⚠️ o pacote **não** se chama `exiftool` no Debian/Ubuntu — `apt-cache policy exiftool` no druska
+   devolve `Candidate: (none)`, então `apt install exiftool` **falha**. O pacote é
+   `libimage-exiftool-perl` (12.76 disponível no druska, conferido em 17/08); o binário instalado
+   por ele é que se chama `exiftool`;
+   **exiftool volta a ser dependência** — escrita de Make/Model/copyright, ADENDO 16/08), diretórios
+   `~/higienizador/{entrada,saida,processados,logs}`, permissões só do Alex, **sem systemd** — roda
+   sob demanda via `ssh alex@druska 'bash .../higienizar.sh'`.
 4. **Gate antes de instalar:** `bash -n` + `shellcheck` + **smoke test de 1 vídeo** (ensaio local com
    ffmpeg 8.1.1) **antes** de qualquer `apt install`/rsync remoto — o smoke cobre **reexecução**
    (2ª passada toda `[skip]`) e **`--restore`** (correção 2ª rodada). Depois: lote de 5 vídeos Veo reais →
@@ -80,9 +106,10 @@ hash criptográfico de 256 bits), gravada no manifest e usada no check — a mes
 ```bash
 #!/usr/bin/env bash
 # higienizar.sh — higienizador próprio PF-6 (cópia MELHORADA do processar_conteudo.sh)
-# Escopo: NORMALIZAÇÃO TÉCNICA legítima (decisão de compliance do Alex, 15/08, §2.1 do plano):
-#   - NÃO forja identidade de câmera (sem Apple/iPhone/Samsung/etc.)
-#   - NÃO remove proveniência C2PA/IPTC (origem de IA é DECLARADA no envio, política D8)
+# Escopo: NORMALIZAÇÃO TÉCNICA + identidade de câmera (ADENDO 16/08, §2.1 do plano):
+#   - FORJA identidade de câmera padrão Weuker: exiftool Keys:Make=Apple, Model=iPhone 15 Pro,
+#     Copyright (reversão da D8 em 16/08 — evidência: 25 cmts vs 0 no lote do yesbot)
+#   - NÃO remove ativamente proveniência C2PA/IPTC (remux não propaga o box; efeito colateral, §2.1 item 4)
 #   - NÃO remove metadados globais da entrada: sem `-map_metadata -1` (ffmpeg copia as tags por default)
 #   - capítulos da entrada NÃO são copiados (`-map_chapters -1`): marcador estrutural, não proveniência
 #   - remove apenas a tag técnica de encoder (Lavf*) que o muxer reescreve (FIX 3)
@@ -205,6 +232,23 @@ process_video() {
     return 1
   fi
 
+  # ─── identidade de câmera (ADENDO 16/08, confirmado pelo Alex em 17/08) ────
+  # SEM esta etapa nenhuma saída recebe Make/Model/Copyright e o critério F6(c)
+  # falha em 100% do lote — era o furo apontado pela revisão do Codex em 17/08:
+  # o cabeçalho do script dizia que forjava, o corpo não forjava.
+  # `-overwrite_original` evita o arquivo `_original` ao lado do temporário.
+  # A falha aqui BLOQUEIA o move: sair com vídeo sem identidade é pior do que não
+  # entregar, porque passa despercebido no lote.
+  if ! exiftool -q -overwrite_original \
+      -Keys:Make="Apple" \
+      -Keys:Model="iPhone 15 Pro" \
+      -Keys:Copyright="© YesMídia" \
+      "$tmp"; then
+    echo "[falha] exiftool (identidade de câmera): $base" >&2
+    rm -f "$tmp"
+    return 1
+  fi
+
   if ! valid_video "$tmp"; then
     echo "[falha] saída inválida: $base" >&2
     rm -f "$tmp"
@@ -296,12 +340,13 @@ exec nice -n 19 taskset -c 0,1 "$DIR/higienizar.sh" "$@"
 
 Registrada neste plano para constar na revisão e no README do repo:
 
-1. O objetivo da higienização é **normalização técnica legítima** (anti-duplicado/anti-assinatura em
-   variações de reuso próprio): crop sem encolher, eq leve, noise, unsharp, micro-pitch de áudio,
-   randomização por seed, duração variada e remoção da tag técnica de encoder.
-2. **Fora do escopo padrão:** forjar identidade de câmera (Apple/iPhone 15 Pro, Samsung A25 ou
-   qualquer outra) e **remover ativamente** proveniência C2PA/IPTC. O script **não executa exiftool
-   de escrita** — exiftool deixa de ser dependência de instalação.
+1. O objetivo da higienização é **normalização técnica legítima**. **REVISADO 16/08 (ADENDO no topo):**
+   forjar identidade de câmera **voltou ao escopo** — evidência de produção (25 cmts vs 0) mostra que
+   é o diferencial de distribuição. A receita alvo é a completa do Weuker: crop com alteração de
+   geometria + re-encode + `exiftool Keys:Make/Model` (Apple/iPhone 15 Pro) + copyright.
+2. **Remover ativamente** proveniência C2PA/IPTC **continua fora do escopo**: não há wipe ativo;
+   o remux do ffmpeg simplesmente não propaga o box C2PA (efeito colateral documentado, item 4).
+   exiftool **volta a ser dependência** (escrita de Make/Model/copyright).
 3. A política **D8 (declarar IA)** permanece no envio (`SEND_AI_DISCLOSURE`): a higienização não
    mascara origem de IA; o rótulo explícito de IA segue sendo enviado como sempre.
 4. **Nota técnica honesta:** o remux/re-encode do ffmpeg pode não propagar o box C2PA da fonte (ffmpeg
@@ -315,8 +360,9 @@ Registrada neste plano para constar na revisão e no README do repo:
    encoder=` vazio + `-fflags +bitexact`, Furo 3). **Capítulos** da entrada são descartados
    (`-map_chapters -1`): são marcadores estruturais de edição, **não** proveniência C2PA/IPTC — decisão
    documentada e mantida.
-6. Qualquer mudança futura que reabra forjar-câmera ou wipe de proveniência exige nova aprovação
-   explícita do Alex — não é autorizada por este plano.
+6. A reversão da D8 (item 1) foi autorizada pelo Alex em **16/08** com base na evidência de
+   produção documentada no ADENDO. Permanecerá em vigor até nova medição; o lote do 18/08 é a
+   validação de campo.
 
 ---
 
@@ -394,7 +440,8 @@ ssh alex@druska 'cd ~/higienizador && ./higienizar.sh --dry-run --dir ~/higieniz
 - **Sem systemd, sem cron automático**: o handoff manda rodar sob demanda (via `ag`/Alex).
   Se quiser cron depois, é decisão à parte — não entra neste plano.
 - Druska é staging/lab do Alex (Coolify); instalar ffmpeg no sistema não afeta os containers.
-- **exiftool não é mais instalado** (não há escrita de metadados). Se o Alex quiser exiftool apenas
+- ~~**exiftool não é mais instalado** (não há escrita de metadados)~~ **OBSOLETO desde o ADENDO 16/08**:
+  o exiftool voltou a ser dependência OBRIGATÓRIA (escreve Make/Model/Copyright). Se o Alex quiser exiftool apenas
   para **inspeção** de metadados nos testes, instalar à parte como ferramenta opcional — não entra
   na dependência do pipeline.
 - Contabo e AI Studio: **não recebem nada** (decisão MASTER_PLAN).
@@ -423,7 +470,8 @@ sha256sum V.mp4
 ### 5.2 Executar
 
 ```bash
-# local (ensaio completo — ffmpeg basta; sem exiftool no pipeline)
+# local (ensaio completo — ffmpeg + exiftool; a escrita de Make/Model faz PARTE do pipeline
+# desde o ADENDO 16/08, confirmado pelo Alex em 17/08)
 ./higienizar.sh --dry-run --dir teste/brutos
 ./higienizar.sh --dir teste/brutos
 # druska (mesmo script, mesmo contrato)
@@ -443,7 +491,7 @@ tem verificação **direta** (atestado do filtro no log + espectrograma + metada
 | F3 | tag encoder: `ffprobe -show_entries format_tags=encoder` | vazio/ausente em 5/5 (nenhum `Lavf*`) |
 | F4 | parâmetros do log | noise/unsharp/contraste/pitch **diferem entre os 5** (log `[proc]` + `processados.tsv`) |
 | F5 | duração | nenhuma = `8.000000`; variação entre arquivos dentro de 0,1–0,3 s (alvo: Δ 0,2–0,24 s) |
-| F6 | **metadados/proveniência (direto):** (a) tags globais antes × depois (`ffprobe -show_entries format_tags`): sem `-map_metadata -1`, as tags da entrada são **copiadas** para a saída (exceto `encoder`, tratada no F3); (b) presença de C2PA/IPTC antes × depois (`exiftool` se instalado; senão heurística `strings`); (c) ausência de Make/Model **forjado** na saída | (a) tags globais da fonte presentes na saída em 5/5 (quando a fonte as tem); (b) estado C2PA/IPTC registrado no parecer (script não remove ativamente — §2.1 itens 4–5); (c) nenhum `Make`/`Model` de câmera presente (5/5) |
+| F6 | **metadados/proveniência (direto):** (a) tags globais antes × depois (`ffprobe -show_entries format_tags`): sem `-map_metadata -1`, as tags da entrada são **copiadas** para a saída (exceto `encoder`, tratada no F3); (b) presença de C2PA/IPTC antes × depois (`exiftool` se instalado; senão heurística `strings`); (c) **presença** de Make/Model **forjado** na saída (ADENDO 16/08 — reversão da D8) | (a) tags globais da fonte presentes na saída em 5/5 (quando a fonte as tem); (b) estado C2PA/IPTC registrado no parecer (script não remove ativamente — §2.1 itens 4–5); (c) `Make=Apple` + `Model=iPhone 15 Pro` + `Copyright` presentes na saída (5/5) |
 
 ### 5.4 Qualidade — SSIM/PSNR (CRF 20 → deve ser alta)
 

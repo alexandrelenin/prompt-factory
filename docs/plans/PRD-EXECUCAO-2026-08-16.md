@@ -59,7 +59,11 @@ seguindo um planejador (GSD-style). Alex + Hermes passam o PRD e focam em outra 
 - Não tocar na doutrina de CTA já aprovada (PF-1 em prod).
 - Não mudar o provider ativo (mimo-v2.5-pro) sem medir antes.
 - Não ligar D10 (AUTOPOST_DIRECT_PUBLISH) — é decisão do Alex, separada deste PRD.
-- Não forjar metadados de câmera na higienização (decisão de compliance, D8).
+- ⚠️ D8 REVISTA em 16/08 (ADENDO no plano PF-6): forjar identidade de câmera (Apple/iPhone 15 Pro)
+  **VOLTOU ao escopo** da higienização — evidência de produção (25 cmts vs 0, post do Weuker
+  12/08 vs 24+ do yesbot). O PF-6 deve implementar a receita completa do Weuker
+  (crop/re-encode + exiftool Make/Model/copyright). `SEND_AI_DISCLOSURE` permanece `false`
+  (decisão separada).
 - Não tocar no estoque de vídeos (decidido: usar estoque, gerador pausado).
 
 ## 6. Entregável final
