@@ -30,6 +30,11 @@
 export const SCENARIO_TYPE_TO_CAMERA_TYPE = {
   'solo': 'standard',
   'situational_character': 'companion',
+  // PF-3B — terceiro formato de selfie: o protagonista segura o telefone e FALA,
+  // com UM familiar em quadro, mudo e sem endereçar a câmera. Existe porque os 33
+  // cenários `FAM-*` descrevem isso e não a `Daughter Selfie` (onde quem fala é a
+  // filha e o pai é mudo). Ver docs/plans/PF3B-family-moment.plan.md.
+  'family_moment': 'family',
   'vehicle': 'vehicle',
   'movement': 'walk',
 }
@@ -39,10 +44,15 @@ export const SCENARIO_TYPE_TO_CAMERA_TYPE = {
  * descrição do cenário é coerente, não conflito:
  *   standard  → o protagonista segura o telefone (selfie clássico)
  *   companion → a acompanhante segura o telefone (selfie do casal/pai-filha)
+ *   family    → o protagonista segura o telefone com UM familiar em quadro (PF-3B)
  * Os demais (`walk`, `vehicle`, `dialogue`) são câmera externa/POV: a spec manda
  * `NEVER show any phone or device`, então a descrição não pode pedir selfie.
+ *
+ * ⚠️ `family` PRECISA estar aqui. As descrições dos 33 cenários `FAM-*` dizem
+ * "looks to the phone" / "laughs toward the phone"; sem esta entrada, ativar a
+ * spec "Family Moment Selfie" faz a guarda acusar os 33 de uma vez.
  */
-export const SELFIE_CAMERA_TYPES = ['standard', 'companion']
+export const SELFIE_CAMERA_TYPES = ['standard', 'companion', 'family']
 
 /**
  * Linguagem de selfie/telefone na descrição. Mesma regex da auditoria da PF-2
