@@ -7,7 +7,7 @@ import { checkForbiddenWords } from '../lib/reviewerUtils'
 import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec, isNonSolo } from '../lib/promptEngine'
+import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec, isNonSolo, isDaughterSpeech } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2, Scissors, ClipboardList } from 'lucide-react'
 
@@ -139,8 +139,12 @@ export default function BulkGenerator() {
       // BOTH count toward eligibility — generics now top-up when the archetype-specific
       // ones are exhausted by dedup (mirrors generateSlotPrompt's pickLadder specific-first
       // then generic-top-up; see promptEngine.js poolSpeeches union).
+      // PF-3: as falas da filha NÃO são capacidade do pool geral — o motor as exclui
+      // dele. Contá-las aqui inflaria a capacidade: o aviso de pool baixo não apareceria,
+      // o fluxo de repetidas não seria oferecido, e a geração dropava os slots do mesmo
+      // jeito, em silêncio. (P2 da 3ª rodada do Codex, 16/08.)
       const allActive = (speechesRaw ?? []).filter(s =>
-        s.status === 'active' && s.language === page.language
+        s.status === 'active' && s.language === page.language && !isDaughterSpeech(s)
       )
       const matchPool = allActive.filter(s => s.archetype === persona.archetype)
       const pool = [...matchPool, ...allActive.filter(s => !s.archetype)]
