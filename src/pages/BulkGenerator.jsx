@@ -178,7 +178,14 @@ export default function BulkGenerator() {
 
       const needed = qty > 0 ? qty : (page.daily_video_goal || 5)
       if (eligible.length < needed) {
-        gaps.push({ pageName: page.page_name, available: eligible.length, needed })
+        // PF-3: quebrar por pool para o operador saber DE ONDE falta fala — o modal
+        // dizia só um número agregado, e com dois pools isso vira adivinhação.
+        gaps.push({
+          pageName: page.page_name, available: eligible.length, needed,
+          geral: eligible.filter(s => !isDaughterSpeech(s)).length,
+          filha: eligible.filter(isDaughterSpeech).length,
+          usaCompanion: temCenarioCompanion,
+        })
       }
     }
     return gaps
@@ -883,6 +890,12 @@ export default function BulkGenerator() {
             {useAi && (
               <div className="mb-4 p-3 bg-brand-yellow/5 border border-brand-yellow/20 rounded-lg text-xs text-gray-400">
                 <span className="text-brand-yellow font-medium">IA ativa:</span> Antes de gerar, o sistema vai criar falas novas com GPT-4o-mini e salvar no banco. Custo: ~$0.002 por 50 falas.
+                {/* PF-3 §2.2 — limitação v1 declarada na UI, como o plano exige: as falas
+                    criadas pela IA entram no pool geral (voz do protagonista) e não são
+                    marcadas como fala da filha, então slots companion não as aproveitam. */}
+                <div className="mt-2 pt-2 border-t border-brand-yellow/20">
+                  <span className="text-brand-yellow font-medium">Slots companion (Daughter Selfie):</span> a IA não abastece esses slots — as falas geradas entram no pool do protagonista. Slots companion usam só as falas cadastradas na voz da filha.
+                </div>
               </div>
             )}
 
@@ -1067,9 +1080,16 @@ export default function BulkGenerator() {
             <p className="text-sm text-gray-400 mb-3">Algumas páginas não têm falas únicas suficientes:</p>
             <div className="space-y-1 mb-4">
               {poolGaps.map(gap => (
-                <div key={gap.pageName} className="flex justify-between text-sm py-1 border-b border-dark-700">
-                  <span className="text-gray-300">{gap.pageName}</span>
-                  <span className="text-brand-red font-medium">{gap.available} de {gap.needed}</span>
+                <div key={gap.pageName} className="py-1 border-b border-dark-700">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-300">{gap.pageName}</span>
+                    <span className="text-brand-red font-medium">{gap.available} de {gap.needed}</span>
+                  </div>
+                  {gap.usaCompanion && (
+                    <div className="text-xs text-gray-500 mt-0.5">
+                      protagonista: {gap.geral} · filha (companion): {gap.filha}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
