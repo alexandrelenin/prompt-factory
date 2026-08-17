@@ -30,10 +30,15 @@ Regras duras:
   • `--dry-run` é o PADRÃO. Escrever exige `--commit`.
   • Produção exige `PF3_PROD_OK=sim` (ou `PF1_PROD_OK=sim`) — ver `scripts/pf3_pb.py`.
     Host desconhecido conta como produção (fail-closed).
-  • Só PATCH de `scenario_type` e `speaker`. Nenhum DELETE, nenhum wipe, nenhum
-    outro campo — os ids `c_<id>` são compartilhados com o autopost do yesbot.
-  • Grava SEMPRE (inclusive no dry-run) o log de rollback com `scenario_type` e
-    `speaker` ORIGINAIS de cada id, em `docs/plans/pf3b-rollback/`.
+  • Só PATCH de `scenario_type`, `speaker` e — nos 8 listados em DESCRICOES —
+    `scenario_description`. Nenhum DELETE, nenhum wipe, nenhum outro campo — os ids
+    `c_<id>` são compartilhados com o autopost do yesbot.
+  • Grava SEMPRE (inclusive no dry-run) o log de rollback com `scenario_type`,
+    `speaker` e a `scenario_description` ORIGINAIS de cada id, em
+    `docs/plans/pf3b-rollback/`. O texto anterior só existe nesse log — o PocketBase
+    não versiona campo.
+  • O dry-run imprime ANTES e DEPOIS **inteiros** das 8 descrições reescritas: é o
+    único ponto em que dá para pegar um erro de conteúdo antes de virar vídeo.
   • Aborta se o PRIMEIRO PATCH for rejeitado.
   • Idempotente: quem já está no valor-alvo é pulado.
 
@@ -100,16 +105,95 @@ def checa_spec_family(token, url=None):
     print()
 
 
-def linha(r, tipo_novo, speaker_novo, commit):
+# ── Descrições reescritas: o FAMILIAR fica MUDO ──────────────────────────────
+#
+# Decisão do Alex (17/08): "não quero ninguém cantando; se tem isso, tá errado."
+#
+# A varredura dos 33 achou 8 registros cuja DESCRIÇÃO dá voz ao familiar — e a
+# re-tipagem para `family_moment` sozinha não resolve, ela AGRAVA: o motor passa a
+# fazer o protagonista falar (speaker='main') enquanto o texto do cenário manda o
+# familiar entregar a fala. É o defeito de origem da PF-3 invertido.
+#
+# Os 5 primeiros tinham `speaker='companion'` e o familiar ENTREGANDO a fala:
+# a filha adolescente cantando a fala como letra (FAM-MUS-02), o neto pequeno
+# dizendo a fala (FAM-MAG-03) e a mãe idosa falando (FAM-VIN-03/CAR-03/CHE-03).
+# Os 3 últimos só vocalizavam (squeal/giggle) ou punham o protagonista lendo em voz
+# alta ALÉM de falar à câmera — dois atos de voz em 8 segundos.
+#
+# Regra das reescritas, alinhada à spec "Family Moment Selfie":
+#   • o familiar está presente e caloroso, mas SILENCIOSO e sem endereçar a câmera;
+#   • o protagonista é a ÚNICA voz;
+#   • a mão livre do protagonista age dentro do gesto da cena (uma mão segura o
+#     telefone) — por isso "rests one hand on the keys" em vez de tocar piano.
+DESCRICOES = {
+    'FAM-MUS-02': (
+        'At sunset by a grand piano, a handsome musician rests one hand on the keys while his '
+        'teenage daughter sits quietly beside him, both bathed in amber light. She listens '
+        'without a word as he turns to the camera and speaks about the songs he wants her to carry.'
+    ),
+    'FAM-MAG-03': (
+        'In a plush luxury hotel suite lit by warm evening lamps, a silver-haired grandfather in '
+        'an open dress shirt holds a closed picture book in his lap with his small grandchild '
+        'nestled quietly against him. The child stays silent and sleepy at his side as he looks '
+        'to the camera and speaks about the bedtime stories he refuses to miss.'
+    ),
+    'FAM-VIN-03': (
+        'At early evening a long wooden table sits among the vines, where a silver-haired '
+        'winemaker rests a hand on his elderly mother\'s shoulder as lanterns glow around them. '
+        'She smiles quietly at his side, saying nothing, while he looks to the camera and speaks '
+        'about the harvest that raised him.'
+    ),
+    'FAM-CAR-03': (
+        'In a warm evening-lit porch, a silver-haired carpenter steadies a handmade rocking chair '
+        'as his elderly mother settles into it. She rocks gently in silence, her eyes bright, '
+        'while he crouches beside her, looks to the camera, and speaks about the hands that '
+        'taught him the trade.'
+    ),
+    'FAM-CHE-03': (
+        'At sunset in a cozy dining room, a silver-haired chef sets down a dish made from his '
+        'elderly mother\'s old recipe and rests a hand beside her plate. She takes the first bite '
+        'without a word, her eyes bright, as he leans toward the camera and speaks about the '
+        'recipes worth keeping.'
+    ),
+    'FAM-RAN-03': (
+        'In the afternoon at a sunlit corral, a silver-haired rancher lifts his small grandchild '
+        'onto a gentle pony, steadying them with a strong, careful arm. The child beams with '
+        'delight, silent and wide-eyed, as the grandfather laughs toward the phone about the joy '
+        'of a new generation.'
+    ),
+    'FAM-BOM-02': (
+        'In warm evening light outside the station, a handsome firefighter kneels as his little '
+        'daughter tries on his oversized helmet, grinning silently as it slips over her eyes. He '
+        'tilts it back to see her face, smiles at the camera, and speaks about protecting the '
+        'ones you love.'
+    ),
+    'FAM-ESC-03': (
+        'In a golden-hour parlor with soft linen curtains, a handsome writer holds his newly '
+        'published book open beside his elderly mother, who looks on with proud, glistening eyes. '
+        'He closes it, takes her hand, and tells the camera that every word was written for her.'
+    ),
+}
+
+
+def linha(r, tipo_novo, speaker_novo, commit, desc_nova=None):
     desc = ' '.join((r.get('scenario_description') or '').split())
     marca = 'PATCH' if commit else '[dry]'
     mudancas = [f'scenario_type: "{r.get("scenario_type", "")}" → "{tipo_novo}"']
     if speaker_novo is not None:
         mudancas.append(f'speaker: "{r.get("speaker", "")}" → "{speaker_novo or "(vazio)"}"')
+    if desc_nova:
+        mudancas.append('scenario_description: REESCRITA (familiar mudo)')
     print(f'  {marca} {r.get("scenario_code")} ({r["id"]})  ' + ' | '.join(mudancas))
     print(f'         {r.get("scenario_name")} | archetype={r.get("archetype") or "-"} '
           f'| time_of_day={r.get("time_of_day") or "-"}')
-    print(f'         desc: {desc[:200]}{"…" if len(desc) > 200 else ""}')
+    if desc_nova:
+        # Reescrita de texto TEM que ser revisada palavra a palavra: imprime as duas
+        # versões inteiras, sem truncar. É o único momento em que dá para pegar um
+        # erro de conteúdo antes de ele virar vídeo.
+        print(f'         ANTES:  {desc}')
+        print(f'         DEPOIS: {desc_nova}')
+    else:
+        print(f'         desc: {desc[:200]}{"…" if len(desc) > 200 else ""}')
 
 
 def main():
@@ -172,6 +256,12 @@ def main():
         # speaker='main' explícito já é o valor certo e fica como está.
         if (r.get('speaker') or '') == 'companion':
             corpo['speaker'] = ''
+        # Descrição reescrita para calar o familiar (ver DESCRICOES). Só entra no
+        # corpo se o texto atual for de fato diferente — assim o script é idempotente
+        # e um re-run não conta como mudança o que já foi aplicado.
+        nova = DESCRICOES.get(r.get('scenario_code') or '')
+        if nova and ' '.join((r.get('scenario_description') or '').split()) != nova:
+            corpo['scenario_description'] = nova
         plano.append((r, corpo))
     for r in grupo2:
         plano.append((r, {'scenario_type': 'solo', 'speaker': ''}))
@@ -195,6 +285,12 @@ def main():
                 'speaker_antes': r.get('speaker', ''),
                 'scenario_type_depois': corpo['scenario_type'],
                 'speaker_depois': corpo.get('speaker', r.get('speaker', '')),
+                # A descrição ORIGINAL só vai para o log quando vai ser reescrita.
+                # É a única cópia do texto anterior — sem ela o rollback do texto
+                # é impossível (o PocketBase não versiona campo).
+                **({'scenario_description_antes': r.get('scenario_description', ''),
+                    'scenario_description_depois': corpo['scenario_description']}
+                   if 'scenario_description' in corpo else {}),
             } for r, corpo in plano],
         }, fh, ensure_ascii=False, indent=2)
     print(f'Log de rollback: {log_path}\n')
@@ -207,10 +303,12 @@ def main():
         print()
     print(f'── Grupo 1 — {len(grupo1)} cenários FAM-* → family_moment ──')
     for r, corpo in plano[:len(grupo1)]:
-        linha(r, corpo['scenario_type'], corpo.get('speaker'), args.commit)
+        linha(r, corpo['scenario_type'], corpo.get('speaker'), args.commit,
+              corpo.get('scenario_description'))
     print(f'\n── Grupo 2 — {len(grupo2)} mal-tipados → solo ──')
     for r, corpo in plano[len(grupo1):]:
-        linha(r, corpo['scenario_type'], corpo.get('speaker'), args.commit)
+        linha(r, corpo['scenario_type'], corpo.get('speaker'), args.commit,
+              corpo.get('scenario_description'))
 
     print(f'\nA patchear: {len(plano)} | pulados: {len(pulados)} | intocados: {len(fora)}')
     if not args.commit:
