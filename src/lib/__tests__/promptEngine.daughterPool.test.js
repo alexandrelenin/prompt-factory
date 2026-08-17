@@ -309,6 +309,26 @@ const resQ2 = generateSlotPrompt({
 })
 assert('(q) conflito sozinho → null (guard preservado)', resQ2 === null)
 
+// ── (r) [5ª rodada do Codex] viabilidade DENTRO do ladder de bucket ────────
+// Bucket exato só com cena companion sem fala de filha: antes a seleção ficava
+// presa nele e devolvia null, mesmo havendo cena adjacente gerável.
+const cenaBucket = (id, tod, extra) => scn({ id, time_of_day: tod, ...extra })
+const COMP_MANHA = cenaBucket('bc', 'morning', { scenario_type: 'situational_character', speaker: 'companion' })
+const SOLO_TARDE = cenaBucket('bs', 'afternoon', { scenario_type: 'solo', speaker: '' })
+const resR = Array.from({ length: N }, () => generateSlotPrompt({
+  ...base, scenarios: [COMP_MANHA, SOLO_TARDE], speeches: [...MALES],
+  usedSpeechIds: new Set(), slotBucket: 'manhã',
+}))
+assert('(r) bucket exato inviável → cai no adjacente viável em vez de null',
+  resR.every(r => r !== null && r.scenario.id === 'bs'))
+// Com fala de filha disponível, o bucket exato volta a vencer (coerência preservada).
+const resR2 = Array.from({ length: N }, () => generateSlotPrompt({
+  ...base, scenarios: [COMP_MANHA, SOLO_TARDE], speeches: [...MALES, ...DAUGHTERS],
+  usedSpeechIds: new Set(), slotBucket: 'manhã',
+}))
+assert('(r) bucket exato viável continua tendo preferência sobre o adjacente',
+  resR2.every(r => r !== null && r.scenario.id === 'bc'))
+
 // ── (m) [2ª rodada do Codex, 16/08] fila de IMAGEM não pega fala da filha ──
 // A imagem de citação é do protagonista sozinho — imageEngine nem tem camera_type.
 // Sem o filtro, o import faria "Mi papá…" virar overlay na foto do próprio pai.

@@ -702,59 +702,66 @@ export function generateSlotPrompt({
   let availableScenarios = poolScenarios.filter(s => (usedScenarioCount[s.id] || 0) < 2)
   if (availableScenarios.length === 0) availableScenarios = poolScenarios
 
-  // 3b. Sub-filtro de bucket (Phase 14 / TIME-02):
-  //     1ª: cenas do bucket exato do slot
-  //     2ª: cenas dos buckets adjacentes (±1, sem wrap)
-  //     3ª: qualquer cena disponível (comportamento anterior — inclui cenas sem bucket)
-  if (slotBucket) {
-    const exactBucket = availableScenarios.filter(s => sceneBucket(s) === slotBucket)
-    if (exactBucket.length > 0) {
-      availableScenarios = exactBucket
-    } else {
-      const adj = getAdjacentBuckets(slotBucket)
-      const adjacentBucket = availableScenarios.filter(s => adj.includes(sceneBucket(s)))
-      if (adjacentBucket.length > 0) availableScenarios = adjacentBucket
-      // else: camada 3 = availableScenarios inalterado (pool completo, inclui null-bucket)
+  // slotEmotions vive aqui (e não na etapa 4) porque pickLadder — usada logo abaixo
+  // para provar candidatos — a lê por closure.
+  const slotEmotions = Array.isArray(emotionCategories) ? emotionCategories : []
+
+  // viavel(cenário): este cenário CONSEGUE gerar um prompt?
+  //
+  // A prova é EXATA: usa `selecionarFalas`, a mesma função que faz a seleção de verdade,
+  // então leva em conta dedup, ladder de emoção/intensidade, camada 0 IA e repetidas.
+  // Uma checagem por `pool.length` erraria o caso mais comum em produção — o pool tem
+  // falas, mas todas já usadas. Sem isso o sorteio vira loteria de um tiro só: sai o
+  // cenário companion, o pool da filha não tem fala utilizável, e a função devolve null
+  // mesmo havendo cenário solo perfeitamente gerável — o Bulk perde o slot à toa.
+  //
+  // 'conflict' (speaker='main' sob spec companion) e 'none' nunca geram: ficam de fora.
+  // Memoizado por referência porque o ladder de bucket abaixo consulta o mesmo cenário
+  // em mais de uma camada.
+  const memoViab = new Map()
+  const viavel = (s) => {
+    if (!memoViab.has(s)) {
+      const pool = classifyScenarioPool(s, technicalSpecs)
+      memoViab.set(s, (pool === 'conflict' || pool === 'none')
+        ? false
+        : selecionarFalas(pool === 'daughter').availableSpeeches.length > 0)
     }
+    return memoViab.get(s)
+  }
+
+  // 3b. Sub-filtro de bucket (Phase 14 / TIME-02) × viabilidade (PF-3).
+  //
+  // A coerência de horário continua sendo a preferência: bucket exato, depois
+  // adjacentes, depois qualquer cena. O que mudou é que a viabilidade é aplicada DENTRO
+  // de cada camada, e não depois do estreitamento. Antes, um bucket exato composto só de
+  // cenas companion sem fala de filha disponível prendia a seleção nele e devolvia null
+  // — mesmo havendo cena adjacente perfeitamente gerável. (P2 da 5ª rodada do Codex.)
+  //
+  // Ordem: exato-viável → adjacente-viável → qualquer-viável → (nada viável) exato →
+  // adjacente → pool completo, que é exatamente o comportamento anterior como piso.
+  // Só se abre mão do horário quando a alternativa é não gerar nada.
+  if (slotBucket) {
+    const adj = getAdjacentBuckets(slotBucket)
+    const exato = availableScenarios.filter(s => sceneBucket(s) === slotBucket)
+    const adjacente = availableScenarios.filter(s => adj.includes(sceneBucket(s)))
+    const camadas = [
+      exato.filter(viavel), adjacente.filter(viavel), availableScenarios.filter(viavel),
+      exato, adjacente,
+    ]
+    const escolhida = camadas.find(c => c.length > 0)
+    if (escolhida) availableScenarios = escolhida
+    // else: pool completo inalterado (inclui cenas sem bucket)
+  } else {
+    // Sem bucket de slot: preferir viáveis, sem nunca esvaziar o conjunto.
+    const viaveis = availableScenarios.filter(viavel)
+    if (viaveis.length > 0) availableScenarios = viaveis
   }
 
   // 3c. PF-3 — o sorteio do CENÁRIO e a escolha da SPEC vêm ANTES da fala.
   // Até aqui a fala era sorteada primeiro; mas quem pode falar (pai ou filha) é
   // função do cenário e da spec, então a ordem tinha que ser cenário → spec → fala.
+  // A viabilidade já foi aplicada na etapa 3b; aqui é só o sorteio.
   // `availableScenarios` nunca está vazio neste ponto (fallback da etapa 3).
-
-  // slotEmotions vive aqui (e não na etapa 4) porque pickLadder — usada logo abaixo
-  // para provar candidatos — a lê por closure.
-  const slotEmotions = Array.isArray(emotionCategories) ? emotionCategories : []
-
-  // Não gastar o sorteio num cenário que não consegue gerar. Sem isto o sorteio é uma
-  // loteria de um tiro só: sai o cenário companion, o pool da filha não tem fala
-  // utilizável, e a função devolve null mesmo havendo cenário solo perfeitamente
-  // gerável — o Bulk perde o slot à toa.
-  //
-  // A viabilidade é EXATA: usa `selecionarFalas`, a mesma função que faz a seleção de
-  // verdade, então leva em conta dedup, ladder de emoção/intensidade, camada 0 IA e
-  // repetidas. Uma checagem por `pool.length` erraria o caso mais comum em produção —
-  // o pool tem falas, mas todas já usadas (esgotado por dedup).
-  //
-  // Dois casos que isto cobre: a janela entre o DEPLOY e o import das 20 falas (pool da
-  // filha vazio em todo ambiente, TODO situational_character viraria null) e o fim de
-  // uma run de Bulk, quando um dos pools esgota antes do outro.
-  //
-  // O conflito de dados (speaker='main' + spec companion) também sai daqui: ele NUNCA
-  // gera, então mantê-lo no sorteio só derruba slots. Continua chegando no guard — e
-  // emitindo o warn — quando é a única opção, que é quando o dado errado precisa
-  // mesmo aparecer.
-  //
-  // Nunca esvazia o conjunto: sem candidato viável, mantém-se o comportamento anterior
-  // (sorteia e deixa o fail-closed decidir).
-  const candidatos = availableScenarios.filter(s => {
-    const pool = classifyScenarioPool(s, technicalSpecs)
-    if (pool === 'conflict' || pool === 'none') return false
-    return selecionarFalas(pool === 'daughter').availableSpeeches.length > 0
-  })
-  if (candidatos.length > 0) availableScenarios = candidatos
-
   const scenario = availableScenarios[Math.floor(Math.random() * availableScenarios.length)]
 
   // CR-01 / VAR-05: spec compatível com o scenario_type do cenário sorteado.
