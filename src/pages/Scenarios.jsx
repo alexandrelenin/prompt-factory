@@ -103,7 +103,7 @@ export default function Scenarios() {
       const data = await response.json()
 
       // CR-03: o SYSTEM_PROMPT emite scenario_type — validar contra o enum antes de persistir
-      const VALID_SCENARIO_TYPES = ['solo', 'movement', 'vehicle', 'situational_character']
+      const VALID_SCENARIO_TYPES = ['solo', 'movement', 'vehicle', 'situational_character', 'family_moment']
       const newScenarios = data.scenarios.map((s, i) => ({
         scenario_code: `${aiArchetype.toUpperCase().slice(0,3)}-S${sameArch.length + i + 1}`,
         scenario_name: s.scenario_name,
@@ -167,6 +167,7 @@ export default function Scenarios() {
           <option value="">Todos os tipos</option>
           <option value="solo">Solo</option>
           <option value="situational_character">Com acompanhante</option>
+          <option value="family_moment">Momento de família</option>
           <option value="vehicle">Em veículo</option>
           <option value="movement">Movimento/Ação</option>
         </select>
@@ -295,6 +296,7 @@ export default function Scenarios() {
                   <option value="">Não classificado</option>
                   <option value="solo">Solo</option>
                   <option value="situational_character">Com acompanhante</option>
+                  <option value="family_moment">Momento de família</option>
                   <option value="vehicle">Em veículo</option>
                   <option value="movement">Movimento/Ação</option>
                 </select>

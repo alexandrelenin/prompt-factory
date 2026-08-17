@@ -621,8 +621,8 @@ REGLAS ESTRICTAS:
 - Cada escenario debe ser COHERENTE con el arquetipo/profesión del personaje indicado (ej: ranchero→campo/establo, médico→clínica/ciudad, capitán→puerto/mar, carpintero→taller).
 - La descripción visual SIEMPRE en INGLÉS, cinematográfica, lista para un modelo de video (Veo3).
 - Incluye: lugar, iluminación, atmósfera, estética premium pero realista (filmado en iPhone, nunca CGI).
-- COHERENCIA DE ENCUADRE con el CAMPO scenario_type: el encuadre selfie vertical íntimo (protagonista con el teléfono en mano hablando a cámara) SOLO para scenario_type='solo'. Para 'movement' describe la cámara cinematográfica externa siguiendo al protagonista (tracking shot). Para 'vehicle' describe POV interior del vehículo. Para 'situational_character' describe el plano del acompañante junto al protagonista. En estos tres casos NUNCA menciones selfie, teléfono, cámara en mano, ni que el protagonista se graba a sí mismo — describe el AMBIENTE y la LUZ, no el equipo de captura.
-- Nada de texto en pantalla, nada explícito. Personas visibles: para 'solo'/'movement'/'vehicle' NINGUNA; para 'situational_character' exactamente UN personaje secundario (familia/amigo/colega) presente y coherente con la escena.
+- COHERENCIA DE ENCUADRE con el CAMPO scenario_type: el encuadre selfie vertical íntimo (protagonista con el teléfono en mano hablando a cámara) vale para scenario_type='solo' y para scenario_type='family_moment'. En 'family_moment' el protagonista TAMBIÉN sostiene el teléfono y habla a cámara, pero con UN familiar en el encuadre (hijo/a, nieto/a o su madre anciana), presente y cálido pero MUDO y sin dirigirse a la cámara; su mano libre puede actuar dentro del gesto familiar que la escena describe (guiar, sostener, abrazar, ajustar). Para 'movement' describe la cámara cinematográfica externa siguiendo al protagonista (tracking shot). Para 'vehicle' describe POV interior del vehículo. Para 'situational_character' describe el plano del acompañante junto al protagonista. En estos tres últimos casos NUNCA menciones selfie, teléfono, cámara en mano, ni que el protagonista se graba a sí mismo — describe el AMBIENTE y la LUZ, no el equipo de captura.
+- Nada de texto en pantalla, nada explícito. Personas visibles: para 'solo'/'movement'/'vehicle' NINGUNA; para 'situational_character' exactamente UN personaje secundario (familia/amigo/colega) presente y coherente con la escena; para 'family_moment' exactamente UN familiar, con vínculo generacional (padre/abuelo con hijo o nieto, o hijo adulto con su madre anciana) — NUNCA pareja, NUNCA energía romántica.
 - Varía lugares y mood. NUNCA repitas escenarios que ya existen (se te dará la lista).
 
 LISTA DE VARIEDAD (cubrir a lo largo de las generaciones, según el arquetipo):
@@ -636,11 +636,11 @@ CAMPO categoria_variedade: en cada escenario incluye "categoria_variedade" con e
 
 CAMPO environment_type: elige 'indoor' (interior: casa, taller, cabina, clínica, estudio) u 'outdoor' (exterior: campo, calle, lago, montaña, puerto) — SIEMPRE coherente con el lugar descrito.
 
-CAMPO scenario_type: classifica o tipo de cena. Valores permitidos: solo (protagonista sozinho), movement (protagonista em movimento — correndo, andando, a cavalo, pedalando), vehicle (cena interior de veículo — carro, jato, iate, helicóptero), situational_character (cena com outro personagem presente — família, amigo, colega). Escolha o valor mais adequado para cada cenário gerado.
+CAMPO scenario_type: classifica o tipo de cena. Valores permitidos: solo (protagonista sozinho), movement (protagonista em movimento — correndo, andando, a cavalo, pedalando), vehicle (cena interior de veículo — carro, jato, iate, helicóptero), situational_character (cena com outro personagem presente — amigo, colega — em que o ACOMPANHANTE filma e fala), family_moment (cena de família: o PROTAGONISTA filma a selfie e fala, com UM familiar em quadro, mudo e sem endereçar a câmera — é selfie, sim, e o speaker continua 'main'). Escolha o valor mais adequado para cada cenário gerado.
 
-CAMPO speaker: indica quem fala no vídeo. Valores permitidos: main (o protagonista fala — padrão para quase todos os cenários), companion (o acompanhante fala — usar SOMENTE quando scenario_type='situational_character' e o acompanhante é o foco da fala). Para todos os outros tipos de cena, use 'main'.`
+CAMPO speaker: indica quem fala no vídeo. Valores permitidos: main (o protagonista fala — padrão para quase todos os cenários), companion (o acompanhante fala — usar SOMENTE quando scenario_type='situational_character' e o acompanhante é o foco da fala). Para todos os outros tipos de cena, use 'main' — inclusive em 'family_moment', onde o familiar em quadro NUNCA fala.`
 
-const VALID_SCENARIO_TYPES = ['solo', 'movement', 'vehicle', 'situational_character']
+const VALID_SCENARIO_TYPES = ['solo', 'movement', 'vehicle', 'situational_character', 'family_moment']
 
 app.post('/api/generate-scenarios', requireAuth, async (req, res) => {
   try {
