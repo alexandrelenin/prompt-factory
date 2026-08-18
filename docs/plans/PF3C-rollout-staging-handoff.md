@@ -36,7 +36,7 @@ Consequência: sem cena de família, **o caminho da mãe não tinha como ser exe
 a spec e as 15 falas existiriam sem nenhuma cena que as sorteasse.
 
 **Resolução (autorizada pelo Alex em 17/08):** leitura de produção — **somente leitura** — dos 33
-`FAM-*`, e semeadura das cópias em staging (`scratchpad/seed-fam-staging.py`, idempotente por
+`FAM-*`, e semeadura das cópias em staging (`scripts/seed-fam-staging.py`, idempotente por
 `scenario_code`, recusa alvo que não comece com `staging-`). Os registros são novos em staging
 (ids próprios); nada em prod foi escrito.
 
@@ -48,7 +48,7 @@ mal-tipados como `situational_character`, → `solo`. Correto e reversível; log
 
 ## 3. Prova ponta-a-ponta — motor REAL sobre o dado de staging
 
-`scratchpad/prova-staging.mjs`: bundle esbuild de `src/lib/promptEngine.js` (o mesmo padrão dos
+`scripts/prova-companion-role.mjs`: bundle esbuild de `src/lib/promptEngine.js` (o mesmo padrão dos
 testes), dados puxados da API de staging, 3.000 sorteios de `generateSlotPrompt`.
 
 ```
@@ -98,6 +98,12 @@ Gate de qualidade antes do push: suíte **14/14** verde e `codex review --base 6
 | 3 | `import-daughter-scenarios.py` (33 `DS-*`) em staging | pendência 5 da PF-3B — não executada nesta sessão |
 | 4 | `patch-ai-prompt-scenarios.py` em staging | pendência 5b (P1-b) — o gerador por IA segue com o prompt velho do banco |
 | 5 | Decidir se os `FAM-*` semeados ficam em staging | hoje staging tem 33 cópias dos de prod; se atrapalharem outro teste, `PATCH status='inactive'` pelos ids do log |
+
+**Ferramental promovido para o repo** (18/08), para que o rollout de prod não dependa de scratchpad:
+`scripts/seed-fam-staging.py` (semeadura; recusa alvo que não seja staging),
+`scripts/prova-companion-role.mjs` (a prova do §3; **somente leitura**, e apontar para produção
+exige `PF3_PROD_READ=sim`) e o snapshot `docs/plans/PF3C-prod-fam-snapshot.json`.
+A prova sai com código 1 se a invariante for violada — serve de gate automático antes de promover.
 
 ---
 
