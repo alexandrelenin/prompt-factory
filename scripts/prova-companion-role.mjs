@@ -81,7 +81,7 @@ const [personas, scenarios, speeches, outfits, technicalSpecs] = await Promise.a
   all('technical_specs', 'status="active"'),
 ])
 
-console.log(`dados de staging: ${personas.length} personas | ${scenarios.length} cenas | ` +
+console.log(`dados do ambiente: ${personas.length} personas | ${scenarios.length} cenas | ` +
   `${speeches.length} falas | ${outfits.length} roupas | ${technicalSpecs.length} specs`)
 const porPapel = {}
 for (const s of speeches) porPapel[s.speech_role || '(protagonista)'] = (porPapel[s.speech_role || '(protagonista)'] || 0) + 1
