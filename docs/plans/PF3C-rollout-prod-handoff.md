@@ -77,12 +77,21 @@ protagonista.
 
 ---
 
-## 4. 🔎 Achado que NÃO é desta entrega — falta spec `vehicle`
+## 4. ~~Achado — falta spec `vehicle`~~ → **DIAGNÓSTICO ERRADO, corrigido em 18/08**
 
-Prod tem **29 cenários `vehicle` ativos e nenhuma spec com `camera_type='vehicle'` ativa**. Os 148
-sorteios de veículo caíram na `Standard Veo3 Selfie`. Não é regressão do rollout (é anterior a ele,
-e staging tem o mesmo quadro), mas é um formato inteiro em fallback silencioso — a mesma classe de
-defeito que o PF-2 corrigiu para o par cenário×spec. Vale uma fatia própria.
+O texto original desta seção dizia que os 29 cenários `vehicle` caindo na `Standard Veo3 Selfie`
+eram "fallback silencioso" e "a mesma classe de defeito que o PF-2 corrigiu". **Está errado.**
+
+`src/lib/vehicleSpecGuard.js` documenta o contrário: a PF-2 manteve os 26 cenários `vehicle` com
+linguagem de selfie na descrição **apoiada em** não existir spec `vehicle` ativa — sem ela o motor
+cai na `standard`, que É um selfie, e tudo fica coerente. Havia até um gate read-only pronto para o
+dia em que alguém criasse a spec (`scripts/pf2-guard-vehicle-spec.mjs`), e ele passava.
+
+Ou seja: não era defeito, era decisão, e ela estava protegida. O que a seção deveria ter dito é que
+faltava um FORMATO de veículo, não que havia um bug.
+
+Resolvido em 18/08 por decisão do Alex — spec `Vehicle Selfie` com doutrina de mão ancorada.
+Ver `docs/plans/VEHICLE-SELFIE-rollout-handoff.md`.
 
 ---
 
