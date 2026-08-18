@@ -1,7 +1,25 @@
 #!/usr/bin/env python3
 """
-patch-ai-prompt-scenarios.py — PF-3B (P1-b): sincroniza o system prompt de CENÁRIOS
-do banco com a constante `SCENARIOS_FACTORY` do `api/server.js`.
+patch-ai-prompt-scenarios.py — APOSENTADO em 2026-08-18. Não use no fluxo normal.
+
+🚫 QUEM PROPAGA DOUTRINA AGORA É MIGRATION, não este script (decisão do Alex, 18/08).
+   Ver `deploy/pocketbase/pb_migrations/1700000021_ai_prompt_scenarios_role.js`. O
+   motivo de aposentar: este script é um PASSO MANUAL que alguém precisa lembrar de
+   rodar em cada ambiente depois de cada deploy. Quem esquecia deployava sem efeito
+   nenhum, em silêncio — aconteceu na PF-1, na PF-3B e de novo em 18/08. Migration
+   está no git, é revisada no diff e se aplica sozinha no boot do PocketBase.
+
+   Para mudar o prompt de cenários: edite a constante em `api/server.js` E crie uma
+   migration nova no molde da 1700000021, no MESMO commit
+   (`src/lib/__tests__/aiPromptSync.test.js` reprova se você fizer só um dos dois).
+
+   Este arquivo fica como ferramenta de emergência — inspecionar o diff de um
+   ambiente, ou consertar um registro à mão fora de deploy. A migration respeita
+   edição feita pela tela; este script SOBRESCREVE. Saiba o que está fazendo.
+
+── documentação original ──────────────────────────────────────────────────────
+sincroniza o system prompt de CENÁRIOS do banco com a constante
+`SCENARIOS_FACTORY` do `api/server.js`.
 
 🚨 O DEFEITO QUE ISTO CONSERTA (achado do Codex, a mesma armadilha que mordeu a PF-1):
 
