@@ -63,26 +63,30 @@ assert('(1) estado de hoje → conflicts vazio', hoje.conflicts.length === 0)
 assert('(1) camera types não-selfie com spec ativa = dialogue, walk',
   JSON.stringify(hoje.activeNonSelfieCameras) === JSON.stringify(['dialogue', 'walk']))
 
-// ── (2) o gatilho: ativar uma spec vehicle acusa os cenários vehicle com selfie
+// ── (2) INVERTIDO em 2026-08-18 — `vehicle` virou família selfie ─────────────
+// Antes: ativar uma spec vehicle acusava os 26 cenários com linguagem de selfie.
+// Agora a spec `Vehicle Selfie` ASSUME o selfie (mão ancorada no volante), então
+// ativá-la não é conflito nenhum e as 26 descrições seguem válidas. A guarda
+// continua inteira para `walk` e `dialogue` — ver bloco (4).
 const comVehicle = findSpecSelfieConflicts({
   technicalSpecs: [...SPECS_HOJE, SPEC_VEHICLE],
   scenarios: [CAR_SELFIE, CAR_LIMPO, WALK_LIMPO, COMPANION_SELFIE, SOLO_SELFIE],
 })
-assert('(2) spec vehicle ativa → ok=false', comVehicle.ok === false)
-assert('(2) acusa exatamente o cenário vehicle com linguagem de selfie',
-  comVehicle.conflicts.length === 1 && comVehicle.conflicts[0].scenario_code === 'CAR03')
-assert('(2) o conflito aponta a spec que passou a valer',
-  comVehicle.conflicts[0].spec_name === 'Vehicle POV' && comVehicle.conflicts[0].camera_type === 'vehicle')
-assert('(2) cenário vehicle SEM linguagem de selfie não entra',
-  !comVehicle.conflicts.some(c => c.scenario_code === 'CAR99'))
+assert('(2) spec vehicle ativa → ok=true (vehicle é selfie desde 18/08)', comVehicle.ok === true)
+assert('(2) cenário vehicle com linguagem de selfie NÃO é mais acusado',
+  !comVehicle.conflicts.some(c => c.scenario_code === 'CAR03'))
+assert('(2) vehicle sai de activeNonSelfieCameras',
+  !comVehicle.activeNonSelfieCameras.includes('vehicle'))
+assert('(2) a guarda NÃO afrouxou para walk/dialogue',
+  JSON.stringify(comVehicle.activeNonSelfieCameras) === JSON.stringify(['dialogue', 'walk']))
 
 // ── (3) specs de selfie nunca geram conflito (é o estilo delas) ──────────────
 assert('(3) situational_character (spec companion = selfie da acompanhante) não é conflito',
   !comVehicle.conflicts.some(c => c.scenario_code === 'WKS035'))
 assert('(3) solo (spec standard = selfie) não é conflito',
   !comVehicle.conflicts.some(c => c.scenario_code === 'S01'))
-assert('(3) SELFIE_CAMERA_TYPES é standard + companion + family',
-  JSON.stringify([...SELFIE_CAMERA_TYPES].sort()) === JSON.stringify(['companion', 'family', 'standard']))
+assert('(3) SELFIE_CAMERA_TYPES é standard + companion + family + vehicle',
+  JSON.stringify([...SELFIE_CAMERA_TYPES].sort()) === JSON.stringify(['companion', 'family', 'standard', 'vehicle']))
 
 // ── (4) movement: a spec walk JÁ existe, então selfie ali é conflito hoje ────
 const comWalkSujo = findSpecSelfieConflicts({
@@ -94,7 +98,7 @@ assert('(4) movement já corrigido não acusa',
   !comWalkSujo.conflicts.some(c => c.scenario_code === 'R05'))
 
 // ── (5) só conta o que está ativo dos dois lados ─────────────────────────────
-assert('(5) spec vehicle INATIVA não dispara a guarda',
+assert('(5) spec vehicle INATIVA segue sem disparar a guarda',
   findSpecSelfieConflicts({
     technicalSpecs: [...SPECS_HOJE, { ...SPEC_VEHICLE, status: 'inactive' }],
     scenarios: [CAR_SELFIE],
@@ -147,11 +151,12 @@ const { SCENARIO_TYPE_TO_CAMERA_TYPE: MAPA_DO_MOTOR, pickCompatibleTechSpec } = 
 assert('(9) promptEngine re-exporta o MESMO mapa do módulo puro',
   JSON.stringify(MAPA_DO_MOTOR) === JSON.stringify(SCENARIO_TYPE_TO_CAMERA_TYPE))
 
-// (9b) a premissa do `keep`: sem spec vehicle, o motor entrega a spec de selfie —
-// é isso que torna a linguagem de selfie coerente nos 26 cenários vehicle.
+// (9b) roteamento por camera_type. Até 18/08 não havia spec vehicle e o motor caía
+// na `standard` — era isso que tornava a linguagem de selfie coerente nos 26. Com a
+// `Vehicle Selfie` ativa o motor entrega ELA, e segue coerente: a spec é selfie.
 assert('(9b) sem spec vehicle → pickCompatibleTechSpec("vehicle") devolve a standard',
   pickCompatibleTechSpec('vehicle', SPECS_HOJE)?.camera_type === 'standard')
-assert('(9b) com spec vehicle → o motor passa a entregar a vehicle (e a guarda acusa)',
+assert('(9b) com spec vehicle → o motor entrega a vehicle (e a guarda NÃO acusa)',
   pickCompatibleTechSpec('vehicle', [...SPECS_HOJE, SPEC_VEHICLE])?.camera_type === 'vehicle')
 
 // ── (10) PF-3B: o formato `family` É selfie ─────────────────────────────────

@@ -7,6 +7,9 @@ import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
 import { Plus, Edit2, Trash2, X, MapPin, Sparkles, Loader2 } from 'lucide-react'
+// Fonte única dos enums (motor + guarda). Copiar aqui foi o desvio D1 da PF-3B:
+// a cópia defasada apaga em silêncio o campo do cenário que a IA acabou de gerar.
+import { VALID_SCENARIO_TYPES, VALID_SPEAKERS, VALID_COMPANION_ROLES } from '../lib/vehicleSpecGuard'
 
 const ARCHETYPES = [
   "rancheiro","magnata","capitao","medico","vinhateiro",
@@ -16,7 +19,7 @@ const ARCHETYPES = [
 const emptyForm = {
   persona_id: '', scenario_code: '', scenario_name: '', scenario_description: '',
   environment_type: 'outdoor', time_of_day: 'sunset', visual_mood: '', categoria_variedade: '',
-  archetype: '', scenario_type: '', speaker: 'main', status: 'active'
+  archetype: '', scenario_type: '', speaker: 'main', companion_role: '', status: 'active'
 }
 
 export default function Scenarios() {
@@ -102,8 +105,8 @@ export default function Scenarios() {
       if (!response.ok) throw new Error('API error')
       const data = await response.json()
 
-      // CR-03: o SYSTEM_PROMPT emite scenario_type — validar contra o enum antes de persistir
-      const VALID_SCENARIO_TYPES = ['solo', 'movement', 'vehicle', 'situational_character', 'family_moment']
+      // CR-03: o SYSTEM_PROMPT emite scenario_type — validar contra o enum antes de persistir.
+      // Os enums vêm de ../lib/vehicleSpecGuard (fonte única), não de cópia local.
       const newScenarios = data.scenarios.map((s, i) => ({
         scenario_code: `${aiArchetype.toUpperCase().slice(0,3)}-S${sameArch.length + i + 1}`,
         scenario_name: s.scenario_name,
@@ -112,7 +115,12 @@ export default function Scenarios() {
         time_of_day: s.time_of_day || 'sunset',
         visual_mood: s.visual_mood || '',
         scenario_type: VALID_SCENARIO_TYPES.includes(s.scenario_type) ? s.scenario_type : '',
-        speaker: ['main', 'companion'].includes(s.speaker) ? s.speaker : 'main',
+        speaker: VALID_SPEAKERS.includes(s.speaker) ? s.speaker : 'main',
+        // PF-3C — papel só vale em cena de acompanhante que fala; a API já normaliza,
+        // e repetimos aqui porque este map também recebe resposta de provider sem
+        // structured output, onde nada garante o formato.
+        companion_role: s.scenario_type === 'situational_character' && s.speaker === 'companion'
+          && VALID_COMPANION_ROLES.includes(s.companion_role) ? s.companion_role : '',
         categoria_variedade: s.categoria_variedade || '',
         archetype: aiArchetype,
         status: 'active',
@@ -208,6 +216,11 @@ export default function Scenarios() {
               <span className="px-2 py-0.5 bg-dark-700 rounded">{scenario.visual_mood}</span>
               {scenario.categoria_variedade && <span className="px-2 py-0.5 bg-dark-700 rounded text-brand-accent">{scenario.categoria_variedade}</span>}
               {scenario.scenario_type && <span className="text-xs px-2 py-0.5 bg-dark-700 rounded text-gray-300">{scenario.scenario_type}</span>}
+              {scenario.speaker === 'companion' && (
+                <span className="text-xs px-2 py-0.5 bg-dark-700 rounded text-brand-accent">
+                  {scenario.companion_role === 'mother' ? 'mãe' : 'filha'}
+                </span>
+              )}
             </div>
             <div className="flex gap-2 mt-3 pt-3 border-t border-dark-600">
               <button onClick={() => handleEdit(scenario)} className="p-2 hover:bg-dark-600 rounded-lg text-gray-400 hover:text-white"><Edit2 className="w-4 h-4" /></button>
@@ -308,6 +321,21 @@ export default function Scenarios() {
                   <option value="companion">Acompanhante</option>
                 </select>
               </div>
+              {/* PF-3C — só aparece quando há acompanhante falando: fora disso o campo
+                  não significa nada e preenchê-lo mente sobre quem está em quadro. */}
+              {form.speaker === 'companion' && (
+                <div>
+                  <label className="label">Papel do acompanhante</label>
+                  <select className="select-field" value={form.companion_role || ''} onChange={e => setForm({...form, companion_role: e.target.value})}>
+                    <option value="">Filha (padrão, campo vazio)</option>
+                    <option value="daughter">Filha adulta (25-32)</option>
+                    <option value="mother">Mãe idosa</option>
+                  </select>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Decide de qual banco de falas a cena pode sortear. Vazio conta como filha.
+                  </p>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="label">Código</label>

@@ -52,7 +52,28 @@ export const SCENARIO_TYPE_TO_CAMERA_TYPE = {
  * "looks to the phone" / "laughs toward the phone"; sem esta entrada, ativar a
  * spec "Family Moment Selfie" faz a guarda acusar os 33 de uma vez.
  */
-export const SELFIE_CAMERA_TYPES = ['standard', 'companion', 'family']
+export const SELFIE_CAMERA_TYPES = ['standard', 'companion', 'family', 'vehicle']
+
+/**
+ * ⚠️ `vehicle` entrou em 2026-08-18 e isso INVERTE a condição que a PF-2 deixou
+ * escrita no topo deste arquivo. Leia antes de mexer.
+ *
+ * A PF-2 manteve os 26 cenários `vehicle` com linguagem de selfie *apoiada em* não
+ * existir spec `vehicle` ativa — o fallback entregava a `standard`, que é selfie.
+ * A decisão do Alex (18/08) foi criar a spec `Vehicle Selfie`: dentro do carro o
+ * enquadramento **continua sendo selfie**, com a doutrina de MÃO ANCORADA (a mão
+ * livre no volante/manche/câmbio) resolvendo o problema real do Veo — justificar
+ * por que a mão dele não está segurando o telefone. É o movimento que o Weuker
+ * adotou em 15/08 (~49 vídeos), aplicado onde rende mais.
+ *
+ * Consequência: as 26 descrições continuam VÁLIDAS e não foram reescritas — a spec
+ * assume o selfie em vez de negá-lo. A guarda segue valendo integralmente para
+ * `walk` e `dialogue`, que são de fato câmera externa.
+ *
+ * Se algum dia a spec `Vehicle Selfie` for trocada por um POV externo de verdade,
+ * tire `vehicle` desta lista ANTES de ativar a spec nova — senão os 26 voltam a
+ * pedir selfie sob uma spec que manda `NEVER show any phone`.
+ */
 
 /**
  * Linguagem de selfie/telefone na descrição. Mesma regex da auditoria da PF-2
@@ -121,9 +142,10 @@ export function findSpecSelfieConflicts({ technicalSpecs = [], scenarios = [] } 
     })
   }
 
-  // Aviso (não é conflito): spec ativa com camera_type VAZIO cujo nome sugere um
-  // formato não-selfie. O passo 1 de pickCompatibleTechSpec não a alcança, mas
-  // ela é candidata a ser canonizada — e aí a guarda passa a valer.
+  // Aviso (não é conflito): spec ativa com camera_type VAZIO cujo nome sugere
+  // veículo. O passo 1 de pickCompatibleTechSpec não a alcança — ela está inerte.
+  // Preencher o camera_type a torna a spec de TODOS os cenários vehicle, então o
+  // aviso existe para que ninguém faça isso com um texto de POV externo.
   const warnings = []
   for (const spec of activeSpecs) {
     const cam = String(spec?.camera_type || '').trim()
@@ -131,7 +153,8 @@ export function findSpecSelfieConflicts({ technicalSpecs = [], scenarios = [] } 
     const name = String(spec?.name || '')
     if (/vehicle|car|cockpit|driving|veículo|veiculo/i.test(name)) {
       warnings.push(`spec ativa "${name}" tem camera_type vazio mas nome de veículo — ` +
-        `ao preencher camera_type='vehicle', reauditar os cenários vehicle antes.`)
+        `ao preencher camera_type='vehicle' ela passa a receber TODOS os cenários ` +
+        `vehicle; confirme que o texto dela é selfie de mão ancorada, não POV externo.`)
     }
   }
 
@@ -142,3 +165,21 @@ export function findSpecSelfieConflicts({ technicalSpecs = [], scenarios = [] } 
     warnings,
   }
 }
+
+// ── Enums canônicos ────────────────────────────────────────────────────────────
+// Fonte ÚNICA dos valores válidos. Existiam copiados em api/server.js e
+// src/pages/Scenarios.jsx, e o desvio D1 da PF-3B avisou que cópias divergem em
+// silêncio. A UI importa daqui; a API mantém cópia (o container não tem src/lib —
+// ver Dockerfile stage 2) e `enumSingleSource.test.js` falha se divergirem.
+
+/** Tipos de cena aceitos. Derivado do mapa acima para não poder divergir dele. */
+export const VALID_SCENARIO_TYPES = Object.keys(SCENARIO_TYPE_TO_CAMERA_TYPE)
+
+/** Quem fala no vídeo. */
+export const VALID_SPEAKERS = ['main', 'companion']
+
+/**
+ * Papel do acompanhante (PF-3C). Vazio é legítimo e significa `daughter` — é o
+ * default do motor para spec/cena companion sem papel declarado.
+ */
+export const VALID_COMPANION_ROLES = ['daughter', 'mother']

@@ -178,6 +178,11 @@ function getProviderClient(provider) {
 const VALID_CTA_TYPES = ['pergunta_ab', 'opiniao_direta', 'desafio']
 const VALID_ENVIRONMENT_TYPES = ['indoor', 'outdoor']
 const VALID_SPEAKERS = ['main', 'companion']
+// PF-3C — papel do acompanhante. Vazio é legítimo e significa `daughter` (é o
+// default do motor). Fonte única em src/lib/vehicleSpecGuard.js; esta cópia existe
+// porque o container não tem src/lib (Dockerfile stage 2) e é guardada por
+// src/lib/__tests__/enumSingleSource.test.js.
+const VALID_COMPANION_ROLES = ['daughter', 'mother']
 const VALID_DRESS_CODES = ['casual', 'smart-casual', 'formal', 'black-tie']
 const VALID_INTENSITY_LEVELS = [1, 2, 3, 4]
 
@@ -638,7 +643,9 @@ CAMPO environment_type: elige 'indoor' (interior: casa, taller, cabina, clínica
 
 CAMPO scenario_type: classifica o tipo de cena. Valores permitidos: solo (protagonista sozinho), movement (protagonista em movimento — correndo, andando, a cavalo, pedalando), vehicle (cena interior de veículo — carro, jato, iate, helicóptero), situational_character (cena com outro personagem presente — amigo, colega — em que o ACOMPANHANTE filma e fala), family_moment (cena de família: o PROTAGONISTA filma a selfie e fala, com UM familiar em quadro, mudo e sem endereçar a câmera — é selfie, sim, e o speaker continua 'main'). Escolha o valor mais adequado para cada cenário gerado.
 
-CAMPO speaker: indica quem fala no vídeo. Valores permitidos: main (o protagonista fala — padrão para quase todos os cenários), companion (o acompanhante fala — usar SOMENTE quando scenario_type='situational_character' e o acompanhante é o foco da fala). Para todos os outros tipos de cena, use 'main' — inclusive em 'family_moment', onde o familiar em quadro NUNCA fala.`
+CAMPO speaker: indica quem fala no vídeo. Valores permitidos: main (o protagonista fala — padrão para quase todos os cenários), companion (o acompanhante fala — usar SOMENTE quando scenario_type='situational_character' e o acompanhante é o foco da fala). Para todos os outros tipos de cena, use 'main' — inclusive em 'family_moment', onde o familiar em quadro NUNCA fala.
+
+CAMPO companion_role: QUEM é o acompanhante que fala. Preencha SOMENTE quando scenario_type='situational_character' E speaker='companion'; em qualquer outro caso devolva "" (string vazia). Valores permitidos: daughter (a filha ADULTA do protagonista, 25-32 anos, que segura o telefone e fala dele) ou mother (a MÃE IDOSA do protagonista, que segura o telefone e fala do filho). O papel decide qual banco de falas o motor pode usar — errar aqui coloca a fala de uma filha na boca de uma senhora de 80 anos. Se a cena tem um amigo, colega ou outro personagem que não seja filha adulta nem mãe idosa, devolva "" e use speaker='main'.`
 
 const VALID_SCENARIO_TYPES = ['solo', 'movement', 'vehicle', 'situational_character', 'family_moment']
 
@@ -686,9 +693,13 @@ app.post('/api/generate-scenarios', requireAuth, async (req, res) => {
                       visual_mood: { type: 'string' },
                       categoria_variedade: { type: 'string' },
                       scenario_type: { type: 'string', enum: VALID_SCENARIO_TYPES },
-                      speaker: { type: 'string', enum: ['main', 'companion'] },
+                      speaker: { type: 'string', enum: VALID_SPEAKERS },
+                      // '' entra no enum porque o campo só se aplica a cena de
+                      // acompanhante; em strict mode toda propriedade é required,
+                      // então o modelo precisa de um valor para dizer "não se aplica".
+                      companion_role: { type: 'string', enum: [...VALID_COMPANION_ROLES, ''] },
                     },
-                    required: ['scenario_name', 'scenario_description', 'environment_type', 'time_of_day', 'visual_mood', 'categoria_variedade', 'scenario_type', 'speaker'],
+                    required: ['scenario_name', 'scenario_description', 'environment_type', 'time_of_day', 'visual_mood', 'categoria_variedade', 'scenario_type', 'speaker', 'companion_role'],
                     additionalProperties: false,
                   },
                 },
@@ -728,10 +739,20 @@ app.post('/api/generate-scenarios', requireAuth, async (req, res) => {
       scenarios = rawScenarios
       for (const s of scenarios) {
         if (!VALID_SCENARIO_TYPES.includes(s.scenario_type)) s.scenario_type = ''
-        if (!['main', 'companion'].includes(s.speaker)) s.speaker = 'main'
+        if (!VALID_SPEAKERS.includes(s.speaker)) s.speaker = 'main'
       }
     } else {
       scenarios = validateAndFilterScenarios(rawScenarios)
+    }
+    // PF-3C — `companion_role` só significa alguma coisa em cena de acompanhante
+    // que FALA. Fora disso é ruído, e ruído aqui não é inofensivo: o motor lê papel
+    // vazio como `daughter`, então um 'mother' perdido numa cena solo não faz nada,
+    // mas um papel preenchido numa cena errada mente sobre quem está em quadro.
+    for (const s of scenarios) {
+      const aplicavel = s.scenario_type === 'situational_character' && s.speaker === 'companion'
+      s.companion_role = aplicavel && VALID_COMPANION_ROLES.includes(s.companion_role)
+        ? s.companion_role
+        : ''
     }
 
     res.json({

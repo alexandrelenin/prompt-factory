@@ -7,7 +7,7 @@ import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
 import { Plus, Edit2, Trash2, X, Settings } from 'lucide-react'
 
-const emptyForm = { name: '', technical_text: '', camera_type: '', status: 'active' }
+const emptyForm = { name: '', technical_text: '', camera_type: '', companion_role: '', status: 'active' }
 
 export default function TechnicalSpecs() {
   const { data: specs, loading, error, refetch } = useCollection('technical_specs')
@@ -95,6 +95,11 @@ export default function TechnicalSpecs() {
                   {spec.status}
                 </span>
                 {spec.camera_type && <span className="text-xs px-2 py-0.5 bg-dark-700 rounded ml-2">{spec.camera_type}</span>}
+                {spec.camera_type === 'companion' && (
+                  <span className="text-xs px-2 py-0.5 bg-dark-700 rounded ml-2 text-brand-accent">
+                    {spec.companion_role === 'mother' ? 'mãe' : 'filha'}
+                  </span>
+                )}
                 <button onClick={() => handleEdit(spec)} className="p-1.5 hover:bg-dark-600 rounded text-gray-400 hover:text-white"><Edit2 className="w-4 h-4" /></button>
                 <button onClick={() => handleDelete(spec.id)} className="p-1.5 hover:bg-brand-red/10 rounded text-gray-400 hover:text-brand-red"><Trash2 className="w-4 h-4" /></button>
               </div>
@@ -132,9 +137,22 @@ export default function TechnicalSpecs() {
                   <option value="family">Família (protagonista + 1 familiar mudo)</option>
                   <option value="dialogue">Diálogo (close-up cinematográfico)</option>
                   <option value="walk">Caminhada (tracking shot)</option>
-                  <option value="vehicle">Veículo (POV interno)</option>
+                  <option value="vehicle">Veículo (selfie de mão ancorada)</option>
                 </select>
               </div>
+              {/* PF-3C — o papel casa a spec com a cena. Uma spec companion sem papel
+                  é tratada como `daughter` pelo motor; declarar evita que a cena da
+                  mãe caia numa spec que descreve uma filha de 25-32 anos. */}
+              {form.camera_type === 'companion' && (
+                <div>
+                  <label className="label">Papel do acompanhante</label>
+                  <select className="select-field" value={form.companion_role || ''} onChange={e => setForm({...form, companion_role: e.target.value})}>
+                    <option value="">Filha (padrão, campo vazio)</option>
+                    <option value="daughter">Filha adulta (25-32)</option>
+                    <option value="mother">Mãe idosa</option>
+                  </select>
+                </div>
+              )}
               <div>
                 <label className="label">Status</label>
                 <select className="select-field" value={form.status} onChange={e => setForm({...form, status: e.target.value})}>
