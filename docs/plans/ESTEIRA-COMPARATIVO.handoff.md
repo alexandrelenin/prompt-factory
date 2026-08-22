@@ -1,12 +1,13 @@
 # HANDOFF — estudo comparativo da esteira (Weuker × nosso)
 
-**Aberto:** 2026-08-19 · **Estado:** estudo **concluído e commitado**; três decisões pendentes.
+**Aberto:** 2026-08-19 · **Atualizado:** 2026-08-20 · **Estado:** estudo **concluído e commitado**;
+**D2 executado**; D1 e D3 seguem pendentes.
 **Documento-mãe:** `docs/plans/ESTEIRA-COMPARATIVO-2026-08-19.md` (447 linhas, commit `fdcc352`).
 **Antecedentes:** `ESTUDO-YESBOOSTER-2026-08-18.md` e `RASTREIO-APP-YESBOOSTER-2026-08-18.md`.
 
 > **Leia primeiro isto se estiver com pressa:** o estudo está pronto e não precisa ser refeito. O
-> que falta são **três decisões do Alex** (§4) e depois transformar a fila P1..P6 em planos de
-> implementação (§5). O desvio para a máquina `artur` (§3) foi consequência de uma decisão do
+> que falta são **duas decisões do Alex** (§4 — D1 e D3; o D2 já foi executado em 20/08) e depois
+> transformar a fila P1..P6 em planos de implementação (§5). O desvio para a máquina `artur` (§3) foi consequência de uma decisão do
 > estudo — separar a higienização — e não é assunto novo.
 
 ---
@@ -73,13 +74,95 @@ SMART PASSED, zero setores realocados.
 
 ---
 
-## 4. Pendências — as três decisões do Alex
+### 3.1 O artur depois da limpeza (2026-08-20)
+
+Executado o D2. O que ficou medido:
+
+| Métrica | Antes | Depois |
+|---|---|---|
+| Disco usado (`/dev/sda2`, 904 GB) | 688 GB | **502 GB** |
+| Livre | 171 GB | **356 GB** |
+| Ocupação | 81% | **59%** |
+
+**Consequência para a topologia:** metade da objeção ao artur caiu — ele foi recusado para a
+higienização por "disco 5400 rpm **e** 81% cheio", e o "cheio" acabou. A **rotação do disco
+continua**, então a **morgana segue sendo a escolha certa** para o PF-6; o artur melhora de
+posição como reserva, junto com o desklime.
+
+**Varredura do que sobrou de resíduo no artur** (feita na mesma passada):
+
+| O que | Tamanho | Situação |
+|---|---|---|
+| `/mnt/storage/media/musica` | **71 GB** | É o segundo conjunto **sem cópia** já apontado no §4. Dado, não cache — não apagar sem decidir |
+| `/mnt/storage/media/{Series,Filmes}_IPTV` | 3,0 GB + 306 MB | 23.288 pastas, mas quase tudo é `.strm` (ponteiro de texto). Apagar a biblioteca inteira libera ~3,3 GB — **não vale o esforço** |
+| `/mnt/storage/minidlna` | 78 MB | Cache do container parado. Regenerável, irrelevante em espaço |
+| `/mnt/storage/external-hd` | 0 (vazio) | **Não é ponto de montagem ativo** — diretório comum, nada montado, sem entrada no `fstab`. Não há o que desmontar |
+| `/mnt/backup-preto` | 1,2 GB | ⚠️ **Está vivo.** Ver abaixo |
+
+⚠️ **O `backup-preto` continua rodando sozinho.** Não é resíduo morto: há um timer systemd ativo,
+`backup-samba-public.timer`, com **13 snapshots semanais** desde maio, última execução
+**2026-08-16** e próxima agendada. É exatamente o "backup no mesmo disco físico" que o §3 apontou
+como falso backup — e ele segue gravando no `sda2` toda semana. **Não foi mexido:** parar um job de
+backup é decisão do Alex, e em espaço ele é inofensivo.
+
+⚠️ **O HD externo do D1 não está no artur.** O `/mnt/storage/external-hd` existe (criado em 4 de
+maio) mas está vazio e desmontado; `lsblk` só enxerga o disco interno. O HD já foi usado nesta
+máquina em algum momento, mas está fisicamente desconectado — **conferir os marcadores do D1 exige
+plugar o HD**.
+
+---
+
+## 4. Pendências — as decisões do Alex
 
 | # | Decisão | Contexto | Recomendação |
 |---|---|---|---|
-| **D1** | **Destino dos 378 GB de `business`** | **Não cabe na morgana** (358 GB livres) nem no desklime (362 GB). A única máquina que comporta é a **druska** (814 GB livres). Cabo gigabit nos dois lados; ~1h30 de cópia. É o arquivo do negócio da Solange — Fotos, vídeos, Aulas, Constelações, Projeto Livros — nada disso se refaz | **druska agora**; esperar o disco novo mantém 378 GB em cópia única |
-| **D2** | **Qual limpeza do jellyfin** | ⚠️ **Correção registrada:** o "cache de ~190 GB" que eu estimei por subtração **estava errado** — o `cache/` real tem **605 MB**. O volume está em `config/metadata/library` (256 pastas-balde de artwork baixado); `jellyfin.db` sozinho tem **5,2 GB**. `du` naquele diretório não termina em 15 min, de tantos arquivinhos. Tudo é regenerável (o Jellyfin rebaixa na próxima varredura) | **Limpa** (apagar `/mnt/storage/jellyfin` inteiro): o banco atual é justamente o que vivia travando, e a parte de mídia vai ser repensada. Medir com `df` antes/depois |
+| **D1** | **Destino dos 378 GB de `business`** — 🔎 **cópia CONFIRMADA por amostragem 2026-08-20:** Alex achou **os 3 marcadores no HD externo**. Falta a conferência de volume/idade (§4.1) | **364 dos 378 GB são `videos`** (96%); todo o resto soma ~14 GB. Não cabe na morgana (358 GB livres) nem no desklime (362 GB); a única que comporta é a **druska** (814 GB livres), cabo gigabit, ~1h30 de cópia. É o arquivo do negócio da Solange — nada disso se refaz | **Não copiar os 378 GB para a druska.** Com o marcador nº 1 presente, o grosso está salvo. Antes de fechar, rodar a conferência do §4.1 — 3 arquivos são amostra, não verificação |
+| ~~**D2**~~ | ~~**Qual limpeza do jellyfin**~~ — ✅ **EXECUTADO 2026-08-20** | Alex decidiu "pode limpar". `/mnt/storage/jellyfin` apagado inteiro. Antes de apagar, os 4 arquivos **não regeneráveis** que moravam lá dentro foram salvos em `~/jellyfin-scripts-preservados/` no artur: `sync_iptv_vod.py`, `update_clean_m3u.py`, `iptv_live_clean.m3u`, `jellyfin-container-backup-1784434989.json` | **186 GB liberados.** Disco do artur: 688 → **502 GB** usados, 171 → **356 GB** livres, **81% → 59%**. Ver §3.1 |
 | **D3** | **Ordem de execução da fila P1..P6** | O passo natural do estudo é virar planos de implementação, um por item | Começar por **P1** (classificar erro permanente na publicação — mudança pequena, no yesbot) e **P2** (PF-6 higienizador na morgana). São independentes e podem ser escritos em paralelo |
+
+### 4.1 D1 — os 3 arquivos-marcador para procurar no HD externo
+
+Caminhos relativos a `/mnt/storage/solange/business/` no artur. Um por área, para que a resposta
+distinga **cópia completa** de **cópia parcial**:
+
+| # | Caminho | Tamanho | Data | O que prova |
+|---|---|---|---|---|
+| 1 | `videos/videos-solange/Piscodrama 1 27_04_2019 10_19_58.mp4` | **5,40 GB** | 2019-04-27 | Maior arquivo do conjunto. `videos` é **364 dos 378 GB** — sem ele, a cópia não resolve o D1 por mais completa que pareça |
+| 2 | `Fotos/IMG_20191207_162933.jpg` | 16,6 MB | 2019-12-07 | Cobre `Fotos` (3,0 GB) |
+| 3 | `Projeto Livros/livro Solange/Pasta ebbok linha da vida/Links/capa.psd` | 82,0 MB | 2019-04-29 | Caminho fundo e nome distintivo — pega cópia que achatou a estrutura de pastas |
+
+Como ler o resultado:
+
+- **Só o nº 1 presente** → o grosso está salvo; D1 vira cópia de ~14 GB, cabe na morgana, druska sai da conversa.
+- **nº 1 ausente, 2 e 3 presentes** → é backup de documentos, não do arquivo. Os 364 GB de vídeo seguem em cópia única e a recomendação da druska continua de pé.
+- **Nada presente** → não é este o HD.
+
+Conferir também a **data de modificação** do HD: cópia de 2020 não contém nada que entrou depois.
+
+**Resultado (2026-08-20): os 3 marcadores ESTÃO no HD externo.** Logo o caso "só o nº 1 presente"
+ou melhor se aplica: a cópia alcança o maior arquivo do conjunto e preserva a estrutura de pastas.
+**A cópia de 378 GB para a druska está cancelada.**
+
+⚠️ **O que isso ainda NÃO prova.** Três arquivos são **amostragem**, não verificação. Não provam
+que os 364 GB de `videos` estão lá inteiros, nem que a cópia é recente. Concluir "está salvo" com
+base só nisso é exatamente o risco assimétrico que este estudo existe para evitar. A conferência
+que fecha o assunto, com o HD plugado (~10 min):
+
+```bash
+HD=/caminho/do/hd/.../business
+du -sh "$HD"                                                   # esperado ~378G
+du -sh "$HD"/* 2>/dev/null | sort -rh                          # bater com a tabela abaixo
+find "$HD" -type f | wc -l                                     # contagem total
+find "$HD" -type f -printf '%TY-%Tm-%Td\n' | sort | tail -1    # idade da cópia
+```
+
+Números do artur para comparar: `videos` **364 G**, `audio` 9,1 G, `Fotos` 3,0 G,
+`[SMG] Material de estudo` 660 M, `Projeto Livros` 370 M, `Aulas` 362 M, `docsantigos` 361 M,
+`ppt` 281 M, `Constelação- Quinta-ppt` 147 M, `mentoria-ferramenas` 59 M, `[SMG] Posts` 12 M,
+`Constelações Familiares` 7,2 M.
+
+**A linha que mais importa é a data do arquivo mais novo.** Total batendo com cópia parada em 2020
+significa que tudo que entrou depois segue desprotegido.
 
 Itens menores, sem decisão pendente: a morgana precisa só de `exiftool` (o `ffmpeg` 6.1.1 já está
 lá); e a música do artur (71 GB) é o segundo conjunto sem cópia, se for coleção que importe.
@@ -127,3 +210,12 @@ Duas afirmações minhas caíram por confronto com fato, e ficam aqui para não 
    operacional da flag `isolado:false` sem confirmar se a conta publicava.
 2. **O "cache de 190 GB" do jellyfin** era estimativa por subtração, não medição — ver D2. **O
    erro:** apresentei um número derivado com a mesma confiança de um número medido.
+
+3. **A correção nº 2 acima também estava errada** *(registrado 2026-08-20)*. Medido antes de
+   apagar: `/mnt/storage/jellyfin` tinha **186 GB**, e a limpeza liberou exatamente isso (688 →
+   502 GB usados). Ou seja, o "~190 GB" original **acertou a magnitude**; errada era só a
+   **atribuição** — não era `cache/` (605 MB de fato) e sim `config/metadata/library` mais o
+   `jellyfin.db` de 5,2 GB. Também é falso que "`du` não termina": **termina em ~13 min**.
+   **O erro:** ao corrigir um número derivado, troquei-o por outro palpite em vez de medir, e
+   apresentei a retratação com mais confiança do que a afirmação original merecia. A lição não é
+   "duvide mais dos números" — é **meça antes de afirmar, inclusive quando estiver corrigindo**.
