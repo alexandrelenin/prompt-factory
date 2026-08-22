@@ -352,46 +352,108 @@ git add docs/plans/PLANO-LEAD-E-LEGENDA.md
 git commit -m "docs(plano): inventario de branches conferido apos a limpeza"
 ```
 
-## Tarefa 0.5 — pôr nota de correção nas docs que mentem
+## Tarefa 0.5 — arquivar a doc velha e escrever uma doc NOVA validada
 
-**A regra:** doc superada **não se apaga nem se reescreve em silêncio** — ganha uma nota no topo
-apontando quem a superou. O histórico do erro é a parte útil.
+**Decisão do Alex (21/08), que substitui a regra anterior:** doc superada **vai para o arquivo** e
+o estado passa a viver numa **doc nova, validada** — em vez de ganhar nota de correção e continuar
+circulando. *(A regra de "nota de correção" que estava aqui foi descartada.)*
 
-- [ ] **Passo 1: corrigir o estudo de legendas**
+**O padrão a copiar já existe no repo ao lado:** `~/projects/yesbot/docs/ESTADO.md` — fonte única
+de estado, com a regra explícita **"nada entra nesta tabela sem o comando que prova"**, e a
+declaração de que handoffs/specs/planos descrevem *como uma entrega foi feita* e valem como
+histórico, não como estado.
 
-No topo de `docs/plans/ESTUDO-LEGENDAS-2026-08-21.md`, acrescentar:
+**Files:**
+- Create: `docs/ESTADO.md`
+- Move: `docs/plans/HANDOFF.md` → `docs/plans/archive/`
+- Move: `docs/plans/ESTUDO-LEGENDAS-2026-08-21.md` → `docs/plans/archive/`
 
-```markdown
-> ⚠️ **Corrigido em 2026-08-21 por `PLANO-LEAD-E-LEGENDA.md` (Mapa do estado real).** Quatro
-> afirmações deste documento estão erradas e ficam aqui só como registro:
-> 1. §1 diz que a nossa superfície é **Instagram Reels** — é **Facebook**; não existe conta de
->    Instagram na operação.
-> 2. §1.1 diz que temos **três** caminhos de legenda — são **quatro**: falta
->    `yesbot/scripts/montar_manifesto.py`, que é o que está no ar.
-> 3. §6 diz que **falta a fonte de métrica** — ela existe desde sempre; o que falta é a junção
->    (`fb_post_id` guarda o video_id, o webhook reporta o story_id).
-> 4. §6 calibra a dobra por ~125 chars do feed do **Instagram** — a régua do Facebook é **155**.
-```
+- [ ] **Passo 1: escrever `docs/ESTADO.md`**
 
-- [ ] **Passo 2: corrigir o HANDOFF**
+Cabeçalho igual ao do yesbot (fonte única, o que é estado e o que é histórico, e a regra da prova).
+Uma linha por afirmação, e **cada linha traz o comando que a prova**. Conteúdo mínimo, todo já
+medido em 21/08 e disponível no "Mapa do estado real" deste plano:
 
-Em `docs/plans/HANDOFF.md`: (a) a linha "GSD follow-ups: TODOS FEITOS" só fica se a Tarefa 0.3
-confirmar — senão, nomear o que sobrou; (b) onde o A/B do 010 depende de "dado de engajamento do
-Instagram", trocar por Facebook e apontar que a Fase 1 deste plano resolve sem terceiro.
+| bloco | o que a tabela afirma |
+|---|---|
+| Plataforma | Facebook, reel, 8 páginas; **zero** Instagram |
+| Caminhos de legenda | os **quatro**, com quanto cada um produziu |
+| Publicação | 1.123 posts, todos reel; `photo` = 0; convite ao grupo desligado |
+| Lead | 9.815 em agosto, todos de comentário; junção post↔legenda **quebrada** (video_id ≠ story_id) |
+| Higienização | script em morgana, 59 vídeos / 0 falhas em 21/08, **sem automação** |
+| Deploy | staging auto-deploya no push (GitHub App); prod é API-only e fica para trás em silêncio |
+| Ambientes | uuids, domínios e como conferir |
 
-- [ ] **Passo 3: atualizar o item do Botcake no backlog do yesbot**
+- [ ] **Passo 2: provar cada linha antes de escrevê-la**
 
-`~/projects/yesbot/BACKLOG.md` afirma "0 via `comment`" (medição de 15/07). Em agosto foram
-**9.815**. A premissa do item mudou: o caminho nativo **não é mais código morto**. Reescrever o
-parágrafo de contexto com a medição nova, mantendo o status represado.
+Não copiar deste plano por conveniência: **rodar o comando de novo** e colar o resultado. Uma linha
+sem comando que a prove **não entra**. É a única regra que impede o `ESTADO.md` de virar o próximo
+`HANDOFF.md`.
 
-- [ ] **Passo 4: commit (um por repo)**
+- [ ] **Passo 3: arquivar as duas docs superadas**
 
 ```bash
-git add docs/plans/ESTUDO-LEGENDAS-2026-08-21.md docs/plans/HANDOFF.md
-git commit -m "docs: nota de correcao nas afirmacoes superadas pelo mapa"
+git mv docs/plans/HANDOFF.md docs/plans/archive/
+git mv docs/plans/ESTUDO-LEGENDAS-2026-08-21.md docs/plans/archive/
+```
+
+⚠️ O `HANDOFF.md` é citado pela **memória** (`MEMORY.md` abre com "Leia `docs/plans/HANDOFF.md`").
+Atualizar essa linha para apontar ao `docs/ESTADO.md` **na mesma tarefa** — senão a próxima sessão
+começa lendo um arquivo que saiu do lugar.
+
+- [ ] **Passo 4: reescrever o índice apontando para o novo estado**
+
+No `docs/plans/README.md` (Tarefa 0.1): `docs/ESTADO.md` é a fonte de estado; `docs/plans/` guarda
+planos; `docs/plans/archive/` guarda histórico; nada de `archive/` é fonte de verdade.
+
+- [ ] **Passo 5: atualizar o item do Botcake no backlog do yesbot**
+
+`~/projects/yesbot/BACKLOG.md` afirma "0 via `comment`" (medição de 15/07). Em agosto foram
+**9.815** — o caminho nativo **não é mais código morto**. Reescrever o contexto com a medição nova,
+mantendo o status represado.
+
+- [ ] **Passo 6: commit (um por repo)**
+
+```bash
+git add docs/ESTADO.md docs/plans/README.md docs/plans/archive
+git commit -m "docs(estado): fonte unica validada; HANDOFF e o estudo de legendas vao para o arquivo"
 cd ~/projects/yesbot && git add BACKLOG.md
 git commit -m "docs(backlog): o comment->DM deixou de ser codigo morto (9.815 leads em agosto)"
+```
+
+## Tarefa 0.6 — devolver o prompt-factory ao brain
+
+**O ruído mapeado:** `~/projects/brain/projects/prompt-factory/` tem **2 arquivos** e o `README.md`
+diz *"Atualizado: 2026-06-26"* — dois meses. Enquanto isso, yesbot mantém 33 arquivos lá e o
+rotador 6. Todo o conhecimento de 18→21/08 ficou dentro deste repo, invisível para quem olha a
+operação de cima. **O plano central não precisa ser criado; precisa ser alimentado.**
+
+**Files:**
+- Modify: `~/projects/brain/projects/prompt-factory/README.md`
+- Create: `~/projects/brain/projects/prompt-factory/handoff-2026-08-21-lead-e-legenda.md`
+
+- [ ] **Passo 1: atualizar o README do projeto no brain**
+
+Papel, repo, onde roda, e **ponteiros** — nunca conteúdo duplicado: `docs/ESTADO.md` (estado),
+`docs/plans/PLANO-LEAD-E-LEGENDA.md` (plano vivo), `docs/plans/archive/` (histórico).
+
+- [ ] **Passo 2: escrever o handoff curto da frente**
+
+Uma página: o que foi medido em 21/08, o elo quebrado da atribuição, as fases, e o que espera
+decisão. Quem lê o brain tem de entender a frente sem abrir o repo.
+
+- [ ] **Passo 3: registrar a ligação com o rotador**
+
+Em `~/projects/brain/projects/rotador/backlog.md`, acrescentar que a Fase 1 do prompt-factory fecha
+o estágio **anterior** ao clique (legenda → comentário → lead), e que juntos os dois dão o funil
+inteiro por pessoa. É ponteiro cruzado, não cópia.
+
+- [ ] **Passo 4: commit no brain**
+
+```bash
+cd ~/projects/brain
+git add projects/prompt-factory projects/rotador
+git commit -m "prompt-factory: estado de 21/08 e a ligacao com o rotador no funil"
 ```
 
 
@@ -987,6 +1049,16 @@ Não é doc velha por idade — é doc que afirma o contrário do que foi medido
 correção no topo apontando para quem a superou. Foi assim que o `CLAUDE.md` sobreviveu a três
 correções de webhook sem perder o histórico do erro.
 
+### rotador e autoblog
+
+| Repo | Item | Estado |
+|---|---|---|
+| autoblog | branch `feat/ingest-rotador` | 🔴 **5 commits fora da `main`** |
+| autoblog | schedule de geração de artigos | ⏸️ **pausado desde mai/2026** — aguarda definição de cadência editorial |
+| rotador | `sub` ausente nos cliques de **broadcast** | 🟡 o trabalho é no **yesbot** (re-submeter template), com a armadilha do `utility_not_approved` mapeada |
+| rotador | plano `2026-08-12-zerar-pendencias.md` | 🟡 em `yes/rotador/docs/superpowers/plans/` — fora do escopo deste plano |
+| brain | `projects/prompt-factory/` desatualizado (2 arquivos, README de **26/06**) | 🔴 → Tarefa **0.6** |
+
 ### Esteira (`ESTEIRA-COMPARATIVO-2026-08-19.md`)
 
 | | Item | Estado |
@@ -1049,6 +1121,99 @@ remendá-la.
 
 ---
 
+## A operação inteira — rotador, autoblog e onde este plano se encaixa
+
+Este plano cobre um pedaço. O funil completo tem mais duas peças que **não** são do prompt-factory
+e que precisam estar no mapa para o trabalho nelas não virar ruído.
+
+```
+prompt-factory → vídeo → higienização (morgana) → autopost (yesbot) → Facebook
+                                                         ↓ comentário
+                                                    DM (yesbot)
+                                                         ↓ link
+                                                  ROTADOR (historiaclara.com)
+                                                         ↓ destino
+                                                  AUTOBLOG (WordPress)
+```
+
+### Rotador — encurtador/rotacionador de links próprio
+
+**Papel:** protege o link de destino (o destino real nunca vai exposto na Meta), rotaciona entre
+destinos, encurta e **é a nossa fonte de dado de tráfego**.
+
+| | Medido |
+|---|---|
+| Onde | produção em `historiaclara.com`, painel em `/painel` |
+| Fonte | `~/projects/yes/rotador` · ADR [`0004-l4-dominio-rotador`](../../brain/decisions/) |
+| Escala (20/08) | **10 slugs ativos, 35 destinos**, 100% dos links do yesbot apontando para cá |
+| Tráfego | **8.411 cliques acumulados, 3.980 na semana** |
+| Atribuição por pessoa | **117 de 802 cliques (24h) carregam `sub`** — ~15%, **todos** de comment→DM |
+| Cano de volta | `READ_TOKEN` desde 19/08; o A3 do yesbot puxa `GET /api/clicks` — **1.092 cliques na primeira janela** |
+
+**O buraco conhecido:** nenhum clique de **broadcast** carrega `sub`. Os 39 templates com
+`sub={{1}}` aprovado estão na página *El Caballero*, que é justamente a única que **não** dispara
+broadcast; as 8 páginas que carregam ~107k envios/48h têm URL estática na Meta. **O trabalho é no
+yesbot, não no rotador** — e a armadilha está mapeada: entre o `DELETE` e a nova aprovação a página
+fica sem template e a campanha aborta com `utility_not_approved`.
+
+🔗 **Onde encosta neste plano:** o rotador mede **clique**; a Fase 1 mede **lead**. São dois
+estágios do mesmo funil e ambos já resolvem por pessoa (`sub` lá, `commenter_id` aqui). Depois da
+Fase 1, dá para ligar **legenda → comentário → lead → clique → destino** de ponta a ponta. Nenhuma
+tarefa deste plano depende do rotador; a leitura conjunta é o ganho.
+
+### Autoblog — motor de blogs (destino do funil)
+
+| | Medido |
+|---|---|
+| Papel | gera artigos WordPress para os blogs de destino |
+| Fonte / infra | `~/projects/autoblog` · druska (Coolify), Python + Docker Compose, multi-LLM |
+| Destinos | `app.realconsulte.com` (principal, broadcasts jrnetwork) e `app.yourgoodnews.info` (BotCake) |
+| Estado | ⏸️ **schedule pausado desde mai/2026**, aguardando definição de cadência editorial. Os artigos existentes seguem sendo destino dos slugs |
+| Integração | `feat(publisher): registra o link no rotador após publicar` (Task C2) — já em `main` |
+| 🔴 Débito | branch **`feat/ingest-rotador` com 5 commits fora da `main`** |
+
+### 🧠 O plano central já existe: `~/projects/brain`
+
+Não precisamos criar um — precisamos **usar** o que está de pé e atualizado (último commit 20/08):
+
+```
+brain/
+├── decisions/     ADRs numerados (0001..0006) — inclui a do domínio do rotador
+├── domains/       frentes de negócio
+├── projects/      autoblog · rotador · prompt-factory · yesbot · jrnetwork · …
+├── shared/        o que é reusado por vários projetos
+├── index.md       índice humano
+└── SESSION_CONTEXT.md   handoff entre sessões (cobre 18→20/08)
+```
+
+**E é aqui que está o ruído.** Comparando o que cada projeto mantém lá:
+
+| Projeto | Arquivos no brain | Último commit |
+|---|---:|---|
+| yesbot | 33 | 20/08 |
+| rotador | 6 (backlog, runbook, handoff, script) | 13/08 |
+| autoblog | 2 | 15/08 |
+| **prompt-factory** | **2** | **16/08** — e o `README.md` diz "Atualizado: 2026-06-26" |
+
+O README do prompt-factory no brain tem **dois meses** e não menciona doutrina de legenda, esteira,
+atribuição ou qualquer coisa das últimas semanas. Todo o conhecimento que produzimos de 18 a 21/08
+ficou **dentro** do repo, invisível para quem olha a operação de cima. **É esse o ruído.**
+
+### E o padrão de "doc validada" também já existe
+
+`~/projects/yesbot/docs/ESTADO.md` (32 KB, atualizado hoje às 22:41) abre assim:
+
+> *"Esta é a ÚNICA documentação de estado válida. Handoffs, specs e planos em `docs/superpowers/`
+> descrevem como uma entrega foi feita e continuam valendo como histórico. Memórias e planos fora
+> do repo não são fonte de estado — se divergirem daqui, daqui é que vale.*
+> ***Regra de uso: nada entra nesta tabela sem o comando que prova.***"
+
+É exatamente o que o Alex pediu: **doc nova validada, doc velha arquivada.** O prompt-factory não
+tem esse arquivo — tem o `HANDOFF.md`, que acabamos de provar que mente em três pontos. As Tarefas
+0.5 e 0.6 corrigem isso adotando o padrão que já funciona no repo ao lado, em vez de inventar outro.
+
+---
+
 ## Cobertura: o que do inventário NÃO tem fase (e por quê)
 
 Checagem de completude do plano — todo item 🔴/🟡 do inventário ou está numa fase, ou está aqui
@@ -1067,6 +1232,9 @@ com motivo. Sem terceira opção.
 | 🔴 **yesbot: retry de Reel com versão errada** | **sem fase** | outro repo, outro ciclo de release. **Mas é bug medido em 40/40 publicações** — precisa de dono e data, não de silêncio |
 | 🔴 **yesbot: `/data-deletion` sem verificação de identidade** | **sem fase** | idem — risco de privacidade, decisão do Alex |
 | 🔴 **yesbot: 6 branches não mergeadas** (incl. `template-staging` à frente do `master`) | **sem fase** | mergear é decisão de produto no host de maior risco da esteira, não higiene |
+| 🔴 autoblog `feat/ingest-rotador`, schedule pausado | **sem fase** | outro repo, outra frente — listado para não ficar invisível |
+| 🟡 rotador: `sub` no broadcast, plano de zerar pendências | **sem fase** | o trabalho é no yesbot/rotador; a leitura conjunta com a Fase 1 é o ganho |
+| 🔴 brain desatualizado | **Fase 0.6** | é o ruído que o Alex apontou |
 | ⚪ 001 tag-gating, click-through, G-2, MODEL-04, D1, P1/P4/P5 | **sem fase** | parqueados por decisão registrada; nenhum bloqueia as Fases 0–5 |
 
 **A conclusão honesta:** este plano cobre a esteira de **geração e medição de legenda**. Ele **não**
@@ -1105,17 +1273,21 @@ brainstorming  →  spec escrita  →  auto-revisão  →  Alex revisa  →  wri
 | **A — identidade por hash** | **Architectural** | muda o contrato de identidade de arquivo entre três sistemas (higienizador, autopost, atribuição) e mexe em dado já publicado |
 | **B — legenda fora do JSON** | **Architectural** | troca a interface entre os dois repos; hoje é arquivo + Drive + mão |
 
-**Onde a spec mora — decisão pendente do Alex.** O default do skill é
-`docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, mas o skill diz explicitamente que a
-preferência do usuário sobrepõe. Duas opções, e a escolha vale para sempre:
+**Onde a spec mora — DECIDIDO (Alex, 21/08): separada dos planos.**
 
-- **(a)** `docs/plans/` junto com os planos, com prefixo `SPEC-` — um diretório só, menos
-  navegação, mas engorda o diretório que acabamos de podar de 78 arquivos.
-- **(b)** `docs/specs/` separado de `docs/plans/` — spec e plano em lugares distintos, cada um com
-  seu índice. Mais navegação, mas o `README.md` de cada um fica curto e honesto.
+E a forma certa de separar não é inventar um diretório: é **adotar a convenção que os outros repos
+da operação já usam**. `~/projects/yes/rotador` guarda planos em `docs/superpowers/plans/` e o
+yesbot guarda runbooks em `docs/superpowers/runbooks/` — que é também o default do skill. O
+prompt-factory é o único fora do padrão, com `docs/plans/`.
 
-Recomendação: **(b)**, porque o problema que acabamos de tratar foi exatamente um diretório onde
-tudo cabia.
+| tipo | onde | por quê |
+|---|---|---|
+| **spec** | `docs/superpowers/specs/YYYY-MM-DD-<topico>-design.md` | default do skill **e** convenção dos outros repos |
+| **plano** | `docs/plans/` (fica onde está) | 78 arquivos de histórico; mover agora é churn sem ganho |
+| **estado** | `docs/ESTADO.md` | fonte única validada (Tarefa 0.5) |
+| **histórico** | `docs/plans/archive/` | superado, nunca fonte de verdade |
+
+Assim a spec nasce já no padrão da casa, e o `README.md` da Tarefa 0.1 indexa os quatro.
 
 ---
 
