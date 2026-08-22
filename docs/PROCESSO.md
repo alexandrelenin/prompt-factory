@@ -71,14 +71,24 @@ Hoje **as duas estão quebradas**: a esteira publica com uma identidade que não
 **Evidência:** `GET /api/v1/sites` e `/api/v1/revenue/by-site` do metrics · HTML servido pelos dois
 destinos · `data/publishers.json` do AdOps · banco do autoblog.
 
-### A receita, medida pela primeira vez (agosto, até 22/08)
+### A receita que a chave enxerga — e de quem ela é
+
+⚠️ **Correção do Alex, 22/08: "não tenho anúncio nenhum; você deve estar olhando coisa do
+Weuker."** Ele está certo, e o erro foi meu: eu li a API e chamei o número de "nossa receita" sem
+verificar de quem é a conta. **A conta é do publisher `Pr Junior`**, com os três domínios
+`realconsulte`. O que segue é o que a chave mostra, não o que entra para nós:
 
 | | `app.realconsulte.com` | outros 2 sites da conta |
 |---|---:|---:|
-| Receita no mês | **US$ 185,41** | US$ 0,003 |
+| Receita no mês | US$ 185,41 | US$ 0,003 |
 | Impressões | 9.671 | 6 |
 | eCPM | US$ 19,17 | — |
 | CTR | 14,9% | — |
+
+**O que sabemos do nosso lado, medido no `ads.txt` público:** `app.yourgoodnews.info` declara
+`google.com, pub-2245596624036768, DIRECT` e serve a tag do Google. Ou seja, **há inventário
+declarado no domínio que é do Alex** — quanto rende e para qual conta cai, nenhuma fonte que eu
+tenha acesso responde.
 
 ⚠️ **O eCPM está caindo enquanto as impressões sobem:** ~US$ 27–33 entre 9 e 13/08, ~US$ 10–14
 entre 20 e 22/08. Fica registrado como observação, não como diagnóstico.
@@ -146,9 +156,36 @@ gravou o id do vídeo. **Resolvido pela Graph em 22/08:**
 
 E a esteira, que publica sempre como System User: **1 post com comentário em 1.147.**
 
-> **Consequência:** os ~12.400 leads de agosto **não vieram da esteira**. Vieram de um punhado de
-> posts de teste. Trocar a identidade mexe no código de maior risco da operação — nada foi
-> alterado, é decisão do Alex.
+### ⚠️ O que NÃO se deve concluir daqui (correção do Alex, 22/08)
+
+*"Sua informação sobre comentários está erradíssima — se olhar no Face tem milhares. Pensa um
+pouco: só tem lead se comentar."* **Ele está certo, e a frase que eu escrevi estava errada.** As
+páginas têm milhares de comentários — 12.407 leads em agosto provam isso sozinhos. O que é zero
+não são "os nossos comentários": é **o que a esteira gera**.
+
+Remedido na Graph em 22/08, para não depender do log da automação:
+
+| Medição | Resultado |
+|---|---|
+| 40 posts recentes da esteira, comentários e reações direto na Graph | **0 e 0**, em 40 de 40 |
+| últimos 25 posts da página 280, somando tudo | **545 comentários** |
+| quantos desses 545 estavam em post da esteira | **0** |
+| posts de fora, mesma página, mesmos dias | de 6 a 102 comentários cada |
+
+Os dois tipos de post são **estruturalmente idênticos** na Graph: `is_published=true`,
+`is_hidden=false`, `privacy=EVERYONE`, `status_type=added_video`, ambos reels. A diferença não
+está no post.
+
+**E aqui está o limite honesto da medição:** não conseguimos ver **alcance**. Os page tokens não
+têm `read_insights`, então `video_insights` volta vazio. Zero comentário **e** zero reação em 40
+de 40 é compatível com duas causas diferentes — *o post é distribuído e ninguém interage*, ou
+*o post não é distribuído*. **A segunda não foi testada.** A identidade continua sendo a hipótese
+mais bem sustentada, porque o teste de 18–20/08 manteve conteúdo, página e horário constantes e
+mudou só quem assina. Mas hipótese sustentada não é causa provada.
+
+> **Consequência que se mantém:** os ~12.400 leads de agosto **não vieram da esteira** — vieram de
+> posts publicados por fora, à mão, durante a semana em que a geração saiu do app. Trocar a
+> identidade mexe no código de maior risco da operação; nada foi alterado.
 
 ---
 
@@ -228,12 +265,12 @@ E a esteira, que publica sempre como System User: **1 post com comentário em 1.
 | leads captados (de posts fora da esteira) | 12.407 |
 | mensagens entregues | ~1,2 milhão |
 | cliques no rotador | ~14.700 |
-| impressões de anúncio | 9.671 |
-| **receita apurada** | **US$ 185,41** |
+| impressões e receita | **não medidas do nosso lado** |
 
-> Uma leitura possível: **cada mil mensagens entregues rendem ~US$ 0,15**, e cada lead vale
-> ~US$ 0,015 no mês em que entrou. Os dois números ignoram o AdSense do `yourgoodnews`, que não
-> está na API — e é justamente por isso que o painel do §11 importa.
+> A linha da receita fica em branco de propósito. A única API a que temos leitura é de outra
+> conta (§2), e o `yourgoodnews` — que é o domínio do Alex — não tem nenhuma medição ligada.
+> **Este é o buraco que o painel do §11 existe para tapar:** hoje a operação inteira é medível até
+> o clique, e cega a partir dali.
 
 ---
 
@@ -256,8 +293,8 @@ hoje?" é preciso abrir 4 hosts, 3 bancos, a Graph, o SQLite do rotador e a API 
 | Graph API | comentários e alcance por post | Meta |
 | morgana | fila e resultado da higienização | morgana |
 | Coolify / PM2 | o que está de pé e em que versão | 4 hosts |
-| **metrics do Weuker** | **receita, impressões, eCPM, CTR** | API de leitura ✅ |
-| AdSense próprio | receita do `yourgoodnews` | ainda sem integração |
+| metrics do Weuker | receita da conta dele — **referência, não a nossa** | API de leitura ✅ |
+| **conta de anúncio do Alex** | **a receita que é nossa** | ⚠️ **sem integração — e é a que falta** |
 | autoblog | artigos publicados no destino | druska |
 
 Fica como **requisito**, não como tarefa — o desenho (app novo, tela dentro de um produto
@@ -267,16 +304,20 @@ existente, ou relatório) é decisão da spec.
 
 ## 12. O que eu NÃO sei — e preciso que você corrija
 
-1. **Qual é a meta de receita e como conferimos o repasse?** O mecanismo está medido e o arranjo
-   comercial também. Falta o alvo — RPM, sessão, clique? — e como auditar o que chega.
-2. **Quem faz cada passo.** Marquei "pessoa" em nove passos. É você em todos? Existe funcionário?
+1. **Qual conta de anúncio é a nossa, e como leio ela?** O `ads.txt` do `yourgoodnews` declara
+   `pub-2245596624036768` DIRECT. É sua? Dá para me passar leitura dela? Sem isso, a etapa G do
+   processo continua sem número **nosso** — e a meta (RPM? sessão? clique?) continua sem régua.
+2. **Vale pedir `read_insights` nas páginas?** É o que permitiria separar "post distribuído sem
+   engajamento" de "post não distribuído" — a única dúvida que ainda trava o diagnóstico da
+   etapa C.
+3. **Quem faz cada passo.** Marquei "pessoa" em nove passos. É você em todos? Existe funcionário?
    O que é do Weuker no processo — o acervo de vídeo e as falas são dele.
-3. **De onde deve vir o vídeo daqui pra frente** — do prompt-factory ou do acervo?
-4. **A publicação deve mudar de identidade?** Está medido que System User não gera comentário.
-5. **Onde a higienização deve morar** — script, app próprio, ou dentro de um produto existente?
-6. **Que passos existem sem sistema** e por isso eu não vi — negociação com as páginas, moderação,
+4. **De onde deve vir o vídeo daqui pra frente** — do prompt-factory ou do acervo?
+5. **A publicação deve mudar de identidade?** Está medido que System User não gera comentário.
+6. **Onde a higienização deve morar** — script, app próprio, ou dentro de um produto existente?
+7. **Que passos existem sem sistema** e por isso eu não vi — negociação com as páginas, moderação,
    suporte a quem responde a DM, compra e aprovação de novos blogs.
-7. **Por que a operação de referência desautomatizou** legenda e prompt de vídeo, voltando a fazer
+8. **Por que a operação de referência desautomatizou** legenda e prompt de vídeo, voltando a fazer
    no ChatGPT à mão. Antes de automatizarmos do nosso jeito, vale entender a escolha dele.
 
 ---

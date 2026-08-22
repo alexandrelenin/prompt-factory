@@ -23,7 +23,7 @@ flowchart TB
     A4["A4 tags no site<br/>realconsulte: cascata AdOps<br/>yourgoodnews: GAM puro, sem cascata"]
     A5["A5 estratégia de preço<br/>piso 800, cai 22% por tentativa, até 10x<br/>só no site que usa a cascata"]
     A6["A6 fonte de artigos<br/>autoblog + Alex escreveram o estoque<br/>pausado por decisão: a fase agora é lead"]
-    A7["A7 medição de receita<br/>metrics.yesmonetize.network, API de leitura<br/>US$ 185,41 no mês · eCPM 19,17"]
+    A7["A7 medição de receita<br/>a API que temos é da conta do Weuker (Pr Junior)<br/>a NOSSA conta de anúncio não tem leitura ligada"]
     A1 --> A2 --> A3 --> A4 --> A5 --> A6 --> A7
   end
 
@@ -40,7 +40,7 @@ flowchart TB
 
   subgraph C["C · DISTRIBUIR"]
     direction TB
-    C1["C1 identidade que assina<br/>System User — 0 comentários em 199 reels<br/>identidade humana rende 103 por post"]
+    C1["C1 identidade que assina<br/>System User: 0 comentário e 0 reação em 40 de 40<br/>posts de fora, mesma página: 6 a 102 cada<br/>alcance NÃO medido — falta read_insights"]
     C2["C2 grade<br/>worker do yesbot · 5 por página/dia, 08h–22h"]
     C3["C3 aprovação<br/>grade de aprovação no app"]
     C4["C4 publicar<br/>publicação direta, ~15s de latência · 40/dia"]
@@ -79,7 +79,7 @@ flowchart TB
     G1["G1 servir o artigo<br/>WordPress nos dois destinos"]
     G2["G2 leilão<br/>~500 impressões/dia"]
     G3["G3 formato extra<br/>rewarded e offerwall só no site com cascata"]
-    G4["G4 apurar<br/>US$ 8,68 no melhor dia recente, 4,41 hoje"]
+    G4["G4 apurar<br/>sem número nosso: a única API é de outra conta<br/>o ads.txt do yourgoodnews declara pub-2245596624036768"]
     G1 --> G2 --> G3 --> G4
   end
 
@@ -109,8 +109,9 @@ flowchart TB
   classDef externo  fill:#E7E4EE,stroke:#5E5878,stroke-width:1.5px,color:#2A2438
   classDef pausado  fill:#DCE6F2,stroke:#2E5C8A,stroke-width:1.5px,color:#12283F
 
-  class A3,A4,A5,A7,C2,C3,C4,D1,D3,D4,E1,E2,E3,F1,F2,F3,G1,G2,G3,I4 auto
+  class A3,A4,A5,C2,C3,C4,D1,D3,D4,E1,E2,E3,F1,F2,F3,G1,G2,G3,I4 auto
   class A2,B1,B2,B3,B4,B5,B6,I1,I2 pessoa
   class C1,C5,E4,H1,H2,H3,H4,D2 quebrado
   class A6 pausado
-  class A1,G4,I3 externo
+  class A1,I3 externo
+  class A7,G4 quebrado
