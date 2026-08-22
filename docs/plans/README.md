@@ -63,6 +63,8 @@ Histórico. Ninguém precisa ler para saber o estado atual.
 | `005-image-prompts.md` · `005-image-prompts-RETOMADA.md` · `007-imagens-abas.md` · `008-image-scene-relevance.md` | `/imagens` no ar desde 24/07 |
 | `009-import-prompts-colega.md` · `.plan.md` | executado |
 | `011-gestao-usuarios.md` · `.plan.md` | executado |
+| `HANDOFF.md` | **`../ESTADO.md`** — foi provado errado em três pontos em 21/08; estado agora só vive numa doc com o comando que prova |
+| `ESTUDO-LEGENDAS-2026-08-21.md` | Fases 2 e 3 do `PLANO-LEAD-E-LEGENDA.md`. Vale como histórico do split de legendas; o §1 dele diz "Instagram Reels" e **está errado** — é Facebook |
 | `PRD-EXECUCAO-2026-08-16.md` · `.plan.md` | `PLANO-LEAD-E-LEGENDA.md` |
 | `REVISAO-PF-2026-08-15.md` · `REVISAO-PF.handoff.md` · `REVISAO-CODIGO-PF.handoff.md` | inventário de débito do `PLANO-LEAD-E-LEGENDA.md` |
 

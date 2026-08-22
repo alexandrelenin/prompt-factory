@@ -21,7 +21,7 @@ PM2 — repo `yesbot` (`~/projects/yesbot`). Testes JS = script node puro com ha
 testes Python = `pytest`; testes yesbot = `vitest`.
 
 **Spec:** `docs/plans/ESTUDO-ATRIBUICAO-LEADS-2026-08-21.md` (Fase 1) e
-`docs/plans/ESTUDO-LEGENDAS-2026-08-21.md` §3 e §5 (Fases 2 e 3).
+`docs/plans/archive/ESTUDO-LEGENDAS-2026-08-21.md` §3 e §5 (Fases 2 e 3).
 
 **Acima deste:** `PLANO-GERAL-OPERACAO.md` — o plano de programa, que define as trilhas e as
 dependências entre os quatro repos. Este documento é o **detalhe executável** das trilhas T0, T1,
@@ -370,7 +370,7 @@ histórico, não como estado.
 **Files:**
 - Create: `docs/ESTADO.md`
 - Move: `docs/plans/HANDOFF.md` → `docs/plans/archive/`
-- Move: `docs/plans/ESTUDO-LEGENDAS-2026-08-21.md` → `docs/plans/archive/`
+- Move: `docs/plans/archive/ESTUDO-LEGENDAS-2026-08-21.md` → `docs/plans/archive/`
 
 - [ ] **Passo 1: escrever `docs/ESTADO.md`**
 
@@ -1002,9 +1002,10 @@ Onde mais se esconde débito, e **não estava em lista nenhuma**.
 
 | Repo | Item | Estado |
 |---|---|---|
-| prompt-factory | **`main` está 8 commits à frente da `origin/main`** | 🔴 **não pushado** — os commits desta sessão e da anterior existem só nesta máquina. Sem backup, e nem staging nem prod os enxergam |
-| prompt-factory | `plan-009-import-colega` (worktree em `.claude/worktrees/plan-009`) | ⚪ **stale, não débito** — é anterior ao plano 011; o diff mostra que ela *remove* arquivos que a `main` já tem. Candidata a apagar |
-| prompt-factory | `pf-1-doutrina-cta`, `pf-2-fix13`, `pf-3-daughter`, `pf-3b-family-moment`, `pf-3c-voz-acompanhante`, `pf3c-review-base` | ⚪ todas **já mergeadas** (0 commits fora da `main`) — só ponteiros velhos |
+| prompt-factory | ~~**`main` 8 commits à frente da `origin/main`**~~ | ✅ **pushado 21/08** — conferido em 22/08: `git rev-list --count origin/main..main` = 0 antes da Fase 0 |
+| prompt-factory | `plan-009-import-colega` (worktree em `.claude/worktrees/plan-009`) | ⚪ **stale, não débito** — 25 commits fora da `main`, mas o diff *remove* arquivos que a `main` já tem. Segue de pé: apagar exige remover o worktree antes |
+| prompt-factory | ~~6 ponteiros de branch já mergeados~~ | ✅ **apagados 22/08** (Tarefa 0.4) — `pf-1-doutrina-cta`, `pf-2-fix13`, `pf-3-daughter`, `pf-3b-family-moment`, `pf-3c-voz-acompanhante`, `pf3c-review-base`, todos com 0 commits fora da `main` |
+| yesbot | **`master` local 1 commit à frente da `origin/master`** | 🔴 **novo, medido em 22/08** — `7c535ee feat(autopost): lote de 22/08 na grade padrão + conserta o contador de ações da CTA`. A `origin/master` é a fonte que o PM2 reseta em prod: **enquanto não for pushado, não está no ar** |
 | yesbot | **`template-staging` está 2 commits à frente do `master`** | 🔴 **a prod está atrás do staging** — inclui `fa55553 fix(autopost): ledger colapsa em uma linha`. Promoção pendente |
 | yesbot | `feat/system-user-tokens` | 🔴 **17 commits fora** — UI self-service de System User + guardrail de página ativa em >1 usuário |
 | yesbot | `fix/a3-clique-broadcast` | 🔴 **6 commits fora** — ingestão de clique do rotador; o próprio doc diz "o que falta para ligar" |
