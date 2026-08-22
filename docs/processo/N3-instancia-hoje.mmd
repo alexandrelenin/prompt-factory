@@ -1,0 +1,110 @@
+%% =====================================================================
+%% NÍVEL 3 — A NOSSA INSTÂNCIA, EM 22/08/2026
+%%
+%% Os mesmos passos do N2, agora com QUEM FAZ, EM QUE MÁQUINA e COM QUE
+%% NÚMERO. É o único dos três que envelhece: qualquer mudança de host,
+%% app ou volume invalida uma caixa daqui — e nenhuma do N1/N2.
+%%
+%% COR = ESTADO:  cinza-verde = roda sozinho | âmbar = pessoa a cada lote
+%%                vermelho = quebrado ou parado | roxo = fora da nossa vista
+%% =====================================================================
+
+flowchart TB
+
+  subgraph A["A · HABILITAR A MONETIZAÇÃO"]
+    direction TB
+    A1["A1 conta de anúncio<br/>GAM do Weuker (parceiro) + AdSense próprio<br/>ele repassa menos a comissão"]
+    A2["A2 propriedade<br/>app.realconsulte.com e app.yourgoodnews.info<br/>são do Alex; realconsulte.com não é"]
+    A3["A3 aprovação<br/>feita — 3 sites ativos, status otimizando"]
+    A4["A4 tags no site<br/>realconsulte: cascata AdOps<br/>yourgoodnews: GAM puro, sem cascata"]
+    A5["A5 estratégia de preço<br/>piso 800, cai 22% por tentativa, até 10x<br/>só no site que usa a cascata"]
+    A6["A6 fonte de artigos<br/>autoblog PARADO: 0 artigos, 0 fila<br/>quem escreve os artigos hoje?"]
+    A7["A7 medição de receita<br/>metrics.yesmonetize.network, API de leitura<br/>US$ 185,41 no mês · eCPM 19,17"]
+    A1 --> A2 --> A3 --> A4 --> A5 --> A6 --> A7
+  end
+
+  subgraph B["B · PRODUZIR CONTEÚDO"]
+    direction TB
+    B1["B1 pauta<br/>escrita à mão no bloco LOTE de um .py"]
+    B2["B2 prompt do vídeo<br/>prompt-factory · 3.640 gerados"]
+    B3["B3 vídeo<br/>pessoa cola no Flow (844 de 3.640)<br/>ou usa o acervo do Weuker — é o que está no ar"]
+    B4["B4 legenda e CTA<br/>hoje: frases prontas do Weuker, remontadas à mão<br/>o sistema deveria gerar — 2 caminhos parados"]
+    B5["B5 higienizar<br/>morgana, por SSH · 102 vídeos, 0 falhas<br/>sem cron, sem trava, sem validação de saída"]
+    B6["B6 empacotar<br/>manifesto .json + upload para o Drive"]
+    B1 --> B2 --> B3 --> B4 --> B5 --> B6
+  end
+
+  subgraph C["C · DISTRIBUIR"]
+    direction TB
+    C1["C1 identidade que assina<br/>System User — 0 comentários em 199 reels<br/>identidade humana rende 103 por post"]
+    C2["C2 grade<br/>worker do yesbot · 5 por página/dia, 08h–22h"]
+    C3["C3 aprovação<br/>grade de aprovação no app"]
+    C4["C4 publicar<br/>publicação direta, ~15s de latência · 40/dia"]
+    C5["C5 registrar o id<br/>grava o id do vídeo, não o id do post<br/>a costura foi feita depois, por fora"]
+    C1 --> C2 --> C3 --> C4 --> C5
+  end
+
+  subgraph D["D · CAPTURAR"]
+    direction TB
+    D1["D1 detectar<br/>qualquer comentário em qualquer post"]
+    D2["D2 responder em público<br/>desligado hoje"]
+    D3["D3 convite privado<br/>DM com botão RECIBIR AHORA"]
+    D4["D4 registrar o lead<br/>12.407 em agosto · 92% por comentário"]
+    D1 --> D2 --> D3 --> D4
+  end
+
+  subgraph E["E · RELACIONAR"]
+    direction TB
+    E1["E1 segmentar<br/>por página · 8 ativas"]
+    E2["E2 mensagem permitida<br/>351 templates UTILITY aprovados"]
+    E3["E3 disparar<br/>6x/dia por página · ~55 mil entregues/dia"]
+    E4["E4 falha e retry<br/>lista de erro transitória curta demais<br/>bug de retry medido em 40 de 40"]
+    E1 --> E2 --> E3 --> E4
+  end
+
+  subgraph F["F · LEVAR AO DESTINO"]
+    direction TB
+    F1["F1 link rastreável<br/>carrega o lead em 4,5% dos casos"]
+    F2["F2 rotear<br/>rotador · 18 slugs, 66 destinos"]
+    F3["F3 registrar o clique<br/>~600/dia · 9.846 acumulados"]
+    F1 --> F2 --> F3
+  end
+
+  subgraph G["G · MONETIZAR"]
+    direction TB
+    G1["G1 servir o artigo<br/>WordPress nos dois destinos"]
+    G2["G2 leilão<br/>~500 impressões/dia"]
+    G3["G3 formato extra<br/>rewarded e offerwall só no site com cascata"]
+    G4["G4 apurar<br/>US$ 8,68 no melhor dia recente, 4,41 hoje"]
+    G1 --> G2 --> G3 --> G4
+  end
+
+  subgraph H["H · MEDIR E ATRIBUIR"]
+    direction TB
+    H1["H1 costurar ids<br/>post↔lead feito em 22/08; clique↔receita não"]
+    H2["H2 saúde das etapas<br/>espalhada em 4 hosts e 3 bancos"]
+    H3["H3 superfície única<br/>NÃO EXISTE — é o painel pedido em 22/08"]
+    H4["H4 decidir com o número<br/>não acontece: a pauta é decidida por opinião"]
+    H1 --> H2 --> H3 --> H4
+  end
+
+  subgraph I["I · GOVERNAR"]
+    direction TB
+    I1["I1 contas<br/>9 páginas, 2 apps de Facebook, 3 identidades"]
+    I2["I2 tokens<br/>renovação manual; um token de usuária permanente"]
+    I3["I3 limites<br/>janela de 24h, cota do app, anti-spam"]
+    I4["I4 backup<br/>banco do yesbot em cron diário"]
+  end
+
+  A --> B --> C --> D --> E --> F --> G --> H
+  H -.->|"não realimenta hoje"| B
+
+  classDef auto     fill:#DDEDEB,stroke:#0F6E68,stroke-width:1.5px,color:#08302E
+  classDef pessoa   fill:#F6EBD8,stroke:#9A6206,stroke-width:1.5px,color:#3A2A08
+  classDef quebrado fill:#F7E2DE,stroke:#9E3325,stroke-width:2px,color:#4A150E
+  classDef externo  fill:#E7E4EE,stroke:#5E5878,stroke-width:1.5px,color:#2A2438
+
+  class A3,A4,A5,A7,C2,C3,C4,D1,D3,D4,E1,E2,E3,F1,F2,F3,G1,G2,G3,I4 auto
+  class A2,B1,B2,B3,B4,B5,B6,I1,I2 pessoa
+  class A6,C1,C5,E4,H1,H2,H3,H4,D2 quebrado
+  class A1,G4,I3 externo

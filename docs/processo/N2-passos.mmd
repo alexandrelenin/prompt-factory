@@ -1,0 +1,106 @@
+%% =====================================================================
+%% NÍVEL 2 — OS PASSOS DENTRO DE CADA ETAPA (ainda genérico)
+%%
+%% Cada etapa do N1 vira uma sequência de passos. Continua sem nomes
+%% próprios: um passo é uma coisa que ALGUÉM OU ALGO precisa fazer, não
+%% o app que faz. Quem faz cada um está no N3.
+%%
+%% COMO EDITAR: acrescente, remova ou reordene passos dentro de cada
+%% subgraph. Se um passo não existe na nossa operação, deixe-o aqui mesmo
+%% assim — o N3 é que dirá "não temos".
+%% =====================================================================
+
+flowchart TB
+
+  subgraph A["A · HABILITAR A MONETIZAÇÃO — por propriedade, uma vez"]
+    direction TB
+    A1["A1 · ter conta de anúncio<br/>rede própria (AdSense) ou de parceiro (GAM)"]
+    A2["A2 · ter a propriedade<br/>comprar, criar ou receber um blog"]
+    A3["A3 · aprovar a propriedade na rede<br/>política, ads.txt, revisão do domínio"]
+    A4["A4 · instalar as tags no site<br/>formatos: display, rewarded, offerwall"]
+    A5["A5 · configurar a estratégia de preço<br/>piso, cascata de tentativas, fallback"]
+    A6["A6 · ligar a fonte de artigos<br/>geração automática OU redação à mão"]
+    A7["A7 · ligar a medição de receita<br/>painel ou API que devolve o apurado"]
+    A1 --> A2 --> A3 --> A4 --> A5 --> A6 --> A7
+  end
+
+  subgraph B["B · PRODUZIR CONTEÚDO — a cada lote"]
+    direction TB
+    B1["B1 · definir a pauta<br/>público, tema, tom, cadência, formato"]
+    B2["B2 · gerar o prompt do vídeo<br/>persona, cena, roupa, especificação técnica"]
+    B3["B3 · gerar o vídeo<br/>a partir do prompt, ou reaproveitar acervo"]
+    B4["B4 · gerar a legenda e o CTA<br/>uma ação por post, dentro do limite de exibição"]
+    B5["B5 · higienizar a mídia<br/>tirar assinatura de origem, injetar câmera plausível"]
+    B6["B6 · empacotar o lote<br/>mídia + legenda + horário + código de rastreio"]
+    B1 --> B2 --> B3 --> B4 --> B5 --> B6
+  end
+
+  subgraph C["C · DISTRIBUIR"]
+    direction TB
+    C1["C1 · escolher a identidade que assina o post"]
+    C2["C2 · distribuir na grade de horários"]
+    C3["C3 · revisar e aprovar antes de ir ao ar"]
+    C4["C4 · publicar"]
+    C5["C5 · confirmar e guardar o id do post<br/>o id que o resto do ciclo vai usar"]
+    C1 --> C2 --> C3 --> C4 --> C5
+  end
+
+  subgraph D["D · CAPTURAR AUDIÊNCIA"]
+    direction TB
+    D1["D1 · detectar a interação pública"]
+    D2["D2 · responder / reagir em público"]
+    D3["D3 · convidar para o canal privado<br/>com aceite explícito"]
+    D4["D4 · registrar o lead com a origem<br/>qual post o trouxe"]
+    D1 --> D2 --> D3 --> D4
+  end
+
+  subgraph E["E · RELACIONAR"]
+    direction TB
+    E1["E1 · segmentar a base"]
+    E2["E2 · escolher a mensagem permitida<br/>modelo aprovado pela plataforma"]
+    E3["E3 · disparar dentro da janela e do limite"]
+    E4["E4 · tratar falha e reprocessar<br/>separando erro transitório de permanente"]
+    E1 --> E2 --> E3 --> E4
+  end
+
+  subgraph F["F · LEVAR AO DESTINO"]
+    direction TB
+    F1["F1 · gerar o link rastreável<br/>carrega o lead e a campanha"]
+    F2["F2 · rotear para um destino saudável<br/>peso, rodízio, verificação"]
+    F3["F3 · registrar o clique com quem clicou"]
+    F1 --> F2 --> F3
+  end
+
+  subgraph G["G · MONETIZAR O DESTINO"]
+    direction TB
+    G1["G1 · servir o artigo"]
+    G2["G2 · leiloar o espaço<br/>piso, cascata, tentativa com piso menor"]
+    G3["G3 · oferecer formato extra<br/>rewarded, offerwall"]
+    G4["G4 · apurar a receita do dia"]
+    G1 --> G2 --> G3 --> G4
+  end
+
+  subgraph H["H · MEDIR E ATRIBUIR"]
+    direction TB
+    H1["H1 · costurar os identificadores<br/>post ↔ lead ↔ clique ↔ receita"]
+    H2["H2 · acompanhar a saúde de cada etapa<br/>o que parou, o que caiu, o que atrasou"]
+    H3["H3 · reunir tudo numa superfície só"]
+    H4["H4 · decidir a próxima pauta com o número"]
+    H1 --> H2 --> H3 --> H4
+  end
+
+  subgraph I["I · GOVERNAR"]
+    direction TB
+    I1["I1 · contas, páginas e identidades"]
+    I2["I2 · tokens, permissões e renovação"]
+    I3["I3 · limites da plataforma e risco de bloqueio"]
+    I4["I4 · backup e recuperação"]
+  end
+
+  A --> B --> C --> D --> E --> F --> G --> H
+  H -->|"realimenta"| B
+  I -.-> C
+  I -.-> E
+
+  classDef passo fill:#EFF1F4,stroke:#8A95A2,stroke-width:1px,color:#161B21
+  class A1,A2,A3,A4,A5,A6,A7,B1,B2,B3,B4,B5,B6,C1,C2,C3,C4,C5,D1,D2,D3,D4,E1,E2,E3,E4,F1,F2,F3,G1,G2,G3,G4,H1,H2,H3,H4,I1,I2,I3,I4 passo

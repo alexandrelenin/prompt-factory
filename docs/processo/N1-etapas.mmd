@@ -1,0 +1,63 @@
+%% =====================================================================
+%% NÍVEL 1 — O MODELO DA OPERAÇÃO (genérico)
+%%
+%% Este diagrama descreve COMO A OPERAÇÃO FUNCIONA, não como ela está
+%% montada hoje. Ele continua válido se mudarmos de máquina, trocarmos de
+%% app, dobrarmos o número de páginas ou trocarmos a rede de anúncio.
+%%   - nomes próprios (morgana, yesbot, 9 páginas) NÃO entram aqui — vão no N3
+%%   - se uma caixa daqui deixar de existir, o modelo mudou de verdade
+%%
+%% N2-passos.mmd = os passos dentro de cada etapa
+%% N3-instancia-hoje.mmd = quem faz cada passo hoje, em qual máquina
+%% =====================================================================
+
+flowchart LR
+
+  subgraph HAB["A · HABILITAR — feito uma vez por propriedade, antes de tudo"]
+    A["A · MONETIZAÇÃO HABILITADA<br/>conta de anúncio + propriedade aprovada<br/>+ tags instaladas + fonte de artigos"]
+  end
+
+  subgraph CICLO["O CICLO — repete a cada lote"]
+    B["B · PRODUZIR CONTEÚDO<br/>pauta, prompt, vídeo, legenda,<br/>higienização, empacotamento do lote"]
+    C["C · DISTRIBUIR<br/>escolher a identidade, agendar,<br/>aprovar, publicar, confirmar"]
+    D["D · CAPTURAR AUDIÊNCIA<br/>interação pública vira contato<br/>privado com origem registrada"]
+    E["E · RELACIONAR<br/>segmentar, escolher a mensagem,<br/>disparar dentro da janela permitida"]
+    F["F · LEVAR AO DESTINO<br/>link rastreável, roteamento,<br/>registro do clique"]
+    G["G · MONETIZAR O DESTINO<br/>servir o artigo, leiloar o espaço,<br/>apurar a receita"]
+
+    B --> C
+    C -->|"o post existe e é atribuível"| D
+    D -->|"lead com origem"| E
+    E -->|"link na mensagem"| F
+    F -->|"visita ao destino"| G
+  end
+
+  H["H · MEDIR E ATRIBUIR<br/>ligar post ↔ lead ↔ clique ↔ receita<br/>e a saúde de cada etapa"]
+  I["I · GOVERNAR<br/>identidades, tokens, limites da plataforma,<br/>risco de bloqueio, backup"]
+
+  A ==>|"sem isto, F e G não existem"| F
+  A ==> G
+
+  G -->|"receita apurada"| H
+  D -.->|"leads"| H
+  C -.->|"posts"| H
+  F -.->|"cliques"| H
+  H ==>|"o número decide a próxima pauta"| B
+
+  I -.->|"habilita e limita"| C
+  I -.->|"habilita e limita"| E
+  I -.->|"habilita e limita"| A
+
+  %% ---- as duas condições que fazem o ciclo funcionar ou não ----------
+  N1["CONDIÇÃO 1 — a publicação precisa gerar interação.<br/>Sem interação pública não há captura: o ciclo para em C."]
+  N2["CONDIÇÃO 2 — cada etapa precisa carregar o identificador da anterior.<br/>Sem isso o ciclo roda, mas ninguém sabe o que deu certo."]
+  C -.- N1
+  H -.- N2
+
+  classDef etapa    fill:#DDEDEB,stroke:#0F6E68,stroke-width:1.5px,color:#08302E
+  classDef apoio    fill:#E7E4EE,stroke:#5E5878,stroke-width:1.5px,color:#2A2438
+  classDef cond     fill:#F6EBD8,stroke:#9A6206,stroke-width:1px,color:#3A2A08
+
+  class A,B,C,D,E,F,G etapa
+  class H,I apoio
+  class N1,N2 cond
