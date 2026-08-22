@@ -28,7 +28,7 @@ pode andar em paralelo.
                           morgana            PM2 · MariaDB              │
                           ffmpeg+exiftool                               │ comentário
                                                                         ▼
-                                                            comment→DM (yesbot)  ── 9.815 leads/ago
+                                                            comment→DM (yesbot)  ── 10.478 leads/ago
                                                                         │ link
                                                                         ▼
                                                         ROTADOR (historiaclara.com)
@@ -41,7 +41,7 @@ pode andar em paralelo.
 | Peça | Repo | Onde roda | Estado |
 |---|---|---|---|
 | **prompt-factory** | `~/projects/prompt-factory` | Contabo (prod) + druska (staging) | ativo; app de geração **parado por decisão de teste** |
-| **higienizador** | `yesbot/scripts/higienizar.sh` | **morgana** | funciona; 59 vídeos / 0 falhas em 21/08; **sem automação** |
+| **higienizador** | `yesbot/scripts/higienizar.sh` | **morgana** | funciona; 102 vídeos / 0 falhas em três rodadas até 22/08; **sem automação** |
 | **yesbot** | `~/projects/yesbot` | `82.197.65.46` (PM2) | ativo; publica e faz a mensageria |
 | **rotador** | `~/projects/yes/rotador` | Contabo | ativo; protege o destino, encurta, mede tráfego |
 | **autoblog** | `~/projects/autoblog` | druska (Coolify) | ⏸ geração pausada desde mai/2026 |
@@ -49,9 +49,13 @@ pode andar em paralelo.
 **Os dois elos partidos do funil**, ambos por diferença de identificador:
 
 1. **post ↔ legenda** — a publicação grava o `video_id` do reel; o webhook de comentário reporta o
-   `story_id`. **0 casamentos em 1.123 posts.** → Trilha **T1**
-2. **arquivo ↔ origem** — o higienizador nomeia por timestamp, não por conteúdo; 476 dos 1.123
-   arquivos publicados não carregam o `c_<id>`. → Trilha **T2**
+   `story_id`. **0 casamentos em 19.154 logs de comentário de agosto** (376 posts distintos), sobre
+   1.139 publicados. → Trilha **T1**
+2. **arquivo ↔ origem** — **492 dos 1.139** arquivos publicados não carregam o `c_<id>`, e desses
+   só 40 trazem qualquer marca do higienizador: 452 são `NNN_hash_hash.mp4`, **sem origem
+   rastreável**. → Trilha **T2**
+
+> Números remedidos em 22/08 e provados linha a linha em [`../ESTADO.md`](../ESTADO.md).
 
 ---
 
@@ -62,7 +66,7 @@ hoje, ao mesmo tempo.**
 
 | # | Trilha | Repos | Começa | Entrega |
 |---|---|---|---|---|
-| **T0** | Higiene e estado | todos | **agora** | uma fonte de estado por repo, doc velha arquivada, branches reconciliadas |
+| **T0** | Higiene e estado | todos | ✅ **feita 22/08** | `docs/ESTADO.md` (fonte única, com prova por linha), 36 docs superadas no `archive/`, índice novo, todos 29/30 fechados, branches limpas |
 | **T1** | Atribuição: do post ao lead | yesbot + PF | **agora** | "esta legenda deu quantos leads", com janela D+7/D+14 |
 | **T2** | Identidade de arquivo por hash | higienizador + yesbot | **spec primeiro** | cadeia de custódia do arquivo original ao lead |
 | **T3** | Interface entre os repos (legenda fora do JSON) | PF + yesbot | **spec primeiro** | fim do transporte manual; mata a PF-7 na raiz |
@@ -79,7 +83,7 @@ T0 ─────────────────────────�
 
 T1 ──────────────────────────────┬──────────────►  T4b   (gate: ≥200 posts medidos)
                                  │
-T2 ──── amplia a cobertura de ───┘                        (T2 resolve os 476 sem c_<id>)
+T2 ──── amplia a cobertura de ───┘                        (T2 resolve os 492 sem c_<id>)
 
 T3 ──────────────────────────────────────────────►  T5
 
@@ -92,7 +96,7 @@ T6, T7 ────────────────────────�
 doutrina de legenda dá mais lead*. Todo o resto pode andar ao lado sem atrapalhar.
 
 **T2 é paralela e não subordinada** — como o Alex apontou. Ela não bloqueia T1: T1 já fecha para os
-647 posts com `c_<id>`. T2 **amplia** para os 1.123, e quanto antes entrar, maior a amostra que a
+647 posts com `c_<id>`. T2 **amplia** para os 1.139, e quanto antes entrar, maior a amostra que a
 T4b vai ter.
 
 ⚠️ **Um cuidado de ordem, medido:** a T1 acrescenta uma coluna ao `yb_autopost_items`, e a branch
@@ -105,7 +109,7 @@ T4b vai ter.
 
 | Trilha | Precisa de | Estado |
 |---|---|---|
-| T0 | nada | ✅ pronto — Fase 0 de `PLANO-LEAD-E-LEGENDA.md`, 5 tarefas escritas |
+| T0 | nada | ✅ **executada em 22/08** — ver o cabeçalho da Fase 0 em `PLANO-LEAD-E-LEGENDA.md` |
 | T1 | aprovação para escrever no banco do yesbot | ✅ dada pelo Alex em 21/08 |
 | **T2** | **spec** (classificada **Architectural**) | 🔜 a escrever |
 | **T3** | **spec** (classificada **Architectural**) | 🔜 a escrever |
@@ -123,9 +127,9 @@ Todo item aberto do inventário tem trilha. **Nenhum item órfão.**
 
 | Trilha | Débito que ela resolve |
 |---|---|
-| T0 | `main` 8 commits à frente da origin · docs que mentem (`HANDOFF.md`, estudo de legendas) · todos 29/30 · `__pycache__` · branches mergeadas |
+| T0 | ✅ **tudo fechado em 22/08**: `main` pushada · `HANDOFF.md` e o estudo de legendas no `archive/` · todos 29/30 conferidos e fechados · `__pycache__` no `.gitignore` · 6 branches mergeadas apagadas |
 | T1 | elo `video_id ≠ story_id` · P6 da esteira · A/B do plano 010 (retroativo) |
-| T2 | higienizador sem hash · 476 arquivos sem origem rastreável · idempotência de verdade |
+| T2 | higienizador sem hash · **452** arquivos sem origem rastreável (medido 22/08) · idempotência de verdade |
 | T3 | **PF-7** (bomba de manifesto) · transporte manual do manifesto · P3 da esteira |
 | T4a | doutrina em 4 cópias · trava de drift vermelha (só compara `hook`, nunca `cta`) |
 | T4b | `HOOK_MAX` na régua errada · 45% dos CTAs violando a própria doutrina · 27% de legenda repetida |
@@ -161,7 +165,7 @@ sobreviveu onde **apontou** para o repo vivo. O mega brain deve ser camada de **
 
 ## 6. Ordem sugerida (o que eu faria)
 
-1. **T0 agora** — é higiene, não muda comportamento, e tira o barulho do caminho de todo o resto.
+1. ~~**T0 agora**~~ — ✅ **feita em 22/08.** Era higiene, não mudou comportamento.
 2. **T1 em seguida, sem esperar spec** — o plano dela já está escrito e aprovado.
 3. **Spec da T2 e da T3 em paralelo com a T1** — as duas são Architectural e nenhuma depende da
    outra. Se for para escolher uma primeira, **T3**, porque mata a PF-7 (risco vivo) e destrava a

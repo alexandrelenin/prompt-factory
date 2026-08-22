@@ -59,7 +59,17 @@ objetivo corrigido: a doutrina passa a ser **trocável e medível**, não impost
 
 ## Mapa do estado real (auditado ao vivo em 21/08 — código, bancos e hosts)
 
-Antes de qualquer tarefa, o que **de fato** está de pé. Cada linha foi conferida hoje.
+> 🔄 **Superado por [`docs/ESTADO.md`](../ESTADO.md) em 22/08 (Tarefa 0.5).** O que vale como
+> estado é lá; esta seção fica como o registro do que foi medido em 21/08. **Três números daqui
+> não sobreviveram à remedição:**
+>
+> | Dizia aqui (21/08) | Medido em 22/08 |
+> |---|---|
+> | "os **476** posts com nome `_h<ts>` são nossos, higienizados" | **40** publicados carregam o sufixo do higienizador, e são o lote de 21/08. Os outros 452 sem `c_` são `NNN_hash_hash.mp4`, **sem marca de origem** — a cadeia de custódia da T2 continua necessária, e por um motivo maior do que se pensava |
+> | "9.815 leads em agosto, **todos** de comentário" | **11.437** leads, **92%** por comentário (10.478); há também `messenger` 760, `scan` 163, `sync` 36 |
+> | "1.123 posts publicados" | **1.139** publicados + 40 `staged` (o lote de 22/08) |
+
+Antes de qualquer tarefa, o que **de fato** está de pé. Cada linha foi conferida em 21/08.
 
 ### Os QUATRO caminhos de legenda (o estudo de 21/08 contou três)
 
@@ -138,7 +148,20 @@ mas não para ligá-los a um registro de `generated_prompts`.
 
 ---
 
-# FASE 0 — arrumar a casa (docs)
+# FASE 0 — arrumar a casa (docs) · ✅ **EXECUTADA em 2026-08-22**
+
+> **Resultado:** 36 `.md` superados em `docs/plans/archive/` · índice novo em
+> `docs/plans/README.md` · `docs/ESTADO.md` criado com o comando de prova em cada linha ·
+> `__pycache__` fora do índice e no `.gitignore` · todos 29/30 conferidos item a item e fechados
+> em `.planning/todos/done/` · 6 ponteiros de branch apagados · `main` pushada (staging subiu
+> sozinho pelo webhook). **Nenhum `.json` se moveu.**
+>
+> Dois desvios do texto abaixo, ambos deliberados:
+> 1. **0.5 foi executada antes de 0.4** — escrever o `ESTADO.md` primeiro permitiu **um único
+>    push**, em vez de dois ciclos de deploy no staging.
+> 2. O `git add -A docs/plans scripts api src` do Passo 6 da 0.1 **puxa o `__pycache__` e as duas
+>    docs "a decidir"** — corrigido por `--amend` antes do push. Se alguém repetir esta fase, o
+>    comando precisa ser específico, não `-A`.
 
 **Por quê primeiro:** `docs/plans/` tem **78 arquivos (54 `.md`, 11 MB)** sem índice e sem sucessão
 declarada. Foi assim que a frase "falta a fonte de métrica" sobreviveu meses estando errada. Sem
@@ -160,7 +183,7 @@ documento) passam a ser a única lista de pendências do projeto, referenciada p
 `PF2-fix1-3-classification.json`, `PF3C-prod-fam-snapshot.json`, as pastas `pf*-rollback/`).
 Mover quebra ferramenta em silêncio.
 
-- [ ] **Passo 1: conferir quais `.md` são citados por código**
+- [x] **Passo 1: conferir quais `.md` são citados por código**
 
 ```bash
 cd /home/alex/projects/prompt-factory
@@ -171,7 +194,7 @@ Esperado hoje: `009-import-prompts-colega.plan.md`, `011-gestao-usuarios.md`,
 `PF1-doutrina-cta.handoff.md`, `PF2-execucao-handoff.md`, `PF3B-family-moment.plan.md`.
 Anote a lista — o Passo 3 conserta cada citação.
 
-- [ ] **Passo 2: mover os superados**
+- [x] **Passo 2: mover os superados**
 
 ```bash
 mkdir -p docs/plans/archive
@@ -204,7 +227,7 @@ deles), `ESTEIRA-COMPARATIVO-2026-08-19.md` + `.handoff.md`, `ESTUDO-YESBOOSTER-
 `RASTREIO-APP-YESBOOSTER-2026-08-18.md`, `ESTUDO-LEGENDAS-2026-08-21.md`,
 `ESTUDO-ATRIBUICAO-LEADS-2026-08-21.md`, e **todos os `.json` e pastas `*-rollback/`**.
 
-- [ ] **Passo 3: consertar as citações que apontam para os movidos**
+- [x] **Passo 3: consertar as citações que apontam para os movidos**
 
 Para cada arquivo achado no Passo 1, trocar o caminho para `docs/plans/archive/<arquivo>`.
 São citações em comentário/docstring — nenhuma lógica muda.
@@ -214,19 +237,19 @@ grep -rln "docs/plans/PF1-doutrina-cta.handoff.md\|docs/plans/PF2-execucao-hando
   | xargs sed -i 's#docs/plans/\(PF1-doutrina-cta.handoff.md\|PF2-execucao-handoff.md\|PF3B-family-moment.plan.md\|011-gestao-usuarios.md\|009-import-prompts-colega.plan.md\)#docs/plans/archive/\1#g'
 ```
 
-- [ ] **Passo 4: rodar a suíte para provar que nada quebrou**
+- [x] **Passo 4: rodar a suíte para provar que nada quebrou**
 
 Run: `for t in src/lib/__tests__/*.js; do node "$t" | tail -1; done && python3 -m pytest scripts/__tests__ -q`
 Expected: os mesmos 358 asserts / 0 falhas no JS, e a **mesma única** falha conhecida no Python.
 
-- [ ] **Passo 5: reescrever `docs/plans/README.md` como índice**
+- [x] **Passo 5: reescrever `docs/plans/README.md` como índice**
 
 O README passa a ter três seções, cada linha com **estado** e **quem superou**:
 `## Vivo` (o plano atual + estudos que são spec + planos não executados),
 `## Superado` (uma linha por arquivo em `archive/`, dizendo por quem foi absorvido),
 `## Dados` (os `.json` e pastas de rollback, com o aviso de que são lidos por script e não se movem).
 
-- [ ] **Passo 6: commit**
+- [x] **Passo 6: commit**
 
 ```bash
 git add -A docs/plans scripts src api
@@ -239,7 +262,7 @@ git commit -m "docs(plans): consolida em um plano, arquiva os superados e cria o
 - Modify: `.gitignore`
 - Remove do índice: `scripts/__pycache__/`
 
-- [ ] **Passo 1: ignorar o bytecode do Python**
+- [x] **Passo 1: ignorar o bytecode do Python**
 
 `scripts/__pycache__/` tem 7 `.pyc` sem versionar aparecendo em todo `git status`. Não é decisão,
 é ruído.
@@ -249,18 +272,18 @@ grep -q '__pycache__' .gitignore || printf '\n# bytecode do Python\n__pycache__/
 git rm -r --cached scripts/__pycache__ 2>/dev/null || true
 ```
 
-- [ ] **Passo 2: provar que o `git status` ficou limpo desse ruído**
+- [x] **Passo 2: provar que o `git status` ficou limpo desse ruído**
 
 Run: `git status --short | grep -c pycache`
 Expected: `0`
 
-- [ ] **Passo 3: listar (sem decidir) os arquivos soltos na raiz**
+- [x] **Passo 3: listar (sem decidir) os arquivos soltos na raiz**
 
 `AGENTS.md`, `DESPACHO-PF1.md`, `.context/`, `docs/PERSONAGEM_SOL_GATINHA_PSICOLOGA_2026-08-05.md`
 seguem sem versionar. **Não commitar nem apagar** — é a Decisão pendente nº 4. Só registrar a
 lista no `README.md` da Tarefa 0.1, seção `## A decidir`.
 
-- [ ] **Passo 4: commit**
+- [x] **Passo 4: commit**
 
 ```bash
 git add .gitignore && git commit -m "chore: ignora bytecode do Python e tira o __pycache__ do indice"
@@ -275,7 +298,7 @@ git add .gitignore && git commit -m "chore: ignora bytecode do Python e tira o _
 `532e563` e `7881a00`), mas os dois arquivos continuam em `pending/`. Um dos dois está errado, e
 enquanto estiver assim ninguém sabe qual.
 
-- [ ] **Passo 1: conferir item a item contra o código**
+- [x] **Passo 1: conferir item a item contra o código**
 
 Para cada item deferido nos dois arquivos (WR-02, WR-04, WR-05 do 29; WR-04 do 30), achar no
 código a mudança que o resolve — ou confirmar que não existe.
@@ -284,7 +307,7 @@ código a mudança que o resolve — ou confirmar que não existe.
 git log --oneline 532e563 7881a00 --stat | head -40
 ```
 
-- [ ] **Passo 2: agir conforme o achado**
+- [x] **Passo 2: agir conforme o achado**
 
 - Todos resolvidos → `git mv .planning/todos/pending/{29,30}-*.md .planning/todos/done/`
 - Algum **não** resolvido → manter em `pending/` e **corrigir a linha do `HANDOFF.md`** que diz
@@ -292,7 +315,7 @@ git log --oneline 532e563 7881a00 --stat | head -40
 
 Não vale escolher o caminho mais cômodo: o objetivo é o doc parar de mentir, não parecer limpo.
 
-- [ ] **Passo 3: commit**
+- [x] **Passo 3: commit**
 
 ```bash
 git add .planning/todos docs/plans/HANDOFF.md
@@ -306,7 +329,7 @@ git commit -m "docs(todos): reconcilia os follow-ups 29 e 30 com o que esta no c
 repos que ninguém tinha listado. Nenhuma das duas coisas muda comportamento — é higiene, e é a
 única tarefa desta fase que sai da máquina.
 
-- [ ] **Passo 1: pushar a `main` do prompt-factory**
+- [x] **Passo 1: pushar a `main` do prompt-factory**
 
 ⚠️ **O push dispara deploy do staging** (GitHub App). Sendo doc-only é inofensivo, mas **não
 chame a API de deploy depois** — é o par proibido (`~/projects/CLAUDE.md`).
@@ -315,7 +338,7 @@ chame a API de deploy depois** — é o par proibido (`~/projects/CLAUDE.md`).
 git push origin main
 ```
 
-- [ ] **Passo 2: conferir que o staging subiu sozinho e parou de pé**
+- [x] **Passo 2: conferir que o staging subiu sozinho e parou de pé**
 
 ```bash
 ssh alex@druska "docker exec coolify-db psql -U coolify -tAc \"SELECT is_webhook,is_api,substring(commit,1,8),status,created_at FROM application_deployment_queues WHERE application_id='11' ORDER BY created_at DESC LIMIT 3\""
@@ -323,7 +346,7 @@ curl -sL -o /dev/null -w '%{http_code}\n' https://staging-prompt-factory.readcla
 ```
 Expected: um deploy `is_webhook=t`, `finished`, e **200** no domínio.
 
-- [ ] **Passo 3: apagar os ponteiros de branch já mergeados**
+- [x] **Passo 3: apagar os ponteiros de branch já mergeados**
 
 Confirmado por `git rev-list --count main..<branch>` = 0 nas seis:
 
@@ -335,7 +358,7 @@ git branch -d pf-1-doutrina-cta pf-2-fix13 pf-3-daughter pf-3b-family-moment \
 `plan-009-import-colega` fica: é worktree (`.claude/worktrees/plan-009`) e apagar exige remover o
 worktree antes. **Não apagar nesta tarefa** — só registrar como stale (já está no inventário).
 
-- [ ] **Passo 4: listar o não-mergeado do yesbot no inventário, sem mergear nada**
+- [x] **Passo 4: listar o não-mergeado do yesbot no inventário, sem mergear nada**
 
 Mergear branch de outro repo não é higiene — é decisão de produto, e o yesbot é o host de maior
 risco. Esta tarefa só garante que a lista existe e está certa:
@@ -349,7 +372,7 @@ done
 ```
 Conferir contra a tabela "Trabalho não mergeado" deste plano e corrigir se divergir.
 
-- [ ] **Passo 5: commit**
+- [x] **Passo 5: commit**
 
 ```bash
 git add docs/plans/PLANO-LEAD-E-LEGENDA.md
@@ -372,7 +395,7 @@ histórico, não como estado.
 - Move: `docs/plans/HANDOFF.md` → `docs/plans/archive/`
 - Move: `docs/plans/archive/ESTUDO-LEGENDAS-2026-08-21.md` → `docs/plans/archive/`
 
-- [ ] **Passo 1: escrever `docs/ESTADO.md`**
+- [x] **Passo 1: escrever `docs/ESTADO.md`**
 
 Cabeçalho igual ao do yesbot (fonte única, o que é estado e o que é histórico, e a regra da prova).
 Uma linha por afirmação, e **cada linha traz o comando que a prova**. Conteúdo mínimo, todo já
@@ -388,13 +411,13 @@ medido em 21/08 e disponível no "Mapa do estado real" deste plano:
 | Deploy | staging auto-deploya no push (GitHub App); prod é API-only e fica para trás em silêncio |
 | Ambientes | uuids, domínios e como conferir |
 
-- [ ] **Passo 2: provar cada linha antes de escrevê-la**
+- [x] **Passo 2: provar cada linha antes de escrevê-la**
 
 Não copiar deste plano por conveniência: **rodar o comando de novo** e colar o resultado. Uma linha
 sem comando que a prove **não entra**. É a única regra que impede o `ESTADO.md` de virar o próximo
 `HANDOFF.md`.
 
-- [ ] **Passo 3: arquivar as duas docs superadas**
+- [x] **Passo 3: arquivar as duas docs superadas**
 
 ```bash
 git mv docs/plans/HANDOFF.md docs/plans/archive/
@@ -405,18 +428,18 @@ git mv docs/plans/ESTUDO-LEGENDAS-2026-08-21.md docs/plans/archive/
 Atualizar essa linha para apontar ao `docs/ESTADO.md` **na mesma tarefa** — senão a próxima sessão
 começa lendo um arquivo que saiu do lugar.
 
-- [ ] **Passo 4: reescrever o índice apontando para o novo estado**
+- [x] **Passo 4: reescrever o índice apontando para o novo estado**
 
 No `docs/plans/README.md` (Tarefa 0.1): `docs/ESTADO.md` é a fonte de estado; `docs/plans/` guarda
 planos; `docs/plans/archive/` guarda histórico; nada de `archive/` é fonte de verdade.
 
-- [ ] **Passo 5: atualizar o item do Botcake no backlog do yesbot**
+- [x] **Passo 5: atualizar o item do Botcake no backlog do yesbot**
 
 `~/projects/yesbot/BACKLOG.md` afirma "0 via `comment`" (medição de 15/07). Em agosto foram
 **9.815** — o caminho nativo **não é mais código morto**. Reescrever o contexto com a medição nova,
 mantendo o status represado.
 
-- [ ] **Passo 6: commit (um por repo)**
+- [x] **Passo 6: commit (um por repo)**
 
 ```bash
 git add docs/ESTADO.md docs/plans/README.md docs/plans/archive
