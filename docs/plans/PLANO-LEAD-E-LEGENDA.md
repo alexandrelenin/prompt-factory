@@ -23,6 +23,10 @@ testes Python = `pytest`; testes yesbot = `vitest`.
 **Spec:** `docs/plans/ESTUDO-ATRIBUICAO-LEADS-2026-08-21.md` (Fase 1) e
 `docs/plans/ESTUDO-LEGENDAS-2026-08-21.md` §3 e §5 (Fases 2 e 3).
 
+**Acima deste:** `PLANO-GERAL-OPERACAO.md` — o plano de programa, que define as trilhas e as
+dependências entre os quatro repos. Este documento é o **detalhe executável** das trilhas T0, T1,
+T4 e T5. Se divergirem em ordem ou dependência, o plano geral manda; em passo a passo, este manda.
+
 **Substitui:** `PF10-legendas-doutrina-unica.plan.md` (aposentado — virou as Fases 2 e 3, com o
 objetivo corrigido: a doutrina passa a ser **trocável e medível**, não imposta).
 
@@ -421,40 +425,20 @@ cd ~/projects/yesbot && git add BACKLOG.md
 git commit -m "docs(backlog): o comment->DM deixou de ser codigo morto (9.815 leads em agosto)"
 ```
 
-## Tarefa 0.6 — devolver o prompt-factory ao brain
+## Tarefa 0.6 — ⏸ PARQUEADA: alimentar o brain
 
-**O ruído mapeado:** `~/projects/brain/projects/prompt-factory/` tem **2 arquivos** e o `README.md`
-diz *"Atualizado: 2026-06-26"* — dois meses. Enquanto isso, yesbot mantém 33 arquivos lá e o
-rotador 6. Todo o conhecimento de 18→21/08 ficou dentro deste repo, invisível para quem olha a
-operação de cima. **O plano central não precisa ser criado; precisa ser alimentado.**
+**Decisão do Alex (21/08):** não alimentar o `~/projects/brain` agora — ele vai criar um **mega
+brain** único para todos os repos e agentes, e investir no atual é trabalho jogado fora.
 
-**Files:**
-- Modify: `~/projects/brain/projects/prompt-factory/README.md`
-- Create: `~/projects/brain/projects/prompt-factory/handoff-2026-08-21-lead-e-legenda.md`
+**A medição que sustenta a decisão:** das 14 pastas em `brain/projects/`, **7 têm 1 arquivo cada,
+todas paradas em 26/06** (criadas e abandonadas no mesmo dia); `shared/accounts/`, `shared/people/`
+e `shared/vendors/` estão **vazias**. Só 4 frentes estão vivas — yesbot (33), jrnetwork (34),
+rotador (25) e `domains/adsense-facebook` (48).
 
-- [ ] **Passo 1: atualizar o README do projeto no brain**
-
-Papel, repo, onde roda, e **ponteiros** — nunca conteúdo duplicado: `docs/ESTADO.md` (estado),
-`docs/plans/PLANO-LEAD-E-LEGENDA.md` (plano vivo), `docs/plans/archive/` (histórico).
-
-- [ ] **Passo 2: escrever o handoff curto da frente**
-
-Uma página: o que foi medido em 21/08, o elo quebrado da atribuição, as fases, e o que espera
-decisão. Quem lê o brain tem de entender a frente sem abrir o repo.
-
-- [ ] **Passo 3: registrar a ligação com o rotador**
-
-Em `~/projects/brain/projects/rotador/backlog.md`, acrescentar que a Fase 1 do prompt-factory fecha
-o estágio **anterior** ao clique (legenda → comentário → lead), e que juntos os dois dão o funil
-inteiro por pessoa. É ponteiro cruzado, não cópia.
-
-- [ ] **Passo 4: commit no brain**
-
-```bash
-cd ~/projects/brain
-git add projects/prompt-factory projects/rotador
-git commit -m "prompt-factory: estado de 21/08 e a ligacao com o rotador no funil"
-```
+**O que fica no lugar:** o estado vive **dentro de cada repo**, no `docs/ESTADO.md` da Tarefa 0.5 —
+que é o padrão que está funcionando (o do yesbot foi atualizado em 21/08). Quando o mega brain
+existir, ele **indexa** esses arquivos em vez de copiá-los: o brain atual envelheceu exatamente
+onde copiou conteúdo, e sobreviveu onde apontou para o repo vivo.
 
 
 ---
