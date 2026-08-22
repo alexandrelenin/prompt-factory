@@ -40,7 +40,7 @@ flowchart TB
 
   subgraph C["C · DISTRIBUIR"]
     direction TB
-    C1["C1 identidade que assina<br/>System User: 0 comentário e 0 reação em 40 de 40<br/>posts de fora, mesma página: 6 a 102 cada<br/>alcance NÃO medido — falta read_insights"]
+    C1["C1 identidade que assina<br/>System User: mediana 79 plays, 0 comentários<br/>mesma página e dias, por fora: 792 plays, 733 cmt<br/>o post SAI, mas alcança 10x menos"]
     C2["C2 grade<br/>worker do yesbot · 5 por página/dia, 08h–22h"]
     C3["C3 aprovação<br/>grade de aprovação no app"]
     C4["C4 publicar<br/>publicação direta, ~15s de latência · 40/dia"]
@@ -86,7 +86,7 @@ flowchart TB
   subgraph H["H · MEDIR E ATRIBUIR"]
     direction TB
     H1["H1 costurar ids<br/>post↔lead feito em 22/08; clique↔receita não"]
-    H2["H2 saúde das etapas<br/>espalhada em 4 hosts e 3 bancos"]
+    H2["H2 saúde das etapas<br/>espalhada em 4 hosts e 3 bancos<br/>o app sabe ler engajamento, mas nunca guardou:<br/>yb_ranking_snapshots tem 0 linhas"]
     H3["H3 superfície única<br/>NÃO EXISTE — é o painel pedido em 22/08"]
     H4["H4 decidir com o número<br/>não acontece: a pauta é decidida por opinião"]
     H1 --> H2 --> H3 --> H4

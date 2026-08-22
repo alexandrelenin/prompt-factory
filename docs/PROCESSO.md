@@ -176,12 +176,27 @@ Os dois tipos de post são **estruturalmente idênticos** na Graph: `is_publishe
 `is_hidden=false`, `privacy=EVERYONE`, `status_type=added_video`, ambos reels. A diferença não
 está no post.
 
-**E aqui está o limite honesto da medição:** não conseguimos ver **alcance**. Os page tokens não
-têm `read_insights`, então `video_insights` volta vazio. Zero comentário **e** zero reação em 40
-de 40 é compatível com duas causas diferentes — *o post é distribuído e ninguém interage*, ou
-*o post não é distribuído*. **A segunda não foi testada.** A identidade continua sendo a hipótese
-mais bem sustentada, porque o teste de 18–20/08 manteve conteúdo, página e horário constantes e
-mudou só quem assina. Mas hipótese sustentada não é causa provada.
+### O alcance, medido — e a correção de um erro meu
+
+Eu havia escrito que não dava para medir alcance por falta de `read_insights`. **Falso** — isso
+veio de um doc desatualizado. O `debug_token` mostra que o page token tem
+`read_insights`, e o próprio yesbot já tem a rota que usa (`/api/analytics/reels`). Medido em
+22/08, comparando posts da **mesma página, dos mesmos dias** (20 e 21/08):
+
+| | mediana de `fb_reels_total_plays` | comentários |
+|---|---:|---:|
+| publicados **pela esteira** (n=5) | **79** | **0** |
+| publicados **por fora** (n=22) | **792** | **733** |
+
+**O post da esteira é distribuído** — a hipótese "não sai do lugar" está descartada. Mas alcança
+**10× menos**. E o efeito não é só alcance: o melhor post da esteira teve **876 plays e 0
+comentários**, enquanto posts de fora com ~800 plays tiveram 13 a 15. Nos dois níveis — quanto
+entrega e quanto converte — o caminho da esteira perde.
+
+Como os posts "de fora" desses dias são, em boa parte, os do teste de identidade (mesmo acervo,
+mesma página, publicados um por minuto pelo script), a comparação é entre **os mesmos vídeos
+assinados por identidades diferentes**. É o resultado mais forte que temos, e ele diz que a
+identidade afeta **a distribuição**, não só o engajamento.
 
 > **Consequência que se mantém:** os ~12.400 leads de agosto **não vieram da esteira** — vieram de
 > posts publicados por fora, à mão, durante a semana em que a geração saiu do app. Trocar a
@@ -242,6 +257,7 @@ mudou só quem assina. Mas hipótese sustentada não é causa provada.
 |---|---|
 | **H1 · costurar identificadores** | 🟡 post↔lead **costurado em 22/08**; clique↔receita **não existe** |
 | **H2 · saúde de cada etapa** | 🔴 espalhada por 4 hosts e 3 bancos |
+| *por que não havia dado de comentário* | O yesbot registra só o comentário **que a automação processou** (`yb_comment_automation_logs` é log de evento, não censo por post): post com zero comentário simplesmente não gera linha. A capacidade de contar existe — `/api/ranking/snapshot` busca `likes.summary` e `comments.summary`, e `/api/analytics/reels` busca plays — mas **nunca rodou**: `yb_ranking_snapshots` e `yb_ranking_periods` estão com **0 linhas**, e a tela de reels é sob demanda, com cache em memória de 30 min, sem persistir nada. **O app sabe ler; nada nunca guardou.** |
 | **H3 · superfície única** | 🔴 **não existe** — é o painel pedido em 22/08 (§11) |
 | **H4 · decidir com o número** | 🔴 não acontece: a pauta volta a ser decidida por opinião |
 
@@ -304,20 +320,18 @@ existente, ou relatório) é decisão da spec.
 
 ## 12. O que eu NÃO sei — e preciso que você corrija
 
-1. **Qual conta de anúncio é a nossa, e como leio ela?** O `ads.txt` do `yourgoodnews` declara
-   `pub-2245596624036768` DIRECT. É sua? Dá para me passar leitura dela? Sem isso, a etapa G do
-   processo continua sem número **nosso** — e a meta (RPM? sessão? clique?) continua sem régua.
-2. **Vale pedir `read_insights` nas páginas?** É o que permitiria separar "post distribuído sem
-   engajamento" de "post não distribuído" — a única dúvida que ainda trava o diagnóstico da
-   etapa C.
-3. **Quem faz cada passo.** Marquei "pessoa" em nove passos. É você em todos? Existe funcionário?
+1. **Como leio a receita da sua conta?** Confirmado por você: o `pub` que estiver no
+   `app.realconsulte.com` ou no `app.yourgoodnews.info` é seu — logo `pub-2245596624036768`
+   (declarado no `ads.txt` do yourgoodnews) é seu. Falta o acesso de leitura: sem ele a etapa G
+   segue sem número **nosso**, e a meta (RPM? sessão? clique?) segue sem régua.
+2. **Quem faz cada passo.** Marquei "pessoa" em nove passos. É você em todos? Existe funcionário?
    O que é do Weuker no processo — o acervo de vídeo e as falas são dele.
-4. **De onde deve vir o vídeo daqui pra frente** — do prompt-factory ou do acervo?
-5. **A publicação deve mudar de identidade?** Está medido que System User não gera comentário.
-6. **Onde a higienização deve morar** — script, app próprio, ou dentro de um produto existente?
-7. **Que passos existem sem sistema** e por isso eu não vi — negociação com as páginas, moderação,
+3. **De onde deve vir o vídeo daqui pra frente** — do prompt-factory ou do acervo?
+4. **A publicação deve mudar de identidade?** Está medido que System User não gera comentário.
+5. **Onde a higienização deve morar** — script, app próprio, ou dentro de um produto existente?
+6. **Que passos existem sem sistema** e por isso eu não vi — negociação com as páginas, moderação,
    suporte a quem responde a DM, compra e aprovação de novos blogs.
-8. **Por que a operação de referência desautomatizou** legenda e prompt de vídeo, voltando a fazer
+7. **Por que a operação de referência desautomatizou** legenda e prompt de vídeo, voltando a fazer
    no ChatGPT à mão. Antes de automatizarmos do nosso jeito, vale entender a escolha dele.
 
 ---
