@@ -1,0 +1,67 @@
+%% ===================================================================
+%% MAPA DO PROCESSO DA OPERAÇÃO — versão editável
+%% Levantado em 2026-08-22 lendo os sistemas em produção.
+%% Fonte em prosa: docs/PROCESSO.md   |   Divisão por app: PROCESSO-APPS.mmd
+%%
+%% COMO EDITAR (cole em https://mermaid.live ou no seu editor):
+%%   - o texto de cada caixa está entre aspas; <br/> quebra a linha
+%%   - a última linha de cada caixa diz QUEM FAZ — corrija à vontade
+%%   - a cor vem da classe no fim do arquivo (pessoa / auto / quebrado / externo)
+%%   - para mudar o estado de uma etapa, troque o nome dela na linha "class ..."
+%% ===================================================================
+
+flowchart LR
+
+  subgraph PRODUCAO["PRODUÇÃO — 5 etapas, 4 dependem de uma pessoa a cada lote"]
+    E1["1 · DECIDIR<br/>páginas, tema do lote e grade<br/>5 por página/dia · 08h–22h<br/>pessoa, editando o código"]
+    E2["2 · PRODUZIR O VÍDEO<br/>Flow/Veo3 ou acervo do Weuker<br/>844 de 3.640 prompts viraram vídeo<br/>pessoa + ferramenta externa"]
+    E3["3 · HIGIENIZAR<br/>morgana · ffmpeg + exiftool<br/>102 vídeos, 0 falhas, sem automação<br/>pessoa dispara por SSH"]
+    E4["4 · PREPARAR O POST<br/>legenda + manifesto .json<br/>teto de 155 caracteres<br/>pessoa, escrevendo no fonte"]
+    E5["5 · PUBLICAR<br/>40 por dia · todos reel · 1.147 no total<br/>assina como System User<br/>automático"]
+
+    E1 --> E2
+    E2 --> E3
+    E3 -->|"sobe pro Drive"| E4
+    E4 -->|"worker ingere e agenda"| E5
+  end
+
+  EXT["123 POSTS FORA DA ESTEIRA<br/>teste de identidade, 18–20/08<br/>assinados por pessoa (OAUTH)<br/>publicados à mão, um a um"]
+
+  subgraph CONVERSAO["CONVERSÃO — roda sozinha, ponta a ponta"]
+    E6["6 · CAPTURAR O LEAD<br/>qualquer comentário dispara DM<br/>botão RECIBIR AHORA<br/>12.407 leads em agosto"]
+    E7["7 · NUTRIR<br/>48 disparos/dia · 351 templates<br/>~55 mil mensagens entregues/dia"]
+    E8["8 · ROTEAR O CLIQUE<br/>historiaclara.com · 18 slugs, 66 destinos<br/>~600 cliques/dia · 4,5% identificados"]
+    E9["9 · MONETIZAR<br/>artigo com Google Ad Manager<br/>app.realconsulte.com = cascata AdOps<br/>app.yourgoodnews.info = GAM puro"]
+
+    E6 -->|"lead"| E7
+    E7 -->|"link na mensagem"| E8
+    E8 -->|"clique"| E9
+  end
+
+  AB["AUTOBLOG<br/>deveria escrever os artigos de destino<br/>0 artigos · 0 fila · 0 agendamentos<br/>parado"]
+  REC["RECEITA<br/>GAM é do Weuker; todos os parceiros rodam nele<br/>ele repassa o faturamento menos a comissão<br/>não temos visibilidade própria"]
+
+  %% --- o elo partido: a esteira publica, mas ninguém comenta -------
+  E5 -.->|"0 comentários em 1.147 posts"| E6
+  EXT ==>|"6.914 comentários — 103 por post"| E6
+
+  AB -.->|"nunca alimentou"| E9
+  E9 --> REC
+
+  %% --- estados (troque o nome da etapa de linha para mudar a cor) --
+  classDef pessoa   fill:#F6EBD8,stroke:#9A6206,stroke-width:1.5px,color:#3A2A08
+  classDef auto     fill:#DDEDEB,stroke:#0F6E68,stroke-width:1.5px,color:#08302E
+  classDef quebrado fill:#F7E2DE,stroke:#9E3325,stroke-width:2px,color:#4A150E
+  classDef externo  fill:#E7E4EE,stroke:#5E5878,stroke-width:1.5px,color:#2A2438
+
+  class E1,E2,E3,E4 pessoa
+  class E5 quebrado
+  class E6,E7,E8 auto
+  class E9 externo
+  class AB quebrado
+  class EXT auto
+  class REC externo
+
+  %% 7 = o elo partido (E5 -> E6) · 8 = o que realmente alimenta (EXT -> E6)
+  linkStyle 7 stroke:#9E3325,stroke-width:2px
+  linkStyle 8 stroke:#0F6E68,stroke-width:3px

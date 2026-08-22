@@ -14,6 +14,11 @@
 > sistema em vez de saber do processo — e é exatamente isso que precisa ser corrigido antes de
 > qualquer requisito. Ver **§9 — o que eu não sei**.
 >
+> **Versão editável do mapa:** os diagramas em Mermaid estão em [`PROCESSO.mmd`](PROCESSO.mmd)
+> (o fluxo do processo) e [`PROCESSO-APPS.mmd`](PROCESSO-APPS.mmd) (a divisão por app). Cole em
+> `mermaid.live` ou no editor de sua preferência para corrigir. **Corrigiu o diagrama? Corrija
+> também a seção correspondente aqui** — esta prosa é a fonte, o diagrama é a vista.
+>
 > **Fontes de estado (não repetir aqui):** `docs/ESTADO.md` (prompt-factory) e
 > `~/projects/yesbot/docs/ESTADO.md` (yesbot).
 
