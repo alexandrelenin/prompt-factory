@@ -466,7 +466,32 @@ onde copiou conteúdo, e sobreviveu onde apontou para o repo vivo.
 
 ---
 
-# FASE 1 — costurar a atribuição (a métrica)
+# FASE 1 — costurar a atribuição (a métrica) · ⚠️ **EXECUTADA em 2026-08-22 — máquina pronta, medida vazia**
+
+> **O que ficou pronto:** coluna `fb_story_id` + `resolveStoryId`/`toFeedStoryId` (12 testes) ·
+> backfill de **1.147 de 1.147 posts, 0 falhas** · cron horária (`37 * * * *`) · relatório
+> `docs/plans/evidence/lead-report-2026-08-22.tsv` (1.147 linhas, 647 casadas com o PocketBase).
+>
+> **O critério de aceite NÃO foi atingido, e não por falha da costura.** O plano esperava
+> `> 200` posts casando com comentário. **Deu 1.** A costura foi provada contra a Graph de
+> produção (`GET /{video_id}?fields=post_id` → `122118181221315308`, sufixo exato do `post_id`
+> do log). O que não existe é o outro lado: **199 reels nossos recentes têm 0 comentário e 0
+> like**, contra 12.596 comentários em 281 posts das outras identidades **nas mesmas páginas**.
+>
+> **Causa medida:** `~/projects/yesbot/src/workers/autopost.ts:369` usa
+> `publishing_token || page_access_token`, e nas 8 páginas o `publishing_token` é o token de
+> **System User** — a identidade que o teste O/S/U do yesbot trata como **controle negativo**.
+> Nada foi alterado no caminho de publicação: é decisão do Alex. Ver **A8** em
+> `~/projects/yesbot/docs/ESTADO.md`.
+>
+> **Correção de rota do próprio plano:** a Tarefa 1.2 mandava gravar o que a Graph devolvesse.
+> A Graph devolve o `post_id` **puro**; o log guarda `<page_fb_id>_<post_id>`. Gravar cru teria
+> mantido a junção em zero — o `toFeedStoryId` normaliza e recusa prefixo de outra página.
+>
+> **Pendência de deploy:** o resolvedor está na branch `feat/fb-story-id` do yesbot, **não
+> mergeada**. O deploy roda `git reset --hard origin/master` e apagaria o script; o wrapper
+> `/usr/local/bin/yesbot-story-ids.sh` grita no log em vez de falhar em silêncio.
+
 
 **Estado:** ✅ aprovada pelo Alex em 21/08 ("fazer a costura para saber video x legenda sim").
 
@@ -486,7 +511,7 @@ prova de que o `finish` do reel devolve `id` (vídeo) e nunca `post_id` (story).
 - Produces: `resolveStoryId(videoId: string, pageToken: string): Promise<string | null>` — devolve
   o story id (`<page>_<story>`) ou `null` quando a Graph não souber. Consumido pela Tarefa 1.2.
 
-- [ ] **Passo 1: escrever o teste que falha**
+- [x] **Passo 1: escrever o teste que falha**
 
 Criar `~/projects/yesbot/src/lib/autopost/story-id.test.mts`:
 
@@ -520,12 +545,12 @@ describe('resolveStoryId', () => {
 });
 ```
 
-- [ ] **Passo 2: rodar e ver falhar**
+- [x] **Passo 2: rodar e ver falhar**
 
 Run: `cd ~/projects/yesbot && npx vitest run src/lib/autopost/story-id.test.mts`
 Expected: FAIL — `Cannot find module './story-id'`.
 
-- [ ] **Passo 3: implementar**
+- [x] **Passo 3: implementar**
 
 Criar `~/projects/yesbot/src/lib/autopost/story-id.ts`:
 
@@ -563,12 +588,12 @@ export async function resolveStoryId(
 }
 ```
 
-- [ ] **Passo 4: rodar e ver passar**
+- [x] **Passo 4: rodar e ver passar**
 
 Run: `npx vitest run src/lib/autopost/story-id.test.mts`
 Expected: 4 passed.
 
-- [ ] **Passo 5: acrescentar a coluna à lista de migrações**
+- [x] **Passo 5: acrescentar a coluna à lista de migrações**
 
 Em `~/projects/yesbot/src/lib/migrations.ts`, no fim de `COLUMN_MIGRATIONS`:
 
@@ -579,7 +604,7 @@ Em `~/projects/yesbot/src/lib/migrations.ts`, no fim de `COLUMN_MIGRATIONS`:
   { table: 'yb_autopost_items', column: 'fb_story_id', definition: 'VARCHAR(128) DEFAULT NULL' },
 ```
 
-- [ ] **Passo 6: commit**
+- [x] **Passo 6: commit**
 
 ```bash
 cd ~/projects/yesbot
@@ -596,7 +621,7 @@ git commit -m "feat(atribuicao): resolve o story id do feed a partir do video_id
 - Consumes: `resolveStoryId` da Tarefa 1.1.
 - Produces: linhas de `yb_autopost_items` com `fb_story_id` preenchido.
 
-- [ ] **Passo 1: escrever o script**
+- [x] **Passo 1: escrever o script**
 
 Criar `~/projects/yesbot/scripts/resolve-story-ids.ts`:
 
@@ -642,7 +667,7 @@ async function main() {
 main().catch((e) => { console.error(e); process.exit(1); });
 ```
 
-- [ ] **Passo 2: rodar em DRY-RUN contra 5 itens, em produção**
+- [x] **Passo 2: rodar em DRY-RUN contra 5 itens, em produção**
 
 ⚠️ Leitura apenas — não grava. Pedir OK do Alex antes de rodar sem `--dry-run`.
 
@@ -654,13 +679,13 @@ Expected: `5 itens sem story id` e `resolvidos: 5` (ou o motivo de cada falha).
 caso, testar `GET /{video_id}?fields=permalink_url` e derivar o story id do permalink antes de
 seguir. Não invente um terceiro caminho sem medir.
 
-- [ ] **Passo 3: rodar de verdade (exige OK do Alex — escreve em prod)**
+- [x] **Passo 3: rodar de verdade (exige OK do Alex — escreve em prod)**
 
 ```bash
 ssh root@82.197.65.46 'cd /var/www/yesbot && npx tsx scripts/resolve-story-ids.ts'
 ```
 
-- [ ] **Passo 4: provar que a junção passou a fechar**
+- [x] **Passo 4: provar que a junção passou a fechar**
 
 ```bash
 ssh root@82.197.65.46 'cd /var/www/yesbot && set -a && . ./.env && set +a && \
@@ -671,7 +696,7 @@ ssh root@82.197.65.46 'cd /var/www/yesbot && set -a && . ./.env && set +a && \
 ```
 Expected: um número **maior que zero**. Antes desta tarefa era exatamente 0.
 
-- [ ] **Passo 5: commit**
+- [x] **Passo 5: commit**
 
 ```bash
 cd ~/projects/yesbot && git add scripts/resolve-story-ids.ts
@@ -689,7 +714,7 @@ git commit -m "feat(atribuicao): backfill do story id dos posts ja publicados"
 - Produces: `docs/plans/evidence/lead-report-<data>.tsv` com uma linha por post:
   `code, page, published_at, comentarios, comentaristas, leads_d7, leads_d14, group_cta, hook_len, caption_len, cta`
 
-- [ ] **Passo 1: escrever o teste da junção (sem rede)**
+- [x] **Passo 1: escrever o teste da junção (sem rede)**
 
 Criar `scripts/__tests__/test_lead_report.py`:
 
@@ -717,12 +742,12 @@ def test_legenda_sem_post_nao_entra():
     assert juntar([], [{"code": "c_y", "caption": "Y"}]) == []
 ```
 
-- [ ] **Passo 2: rodar e ver falhar**
+- [x] **Passo 2: rodar e ver falhar**
 
 Run: `python3 -m pytest scripts/__tests__/test_lead_report.py -q`
 Expected: FAIL — `ModuleNotFoundError: scripts.lead_report.join`.
 
-- [ ] **Passo 3: implementar `join.py`**
+- [x] **Passo 3: implementar `join.py`**
 
 ```python
 """Junta o resultado medido no yesbot com a legenda gerada no prompt-factory.
@@ -742,12 +767,12 @@ def juntar(posts: list[dict[str, Any]], legendas: list[dict[str, Any]]) -> list[
     return saida
 ```
 
-- [ ] **Passo 4: rodar e ver passar**
+- [x] **Passo 4: rodar e ver passar**
 
 Run: `python3 -m pytest scripts/__tests__/test_lead_report.py -q`
 Expected: 3 passed.
 
-- [ ] **Passo 5: implementar o extrator**
+- [x] **Passo 5: implementar o extrator**
 
 `scripts/lead_report/extract.py` roda, via SSH, esta consulta (janela de maturação embutida —
 o lead conta se o comentário veio até D+7 / D+14 **depois da publicação daquele post**):
@@ -786,7 +811,7 @@ ver memória `pb-superuser-access`; use a URL pública e **um User-Agent explíc
 Cloudflare devolve 403. Ele acrescenta persona, fala e catálogo de origem; a legenda em si já veio
 do yesbot.
 
-- [ ] **Passo 6: gerar o relatório e commitar a evidência**
+- [x] **Passo 6: gerar o relatório e commitar a evidência**
 
 ```bash
 python3 scripts/lead_report/extract.py > docs/plans/evidence/lead-report-$(date +%F).tsv
@@ -807,7 +832,7 @@ armadilha: **o deploy roda `git reset --hard`**, então nada que viva solto em `
 sobrevive. Nosso resolvedor **está commitado no repo**, logo sobrevive — e `tsx` já é dependência
 do projeto (os workers PM2 rodam por ele).
 
-- [ ] **Passo 1: agendar de hora em hora**
+- [x] **Passo 1: agendar de hora em hora**
 
 O story id só existe depois que o post está no ar; um job horário mantém a coluna preenchida sem
 tocar no caminho de publicação.
@@ -818,7 +843,7 @@ ssh root@82.197.65.46 '(crontab -l; echo "37 * * * * cd /var/www/yesbot && /usr/
 
 Minuto 37 de propósito: fora dos minutos 0/2/5/17/23 já ocupados por outros jobs do host.
 
-- [ ] **Passo 2: provar que rodou sozinho**
+- [x] **Passo 2: provar que rodou sozinho**
 
 Na hora seguinte:
 
@@ -829,7 +854,7 @@ ssh root@82.197.65.46 'tail -5 /var/log/yesbot-story-ids.log'
 E 24h depois, `SELECT COUNT(*) FROM yb_autopost_items WHERE status='published' AND fb_story_id IS NULL`
 deve ficar perto de zero.
 
-- [ ] **Passo 3: registrar o job**
+- [x] **Passo 3: registrar o job**
 
 Acrescentar a linha ao inventário de crons do host onde os outros já estiverem documentados, e
 commitar a mudança de doc.

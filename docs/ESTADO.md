@@ -12,7 +12,7 @@
 > Padrão copiado de `~/projects/yesbot/docs/ESTADO.md`, que é o que está funcionando.
 
 **Última verificação completa: 2026-08-22** — banco do yesbot em produção, PocketBase de produção,
-Coolify dos dois hosts, morgana e o repo.
+Graph API do Facebook, Coolify dos dois hosts, morgana e o repo.
 
 ---
 
@@ -22,11 +22,18 @@ O prompt-factory **gera**; quem publica é o yesbot. A geração pelo app está 
 de teste**: os lotes de agosto saem do **montador de manifesto** (`montar_manifesto.py`, no repo do
 yesbot), escrito à mão por lote — e é esse o caminho que está no ar hoje.
 
-O gargalo não é gerar, é **medir**. Os leads chegam (11.437 em agosto, 92% por comentário), mas
-**nenhum deles casa com o post que os gerou**: o webhook de comentário reporta `<page>_<story>` e
-a publicação grava o `video_id` puro. **0 casamentos em 19.154 logs de agosto.** Fechar esse elo é
-a Trilha T1 do `docs/plans/PLANO-GERAL-OPERACAO.md`, e é o que destrava calibrar a legenda por
-lead em vez de por opinião.
+O elo post↔lead **foi costurado em 22/08** (T1): `fb_story_id` preenchida em 1.147 de 1.147
+publicados, relatório de lead por post gerado, resolvedor rodando de hora em hora. E foi
+justamente a costura que revelou o gargalo real:
+
+> 🔴 **A esteira publica, mas ninguém comenta.** 199 reels nossos recentes, nas 8 páginas:
+> **0 comentários, 0 likes**. Nas mesmas páginas e no mesmo período, 281 posts publicados por
+> outra identidade somam **12.596 comentários**. A causa está medida — o autopost assina como
+> **System User** (`publishing_token`), a identidade que o próprio teste O/S/U do yesbot trata
+> como controle negativo. Ver **L7/L8** abaixo e **A8** em `~/projects/yesbot/docs/ESTADO.md`.
+
+Enquanto isso não mudar, **não há o que calibrar**: qualquer teste de legenda ou CTA mede zero
+contra zero.
 
 ---
 
@@ -79,9 +86,11 @@ De fora, use o domínio, como acima.
 |---|---|---|
 | L1 | **11.437 leads em agosto** (eram 9.815 em 21/08) | `PRODSQL "SELECT COUNT(*) FROM yb_subscribers WHERE created_at >= '2026-08-01'"` |
 | L2 | **92% vêm de comentário** — `comment` 10.478 · `messenger` 760 · `scan` 163 · `sync` 36. *(Não é "todos", como se dizia.)* | `PRODSQL "SELECT source, COUNT(*) n FROM yb_subscribers WHERE created_at >= '2026-08-01' GROUP BY source ORDER BY n DESC"` |
-| L3 | 🔴 **A junção post ↔ lead não fecha: 0 casamentos** em 19.154 logs de comentário de agosto, sobre 376 posts distintos | `PRODSQL "SELECT COUNT(*) FROM yb_comment_automation_logs l JOIN yb_autopost_items i ON i.fb_post_id = l.post_id WHERE l.created_at >= '2026-08-01'"` → `0` |
+| L3 | **Como era ANTES da costura (histórico):** a junção por `fb_post_id` dava **0 casamentos** em 19.154 logs de comentário de agosto, sobre 376 posts distintos | `PRODSQL "SELECT COUNT(*) FROM yb_comment_automation_logs l JOIN yb_autopost_items i ON i.fb_post_id = l.post_id WHERE l.created_at >= '2026-08-01'"` → `0` |
 | L4 | **A causa, vista lado a lado:** o log traz `1073635869173351_122118181221315308` (`<page>_<story>`), a publicação grava `1036018262397491` (`video_id` puro, igual em `fb_post_id` e `fb_video_id`) | `PRODSQL "SELECT post_id FROM yb_comment_automation_logs ORDER BY id DESC LIMIT 3"` × `PRODSQL "SELECT fb_post_id, fb_video_id FROM yb_autopost_items WHERE status='published' ORDER BY id DESC LIMIT 3"` |
-| L5 | **A coluna `fb_story_id` ainda não existe** — é a Tarefa 1.1 | `PRODSQL "SELECT COUNT(*) FROM information_schema.columns WHERE table_name='yb_autopost_items' AND column_name='fb_story_id'"` → `0` |
+| L5 | ✅ **`fb_story_id` existe e está preenchida em 1.147 de 1.147 publicados** (22/08) | `PRODSQL "SELECT COUNT(fb_story_id) preenchidos, COUNT(*) publicados FROM yb_autopost_items WHERE status='published'"` → `1147 / 1147` |
+| L7 | 🔴 **A costura funciona, mas só 1 post nosso em 1.147 recebeu comentário** | `PRODSQL "SELECT COUNT(*) FROM yb_autopost_items i WHERE i.fb_story_id IS NOT NULL AND EXISTS (SELECT 1 FROM yb_comment_automation_logs l WHERE l.post_id=i.fb_story_id)"` → `1` |
+| L8 | 🔴 **Causa: o autopost publica como System User.** 199 reels nossos recentes → 0 comentário e 0 like; 281 posts das outras identidades nas mesmas páginas → 12.596 comentários | `yesbot/src/workers/autopost.ts:369` usa `publishing_token \|\| page_access_token`; `PRODSQL "SELECT id, (publishing_token = page_access_token) mesmo FROM yb_pages WHERE bot_enabled=1"` → `mesmo=0` nas 8. Detalhe em **A8** de `~/projects/yesbot/docs/ESTADO.md` |
 | L6 | Atribuir lead por **dia** mente: as duas pontas existem, mas a ponte não | consequência direta de L3+L4 |
 
 ---
