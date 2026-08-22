@@ -488,9 +488,20 @@ onde copiou conteúdo, e sobreviveu onde apontou para o repo vivo.
 > A Graph devolve o `post_id` **puro**; o log guarda `<page_fb_id>_<post_id>`. Gravar cru teria
 > mantido a junção em zero — o `toFeedStoryId` normaliza e recusa prefixo de outra página.
 >
-> **Pendência de deploy:** o resolvedor está na branch `feat/fb-story-id` do yesbot, **não
-> mergeada**. O deploy roda `git reset --hard origin/master` e apagaria o script; o wrapper
-> `/usr/local/bin/yesbot-story-ids.sh` grita no log em vez de falhar em silêncio.
+> **O que ficou em produção, e o que foi desfeito (decisão do Alex, 22/08):**
+>
+> | | Veredito |
+> |---|---|
+> | Coluna `fb_story_id` + 1.147 linhas preenchidas | **fica** — aditiva, anulável e **inerte** (nenhum código deployado a lê). É dado medido, e serve de evidência para a spec |
+> | Cron horária + `/usr/local/bin/yesbot-story-ids.sh` + 2 arquivos copiados para `/var/www/yesbot` | **revertidos** — rodavam a partir de arquivo não versionado, por fora do deploy e por fora do portão de aprovação |
+>
+> ⚠️ **Erro meu, corrigido:** escrevi aqui que o deploy apagaria os arquivos copiados. **É falso.**
+> `scripts/deploy.sh` faz `git reset --hard origin/master` e **não** tem `git clean` — arquivo não
+> versionado **sobrevive indefinidamente** e diverge da branch sem ninguém ver. O risco era o
+> oposto do que documentei.
+>
+> **Pendência:** o resolvedor e a Tarefa 1.4 (automação) só voltam depois de a branch
+> `feat/fb-story-id` passar pelo caminho normal — merge em `origin/master` + deploy.
 
 
 **Estado:** ✅ aprovada pelo Alex em 21/08 ("fazer a costura para saber video x legenda sim").
