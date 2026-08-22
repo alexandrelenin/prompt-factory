@@ -76,7 +76,7 @@ if (JSON_OUT) {
     }
     console.error('\nA spec de câmera não-selfie passou a valer para esses cenários — reauditar as')
     console.error('descrições (padrão: docs/plans/PF2-fix1-3-classification.json + scripts/pf2-fix-scenario-selfie.mjs)')
-    console.error('ANTES de promover. Ver docs/plans/PF2-execucao-handoff.md §4.')
+    console.error('ANTES de promover. Ver docs/plans/archive/PF2-execucao-handoff.md §4.')
   }
 }
 

@@ -9,7 +9,7 @@ papel). Sem estas falas, toda cena de mãe devolve `null` — é o comportamento
 desejado, mas não gera nada.
 
 ORIGEM DO TEXTO: as 15 falas abaixo são NOVAS e ORIGINAIS, escritas para o plano
-`docs/plans/PF3C-voz-do-acompanhante.plan.md` (§5.1). NÃO são transcrição do Weuker
+`docs/plans/archive/PF3C-voz-do-acompanhante.plan.md` (§5.1). NÃO são transcrição do Weuker
 nem de qualquer terceiro. Material de terceiros só entra aqui com autorização/licença
 explícita registrada ANTES do import.
 

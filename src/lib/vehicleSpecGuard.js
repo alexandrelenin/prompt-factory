@@ -33,7 +33,7 @@ export const SCENARIO_TYPE_TO_CAMERA_TYPE = {
   // PF-3B — terceiro formato de selfie: o protagonista segura o telefone e FALA,
   // com UM familiar em quadro, mudo e sem endereçar a câmera. Existe porque os 33
   // cenários `FAM-*` descrevem isso e não a `Daughter Selfie` (onde quem fala é a
-  // filha e o pai é mudo). Ver docs/plans/PF3B-family-moment.plan.md.
+  // filha e o pai é mudo). Ver docs/plans/archive/PF3B-family-moment.plan.md.
   'family_moment': 'family',
   'vehicle': 'vehicle',
   'movement': 'walk',

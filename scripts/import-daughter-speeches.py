@@ -8,7 +8,7 @@ Cria em `speeches` os registros marcados com `speech_role='daughter'`, que são 
 companion passa a devolver `null` — é o comportamento desejado, mas não gera nada.
 
 ORIGEM DO TEXTO (correção 2 do parecer PF-3): as 20 falas abaixo são NOVAS e
-ORIGINAIS, escritas para o plano `docs/plans/PF3-daughter-selfie.plan.md` (Anexo A).
+ORIGINAIS, escritas para o plano `docs/plans/archive/PF3-daughter-selfie.plan.md` (Anexo A).
 NÃO são transcrição do Weuker nem de qualquer terceiro. Material de terceiros só
 entra aqui com autorização/licença explícita registrada ANTES do import.
 

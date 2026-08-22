@@ -12,7 +12,7 @@ Duas fases, separadas por um arquivo revisável:
   python3 scripts/import-colleague-prompts.py --push \
       --pb-url https://staging-prompt-factory-pb.readclarito.com
 
-Plano: docs/plans/009-import-prompts-colega.plan.md
+Plano: docs/plans/archive/009-import-prompts-colega.plan.md
 """
 import argparse
 import collections

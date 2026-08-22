@@ -136,7 +136,7 @@ def main():
         print("⚠️ PF-2 — guarda spec×cenário")
         for a in alertas:
             print(f"  {a}")
-        print("  Detalhe: docs/plans/PF2-execucao-handoff.md §4 · "
+        print("  Detalhe: docs/plans/archive/PF2-execucao-handoff.md §4 · "
               "correção: scripts/pf2-fix-scenario-selfie.mjs")
         return 1
     if not WATCH:

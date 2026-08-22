@@ -4,7 +4,7 @@
  * Node-puro (sem vitest) — rode: node src/lib/__tests__/pbFieldErrors.test.js
  *
  * Os códigos aqui NÃO são chute: foram observados contra o PocketBase de
- * staging em 2026-08-07 (ver docs/plans/011-gestao-usuarios.md).
+ * staging em 2026-08-07 (ver docs/plans/archive/011-gestao-usuarios.md).
  */
 import { mapPbFieldErrors } from '../pbError.js'
 

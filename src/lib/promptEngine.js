@@ -26,7 +26,7 @@ export function pickDefaultTechSpec(technicalSpecs) {
 
 /**
  * PF-1 — doutrina de CTA (medida em +62.000 comentários analisados do material
- * do Weuker, ver docs/plans/PF1-doutrina-cta.handoff.md §3):
+ * do Weuker, ver docs/plans/archive/PF1-doutrina-cta.handoff.md §3):
  *   • UMA ação por CTA → COMENTAR. Nunca guardar/compartilhar/etiquetar/seguir
  *     no mesmo pedido (pedir várias coisas reduz a ação).
  *   • BAIXO ESFORÇO: a resposta cabe em 1-3 palavras ou 1 emoji.

@@ -7,7 +7,7 @@ superuser, que ignora todas as API rules e por isso não testaria nada do que o
 011 depende.
 
 O que isto cobre que os testes unitários não cobrem: as API rules do ambiente
-alvo e as quatro armadilhas documentadas em `docs/plans/011-gestao-usuarios.md`
+alvo e as quatro armadilhas documentadas em `docs/plans/archive/011-gestao-usuarios.md`
 ("Quatro armadilhas reproduzidas"). O que **não** cobre: a camada React —
 rotas, o gate `adminOnly` do menu, o modal, o fallback de exibição do email e o
 redirect do G-3. Isso precisa de browser.
