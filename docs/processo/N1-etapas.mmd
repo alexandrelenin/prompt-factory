@@ -51,8 +51,10 @@ flowchart LR
   %% ---- as duas condições que fazem o ciclo funcionar ou não ----------
   N1["CONDIÇÃO 1 — a publicação precisa gerar interação.<br/>Sem interação pública não há captura: o ciclo para em C."]
   N2["CONDIÇÃO 2 — cada etapa precisa carregar o identificador da anterior.<br/>Sem isso o ciclo roda, mas ninguém sabe o que deu certo."]
+  N3["CADÊNCIA — A e G rodam por ONDA (estoque, propriedade);<br/>B a F rodam a cada LOTE. Passo episódico parado entre ondas<br/>é funcionamento normal, não falha."]
   C -.- N1
   H -.- N2
+  A -.- N3
 
   classDef etapa    fill:#DDEDEB,stroke:#0F6E68,stroke-width:1.5px,color:#08302E
   classDef apoio    fill:#E7E4EE,stroke:#5E5878,stroke-width:1.5px,color:#2A2438
@@ -60,4 +62,4 @@ flowchart LR
 
   class A,B,C,D,E,F,G etapa
   class H,I apoio
-  class N1,N2 cond
+  class N1,N2,N3 cond

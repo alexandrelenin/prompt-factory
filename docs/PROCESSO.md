@@ -65,7 +65,7 @@ Hoje **as duas estão quebradas**: a esteira publica com uma identidade que não
 | **A3** | aprovar a propriedade na rede | feito: 3 sites ativos, status `otimizando` |
 | **A4** | instalar as tags | `app.realconsulte.com` carrega a **cascata AdOps** (`adops.yesbooster.app/api/core.js`); `app.yourgoodnews.info` roda **GAM puro** |
 | **A5** | configurar a estratégia de preço | cascata: piso começa em 800 e cai 22% a cada não-preenchimento, até 10 tentativas, mais rewarded e offerwall. **Só no site que usa o motor dele** |
-| **A6** | ligar a fonte de artigos | 🔴 **o autoblog está parado** — 0 artigos, 0 fila, 0 agendamentos. Quem escreve os artigos que recebem a visita hoje é uma pergunta em aberto (§10) |
+| **A6** | ligar a fonte de artigos | 🔵 **cumprido e pausado por decisão.** O estoque de artigos foi escrito pelo autoblog **e pelo Alex, à mão**; a operação está agora na fase de lead, então a geração não roda. O banco vazio é do ambiente de staging, não prova de que o papel não foi cumprido |
 | **A7** | ligar a medição de receita | ✅ **API de leitura**, `metrics.yesmonetize.network` — chave criada em 22/08 |
 
 **Evidência:** `GET /api/v1/sites` e `/api/v1/revenue/by-site` do metrics · HTML servido pelos dois
@@ -84,7 +84,16 @@ destinos · `data/publishers.json` do AdOps · banco do autoblog.
 entre 20 e 22/08. Fica registrado como observação, não como diagnóstico.
 
 ⚠️ **Este número não é a receita inteira da operação** — o AdSense do `app.yourgoodnews.info` não
-está nesta API.
+está nesta API. Os outros dois domínios da conta **não são receita do Alex** (confirmado por ele
+em 22/08); aparecem no mesmo publisher, e isso não muda o dono.
+
+### Cadência: passo pausado não é passo quebrado
+
+Correção do Alex, 22/08 — e ela vale para o modelo, não só para o dado. As etapas **A** e **G**
+rodam **por onda**: escreve-se um estoque de artigos, habilita-se uma propriedade, e aquilo fica
+parado até a próxima onda. As etapas **B a F** rodam **a cada lote**. Um passo episódico parado
+entre ondas é funcionamento normal — só é falha quando a onda seguinte devia ter começado e não
+começou.
 
 ---
 
@@ -258,37 +267,36 @@ existente, ou relatório) é decisão da spec.
 
 ## 12. O que eu NÃO sei — e preciso que você corrija
 
-1. **Quem escreve os artigos do destino hoje?** O autoblog está zerado, mas as páginas de destino
-   existem e recebem visita. Isso é o passo **A6** e está em branco.
-2. **Qual é a meta de receita e como conferimos o repasse?** O mecanismo está medido e o arranjo
+1. **Qual é a meta de receita e como conferimos o repasse?** O mecanismo está medido e o arranjo
    comercial também. Falta o alvo — RPM, sessão, clique? — e como auditar o que chega.
-3. **Quem faz cada passo.** Marquei "pessoa" em nove passos. É você em todos? Existe funcionário?
+2. **Quem faz cada passo.** Marquei "pessoa" em nove passos. É você em todos? Existe funcionário?
    O que é do Weuker no processo — o acervo de vídeo e as falas são dele.
-4. **De onde deve vir o vídeo daqui pra frente** — do prompt-factory ou do acervo?
-5. **A publicação deve mudar de identidade?** Está medido que System User não gera comentário.
-6. **Onde a higienização deve morar** — script, app próprio, ou dentro de um produto existente?
-7. **Que passos existem sem sistema** e por isso eu não vi — negociação com as páginas, moderação,
+3. **De onde deve vir o vídeo daqui pra frente** — do prompt-factory ou do acervo?
+4. **A publicação deve mudar de identidade?** Está medido que System User não gera comentário.
+5. **Onde a higienização deve morar** — script, app próprio, ou dentro de um produto existente?
+6. **Que passos existem sem sistema** e por isso eu não vi — negociação com as páginas, moderação,
    suporte a quem responde a DM, compra e aprovação de novos blogs.
-8. **Por que a operação de referência desautomatizou** legenda e prompt de vídeo, voltando a fazer
+7. **Por que a operação de referência desautomatizou** legenda e prompt de vídeo, voltando a fazer
    no ChatGPT à mão. Antes de automatizarmos do nosso jeito, vale entender a escolha dele.
 
 ---
 
 ## 13. Resumo — onde está a pessoa, onde está a máquina
 
-| Etapa | Passos | Automáticos | Dependem de pessoa | Quebrados / inexistentes |
-|---|---:|---:|---:|---:|
-| A · habilitar | 7 | 4 | 2 | 1 |
-| B · produzir | 6 | 1 | 5 | — |
-| C · distribuir | 5 | 3 | — | 2 |
-| D · capturar | 4 | 3 | — | 1 |
-| E · relacionar | 4 | 3 | — | 1 |
-| F · levar ao destino | 3 | 3 | — | — |
-| G · monetizar | 4 | 3 | — | 1 |
-| H · medir | 4 | — | — | 4 |
-| I · governar | 4 | 1 | 2 | 1 |
-| **total** | **41** | **21** | **9** | **11** |
+| Etapa | Passos | Roda sozinho | Pessoa a cada lote | Pausado por decisão | Quebrado / não existe |
+|---|---:|---:|---:|---:|---:|
+| A · habilitar | 7 | 4 | 2 | 1 | — |
+| B · produzir | 6 | 1 | 5 | — | — |
+| C · distribuir | 5 | 3 | — | — | 2 |
+| D · capturar | 4 | 3 | — | — | 1 |
+| E · relacionar | 4 | 3 | — | — | 1 |
+| F · levar ao destino | 3 | 3 | — | — | — |
+| G · monetizar | 4 | 3 | — | — | 1 |
+| H · medir | 4 | — | — | — | 4 |
+| I · governar | 4 | 1 | 2 | — | 1 |
+| **total** | **41** | **21** | **9** | **1** | **10** |
 
 **O padrão que a tabela mostra:** a metade de baixo do ciclo (capturar, relacionar, levar,
 monetizar) roda sozinha e bem. A metade de cima (produzir e distribuir) é feita à mão a cada lote
-— e a trilha que fecharia o ciclo, **medir**, não existe em nenhum passo.
+— e a trilha que fecharia o ciclo, **medir**, não existe em nenhum passo: é a única etapa com
+zero na coluna "roda sozinho".
