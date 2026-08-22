@@ -30,3 +30,7 @@ graphify-out/
 
 # worktrees do Claude Code (scratch, nunca commitar)
 .claude/worktrees/
+
+# bytecode do Python
+__pycache__/
+*.pyc
