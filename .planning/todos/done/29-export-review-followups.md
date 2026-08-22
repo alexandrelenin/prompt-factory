@@ -23,3 +23,14 @@ remaining warnings were deferred by decision (Alex, 2026-06-13):
   triggers a React warning + brief label/selection disagreement on first paint.
 
 App repo: `/home/alex/projects/prompt-factory/src/pages/{ExportTemplates,GeneratedPrompts}.jsx`
+
+---
+
+## Resolução — conferido item a item em 2026-08-22 (Tarefa 0.3 do `PLANO-LEAD-E-LEGENDA.md`)
+
+| Item | Estado | Prova |
+|---|---|---|
+| **WR-02** | ✅ resolvido | `e807f76 fix(export-templates): make setDefault fail-safe (WR-02)` — `src/pages/ExportTemplates.jsx:124-146`: o novo default é gravado **primeiro** (l. 132), os outros são limpos depois, e o `catch` faz `refetch()` (l. 146). |
+| **WR-03** | ✅ resolvido (verificação, sem mudança) | A regra **bate com a intenção declarada**: decisão **D-13** em `deploy/pocketbase/pb_migrations/1700000015_v4_schema_foundation.js:34` — `listRule/viewRule=""` (leitura pública), CRUD só `admin`. `funcionario` ver o dropdown de export é intencional; editar template é que é `adminOnly`. |
+| **WR-04** | ✅ resolvido | `532e563 fix(prompts): await clipboard + fix template-select value (WR-04, WR-05)` |
+| **WR-05** | ✅ resolvido | mesmo commit `532e563` |

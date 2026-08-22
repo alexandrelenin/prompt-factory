@@ -981,9 +981,11 @@ nova, sem desenho) · ⚪ decisão parqueada.
 | — | Click-through versionado (Playwright devDep, ~115 MB) | ⚪ | vive só no scratchpad |
 | — | G-2 sem teste de integração (último admin ativo) | ⚪ | exigiria prod com um admin só |
 | — | MODEL-04 UAT | 🔴 bloqueado | precisa de 2ª API key não-OpenAI |
-| — | `.planning/todos/pending/29` e `/30` | 🔴 **débito de doc** | o `HANDOFF.md` diz "TODOS FEITOS" (commit `532e563`), mas os arquivos continuam em `pending/`. Ou fecha, ou o HANDOFF está errado |
+| — | `.planning/todos/29` e `/30` | ✅ **fechado 22/08** (Tarefa 0.3) | conferido item a item: WR-02 (`e807f76`), WR-03 (bate com a decisão D-13, sem mudança), WR-04+WR-05 (`532e563`), WR-04 do 30 (`c142031`), `max_repetition_days` (`7881a00`). O `HANDOFF.md` estava **certo no mérito** e incompleto na prova. Arquivos movidos para `.planning/todos/done/` com a tabela de prova dentro |
+| — | Custo do revisor fixo em `gpt-4o-mini` na UI | ⚪ parqueado | o provider real é o **OpenCode Go** (`ai_providers`), logo o custo exibido não corresponde. Item pequeno, sem trilha — registrado em `.planning/todos/done/30-*` |
+| — | Fetch de config do revisor sem auth | ⚪ parqueado | só vira problema numa mudança futura de rule; idem `done/30-*` |
 | — | 4× `TODO(alex)` em `deploy/migration/{cleanup-legacy,regen-pool}.js` | 🔴 | allowlist explícita de persona legada nunca definida; hoje é heurística por prefixo de IA e arquétipo vazio |
-| — | Arquivos sem versionar na raiz (`AGENTS.md`, `DESPACHO-PF1.md`, `.context/`, `docs/PERSONAGEM_SOL_*.md`) + `scripts/__pycache__/` | 🔴 | `__pycache__` deveria ser `.gitignore` de qualquer forma |
+| — | Arquivos sem versionar na raiz (`AGENTS.md`, `DESPACHO-PF1.md`, `.context/`, `docs/PERSONAGEM_SOL_*.md`, `docs/plans/DESPACHO-PF2.md`, `docs/plans/REVISAO-CODIGO-PF-2026-08-15.md`) | ⚪ decisão pendente nº 4 | `__pycache__` ✅ resolvido em 22/08 (Tarefa 0.2: `.gitignore` + saiu do índice). Os seis soltos estão listados em `docs/plans/README.md` § **A decidir** |
 
 ### yesbot
 
