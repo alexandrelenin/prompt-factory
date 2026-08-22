@@ -296,6 +296,105 @@ git commit -m "docs(todos): reconcilia os follow-ups 29 e 30 com o que esta no c
 ```
 
 
+## Tarefa 0.4 — reconciliar branches e pushar
+
+**Por quê está na Fase 0:** 8 commits vivem só nesta máquina, e há trabalho não mergeado nos dois
+repos que ninguém tinha listado. Nenhuma das duas coisas muda comportamento — é higiene, e é a
+única tarefa desta fase que sai da máquina.
+
+- [ ] **Passo 1: pushar a `main` do prompt-factory**
+
+⚠️ **O push dispara deploy do staging** (GitHub App). Sendo doc-only é inofensivo, mas **não
+chame a API de deploy depois** — é o par proibido (`~/projects/CLAUDE.md`).
+
+```bash
+git push origin main
+```
+
+- [ ] **Passo 2: conferir que o staging subiu sozinho e parou de pé**
+
+```bash
+ssh alex@druska "docker exec coolify-db psql -U coolify -tAc \"SELECT is_webhook,is_api,substring(commit,1,8),status,created_at FROM application_deployment_queues WHERE application_id='11' ORDER BY created_at DESC LIMIT 3\""
+curl -sL -o /dev/null -w '%{http_code}\n' https://staging-prompt-factory.readclarito.com/
+```
+Expected: um deploy `is_webhook=t`, `finished`, e **200** no domínio.
+
+- [ ] **Passo 3: apagar os ponteiros de branch já mergeados**
+
+Confirmado por `git rev-list --count main..<branch>` = 0 nas seis:
+
+```bash
+git branch -d pf-1-doutrina-cta pf-2-fix13 pf-3-daughter pf-3b-family-moment \
+              pf-3c-voz-acompanhante pf3c-review-base
+```
+
+`plan-009-import-colega` fica: é worktree (`.claude/worktrees/plan-009`) e apagar exige remover o
+worktree antes. **Não apagar nesta tarefa** — só registrar como stale (já está no inventário).
+
+- [ ] **Passo 4: listar o não-mergeado do yesbot no inventário, sem mergear nada**
+
+Mergear branch de outro repo não é higiene — é decisão de produto, e o yesbot é o host de maior
+risco. Esta tarefa só garante que a lista existe e está certa:
+
+```bash
+cd ~/projects/yesbot
+for b in $(git branch --format='%(refname:short)'); do
+  n=$(git rev-list --count origin/master..$b 2>/dev/null)
+  [ "${n:-0}" != "0" ] && echo "$b: $n"
+done
+```
+Conferir contra a tabela "Trabalho não mergeado" deste plano e corrigir se divergir.
+
+- [ ] **Passo 5: commit**
+
+```bash
+git add docs/plans/PLANO-LEAD-E-LEGENDA.md
+git commit -m "docs(plano): inventario de branches conferido apos a limpeza"
+```
+
+## Tarefa 0.5 — pôr nota de correção nas docs que mentem
+
+**A regra:** doc superada **não se apaga nem se reescreve em silêncio** — ganha uma nota no topo
+apontando quem a superou. O histórico do erro é a parte útil.
+
+- [ ] **Passo 1: corrigir o estudo de legendas**
+
+No topo de `docs/plans/ESTUDO-LEGENDAS-2026-08-21.md`, acrescentar:
+
+```markdown
+> ⚠️ **Corrigido em 2026-08-21 por `PLANO-LEAD-E-LEGENDA.md` (Mapa do estado real).** Quatro
+> afirmações deste documento estão erradas e ficam aqui só como registro:
+> 1. §1 diz que a nossa superfície é **Instagram Reels** — é **Facebook**; não existe conta de
+>    Instagram na operação.
+> 2. §1.1 diz que temos **três** caminhos de legenda — são **quatro**: falta
+>    `yesbot/scripts/montar_manifesto.py`, que é o que está no ar.
+> 3. §6 diz que **falta a fonte de métrica** — ela existe desde sempre; o que falta é a junção
+>    (`fb_post_id` guarda o video_id, o webhook reporta o story_id).
+> 4. §6 calibra a dobra por ~125 chars do feed do **Instagram** — a régua do Facebook é **155**.
+```
+
+- [ ] **Passo 2: corrigir o HANDOFF**
+
+Em `docs/plans/HANDOFF.md`: (a) a linha "GSD follow-ups: TODOS FEITOS" só fica se a Tarefa 0.3
+confirmar — senão, nomear o que sobrou; (b) onde o A/B do 010 depende de "dado de engajamento do
+Instagram", trocar por Facebook e apontar que a Fase 1 deste plano resolve sem terceiro.
+
+- [ ] **Passo 3: atualizar o item do Botcake no backlog do yesbot**
+
+`~/projects/yesbot/BACKLOG.md` afirma "0 via `comment`" (medição de 15/07). Em agosto foram
+**9.815**. A premissa do item mudou: o caminho nativo **não é mais código morto**. Reescrever o
+parágrafo de contexto com a medição nova, mantendo o status represado.
+
+- [ ] **Passo 4: commit (um por repo)**
+
+```bash
+git add docs/plans/ESTUDO-LEGENDAS-2026-08-21.md docs/plans/HANDOFF.md
+git commit -m "docs: nota de correcao nas afirmacoes superadas pelo mapa"
+cd ~/projects/yesbot && git add BACKLOG.md
+git commit -m "docs(backlog): o comment->DM deixou de ser codigo morto (9.815 leads em agosto)"
+```
+
+
 ---
 
 # FASE 1 — costurar a atribuição (a métrica)
@@ -849,6 +948,45 @@ nova, sem desenho) · ⚪ decisão parqueada.
 | — | Substituir o Botcake pelo comment→DM nativo | ⚪ represado | o gate de opt-in já está mergeado e dormante; virou ativo em agosto (9.815 leads por `comment`) — **o contexto do backlog está desatualizado e precisa ser reescrito** |
 | — | Automação da higienização (cron/timer) | 💡 | → Tarefa **5.4** |
 
+### Trabalho não mergeado (varredura de branches — 21/08)
+
+Onde mais se esconde débito, e **não estava em lista nenhuma**.
+
+| Repo | Item | Estado |
+|---|---|---|
+| prompt-factory | **`main` está 8 commits à frente da `origin/main`** | 🔴 **não pushado** — os commits desta sessão e da anterior existem só nesta máquina. Sem backup, e nem staging nem prod os enxergam |
+| prompt-factory | `plan-009-import-colega` (worktree em `.claude/worktrees/plan-009`) | ⚪ **stale, não débito** — é anterior ao plano 011; o diff mostra que ela *remove* arquivos que a `main` já tem. Candidata a apagar |
+| prompt-factory | `pf-1-doutrina-cta`, `pf-2-fix13`, `pf-3-daughter`, `pf-3b-family-moment`, `pf-3c-voz-acompanhante`, `pf3c-review-base` | ⚪ todas **já mergeadas** (0 commits fora da `main`) — só ponteiros velhos |
+| yesbot | **`template-staging` está 2 commits à frente do `master`** | 🔴 **a prod está atrás do staging** — inclui `fa55553 fix(autopost): ledger colapsa em uma linha`. Promoção pendente |
+| yesbot | `feat/system-user-tokens` | 🔴 **17 commits fora** — UI self-service de System User + guardrail de página ativa em >1 usuário |
+| yesbot | `fix/a3-clique-broadcast` | 🔴 **6 commits fora** — ingestão de clique do rotador; o próprio doc diz "o que falta para ligar" |
+| yesbot | `fix/guard-disco-e-teste-rollback` | 🔴 2 commits — guard de disco não protegia instalação nova + teste do kill-switch |
+| yesbot | `fix/migration-order` | 🔴 1 commit — **cria tabelas antes dos `ADD COLUMN`** (evita `ER_NO_SUCH_TABLE` em banco novo). Encosta direto na Tarefa 1.1, que acrescenta coluna |
+| yesbot | `feat/autopost-janela-upload` | 🟡 2 commits, **só design/plano** da janela noturna de upload — nunca implementada |
+
+⚠️ **A `fix/migration-order` importa para a Fase 1.** A Tarefa 1.1 acrescenta `fb_story_id` à lista
+de `COLUMN_MIGRATIONS`. Se a ordem de migração estiver quebrada em algum ambiente, a coluna nova é
+justamente o tipo de coisa que falha lá. Conferir essa branch **antes** de executar a 1.1.
+
+### Documentação que mente (a corrigir na Fase 0)
+
+Não é doc velha por idade — é doc que afirma o contrário do que foi medido.
+
+| Documento | O que afirma | O que é |
+|---|---|---|
+| `ESTUDO-LEGENDAS-2026-08-21.md` (de **hoje**) | §1 "Superfície: **Instagram Reels**" | é **Facebook** |
+| idem | §1.1 "temos **três** caminhos de legenda" | são **quatro** (falta o `montar_manifesto.py`) |
+| idem | §6 "**falta a fonte de métrica** do nosso lado" | a fonte existe; falta a **junção** (video_id ≠ story_id) |
+| idem | §6 "a dobra do **Instagram** … ~125 chars" | plataforma errada; a régua do Facebook é 155 |
+| `HANDOFF.md` (15/08) | "GSD follow-ups: **TODOS FEITOS**" | os arquivos seguem em `.planning/todos/pending/` → Tarefa **0.3** |
+| `HANDOFF.md` | trata a validação do 010 como dependente de "dado de engajamento do **Instagram**" | plataforma errada, e a Fase 1 resolve sem depender de terceiro |
+| `~/projects/yesbot/BACKLOG.md` | item do Botcake: "**0 via `comment`**, 67.970 via `scan`" (15/07) | em agosto: **9.815 via `comment`**. O caminho nativo deixou de ser código morto — a premissa do item mudou |
+| `docs/plans/README.md` | descreve convenção | não é índice de estado → Tarefa **0.1** |
+
+**Regra adotada:** doc superada **não se apaga e não se reescreve em silêncio** — ganha uma nota de
+correção no topo apontando para quem a superou. Foi assim que o `CLAUDE.md` sobreviveu a três
+correções de webhook sem perder o histórico do erro.
+
 ### Esteira (`ESTEIRA-COMPARATIVO-2026-08-19.md`)
 
 | | Item | Estado |
@@ -908,6 +1046,76 @@ código em vez de download? Se a legenda passar a viver só no banco, some o for
 e some junto a chance de mandar o arquivo errado. **Encosta na P3 da esteira** ("publicação
 automática do manifesto"), que já tinha essa direção, e **mataria a PF-7 de raiz** em vez de
 remendá-la.
+
+---
+
+## Cobertura: o que do inventário NÃO tem fase (e por quê)
+
+Checagem de completude do plano — todo item 🔴/🟡 do inventário ou está numa fase, ou está aqui
+com motivo. Sem terceira opção.
+
+| Item do inventário | Onde está | Motivo |
+|---|---|---|
+| PF-5, PF-7, PF-8, automação da higienização | **Fase 5** | — |
+| PF-9 | **Fase 4.1** | é o bloqueio da fase |
+| PF-6, P2, P6, A/B do 010, item 6 do estudo | ✅/absorvidos | ver "Removido de propósito" |
+| Branches não mergeadas do prompt-factory, push da `main` | **Fase 0.4** | higiene, não muda comportamento |
+| Docs que mentem | **Fase 0.5** | idem |
+| `.planning/todos/pending/29` e `/30` | **Fase 0.3** | idem |
+| `__pycache__`, arquivos soltos na raiz | **Fase 0.2** + Decisão 4 | idem |
+| 💡 hash de arquivo, 💡 legenda fora do JSON | **sem fase** | 🟡 **de propósito: falta spec.** São as duas frentes que entram no ciclo de especificação a seguir |
+| 🔴 **yesbot: retry de Reel com versão errada** | **sem fase** | outro repo, outro ciclo de release. **Mas é bug medido em 40/40 publicações** — precisa de dono e data, não de silêncio |
+| 🔴 **yesbot: `/data-deletion` sem verificação de identidade** | **sem fase** | idem — risco de privacidade, decisão do Alex |
+| 🔴 **yesbot: 6 branches não mergeadas** (incl. `template-staging` à frente do `master`) | **sem fase** | mergear é decisão de produto no host de maior risco da esteira, não higiene |
+| ⚪ 001 tag-gating, click-through, G-2, MODEL-04, D1, P1/P4/P5 | **sem fase** | parqueados por decisão registrada; nenhum bloqueia as Fases 0–5 |
+
+**A conclusão honesta:** este plano cobre a esteira de **geração e medição de legenda**. Ele **não**
+cobre o débito do yesbot como produto — e isso não é lacuna acidental, é fronteira. O que não podia
+ficar era o débito do yesbot **invisível**, e agora ele está listado com medição.
+
+---
+
+## Framework de especificação (o ciclo a partir daqui)
+
+Antes de escrever spec, fica registrado **como** se escreve, para não inventarmos um formato por
+frente.
+
+**O ciclo é o do superpowers, e ele já está instalado:**
+
+```
+brainstorming  →  spec escrita  →  auto-revisão  →  Alex revisa  →  writing-plans  →  execução
+```
+
+1. **Classificar antes de perguntar** — o `brainstorming` obriga a dizer em voz alta qual dos três
+   caminhos é: **Spike** (pergunta de viabilidade, resposta é um achado, sem doc), **Bounded**
+   (mudança pequena em fluxo que já existe — design em 3 parágrafos no chat, sem arquivo) ou
+   **Architectural** (subsistema novo ou mudança de interface — spec escrita). Na dúvida entre
+   dois, **pega o mais pesado**; a escalada é de mão única.
+2. **Portão de aprovação** — nada de implementação antes do "pode ir" do Alex. O portão não
+   diminui com o tamanho da tarefa; o que diminui é a cerimônia.
+3. **Auto-revisão da spec** — varredura de placeholder, contradição, ambiguidade e escopo antes
+   de mostrar. O skill traz um prompt de revisor próprio (`spec-document-reviewer-prompt.md`).
+4. **Só então `writing-plans`** — o plano cita a spec no cabeçalho (`**Spec:**`) e argumenta a
+   partir dela; os dois viajam juntos.
+
+**Classificação já atribuída às duas frentes 💡:**
+
+| Frente | Caminho | Por quê |
+|---|---|---|
+| **A — identidade por hash** | **Architectural** | muda o contrato de identidade de arquivo entre três sistemas (higienizador, autopost, atribuição) e mexe em dado já publicado |
+| **B — legenda fora do JSON** | **Architectural** | troca a interface entre os dois repos; hoje é arquivo + Drive + mão |
+
+**Onde a spec mora — decisão pendente do Alex.** O default do skill é
+`docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md`, mas o skill diz explicitamente que a
+preferência do usuário sobrepõe. Duas opções, e a escolha vale para sempre:
+
+- **(a)** `docs/plans/` junto com os planos, com prefixo `SPEC-` — um diretório só, menos
+  navegação, mas engorda o diretório que acabamos de podar de 78 arquivos.
+- **(b)** `docs/specs/` separado de `docs/plans/` — spec e plano em lugares distintos, cada um com
+  seu índice. Mais navegação, mas o `README.md` de cada um fica curto e honesto.
+
+Recomendação: **(b)**, porque o problema que acabamos de tratar foi exatamente um diretório onde
+tudo cabia.
 
 ---
 
