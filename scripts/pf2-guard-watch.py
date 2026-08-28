@@ -75,13 +75,21 @@ def roda(nome, pb_url, env_file):
             capture_output=True, text=True, timeout=180, cwd=str(REPO), env=env)
     except subprocess.TimeoutExpired:
         return None, "timeout de 180s ao consultar o PocketBase"
-    # exit 0 = ok, 1 = conflito (os dois trazem JSON); 2+ = falha de execução
+    # exit 0 = ok, 1 = conflito (os dois trazem JSON); 2+ = falha de execução.
+    # ⚠️ `exit 1` NÃO prova que houve conflito: exceção não tratada no Node também sai 1.
+    # Quem separa os dois casos é o stdout — conflito traz JSON, crash traz nada.
     if r.returncode not in (0, 1):
         return None, (r.stderr or r.stdout or "").strip()[:400] or f"exit {r.returncode}"
     try:
         return json.loads(r.stdout), None
     except json.JSONDecodeError:
-        return None, f"saída não-JSON: {(r.stdout or '')[:200]}"
+        # O stderr é o que diz o que aconteceu, e ficava de fora daqui: em 23-28/08/2026 a
+        # senha do superuser de prod foi rotacionada sem atualizar ~/.secrets, e o alerta
+        # chegou 5 dias seguidos como "saída não-JSON: " — vazio, porque o stdout ESTAVA
+        # vazio e o `ClientResponseError 400: Failed to authenticate` estava no stderr.
+        motivo = (r.stderr or "").strip().splitlines()
+        detalhe = next((l for l in motivo if l.strip()), "") or f"stdout vazio, exit {r.returncode}"
+        return None, f"{detalhe[:200]} (exit {r.returncode})"
 
 
 def main():
