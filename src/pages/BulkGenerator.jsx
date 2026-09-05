@@ -4,22 +4,18 @@ import { addItem, updateItem } from '../lib/storage'
 import { useCollection } from '../lib/useCollection'
 import { mapPbError } from '../lib/pbError'
 import { checkForbiddenWords } from '../lib/reviewerUtils'
-import { pbDateOnly } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec, isNonSolo, isCompanionSpeech, poolsInPlay, capacityPool } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
+import { pbDateOnly, formatDateOnly, addDays, datesInRange } from '../lib/dates'
 import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2, Scissors, ClipboardList } from 'lucide-react'
 
-function formatDate(d) { return d.toISOString().split('T')[0] }
-function addDays(d, n) { const r = new Date(d); r.setDate(r.getDate() + n); return r }
-function getDatesInRange(start, end) {
-  const dates = []
-  let current = new Date(start)
-  const last = new Date(end)
-  while (current <= last) { dates.push(formatDate(current)); current = addDays(current, 1) }
-  return dates
-}
+// Os helpers de data vivem em lib/dates.js desde 05/09: a versão local aqui
+// chamava toISOString() direto e derrubava a TELA quando o input de data ficava
+// vazio (RangeError em tempo de render). Os de lá devolvem ''/null em vez de lançar.
+const formatDate = formatDateOnly
+const getDatesInRange = datesInRange
 
 export default function BulkGenerator() {
   const [generated, setGenerated] = useState([]) // { pageId, pageName, slot, prompt, promptData, status }
@@ -120,9 +116,12 @@ export default function BulkGenerator() {
     setSelectedPages([])
   }
 
+  // Campo de data vazio/meio-digitado é estado NORMAL de <input type="date">.
+  // Devolver [] (em vez de estourar) faz a tela mostrar "0 dia(s)" e o botão de
+  // gerar ficar inerte, que é o comportamento certo enquanto não há data.
   function getTargetDates() {
-    if (dateMode === 'single') return [singleDate]
-    if (dateMode === 'week') return getDatesInRange(singleDate, formatDate(addDays(new Date(singleDate), 6)))
+    if (dateMode === 'single') return formatDateOnly(singleDate) ? [singleDate] : []
+    if (dateMode === 'week') return getDatesInRange(singleDate, addDays(singleDate, 6))
     if (dateMode === 'range') return getDatesInRange(rangeStart, rangeEnd)
     return [formatDate(new Date())]
   }
@@ -804,7 +803,7 @@ export default function BulkGenerator() {
                     value={singleDate}
                     onChange={e => setSingleDate(e.target.value)}
                   />
-                  <span className="text-xs text-gray-400">→ {formatDate(addDays(new Date(singleDate), 6))}</span>
+                  <span className="text-xs text-gray-400">→ {formatDate(addDays(singleDate, 6)) || '—'}</span>
                   <span className="text-xs text-brand-primary font-medium">(7 dias)</span>
                 </div>
               )}
