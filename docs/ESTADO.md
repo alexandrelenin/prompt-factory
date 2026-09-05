@@ -26,14 +26,19 @@ O elo post↔lead **foi costurado em 22/08** (T1): `fb_story_id` preenchida em 1
 publicados, relatório de lead por post gerado, resolvedor rodando de hora em hora. E foi
 justamente a costura que revelou o gargalo real:
 
-> 🔴 **A esteira publica, mas ninguém comenta.** 199 reels nossos recentes, nas 8 páginas:
-> **0 comentários, 0 likes**. Nas mesmas páginas e no mesmo período, 281 posts publicados por
-> outra identidade somam **12.596 comentários**. A causa está medida — o autopost assina como
-> **System User** (`publishing_token`), a identidade que o próprio teste O/S/U do yesbot trata
-> como controle negativo. Ver **L7/L8** abaixo e **A8** em `~/projects/yesbot/docs/ESTADO.md`.
+> ⚠️ **Este bloco está SUPERADO desde 25/08** (medido em 05/09). Ficava aqui: *"a esteira publica,
+> mas ninguém comenta — 199 reels, 0 comentários, 0 likes; a causa é o autopost assinar como
+> System User"*. **A causa foi corrigida**: desde 25/08 a publicação sai por OAUTH/SolangePost e
+> o canal produziu **90.807 comentários em 12 dias** (9.975 leads só em setembro).
+>
+> 🔴 **O gargalo mudou de lugar: agora é ALOCAÇÃO.** As duas maiores páginas concentram 51% da
+> audiência e devolvem 5,3% dos comentários; a página de 28 fãs consumia 12,5% da produção.
+> ~75% do buraco é **distribuição**, ~25% é CTA. Ver **L9/L10** abaixo e
+> `docs/plans/PF11-onde-esta-o-retorno.handoff.md`.
 
-Enquanto isso não mudar, **não há o que calibrar**: qualquer teste de legenda ou CTA mede zero
-contra zero.
+**Já há o que calibrar** — a frase antiga ("não há o que calibrar: qualquer teste mede zero contra
+zero") valia só enquanto o canal estava mudo. O que falta hoje não é sinal, é **desenho**: com 196
+CTAs distintos em 416 posts, nada é atribuível (L10).
 
 ---
 
@@ -89,8 +94,10 @@ De fora, use o domínio, como acima.
 | L3 | **Como era ANTES da costura (histórico):** a junção por `fb_post_id` dava **0 casamentos** em 19.154 logs de comentário de agosto, sobre 376 posts distintos | `PRODSQL "SELECT COUNT(*) FROM yb_comment_automation_logs l JOIN yb_autopost_items i ON i.fb_post_id = l.post_id WHERE l.created_at >= '2026-08-01'"` → `0` |
 | L4 | **A causa, vista lado a lado:** o log traz `1073635869173351_122118181221315308` (`<page>_<story>`), a publicação grava `1036018262397491` (`video_id` puro, igual em `fb_post_id` e `fb_video_id`) | `PRODSQL "SELECT post_id FROM yb_comment_automation_logs ORDER BY id DESC LIMIT 3"` × `PRODSQL "SELECT fb_post_id, fb_video_id FROM yb_autopost_items WHERE status='published' ORDER BY id DESC LIMIT 3"` |
 | L5 | ✅ **`fb_story_id` existe e está preenchida em 1.147 de 1.147 publicados** (22/08). **Só o dado está em prod** — o resolvedor vive na branch `feat/fb-story-id` (não mergeada) e a cron foi removida em 22/08 por rodar de arquivo não versionado | `PRODSQL "SELECT COUNT(fb_story_id) preenchidos, COUNT(*) publicados FROM yb_autopost_items WHERE status='published'"` → `1147 / 1147` |
-| L7 | 🔴 **A costura funciona, mas só 1 post nosso em 1.147 recebeu comentário** | `PRODSQL "SELECT COUNT(*) FROM yb_autopost_items i WHERE i.fb_story_id IS NOT NULL AND EXISTS (SELECT 1 FROM yb_comment_automation_logs l WHERE l.post_id=i.fb_story_id)"` → `1` |
-| L8 | 🔴 **Causa: o autopost publica como System User.** 199 reels nossos recentes → 0 comentário e 0 like; 281 posts das outras identidades nas mesmas páginas → 12.596 comentários | `yesbot/src/workers/autopost.ts:369` usa `publishing_token \|\| page_access_token`; `PRODSQL "SELECT id, (publishing_token = page_access_token) mesmo FROM yb_pages WHERE bot_enabled=1"` → `mesmo=0` nas 8. Detalhe em **A8** de `~/projects/yesbot/docs/ESTADO.md` |
+| L7 | ✅ **SUPERADO em 05/09 — o canal ligou em 25/08.** Eram 0 comentários em 144 posts até 24/08; de 25/08 a 05/09 são **90.807 comentários** em 416 posts, e **364** posts nossos receberam comentário (era 1). O texto antigo desta linha ("só 1 post em 1.147") valia para o período do System User | `PRODSQL "SELECT DATE(i.scheduled_time) d, COUNT(DISTINCT i.id) posts, COUNT(l.id) coments FROM yb_autopost_items i LEFT JOIN yb_comment_automation_logs l ON l.post_id=i.fb_story_id WHERE i.status='published' AND i.scheduled_time>='2026-08-20' GROUP BY d ORDER BY d DESC"` — a virada é visível entre 24 e 25/08 |
+| L8 | ✅ **SUPERADO — a causa foi corrigida.** Era o autopost assinando como System User; desde 25/08 sai por OAUTH/SolangePost. ⚠️ **Não repita que "ninguém comenta"** — e não repita que "não há o que calibrar": há sinal desde 25/08 | ver **E30** e **A8** em `~/projects/yesbot/docs/ESTADO.md` |
+| L9 | 🔴 **O gargalo agora é ALOCAÇÃO, não identidade** (medido 05/09). As 2 maiores páginas por fãs (256+257 = **51% da audiência**) entregam **5,3%** dos comentários; a 276 tem **28 fãs** e consome 12,5% da produção para **0** comentários. Decomposição do buraco (257 vs 280, 5,2× por post): **alcance 3,9× · conversão 1,3×** → ~75% é distribuição, ~25% é CTA | `docs/plans/PF11-onde-esta-o-retorno.handoff.md` §6; `scripts/medir_alocacao.py --antes 2026-08-25:2026-09-05` no repo do yesbot |
+| L10 | **Não dá para atribuir CTA no desenho atual**: 196 CTAs distintos em 416 posts (~2 cada), sem balanceamento entre páginas cujas linhas de base diferem 30× | mesma fonte de L9 |
 | L6 | Atribuir lead por **dia** mente: as duas pontas existem, mas a ponte não | consequência direta de L3+L4 |
 
 ---
@@ -148,6 +155,20 @@ De fora, use o domínio, como acima.
 | R5 | Seis arquivos seguem **sem versionar**, por decisão pendente do Alex | `git status --short` · lista em `docs/plans/README.md` § A decidir |
 
 ---
+
+## 8. Gerador — provider e doutrina (medido 05/09)
+
+| # | Fato (05/09) | Como reconferir |
+|---|---|---|
+| G1 | **Provider é OpenCode Zen Go**, `mimo-v2.5-pro`, env `OPENCODE_GO_API_KEY`, `generation_type=all` (serve falas, legendas, cenários, looks, imagens e revisor). Prod e staging iguais, `fallback=false` | `curl -s -A 'pf/1.0' https://prompt-factory.readclarito.com/prompt-factory/api/health` |
+| G2 | **O plano Go é COTA, não pay-per-token.** Em 05/09: mensal 57% | `curl -s -H "Authorization: Bearer $(head -1 ~/.secrets/opencode-zen.key)" https://opencode.ai/zen/go/v1/usage` |
+| G3 | **`deepseek-v4-flash` funciona e a qualidade empata**, mas gasta **5-12× mais tokens** e é 2-6× mais lento → no plano de cota, é a opção CARA. Modelos que **quebram** no app (queimam o teto só raciocinando → JSON truncado → 500): `glm-5.2`, `glm-5.3`, `deepseek-v4-pro`, `kimi-k2.6`, `hy4-preview`; `minimax-m3` emite `<think>`; `grok-4.6` recusa `oa-compat`; `gpt-5.6-luna` dá 500 | tabela completa em `docs/plans/PF11-onde-esta-o-retorno.handoff.md` §2 |
+| G4 | 🪤 **Timeout intermitente ~70s no endpoint.** Com `maxRetries` default (2), a chamada trava **~210s** antes de estourar | medido: `mimo-v2.5-pro` falhou 1 de 2 chamadas de captions |
+| G5 | ✅ **Doutrina do vídeo restaurada em 05/09.** `technical_specs / Standard Veo3 Selfie` estava com "mão ancorada" (`ONE arm fully extended`); voltou para a campeã (`100% COMPLETELY OUT OF FRAME`, chest-up) | `curl … /api/collections/technical_specs/records/s3ybgm11xi2p139` → tem `OUT OF FRAME`, não tem `ONE arm fully extended` |
+| G6 | ✅ **Doutrina da fala ganhou o FORMATO CAMPEÓN em 05/09** (`ai_prompts/speeches`, id `wsgob7wdmjii9an`). Rendimento medido: **1/12 antes → ~10/12 depois** (com `commentFocus` DESLIGADO; ligado dá 8-9/12) | `curl … /api/collections/ai_prompts/records/wsgob7wdmjii9an` → contém `FORMATO CAMPEÓN` |
+| G7 | 🚨 **`VALID_CTA_TYPES` (`api/server.js:178`) só aceita `pergunta_ab\|opiniao_direta\|desafio`** e `validateAndFilterSpeeches` **descarta em silêncio** o resto. Um `cta_type` novo faria toda fala campeã sumir sem erro | `grep -n "VALID_CTA_TYPES = " api/server.js` |
+| G8 | ⚠️ **`validateAndFilterCaptions` só checa string não-vazia** — a regra dura da PF-1 ("o CTA tem de nomear a ação") **não tem validador**. Já o `montar_manifesto.py` do yesbot **tem** validador de doutrina — o caminho que publica é mais rígido que o app | `grep -n -A8 "function validateAndFilterCaptions" api/server.js` |
+| G9 | **Metas por página ainda na grade antiga**: as 8 ativas com `daily_video_goal=5`, e `El Caballero` está `active` mesmo estando fora do rodízio do yesbot (E13b) | `curl … /api/collections/pages/records?perPage=30` |
 
 ## O que este arquivo **não** cobre
 

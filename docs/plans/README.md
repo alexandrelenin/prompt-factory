@@ -20,6 +20,7 @@ correção — sai de circulação. *(Decisão do Alex, 21/08.)*
 |---|---|
 | [`PLANO-GERAL-OPERACAO.md`](PLANO-GERAL-OPERACAO.md) | **Plano de programa.** Os 4 repos, as 7 trilhas (T0..T7), dependências e ordem. Muda para o mega brain quando ele existir. |
 | [`PLANO-LEAD-E-LEGENDA.md`](PLANO-LEAD-E-LEGENDA.md) | **Plano executável.** Mapa do estado real medido em 21/08, inventário completo de débito e as Fases 0..5. Em conflito com o de programa, **este manda**. |
+| [`PF11-onde-esta-o-retorno.handoff.md`](PF11-onde-esta-o-retorno.handoff.md) | **Medição de 05/09 + o que foi aplicado.** Onde está o retorno (alocação, não legenda), varredura dos modelos do OpenCode Go, restauração da doutrina campeã, e o **passo a passo** de gerar/agendar uma semana. ⚠️ Prova errado o "ninguém comenta" do `ESTADO.md` (o canal ligou em 25/08). |
 
 ### Planos escritos e **não executados**
 
