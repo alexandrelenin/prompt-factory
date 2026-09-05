@@ -24,6 +24,13 @@
  *   - "Copiar N" button per day group (PROD-01/PROD-02/PROD-03)
  *   - Modal confirmation for "Marcar tudo postado" (PROD-05)
  *   - FIX-10: date formatted in viewPrompt modal
+ *
+ * 05/09/2026 — intervalo de datas:
+ *   - o filtro de data virou De/até (?date= + ?dateEnd=); uma ponta só = um dia,
+ *     que é o contrato antigo do link Calendário → Fila.
+ *   - os exports passaram a buscar o conjunto INTEIRO do filtro no servidor:
+ *     saindo de `filtered` (janela de 50) um intervalo de vários dias sairia
+ *     cortado sem avisar.
  */
 import { useState, useMemo, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -33,7 +40,7 @@ import { usePaginatedCollection } from '../lib/usePaginatedCollection'
 import { useRealtimeCollection } from '../lib/realtime'
 import pb from '../lib/pb'
 import { mapPbError } from '../lib/pbError'
-import { pbDateOnly } from '../lib/dates'
+import { pbDateOnly, dateRangeBounds } from '../lib/dates'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
@@ -133,13 +140,22 @@ function slotMinutes(p) {
 }
 
 export default function ProductionQueue() {
-  // URL search params — filterDate synced to URL (PROD-08)
+  // URL search params — o intervalo de datas vive na URL (PROD-08 + intervalo 05/09/2026):
+  //   ?date=      início do intervalo
+  //   ?dateEnd=   fim, OPCIONAL — vazio significa "só o dia de início", que é
+  //               exatamente o que o link Calendário → Fila sempre significou.
   const [searchParams, setSearchParams] = useSearchParams()
   const filterDate = searchParams.get('date') || ''
-  const setFilterDate = (val) => {
-    if (val) setSearchParams({ date: val })
-    else setSearchParams({})
+  const filterDateEnd = searchParams.get('dateEnd') || ''
+  const setDateRange = (start, end) => {
+    const next = {}
+    if (start) next.date = start
+    if (end) next.dateEnd = end
+    setSearchParams(next)
   }
+  // Trocar/limpar o início nunca pode deixar um fim órfão pendurado na URL.
+  const setFilterDate = (val) => setDateRange(val, val ? filterDateEnd : '')
+  const setFilterDateEnd = (val) => setDateRange(filterDate, val)
 
   // filterPage and filterStatus remain local state (no URL sync needed)
   const [filterPage, setFilterPage] = useState('')
@@ -156,13 +172,15 @@ export default function ProductionQueue() {
   // low cardinality — already in the current page's items)
   // WR-05: filterDate comes from the URL (?date=) — build every clause via pb.filter()
   // so crafted values cannot inject operators into the filter expression.
+  const dateBounds = dateRangeBounds(filterDate, filterDateEnd)
   const activeFilter = [
     ownerFilter,
     // PB stores date fields as "YYYY-MM-DD 00:00:00.000Z" — equality with a bare
-    // YYYY-MM-DD never matches; filter the day as a range instead.
-    filterDate && pb.filter('production_date >= {:start} && production_date <= {:end}', {
-      start: `${filterDate} 00:00:00`,
-      end: `${filterDate} 23:59:59`,
+    // YYYY-MM-DD never matches; filter as a range [início 00:00:00, fim 23:59:59].
+    // Sem fim escolhido, dateRangeBounds devolve lo === hi: um dia só, como antes.
+    dateBounds && pb.filter('production_date >= {:start} && production_date <= {:end}', {
+      start: `${dateBounds.lo} 00:00:00`,
+      end: `${dateBounds.hi} 23:59:59`,
     }),
     filterPage && pb.filter('page_id = {:p}', { p: filterPage }),
   ].filter(Boolean).join(' && ') || null
@@ -249,6 +267,7 @@ export default function ProductionQueue() {
   // D-09 #4: optimistic overrides map keyed by prompt id — `{[id]: {status: nextStatus}}`.
   const [pending, setPending] = useState({})
   const [inlineError, setInlineError] = useState('')
+  const [exporting, setExporting] = useState(false)
 
   // PROD-05: modal confirmation for "Marcar tudo postado"
   const [showConfirmDate, setShowConfirmDate] = useState(null)
@@ -286,8 +305,17 @@ export default function ProductionQueue() {
     const set = new Set(dateOptions)
     for (const p of prompts ?? []) set.add(pbDateOnly(p.production_date))
     if (filterDate) set.add(filterDate)
+    if (filterDateEnd) set.add(filterDateEnd)
     return [...set].sort()
-  }, [dateOptions, prompts, filterDate])
+  }, [dateOptions, prompts, filterDate, filterDateEnd])
+
+  // Opções do "até": só datas a partir do início escolhido — um fim anterior ao
+  // início não é escolha válida na UI (o dateRangeBounds ainda troca as pontas se
+  // vier invertido pela URL).
+  const endDateOptions = useMemo(
+    () => (filterDate ? uniqueDates.filter(d => d >= filterDate) : []),
+    [uniqueDates, filterDate]
+  )
 
   // Page filter options — derived from the full `pages` collection, NOT from
   // the server-filtered `prompts`. Deriving from `prompts` collapsed the dropdown
@@ -475,8 +503,15 @@ export default function ProductionQueue() {
   }
 
   // Nome do arquivo conforme o filtro de data ativo (base varia por tipo de export).
+  // Intervalo de vários dias vira "<base>-<início>_a_<fim>" para o arquivo dizer
+  // sozinho o que carrega dentro.
   function exportFilename(ext, base = 'prompts') {
-    return `${base}-${filterDate || 'todos'}.${ext}`
+    const suffix = !dateBounds
+      ? 'todos'
+      : dateBounds.lo === dateBounds.hi
+        ? dateBounds.lo
+        : `${dateBounds.lo}_a_${dateBounds.hi}`
+    return `${base}-${suffix}.${ext}`
   }
 
   // ISO wall-clock "YYYY-MM-DDTHH:MM" a partir de production_date + post_slot ("HH:MM#seq").
@@ -506,51 +541,80 @@ export default function ProductionQueue() {
   }
 
   // Exports do conjunto filtrado ativo (página/data/status).
+  //
+  // ⚠️ Os exports NÃO podem sair de `filtered`: `prompts` é só a janela paginada
+  // (50 por página), então um intervalo de vários dias exportado da tela cortaria
+  // linhas em silêncio — o arquivo sairia "completo" com metade dos prompts.
+  // Buscamos o conjunto inteiro do filtro no servidor antes de montar o arquivo.
+  async function fetchFilteredAll() {
+    const records = await pb.collection('generated_prompts').getFullList({
+      filter: activeFilter,
+      sort: 'production_date,post_slot',
+    })
+    // filterStatus é client-side (mesma regra do `filtered`).
+    return filterStatus ? records.filter(p => p.status === filterStatus) : records
+  }
+
+  // Envelope comum dos três exports: busca tudo, monta, avisa erro na tela.
+  async function runExport(build) {
+    if (filtered.length === 0 || exporting) return
+    setInlineError('')
+    setExporting(true)
+    try {
+      const list = await fetchFilteredAll()
+      if (list.length > 0) build(list)
+    } catch (err) {
+      setInlineError(`Erro ao exportar: ${mapPbError(err).message}`)
+    } finally {
+      setExporting(false)
+    }
+  }
 
   // MD-vídeos: roteiro de produção Veo3 (o texto que se cola no Flow).
   function exportMd() {
-    if (filtered.length === 0) return
-    exportAsMarkdown(buildMarkdown(filtered), exportFilename('md', 'videos'))
+    return runExport(list => exportAsMarkdown(buildMarkdown(list), exportFilename('md', 'videos')))
   }
 
   // JSON-legenda: manifest de autopost (uma linha por reel — code/page/title/caption/datetime).
   function exportJson() {
-    if (filtered.length === 0) return
-    const data = filtered.map(p => ({
-      code: sceneCode(p),
-      page: getPageName(p.page_id),
-      title: titleHook(p),
-      caption: getCaption(p),
-      datetime: formatDatetimeIso(p),
-      type: 'reel',
-      ai: 1,
-    }))
-    exportAsJson(JSON.stringify(data, null, 2), exportFilename('json', 'legenda'))
+    return runExport(list => {
+      const data = list.map(p => ({
+        code: sceneCode(p),
+        page: getPageName(p.page_id),
+        title: titleHook(p),
+        caption: getCaption(p),
+        datetime: formatDatetimeIso(p),
+        type: 'reel',
+        ai: 1,
+      }))
+      exportAsJson(JSON.stringify(data, null, 2), exportFilename('json', 'legenda'))
+    })
   }
 
   // JSON-vídeos: versão estruturada dos mesmos dados que saem no MD, um objeto por prompt.
   // persona = @handle + descrição (re-derivada da persona); demais blocos vêm do final_prompt.
   // Sempre ordenado por página → data → horário.
   function exportVideosJson() {
-    if (filtered.length === 0) return
-    const rows = filtered.map(p => {
-      const personaRec = personas?.find(x => x.id === p.persona_id)
-      const blocks = parsePromptBlocks(p.final_prompt)
-      return {
-        codigo: sceneCode(p),
-        titulo: titleHook(p),
-        persona: personaRec ? buildPersonaField(personaRec) : blocks.persona,
-        cenario: blocks.cenario,
-        wardrobe: blocks.wardrobe,
-        speech: blocks.speech,
-        technical: blocks.technical,
-        negative: blocks.negative,
-        _page: getPageName(p.page_id),
-        _date: pbDateOnly(p.production_date),
-        _slotMin: slotMinutes(p),
-      }
+    return runExport(list => {
+      const rows = list.map(p => {
+        const personaRec = personas?.find(x => x.id === p.persona_id)
+        const blocks = parsePromptBlocks(p.final_prompt)
+        return {
+          codigo: sceneCode(p),
+          titulo: titleHook(p),
+          persona: personaRec ? buildPersonaField(personaRec) : blocks.persona,
+          cenario: blocks.cenario,
+          wardrobe: blocks.wardrobe,
+          speech: blocks.speech,
+          technical: blocks.technical,
+          negative: blocks.negative,
+          _page: getPageName(p.page_id),
+          _date: pbDateOnly(p.production_date),
+          _slotMin: slotMinutes(p),
+        }
+      })
+      exportAsJson(JSON.stringify(buildVideosJson(rows), null, 2), exportFilename('json', 'videos'))
     })
-    exportAsJson(JSON.stringify(buildVideosJson(rows), null, 2), exportFilename('json', 'videos'))
   }
 
   // D-09 #4 bulk variant — Promise.all of per-record updateItem; reconcile via refetch.
@@ -640,7 +704,7 @@ export default function ProductionQueue() {
   // zero rows we must keep the filter bar visible; otherwise the empty-state replaces
   // the whole page and the user is stuck (can't switch or clear the filter — the
   // original "travamento" bug). Filtered-but-empty is handled inline below.
-  const hasActiveFilter = !!(filterStatus || filterDate || filterPage)
+  const hasActiveFilter = !!(filterStatus || filterDate || filterDateEnd || filterPage)
   if (prompts.length === 0 && !hasMore && !hasActiveFilter) {
     return (
       <div>
@@ -710,17 +774,34 @@ export default function ProductionQueue() {
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}
         </select>
+        {/* Intervalo de datas. "De" sozinho continua valendo UM dia (é o que o
+            link do Calendário manda); escolher o "até" junta vários dias na fila
+            — e, por consequência, num único arquivo de export. */}
         <select
-          className="select-field w-48 text-xs"
+          className="select-field w-44 text-xs"
           value={filterDate}
           onChange={e => setFilterDate(e.target.value)}
+          title="Data inicial"
         >
           <option value="">Todas as datas</option>
           {uniqueDates.map(d => (
             <option key={d} value={d}>{formatDateLabel(d)}</option>
           ))}
         </select>
-        {(filterStatus || filterDate || filterPage || templateChanged) && (
+        <span className="text-xs text-gray-500">até</span>
+        <select
+          className="select-field w-44 text-xs disabled:opacity-40"
+          value={filterDateEnd}
+          onChange={e => setFilterDateEnd(e.target.value)}
+          disabled={!filterDate}
+          title={filterDate ? 'Data final do intervalo' : 'Escolha a data inicial primeiro'}
+        >
+          <option value="">{filterDate ? 'mesmo dia' : '—'}</option>
+          {endDateOptions.map(d => (
+            <option key={d} value={d}>{formatDateLabel(d)}</option>
+          ))}
+        </select>
+        {(filterStatus || filterDate || filterDateEnd || filterPage || templateChanged) && (
           <button onClick={() => { setFilterStatus(''); setFilterDate(''); setFilterPage(''); setSelectedTemplateId(defaultTemplate?.id ?? null) }} className="text-xs text-gray-500 hover:text-white">
             Limpar filtros
           </button>
@@ -755,25 +836,25 @@ export default function ProductionQueue() {
           )}
           <button
             onClick={exportMd}
-            disabled={filtered.length === 0}
+            disabled={filtered.length === 0 || exporting}
             className="text-xs text-gray-400 hover:text-white flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
-            title="Roteiro de produção Veo3 (Markdown) do filtro atual"
+            title="Roteiro de produção Veo3 (Markdown) — todo o filtro atual, inclusive o que ainda não carregou na tela"
           >
             <Download className="w-3 h-3" /> MD-vídeos
           </button>
           <button
             onClick={exportJson}
-            disabled={filtered.length === 0}
+            disabled={filtered.length === 0 || exporting}
             className="text-xs text-gray-400 hover:text-white flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
-            title="Manifest de autopost (JSON) do filtro atual — legenda por reel"
+            title="Manifest de autopost (JSON) — legenda por reel, todo o filtro atual"
           >
             <FileText className="w-3 h-3" /> JSON-legenda
           </button>
           <button
             onClick={exportVideosJson}
-            disabled={filtered.length === 0}
+            disabled={filtered.length === 0 || exporting}
             className="text-xs text-gray-400 hover:text-white flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
-            title="Dados de vídeo (JSON estruturado) do filtro atual — ordenado por página e horário"
+            title="Dados de vídeo (JSON estruturado) — todo o filtro atual, ordenado por página e horário"
           >
             <FileText className="w-3 h-3" /> JSON-vídeos
           </button>

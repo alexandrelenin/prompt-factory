@@ -57,3 +57,23 @@ export function datesInRange(start, end) {
   }
   return out
 }
+
+/**
+ * Bordas de um filtro de intervalo de datas (fila de produção).
+ *
+ * - Nenhuma ponta preenchida → null (sem cláusula de data).
+ * - Uma ponta só → aquele dia sozinho, o que preserva o `?date=` do link
+ *   Calendário → Fila (que sempre significou "um dia").
+ * - Pontas invertidas (fim antes do início) são trocadas em vez de devolver
+ *   um intervalo vazio.
+ *
+ * Devolve `{ lo, hi }` em "YYYY-MM-DD".
+ */
+export function dateRangeBounds(start, end) {
+  const a = pbDateOnly(start)
+  const b = pbDateOnly(end)
+  if (!a && !b) return null
+  const lo = a || b
+  const hi = b || a
+  return lo <= hi ? { lo, hi } : { lo: hi, hi: lo }
+}

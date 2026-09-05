@@ -17,7 +17,7 @@
  *
  * A regra destes helpers é: entrada inválida devolve ''/null/[], NUNCA lança.
  */
-import { pbDateOnly, isValidDate, toDate, formatDateOnly, addDays, datesInRange } from '../dates.js'
+import { pbDateOnly, isValidDate, toDate, formatDateOnly, addDays, datesInRange, dateRangeBounds } from '../dates.js'
 
 let pass = 0, fail = 0
 function eq(actual, expected, msg) {
@@ -78,6 +78,18 @@ eq(datesInRange('2026-09-07', addDays('2026-09-07', 6)).length, 7, 'datesInRange
 naoLanca(() => datesInRange('', '2026-09-09'), 'datesInRange com início vazio NÃO pode lançar')
 eq(datesInRange('', '2026-09-09'), [], 'datesInRange: início vazio → []')
 eq(datesInRange('2026-09-07', null), [], 'datesInRange: fim nulo → []')
+
+// ── dateRangeBounds (filtro de intervalo da fila) ─────────────────────────
+// Uma ponta só tem de continuar valendo UM dia: é o contrato do link
+// Calendário → Fila (`?date=`), que existia antes do intervalo.
+eq(dateRangeBounds('2026-09-05', ''), { lo: '2026-09-05', hi: '2026-09-05' }, 'bounds: só início → um dia')
+eq(dateRangeBounds('', '2026-09-05'), { lo: '2026-09-05', hi: '2026-09-05' }, 'bounds: só fim → um dia')
+eq(dateRangeBounds('2026-09-01', '2026-09-05'), { lo: '2026-09-01', hi: '2026-09-05' }, 'bounds: intervalo normal')
+eq(dateRangeBounds('2026-09-05', '2026-09-01'), { lo: '2026-09-01', hi: '2026-09-05' }, 'bounds: invertido é trocado, não vazio')
+eq(dateRangeBounds('', ''), null, 'bounds: nada preenchido → null (sem cláusula)')
+eq(dateRangeBounds(null, undefined), null, 'bounds: null/undefined → null')
+eq(dateRangeBounds('2026-09-05 00:00:00.000Z', ''), { lo: '2026-09-05', hi: '2026-09-05' }, 'bounds: datetime do PB é normalizado')
+naoLanca(() => dateRangeBounds('', ''), 'dateRangeBounds("","") NÃO pode lançar')
 
 console.log(`dates.test.js: ${pass} passed, ${fail} failed`)
 process.exit(fail === 0 ? 0 : 1)
