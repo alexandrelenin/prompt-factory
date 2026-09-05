@@ -9,6 +9,7 @@ import ErrorState from '../components/ErrorState'
 import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec, isNonSolo, isCompanionSpeech, poolsInPlay, capacityPool } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { pbDateOnly, formatDateOnly, addDays, datesInRange } from '../lib/dates'
+import { planejarFatias } from '../lib/aiBatch'
 import { Zap, Copy, Download, CheckCircle, RotateCw, Eye, X, Check, Globe, CalendarDays, Sparkles, Loader2, Scissors, ClipboardList } from 'lucide-react'
 
 // Os helpers de data vivem em lib/dates.js desde 05/09: a versão local aqui
@@ -254,15 +255,36 @@ export default function BulkGenerator() {
           totalNeeded = pgs.reduce((sum, p) => sum + (promptsPerPage > 0 ? promptsPerPage : (p.daily_video_goal || 5)), 0) * targetDates.length
         }
 
-        setAiStatus(`Gerando ${totalNeeded} falas com IA...`)
+        // FATIAMENTO (05/09): o servidor recusa quantity > 100 com 400, e o 400 sai
+        // ANTES do try/catch que loga — então o erro não aparecia em log nenhum, só
+        // como "AI API error" na tela. Uma semana das 8 páginas pede 280 falas, e
+        // batia direto na trava.
+        //
+        // O tamanho da fatia não é o teto de 100: o domínio passa por Cloudflare, que
+        // corta a conexão com a origem em ~100s. O servidor gera em lotes internos de
+        // 15 (~14s cada), então 100 de uma vez encosta no corte. 45 = 3 lotes ≈ 45s,
+        // com folga.
         const existingTexts = speeches.map(s => s.speech_text)
-        const response = await fetch(`${API_URL}/api/generate-speeches`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + pb.authStore.token },
-          body: JSON.stringify({ quantity: totalNeeded, existingSpeeches: existingTexts.slice(-80) })
-        })
-        if (!response.ok) throw new Error('AI API error')
-        const data = await response.json()
+        const geradas = []
+        for (const pedir of planejarFatias(totalNeeded)) {
+          setAiStatus(`Gerando falas com IA... ${geradas.length}/${totalNeeded}`)
+          // as já geradas nesta run entram como "não repita" das fatias seguintes
+          const evitar = [...existingTexts, ...geradas.map(s => s.speech_text)].slice(-80)
+          const response = await fetch(`${API_URL}/api/generate-speeches`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + pb.authStore.token },
+            body: JSON.stringify({ quantity: pedir, existingSpeeches: evitar })
+          })
+          if (!response.ok) {
+            // Devolver o motivo real: "AI API error" mandou procurar erro em log que
+            // nem existia, porque o 400 do teto nunca chega a ser logado.
+            const motivo = await response.json().catch(() => null)
+            throw new Error(`${response.status} ${motivo?.error || response.statusText || 'falha na API de falas'}`)
+          }
+          const parcial = await response.json()
+          geradas.push(...(parcial.speeches ?? []))
+        }
+        const data = { speeches: geradas }
 
         // Save AI speeches to database via Promise.all parallel inserts
         // WR-03: código baseado em timestamp em vez de contar registros — evita colisão
