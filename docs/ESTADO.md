@@ -131,7 +131,8 @@ De fora, use o domínio, como acima.
 
 | # | Fato (22/08) | Como reconferir |
 |---|---|---|
-| D1 | **Staging auto-deploya no push** (GitHub App, invisível em `gh api .../hooks`). Último: `8fcb30e7`, `is_webhook=t`, `finished`, 22/08 03:46 | `ssh alex@druska "docker exec coolify-db psql -U coolify -tAc \"SELECT is_webhook,is_api,substring(commit,1,8),status,created_at FROM application_deployment_queues WHERE application_id='11' ORDER BY created_at DESC LIMIT 3\""` |
+| D1 | **Staging auto-deploya no push** (GitHub App, invisível em `gh api .../hooks`). Último: `bcddf54`, `is_webhook=t`, `finished`, **07/09 15:38Z** | `ssh alex@druska "docker exec coolify-db psql -U coolify -tAc \"SELECT is_webhook,is_api,substring(commit,1,8),status,created_at FROM application_deployment_queues WHERE application_id='11' ORDER BY created_at DESC LIMIT 3\""` |
+| D1b | 🪤 **Dois pushes seguidos (20s) geraram 2 deploys CONCORRENTES do mesmo commit** `bcddf540` — `is_webhook=t` nos dois, 1s de diferença. É a corrida duplicadora; desta vez **convergiu sem 503** (1 container de pé, app e PB em 200), mas é sorte, não garantia. **Push, e depois espere terminar antes de pushar de novo** | fila acima; saúde por `docker ps \| grep nlcuerhphhsx5colix4qteam` (1 linha) + `curl` nos dois domínios |
 | D2 | **Prod é API-only** — todos os deploys `is_api=t`. Último: `66c1bbe`, **05/09 23:06Z**, disparado por mim pela API | idem no `contabo`, `application_id='6'` |
 | D3 | **Prod está 2 commits atrás da `main` — mas o código é o mesmo.** Os 2 são doc-only | `git log --oneline 66c1bbe..origin/main \| wc -l` → `2`; `git diff --stat 66c1bbe origin/main -- src api deploy scripts Dockerfile package.json` → **vazio** |
 | D4 | 🚨 **Nunca pushe e chame a API no mesmo ciclo** — é o par que já derrubou staging (503). Pushou? Deixe o webhook trabalhar | `~/projects/CLAUDE.md`, seção do Coolify |
