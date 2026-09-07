@@ -150,7 +150,7 @@ De fora, use o domínio, como acima.
 
 | # | Fato (07/09) | Como reconferir |
 |---|---|---|
-| R1 | `main` = `origin/main` (`a6cdcbb`); nada preso na máquina | `git rev-list --count origin/main..main` → `0` |
+| R1 | `main` = `origin/main` (`6d72538`, limpeza de 07/09 pushada); nada preso na máquina | `git rev-list --count origin/main..main` → `0` |
 | R2 | ✅ **Branch `plan-009-import-colega` e o worktree de 24 MB apagados em 07/09** (item 1 da fila). Antes disso, a única coisa dela que ainda valia — a trava de drift do espelho de aparência — foi portada para `scripts/__tests__/test_persona_text.py`, agora importando do `builder.py`. A outra metade do arquivo original (espelho do `sanitize`) **não** veio: não há mais contraparte Python (`grep -rni sanitize scripts/` → vazio) | `git branch -vv` · `git worktree list` |
 | R3 | Suíte JS: **1.079 asserts, 0 falhas** | `for t in src/lib/__tests__/*.test.js; do node "$t" \| tail -1; done` |
 | R4 | Suíte Python: **56 passam, 1 falha** (os 2 novos são a trava portada no item 1). A falha é a trava de drift das legendas — e a medição de 07/09 mostrou que **não é um buraco de 10 templates: 35 dos 37 hooks compartilhados têm CTA diferente**, o espelho Python carrega a doutrina **pré-PF-1** ("comenta tu historia", "etiqueta a alguien"). 🪤 A trava só compara **contagem**, por isso os 35 nunca acenderam luz. Adiado (item 7), vira débito da Fase 2 | `cd scripts && python3 -m pytest __tests__ -q` · detalhe em `docs/plans/README.md` § item 7 |
