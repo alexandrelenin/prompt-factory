@@ -1,0 +1,14 @@
+# dotcontext runtime/local state — NOT versioned.
+# (Matches the "runtime"/"local" classification from context bootstrapStatus.)
+# Versioned: docs/, agents/, skills/, config/, config.json.
+/cache/
+/runtime/
+/plans/
+**/archive/
+
+# Scaffolds do dotcontext que nunca foram preenchidos (status: unfilled).
+# Decisão 07/09/2026, item 6 da fila de limpeza: versionamos só o que tem
+# conteúdo real (docs/ e config/). Se um deles for preenchido de verdade,
+# tire daqui e commite — o critério é conteúdo, não a pasta.
+/agents/
+/skills/

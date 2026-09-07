@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "generatedAt": "2026-07-22T18:46:11.366Z",
+  "source": "manual",
+  "stack": {
+    "primaryLanguage": "javascript",
+    "languages": [
+      "javascript",
+      "python"
+    ],
+    "frameworks": [],
+    "buildTools": [
+      "vite",
+      "docker"
+    ],
+    "testFrameworks": [],
+    "packageManager": "npm"
+  },
+  "sensors": [
+    {
+      "id": "build",
+      "name": "Build",
+      "description": "Vite production build of the frontend (the effective pre-deploy gate).",
+      "severity": "critical",
+      "command": "npm run build",
+      "script": "build"
+    },
+    {
+      "id": "unit-tests",
+      "name": "Unit tests (pure Node)",
+      "description": "Run the plain-Node logic suites in src/lib/__tests__/ (no test framework).",
+      "severity": "warning",
+      "command": "for f in src/lib/__tests__/*.test.js; do node \"$f\" || exit 1; done"
+    }
+  ]
+}

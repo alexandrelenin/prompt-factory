@@ -100,8 +100,8 @@ escolhe, a execução vai para **subagentes**, esta seção é atualizada e só 
 próximo. Entre um item e outro o contexto pode ser limpo — por isso cada item abaixo carrega a
 evidência que o sustenta, e não depende de nada que só exista na conversa.
 
-Estado: **7 itens abertos, 0 resolvidos.** Ordem sugerida = a de baixo para cima em risco: 2 → 3 →
-5 → 4 → 6 → 1 → 7.
+Estado: **2 itens abertos, 5 resolvidos.** Ordem sugerida = a de baixo para cima em risco:
+~~2~~ → ~~3~~ → ~~5~~ → ~~4~~ → ~~6~~ → 1 → 7.
 
 ### 1. Branch `plan-009-import-colega` + worktree (24 MB, 25 commits, último 02/08)
 
@@ -123,51 +123,68 @@ parou em **02/08**. Dos 6 arquivos exclusivos da branch, 5 são descartáveis e 
 
 Reconferir: `git diff --name-status plan-009-import-colega main | awk '$1=="D"'` · `git log -1 --format=%ad --date=short main -- scripts/import-colleague-prompts.py`
 
-### 2. Branch remota `origin/pf-1-doutrina-cta`
+### 2. ✅ RESOLVIDO 07/09 — branch remota `origin/pf-1-doutrina-cta` apagada
 
-Tip `62ea854` (16/08) **é ancestral da `main`**: 0 arquivo exclusivo, 89 commits atrás. Apagar a
-referência não perde conteúdo.
+Tip `62ea854` (16/08) era **ancestral da `main`**: 0 commit exclusivo, 92 atrás. Alex escolheu a
+opção (a); rodei `git push origin --delete pf-1-doutrina-cta`. Nada se perdeu — o commit segue
+alcançável pelo histórico da `main`.
 
-- **(a)** `git push origin --delete pf-1-doutrina-cta`
-- **(b)** manter
+Sobraram como remotas: `origin/main` e `weuker/main`.
 
-Reconferir: `git merge-base --is-ancestor origin/pf-1-doutrina-cta main && echo absorvida`
+Reconferir: `git branch -r`
 
-### 3. `DESPACHO-PF1.md` (sem versionar, 15/08, 42 linhas)
+### 3. ✅ RESOLVIDO 07/09 — `DESPACHO-PF1.md` apagado
 
-Ordem de serviço já cumprida: manda trabalhar no worktree `/home/alex/projects/pf1`, que **não
-existe mais**, na branch do item 2, que já foi absorvida.
+Ordem de serviço já cumprida: mandava trabalhar no worktree `/home/alex/projects/pf1`, que **não
+existe mais**, na branch do item 2, que já foi absorvida. Alex escolheu a opção (a).
 
-- **(a)** apagar · **(b)** commitar em `docs/plans/archive/` como histórico
+O histórico da PF-1 não se perdeu — segue em `archive/PF1-doutrina-cta.plan.md`,
+`archive/PF1-doutrina-cta.handoff.md` e `archive/PF1-execucao-handoff.md`. O despacho era só o
+prompt de partida.
 
-### 4. `AGENTS.md` (sem versionar, 22/07, 34 linhas) — **descreve outro projeto**
+### 4. ✅ RESOLVIDO 07/09 — `AGENTS.md` apagado
 
-Template genérico nunca adaptado, e mente onde importa: manda rodar `npm run test` (Jest) — que
-**não existe** aqui (JS é `node src/lib/__tests__/x.test.js`, Python é pytest em `scripts/`); fala
-em "CommonJS bundle in `dist/`" (aqui é Vite/SPA); o "Repository map" tem 8 entradas ainda escritas
-como *"explain what lives here"*; cita `CONTRIBUTING.md` e `agents/README.md`, inexistentes.
-Como AGENTS.md é lido automaticamente por agentes, versioná-lo assim é pior que não ter.
+Template genérico nunca adaptado, que mentia onde importa: mandava rodar `npm run test` (Jest) —
+que **não existe** aqui (JS é `node src/lib/__tests__/x.test.js`, Python é pytest em `scripts/`);
+falava em "CommonJS bundle in `dist/`" (aqui é Vite/SPA); o "Repository map" tinha 8 entradas ainda
+escritas como *"explain what lives here"*. Como AGENTS.md é lido automaticamente por agentes,
+instrução errada é pior que instrução nenhuma — Alex escolheu a opção (a).
 
-- **(a)** apagar · **(b)** reescrever do zero com o que é verdade e commitar
+**Fonte única de instrução do repo agora é o `CLAUDE.md`.** Se um dia entrar aqui um agente que só
+lê `AGENTS.md`, o certo é escrever um curto e verdadeiro, não ressuscitar este.
 
-### 5. `docs/omniroute-providers-reference.md` (sem versionar, 24/08, 94 linhas)
+### 5. ✅ RESOLVIDO 07/09 — `docs/omniroute-providers-reference.md` apagado
 
-Pesquisa real: catálogo OmniRoute v3.8.50 (349 providers) filtrado nos candidatos "API key +
-OpenAI-compatible", amarrado em como o `api/server.js` consome provedor via coleção `ai_providers`,
-com o risco de ToS do kernel deles registrado. Ninguém referencia o arquivo ainda.
+Pesquisa de 24/08: catálogo OmniRoute v3.8.50 (349 providers) filtrado nos candidatos "API key +
+OpenAI-compatible". Nunca foi referenciada por nada, e catálogo de provider envelhece rápido — Alex
+escolheu a opção (b), apagar.
 
-- **(a)** commitar em `docs/` e indexar aqui · **(b)** apagar
+⚠️ **Correção:** o arquivo **não** estava solto como dizia o levantamento — ele entrou no git junto
+com a própria fila, no commit `5e753e5` de 07/09. Então isto virou uma remoção versionada, e o
+conteúdo continua recuperável: `git show 5e753e5:docs/omniroute-providers-reference.md`. Se o assunto voltar (o plano do OpenCode Go é **cota**, ver G2/G3 do
+`../ESTADO.md`), a pesquisa se refaz do catálogo atual, que é o que interessaria.
 
-### 6. `.context/` (sem versionar, 436 KB, 40 arquivos versionáveis)
+O que **não** se perde, porque vive no código: provedor mora na coleção `ai_providers` do
+PocketBase (`model`, `env_key_name`, `baseURL`, `supportsStructuredOutput`) e o cliente é
+`new OpenAI({ baseURL, apiKey })` — só entra quem for OpenAI-compatible com Bearer key.
 
-Dotcontext. O `.gitignore` já ignora `cache/`, `runtime/`, `plans/` e `**/archive/`, mas **não a
-raiz** — então `docs/architecture.md`, `data-flow.md`, `security.md`, `testing-strategy.md`,
-`config/policy.json`, `skills/` ficam fora do git.
+### 6. ✅ RESOLVIDO 07/09 — `.context/`: versionado só o que tem conteúdo
 
-Pergunta que decide: esses `.context/docs/*.md` são usados de verdade, ou nascem gerados e
-desatualizados?
+A medição de 07/09 mostrou que a pasta **não é uma coisa só**. Dos 38 arquivos versionáveis
+(70 KB — os 436 KB são `cache/`, `runtime/` e `plans/`, já ignorados):
 
-- **(a)** commitar os 40 · **(b)** ignorar `.context/` inteiro
+| bloco | estado |
+|---|---|
+| `docs/` (9) + `config/` (2 JSON) | `status: filled`, conteúdo real e **ainda correto** — o `architecture.md` descreve SPA + PocketBase + Express como é hoje |
+| `agents/` (14) | `status: unfilled` — **10 linhas de frontmatter e nenhum corpo** |
+| `skills/` (10) | `status: unfilled` — templates genéricos do scaffold |
+
+Alex escolheu uma terceira via, que não estava no levantamento: **commitar os 11 com conteúdo e
+ignorar os 24 scaffolds vazios** (`/agents/` e `/skills/` no `.context/.gitignore`). Mesmo critério
+que matou o `AGENTS.md` no item 4 — vale o conteúdo, não a pasta. Se um scaffold for preenchido de
+verdade, tira-se do ignore e commita.
+
+Reconferir: `git ls-files .context | wc -l` → 12 · `sed -n '/unfilled/p' .context/agents/*.md`
 
 ### 7. Trava de drift vermelha na suíte Python *(débito de produto, não higiene)*
 

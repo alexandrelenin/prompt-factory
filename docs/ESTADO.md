@@ -154,9 +154,9 @@ De fora, use o domínio, como acima.
 | R2 | ⚠️ **Correção de 07/09 — a linha antiga estava errada.** Dizia que a branch `plan-009-import-colega` não tinha nada exclusivo. Tem **6 arquivos**, 2 deles código. Só um vale: `scripts/__tests__/test_persona_text.py`, trava de drift que **não existe na `main`** (lá sobrou um comentário em `test_builder.py:52`). O `personas_snapshot.py` foi absorvido pelo `builder.py`. Decisão = item 1 da fila | `git diff --name-status plan-009-import-colega main \| awk '$1=="D"'` |
 | R3 | Suíte JS: **1.079 asserts, 0 falhas** | `for t in src/lib/__tests__/*.test.js; do node "$t" \| tail -1; done` |
 | R4 | Suíte Python: **54 passam, 1 falha** — a trava de drift das legendas (37 hooks no espelho × 47 no motor JS). É o item 7 da fila | `cd scripts && python3 -m pytest __tests__ -q` |
-| R5 | **Quatro** arquivos seguem sem versionar: `.context/`, `AGENTS.md`, `DESPACHO-PF1.md`, `docs/omniroute-providers-reference.md` | `git status --short` |
-| R6 | Limpeza de 07/09: `fix/bulk-data-invalida` (já absorvida) **apagada**; `docs/pf11-retorno-e-gerador` **mergeada** (`a6cdcbb`, zero conflito) e apagada. Sobraram `main` e `plan-009-import-colega` | `git branch -vv` |
-| R7 | **Fila de decisão da limpeza: 7 itens abertos**, um por vez, em `docs/plans/README.md` § A decidir | `grep -n "A decidir" docs/plans/README.md` |
+| R5 | ✅ **Nada mais solto na raiz.** Em 07/09: apagados `DESPACHO-PF1.md` (item 3), `AGENTS.md` (item 4) e `docs/omniroute-providers-reference.md` (item 5 — este estava versionado, entrou no `5e753e5`; recuperável com `git show 5e753e5:docs/…`); do `.context/` entraram os **11 arquivos com conteúdo** (`docs/` + `config/`) e os 24 scaffolds `unfilled` (`agents/`, `skills/`) ficaram ignorados | `git status --short` (limpo) · `git ls-files .context \| wc -l` → 12 |
+| R6 | Limpeza de 07/09: `fix/bulk-data-invalida` (já absorvida) **apagada**; `docs/pf11-retorno-e-gerador` **mergeada** (`a6cdcbb`, zero conflito) e apagada; a remota `origin/pf-1-doutrina-cta` (ancestral da `main`, 0 exclusivo) **apagada** — item 2 da fila resolvido. Sobraram locais `main` e `plan-009-import-colega`; remotas `origin/main` e `weuker/main` | `git branch -vv` · `git branch -r` |
+| R7 | **Fila de decisão da limpeza: 2 itens abertos, 5 resolvidos** (2, 3, 4, 5 e 6); sobram o item 1 (branch `plan-009-import-colega`) e o 7 (trava de drift vermelha), um por vez, em `docs/plans/README.md` § A decidir | `grep -n "itens abertos" docs/plans/README.md` |
 
 ---
 
