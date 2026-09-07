@@ -100,8 +100,9 @@ escolhe, a execução vai para **subagentes**, esta seção é atualizada e só 
 próximo. Entre um item e outro o contexto pode ser limpo — por isso cada item abaixo carrega a
 evidência que o sustenta, e não depende de nada que só exista na conversa.
 
-Estado: **1 item aberto, 6 resolvidos** — sobra só o **item 7**, que não é higiene, é débito de
-produto. Ordem executada: ~~2~~ → ~~3~~ → ~~5~~ → ~~4~~ → ~~6~~ → ~~1~~ → 7.
+Estado: **fila de higiene encerrada em 07/09 — 6 resolvidos, 1 adiado.** Ordem executada:
+~~2~~ → ~~3~~ → ~~5~~ → ~~4~~ → ~~6~~ → ~~1~~ → **7 (adiado, com achado novo)**. O item 7 não era
+higiene: virou débito de produto da Fase 2, e a medição dele está escrita abaixo.
 
 ### 1. ✅ RESOLVIDO 07/09 — trava portada, branch e worktree apagados
 
@@ -184,16 +185,45 @@ verdade, tira-se do ignore e commita.
 
 Reconferir: `git ls-files .context | wc -l` → 12 · `sed -n '/unfilled/p' .context/agents/*.md`
 
-### 7. Trava de drift vermelha na suíte Python *(débito de produto, não higiene)*
+### 7. ⏸️ ADIADO 07/09 — trava de drift vermelha *(débito de produto, não higiene)*
 
-`test_captions.py::test_espelho_dos_templates_bate_com_o_motor_js` → `assert 47 == 37`: o espelho
-Python de `captionTemplates` tem **37 hooks**, o motor JS tem **47**. O espelho está **10 templates
-atrás** — é a divergência já conhecida ("85% das legendas vêm do espelho congelado").
+`test_captions.py::test_espelho_dos_templates_bate_com_o_motor_js` → `assert 47 == 37`. Alex
+escolheu a opção (c), adiar. **Mas a medição de 07/09 mudou a premissa do item, e é isto que a
+Fase 2 (T4a) precisa saber:**
 
-- **(a)** sincronizar o espelho · **(b)** matar o espelho e fazer o Python chamar o motor ·
-  **(c)** adiar (segue vermelha)
+Não é um buraco de 10 templates. É a doutrina inteira:
+
+```
+JS: 47 hooks | Python: 37
+hooks só no JS: 12   |   hooks só no Python: 2
+hooks compartilhados com CTA DIFERENTE: 35 de 37
+```
+
+| hook | CTA no motor JS (PF-1) | CTA no espelho Python |
+|---|---|---|
+| `El amor real no se busca… se siente. 🖤` | `Mi amor 😘 escríbeme algo bonito aquí 👇` | `¿Alguna vez sentiste esto? Comenta tu historia 👇` |
+| `Hay conexiones que no se explican…` | `Una palabra tuya en los comentarios, mi vida 👇❤️` | `Etiqueta a alguien que te hace sentir así.` |
+| `No todos entienden este sentimiento…` | `Comenta un ❤️ si me entiendes, mi reina 👇` | `¿Verdad o mentira? Dime en los comentarios.` |
+
+O espelho carrega a **doutrina pré-PF-1**: "comenta tu historia" (o pedido de história longa que
+mata comentário) e "etiqueta a alguien" (CTA multi-ação) — as duas coisas que a PF-1 proibiu.
+
+🪤 **E a trava só compara contagem** (`len(hooks_js) == len(hooks_py)`): por isso os 35 CTAs
+divergentes nunca acenderam luz nenhuma. Ela só ficou vermelha quando o **número** de templates
+mudou. Uma trava que compara tamanho não é trava de conteúdo.
+
+**Alcance, para dimensionar:** `caption_from_templates` alimenta só as legendas de **imagem** do
+import (`builder.py:86`); as de vídeo saem da fala (`caption_from_fala`). Mexer muda o que for
+gerado daqui pra frente — registro já no PB só muda por PATCH.
+
+- **(a)** sincronizar os 47 **e** reescrever a trava para comparar hook e CTA texto a texto
+- **(b)** fonte única: extrair `captionTemplates` para um JSON lido pelo `promptEngine.js` e pelo
+  Python (acaba com o drift, mas mexe no motor em produção — é plano com deploy)
+- **(c)** ⏸️ adiado em 07/09 — segue vermelha, com o achado acima registrado
 
 Reconferir: `cd scripts && python3 -m pytest __tests__/test_captions.py -q`
+
+Segue como débito da **Fase 2 (T4a)** do [`PLANO-LEAD-E-LEGENDA.md`](PLANO-LEAD-E-LEGENDA.md).
 
 ---
 
