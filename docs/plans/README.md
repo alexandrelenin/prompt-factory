@@ -100,28 +100,26 @@ escolhe, a execução vai para **subagentes**, esta seção é atualizada e só 
 próximo. Entre um item e outro o contexto pode ser limpo — por isso cada item abaixo carrega a
 evidência que o sustenta, e não depende de nada que só exista na conversa.
 
-Estado: **2 itens abertos, 5 resolvidos.** Ordem sugerida = a de baixo para cima em risco:
-~~2~~ → ~~3~~ → ~~5~~ → ~~4~~ → ~~6~~ → 1 → 7.
+Estado: **1 item aberto, 6 resolvidos** — sobra só o **item 7**, que não é higiene, é débito de
+produto. Ordem executada: ~~2~~ → ~~3~~ → ~~5~~ → ~~4~~ → ~~6~~ → ~~1~~ → 7.
 
-### 1. Branch `plan-009-import-colega` + worktree (24 MB, 25 commits, último 02/08)
+### 1. ✅ RESOLVIDO 07/09 — trava portada, branch e worktree apagados
 
-A `main` passou por cima: o `scripts/import-colleague-prompts.py` dela é de **22/08**, o da branch
-parou em **02/08**. Dos 6 arquivos exclusivos da branch, 5 são descartáveis e **1 tem valor real**:
+A `main` já tinha passado por cima (o `import-colleague-prompts.py` dela é de 22/08; o da branch
+parou em 02/08). Alex escolheu a opção (a). O que foi feito:
 
-| arquivo exclusivo | veredito |
-|---|---|
-| `scripts/colleague_import/personas_snapshot.py` | **superado** — a `main` absorveu a função no `builder.py` (`_APPEARANCE_FIELDS` L16, `persona_appearance()` L19) |
-| `scripts/__tests__/test_persona_text.py` | **única perda real** — trava de drift que garante que o `persona_appearance()` do Python espelha o `personaAppearance()` de `src/lib/personaText.js`, e o `sanitize_appearance_for_image()` espelha o de `imageEngine.js`. Na `main` sobrou só um **comentário** (`test_builder.py:52`) |
-| `docs/plans/009-personas-snapshot.json` | insumo do módulo superado |
-| `docs/plans/HANDOFF.md` | a `main` arquivou de propósito |
-| `.planning/todos/pending/30-reviewer-followups.md` | sobra do GSD, arquivado |
-| `.superpowers/sdd/009-.../task-2-report.md` | relatório de execução, histórico |
+1. **Portada a trava que ainda guarda alguma coisa** → `scripts/__tests__/test_persona_text.py`,
+   importando de `colleague_import/builder.py` (`_APPEARANCE_FIELDS` L16, `persona_appearance()`
+   L19) no lugar do `personas_snapshot.py`, que a `main` absorveu.
+2. **Deixado de fora o espelho do `sanitize`** — o levantamento dizia que o arquivo inteiro era
+   "perda real", e era metade: `grep -rni sanitize scripts/` volta **vazio** na `main`. Só o JS
+   (`imageEngine.js:9`) sanitiza aparência para imagem; guardar espelho de algo que existe de um
+   lado só é guardar nada. Ficou escrito no docstring do arquivo.
+3. **Apagados** `git worktree remove .claude/worktrees/plan-009` (24 MB) e a branch local.
 
-- **(a)** adaptar `test_persona_text.py` para importar do `builder.py` da `main`, commitar a trava, **depois** apagar branch + worktree
-- **(b)** apagar branch + worktree agora, sem a trava
-- **(c)** deixar parada
+Suíte Python depois: **56 passam** (eram 54; entraram os 2 novos), 1 falha — a do item 7.
 
-Reconferir: `git diff --name-status plan-009-import-colega main | awk '$1=="D"'` · `git log -1 --format=%ad --date=short main -- scripts/import-colleague-prompts.py`
+Reconferir: `cd scripts && python3 -m pytest __tests__/test_persona_text.py -q` · `git branch -vv`
 
 ### 2. ✅ RESOLVIDO 07/09 — branch remota `origin/pf-1-doutrina-cta` apagada
 
