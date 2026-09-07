@@ -92,17 +92,93 @@ Por isso nenhum `.json` foi para `archive/`, mesmo quando o `.md` do mesmo plano
 
 ---
 
-## A decidir
+## A decidir — fila de limpeza do repo (levantada em 07/09/2026)
 
-Arquivos **sem versionar** que seguem soltos na árvore. Nem commitar nem apagar até o Alex decidir
-(Decisão pendente nº 4 do `PLANO-LEAD-E-LEGENDA.md`):
+**Como esta fila funciona** *(combinado com o Alex em 07/09)*: o levantamento inteiro fica escrito
+aqui; a **decisão é um item por vez**. A cada rodada eu mostro **um** item com as opções, o Alex
+escolhe, a execução vai para **subagentes**, esta seção é atualizada e só então passamos ao
+próximo. Entre um item e outro o contexto pode ser limpo — por isso cada item abaixo carrega a
+evidência que o sustenta, e não depende de nada que só exista na conversa.
 
-- `AGENTS.md` (raiz)
-- `DESPACHO-PF1.md` (raiz)
-- `.context/` (raiz)
-- `docs/PERSONAGEM_SOL_GATINHA_PSICOLOGA_2026-08-05.md`
-- `docs/plans/DESPACHO-PF2.md`
-- `docs/plans/REVISAO-CODIGO-PF-2026-08-15.md`
+Estado: **7 itens abertos, 0 resolvidos.** Ordem sugerida = a de baixo para cima em risco: 2 → 3 →
+5 → 4 → 6 → 1 → 7.
+
+### 1. Branch `plan-009-import-colega` + worktree (24 MB, 25 commits, último 02/08)
+
+A `main` passou por cima: o `scripts/import-colleague-prompts.py` dela é de **22/08**, o da branch
+parou em **02/08**. Dos 6 arquivos exclusivos da branch, 5 são descartáveis e **1 tem valor real**:
+
+| arquivo exclusivo | veredito |
+|---|---|
+| `scripts/colleague_import/personas_snapshot.py` | **superado** — a `main` absorveu a função no `builder.py` (`_APPEARANCE_FIELDS` L16, `persona_appearance()` L19) |
+| `scripts/__tests__/test_persona_text.py` | **única perda real** — trava de drift que garante que o `persona_appearance()` do Python espelha o `personaAppearance()` de `src/lib/personaText.js`, e o `sanitize_appearance_for_image()` espelha o de `imageEngine.js`. Na `main` sobrou só um **comentário** (`test_builder.py:52`) |
+| `docs/plans/009-personas-snapshot.json` | insumo do módulo superado |
+| `docs/plans/HANDOFF.md` | a `main` arquivou de propósito |
+| `.planning/todos/pending/30-reviewer-followups.md` | sobra do GSD, arquivado |
+| `.superpowers/sdd/009-.../task-2-report.md` | relatório de execução, histórico |
+
+- **(a)** adaptar `test_persona_text.py` para importar do `builder.py` da `main`, commitar a trava, **depois** apagar branch + worktree
+- **(b)** apagar branch + worktree agora, sem a trava
+- **(c)** deixar parada
+
+Reconferir: `git diff --name-status plan-009-import-colega main | awk '$1=="D"'` · `git log -1 --format=%ad --date=short main -- scripts/import-colleague-prompts.py`
+
+### 2. Branch remota `origin/pf-1-doutrina-cta`
+
+Tip `62ea854` (16/08) **é ancestral da `main`**: 0 arquivo exclusivo, 89 commits atrás. Apagar a
+referência não perde conteúdo.
+
+- **(a)** `git push origin --delete pf-1-doutrina-cta`
+- **(b)** manter
+
+Reconferir: `git merge-base --is-ancestor origin/pf-1-doutrina-cta main && echo absorvida`
+
+### 3. `DESPACHO-PF1.md` (sem versionar, 15/08, 42 linhas)
+
+Ordem de serviço já cumprida: manda trabalhar no worktree `/home/alex/projects/pf1`, que **não
+existe mais**, na branch do item 2, que já foi absorvida.
+
+- **(a)** apagar · **(b)** commitar em `docs/plans/archive/` como histórico
+
+### 4. `AGENTS.md` (sem versionar, 22/07, 34 linhas) — **descreve outro projeto**
+
+Template genérico nunca adaptado, e mente onde importa: manda rodar `npm run test` (Jest) — que
+**não existe** aqui (JS é `node src/lib/__tests__/x.test.js`, Python é pytest em `scripts/`); fala
+em "CommonJS bundle in `dist/`" (aqui é Vite/SPA); o "Repository map" tem 8 entradas ainda escritas
+como *"explain what lives here"*; cita `CONTRIBUTING.md` e `agents/README.md`, inexistentes.
+Como AGENTS.md é lido automaticamente por agentes, versioná-lo assim é pior que não ter.
+
+- **(a)** apagar · **(b)** reescrever do zero com o que é verdade e commitar
+
+### 5. `docs/omniroute-providers-reference.md` (sem versionar, 24/08, 94 linhas)
+
+Pesquisa real: catálogo OmniRoute v3.8.50 (349 providers) filtrado nos candidatos "API key +
+OpenAI-compatible", amarrado em como o `api/server.js` consome provedor via coleção `ai_providers`,
+com o risco de ToS do kernel deles registrado. Ninguém referencia o arquivo ainda.
+
+- **(a)** commitar em `docs/` e indexar aqui · **(b)** apagar
+
+### 6. `.context/` (sem versionar, 436 KB, 40 arquivos versionáveis)
+
+Dotcontext. O `.gitignore` já ignora `cache/`, `runtime/`, `plans/` e `**/archive/`, mas **não a
+raiz** — então `docs/architecture.md`, `data-flow.md`, `security.md`, `testing-strategy.md`,
+`config/policy.json`, `skills/` ficam fora do git.
+
+Pergunta que decide: esses `.context/docs/*.md` são usados de verdade, ou nascem gerados e
+desatualizados?
+
+- **(a)** commitar os 40 · **(b)** ignorar `.context/` inteiro
+
+### 7. Trava de drift vermelha na suíte Python *(débito de produto, não higiene)*
+
+`test_captions.py::test_espelho_dos_templates_bate_com_o_motor_js` → `assert 47 == 37`: o espelho
+Python de `captionTemplates` tem **37 hooks**, o motor JS tem **47**. O espelho está **10 templates
+atrás** — é a divergência já conhecida ("85% das legendas vêm do espelho congelado").
+
+- **(a)** sincronizar o espelho · **(b)** matar o espelho e fazer o Python chamar o motor ·
+  **(c)** adiar (segue vermelha)
+
+Reconferir: `cd scripts && python3 -m pytest __tests__/test_captions.py -q`
 
 ---
 

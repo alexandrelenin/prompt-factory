@@ -81,6 +81,8 @@ De fora, use o domínio, como acima.
 | PB4 | **647** publicados têm nome `c_<id>` (ligam ao PocketBase); **492** não têm | `PRODSQL "SELECT COUNT(*) total, SUM(file_name REGEXP '^c_') com_code FROM yb_autopost_items WHERE status='published'"` → `1139 / 647` |
 | PB5 | ⚠️ **Correção do que o plano dizia:** só **40** publicados carregam o sufixo do higienizador (`_h<ts>`), e **todos são o lote de 21/08** — não "476". Os outros 452 sem `c_` são `NNN_hash_hash.mp4`, sem marca de origem | `PRODSQL "SELECT DATE(scheduled_time) d, COUNT(*) n, SUM(file_name LIKE '%_h17%') com_h FROM yb_autopost_items WHERE status='published' AND scheduled_time>='2026-08-15' GROUP BY d"` → só `2026-08-21 \| 40 \| 40` |
 | PB6 | **Os lotes de agosto não gravam `c_<id>`** — 0 em todos os dias desde 10/08. É por isso que o elo está partido justamente no dado novo | `PRODSQL "SELECT DATE(scheduled_time) d, COUNT(*) n, SUM(file_name REGEXP '^c_') com_code FROM yb_autopost_items WHERE scheduled_time>='2026-08-10' GROUP BY d"` → coluna `com_code` inteira em `0` |
+| PB8 | **(07/09) Semana 08–14/09 pronta para postar: 301 prompts, 301 vídeos no Drive** (`0-VideosFlow/agendar/novos`), 324 mp4 no total (os outros 23 são do dia 07/09), **zero duplicado**. Os 301 foram marcados `video_ready` no PB de prod em 07/09 (301 PATCH, 0 erro) — antes disso a fila mostrava tudo como "Aguardando Veo3" | `rclone lsf "gdrive:0-VideosFlow/agendar/novos" --drive-shared-with-me \| grep -c '\.mp4$'` → `324`; filtro de data no PB de prod → `Counter({'video_ready': 301})` |
+| PB9 | O status do PocketBase **não** afeta o autopost — o yesbot não fala com o PB do PF; o casamento é por `code` (`c_<id>`) no manifesto do Drive. Verificado pela sessão `yesbot-a2` em 07/09 (única menção a "prompt-factory" no `src/` dele é um comentário em `src/lib/autopost/manifest.ts:84`) | `grep -rn "prompt-factory" ~/projects/yesbot/src` |
 | PB7 | Cadência: 40 posts/dia, **com buraco em 18–20/08** | mesma consulta de PB6 — 10 a 17/08 e 21/08 têm linha; 18, 19 e 20/08 **não existem** |
 
 ---
@@ -130,8 +132,8 @@ De fora, use o domínio, como acima.
 | # | Fato (22/08) | Como reconferir |
 |---|---|---|
 | D1 | **Staging auto-deploya no push** (GitHub App, invisível em `gh api .../hooks`). Último: `8fcb30e7`, `is_webhook=t`, `finished`, 22/08 03:46 | `ssh alex@druska "docker exec coolify-db psql -U coolify -tAc \"SELECT is_webhook,is_api,substring(commit,1,8),status,created_at FROM application_deployment_queues WHERE application_id='11' ORDER BY created_at DESC LIMIT 3\""` |
-| D2 | **Prod é API-only** — todos os deploys `is_api=t`. Último: `98f2256e`, 18/08 19:52 | idem no `contabo`, `application_id='6'` |
-| D3 | **Prod está 12 commits atrás da `main` — mas o código é o mesmo.** Os 12 são doc-only | `git log --oneline 98f2256e..origin/main \| wc -l` → `12`; `git diff --stat 98f2256e origin/main -- src api deploy scripts Dockerfile package.json` → **vazio** |
+| D2 | **Prod é API-only** — todos os deploys `is_api=t`. Último: `66c1bbe`, **05/09 23:06Z**, disparado por mim pela API | idem no `contabo`, `application_id='6'` |
+| D3 | **Prod está 2 commits atrás da `main` — mas o código é o mesmo.** Os 2 são doc-only | `git log --oneline 66c1bbe..origin/main \| wc -l` → `2`; `git diff --stat 66c1bbe origin/main -- src api deploy scripts Dockerfile package.json` → **vazio** |
 | D4 | 🚨 **Nunca pushe e chame a API no mesmo ciclo** — é o par que já derrubou staging (503). Pushou? Deixe o webhook trabalhar | `~/projects/CLAUDE.md`, seção do Coolify |
 | D5 | Os quatro endpoints respondem | `curl -o /dev/null -w '%{http_code}'` em cada um da tabela abaixo |
 
@@ -146,13 +148,15 @@ De fora, use o domínio, como acima.
 
 ## 7. Repositório
 
-| # | Fato (22/08) | Como reconferir |
+| # | Fato (07/09) | Como reconferir |
 |---|---|---|
-| R1 | `main` = `origin/main`; sem trabalho preso na máquina | `git rev-list --count origin/main..main` → `0` |
-| R2 | Sobrou **uma** branch: `plan-009-import-colega`, 25 commits fora da `main`, presa a um worktree. **Stale, não débito** — o diff dela *remove* arquivos que a `main` já tem | `git branch` · `git worktree list` |
-| R3 | Suíte JS: **1.020 asserts, 0 falhas** | `for t in src/lib/__tests__/*.js; do node "$t" \| tail -1; done` |
-| R4 | Suíte Python: **45 passam, 1 falha** — a de C4, que é a trava de drift | `python3 -m pytest scripts/__tests__ -q` |
-| R5 | Seis arquivos seguem **sem versionar**, por decisão pendente do Alex | `git status --short` · lista em `docs/plans/README.md` § A decidir |
+| R1 | `main` = `origin/main` (`a6cdcbb`); nada preso na máquina | `git rev-list --count origin/main..main` → `0` |
+| R2 | ⚠️ **Correção de 07/09 — a linha antiga estava errada.** Dizia que a branch `plan-009-import-colega` não tinha nada exclusivo. Tem **6 arquivos**, 2 deles código. Só um vale: `scripts/__tests__/test_persona_text.py`, trava de drift que **não existe na `main`** (lá sobrou um comentário em `test_builder.py:52`). O `personas_snapshot.py` foi absorvido pelo `builder.py`. Decisão = item 1 da fila | `git diff --name-status plan-009-import-colega main \| awk '$1=="D"'` |
+| R3 | Suíte JS: **1.079 asserts, 0 falhas** | `for t in src/lib/__tests__/*.test.js; do node "$t" \| tail -1; done` |
+| R4 | Suíte Python: **54 passam, 1 falha** — a trava de drift das legendas (37 hooks no espelho × 47 no motor JS). É o item 7 da fila | `cd scripts && python3 -m pytest __tests__ -q` |
+| R5 | **Quatro** arquivos seguem sem versionar: `.context/`, `AGENTS.md`, `DESPACHO-PF1.md`, `docs/omniroute-providers-reference.md` | `git status --short` |
+| R6 | Limpeza de 07/09: `fix/bulk-data-invalida` (já absorvida) **apagada**; `docs/pf11-retorno-e-gerador` **mergeada** (`a6cdcbb`, zero conflito) e apagada. Sobraram `main` e `plan-009-import-colega` | `git branch -vv` |
+| R7 | **Fila de decisão da limpeza: 7 itens abertos**, um por vez, em `docs/plans/README.md` § A decidir | `grep -n "A decidir" docs/plans/README.md` |
 
 ---
 
