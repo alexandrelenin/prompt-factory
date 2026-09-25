@@ -17,7 +17,7 @@
 # Environment (required — SKIP if missing, consistent with run-all.sh behavior):
 #   PB_SUPERUSER_EMAIL     Superuser identity.
 #   PB_SUPERUSER_PASSWORD  Superuser password (read from env, not from a file here —
-#                          for CI/smoke use; cron-backup.sh reads from a file).
+#                          for CI/smoke use; pull-offsite.sh on artur-1 uses rrsync, no PB auth).
 #   PB_URL                 Base URL. Default http://localhost:8080.
 #
 # Exit codes:

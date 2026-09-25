@@ -78,6 +78,11 @@ regenerados em 2026-07-15, então o token do secret pode estar morto.
 
 ## 5. Tirar os crons do druska e consertar a auth
 
+> ✅ **Feito em 2026-09-25 (itens 1, 2, 3 e 5):** artur-1 puxa os `@auto_pb_backup_*.zip` do Contabo
+> (chave `rrsync -ro`, cron 00:30 America/New_York, retenção 7d+4w), drill de restore PASS, e as 3 linhas
+> do crontab do druska estão **comentadas** (backup em `~/crontab.bak_pfbackup_20260925T131846`).
+> Ver `deploy/backup/RUNBOOK.md`. Falta: item 4 (refresh) e apagar os 57 `pb_daily_*` do volume de prod.
+
 Crontab de `alex@druska` (horários em hora local do druska, EDT):
 
 | Linha | Script instalado | Estado |
