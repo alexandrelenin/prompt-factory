@@ -1,175 +1,87 @@
-<!-- GSD:project-start source:PROJECT.md -->
-## Project
+## Projeto
 
-**prompt-factory-db — Migração para banco real**
+**prompt-factory**: app React+Vite (front) + Express (API, Node 20) que gera prompts de vídeo/imagem e legendas em espanhol para Reels. Persistência em **PocketBase** (migração do localStorage concluída em 2026-06). O app **gera**; quem publica é o yesbot.
 
-Migração da camada de persistência do **prompt-factory** (app React+Vite + Express que gera prompts Veo3 e legendas em espanhol para Reels de Instagram) de **localStorage do browser** para **PocketBase**. Resolve perda de dados entre devices, falta de backup e impossibilidade de operação multi-usuário (Alex + funcionários da operação dele).
+**Estado atual:** a fonte única é **`docs/ESTADO.md`** (cada fato com o comando que prova). Planos em `docs/plans/` e `.planning/` são histórico.
 
-**Core Value:** **Dados do Alex precisam viver fora do browser** — persistir num banco real, sincronizar entre devices do mesmo usuário, e permitir login de funcionário sem expor dados para outras operações.
+### Restrições
 
-### Constraints
+- **Operação só do Alex**: nada que misture dados ou usuários com a operação do Weuker (remote `weuker` tem push desabilitado de propósito).
+- **Aprovação explícita do Alex antes de ação externa**: Coolify, subdomínio, Cloudflare, exposição pública, deploy de prod.
+- Commits atômicos, fixes pontuais. Sem bundles grandes.
+- `storage.js` mantém a API pública; as ~15 páginas dependem dela.
 
-- **Tech stack**: PocketBase (Go binário + SQLite + admin UI nativa). Decidido vs Supabase/Postgres custom/SQLite direto por simplicidade, auth/realtime/admin UI prontos, e R$0 de custo.
-- **Deploy**: Druska via Coolify, 1 container PocketBase + 1 volume persistente. Mesmo host do Express atual.
-- **Frontend wrapper**: o refactor da camada de dados deve manter a API pública de `storage.js` para minimizar diff nas ~15 páginas.
-- **Operação Alex apenas**: nada que mistura dados ou usuários com a operação do Weuker.
-- **Validação antes de envio externo**: qualquer ação no Coolify, criação de subdomain, mudança de Cloudflare Access ou exposição pública precisa de aprovação explícita do Alex antes.
-- **Operações pequenas**: commits atômicos, fixes pontuais sem cerimônia. Sem bundles grandes.
-<!-- GSD:project-end -->
+## Ambientes
 
-<!-- GSD:stack-start source:research/STACK.md -->
-## Technology Stack
+| Ambiente | Domínio | uuid Coolify | id na fila |
+|---|---|---|---|
+| **prod app** (Contabo) | `https://prompt-factory.readclarito.com/prompt-factory/` | `marv90lu59ix8894wbjzqaqe` | `6` |
+| **prod PB** (Contabo) | `https://prompt-factory-pb.readclarito.com` (`coollabsio/pocketbase:0.38.2`) | `liz97qc5hfu9gnvm12fk4qtd` | `5` |
+| **staging app** (druska) | `https://staging-prompt-factory.readclarito.com/` (302 pro login = de pé) | `nlcuerhphhsx5colix4qteam` | `11` |
+| **staging PB** (druska) | `https://staging-prompt-factory-pb.readclarito.com` | `s85n1n1l759rw79ochoq813f` | `12` |
 
-## Executive Recommendation
-## Recommended Stack
-### Core Technologies
-| Technology | Version | Purpose | Why Recommended |
-|------------|---------|---------|-----------------|
-| **PocketBase** (server) | **0.38.2** (latest stable, May 2026) | Backend: auth, collections (SQLite), realtime WS, admin UI, file storage | Single Go binary, zero external deps. v0.38 ships rate limiting, IP whitelisting for superusers, realtime connection timeouts, and the new mainline (post v0.23 API break). Not yet 1.0 — backward-compat not guaranteed across minor versions, so pin the image tag. |
-| **pocketbase** (JS SDK) | **0.27.0** (May 2026) | Frontend client: REST + WS + auth store | Official SDK from the PocketBase author. v0.27 is the matching SDK line for server v0.38.x (post-v0.23 API changes are reflected). `LocalAuthStore` is the default in browsers — uses `localStorage` and auto-syncs across tabs. No alternative is competitive. |
-| **coollabsio/pocketbase** (Docker image) | tag matches PB version (use `0.38.2`) | Container image used by Coolify's PocketBase service template | Coolify-maintained, ARM + AMD multi-arch, alpine base, auto-rebuilt daily against upstream PocketBase since their v0.31.0 (one-step deploy from Coolify's service catalog). Built-in healthcheck on `/api/health`. Avoids the "no official PB Docker image" problem cleanly. |
-| **Coolify** (already running on druska) | Whatever druska runs | Reverse proxy (Traefik), TLS via Let's Encrypt, volume management, healthcheck wiring | Already the host's deploy tool — use its native "PocketBase" service template rather than rolling a custom Dockerfile. |
-### Supporting Libraries (Frontend)
-| Library | Version | Purpose | When to Use |
-|---------|---------|---------|-------------|
-| **pocketbase** | ^0.27.0 | The SDK above — only runtime dep being added | Always. This is the entire client. |
-| (intentionally nothing else) | — | — | See "What NOT to Use" — no TanStack Query, no Zustand, no SWR for v1. The PB SDK + React state is sufficient for a 15-page CRUD app with realtime on one screen. |
-### Development Tools
-| Tool | Purpose | Notes |
-|------|---------|-------|
-| PocketBase admin UI | Schema editing, manual data inspection, user creation, API rules editor | Served by the same binary at `/_/`. This is where Alex creates collections and adds funcionários. **All schema work happens here, not in code** — PocketBase has migration files but for v1 it's faster to design in the UI and export the migration as a snapshot. |
-| `pocketbase migrate collections` | Export current schema as a JSON migration | Run once schema stabilizes to commit the schema to the repo (recoverable on rebuild). |
-| Coolify "PocketBase" service template | One-click app creation with sane defaults | Confirm the image tag is pinned (don't use `latest`). |
-## Installation
-# Frontend (in /home/alex/projects/prompt-factory/)
-# Backend: nothing to install — Coolify pulls coollabsio/pocketbase:0.38.2
-# (or use the Coolify PocketBase service template from the UI)
-## Coolify Deploy Pattern
-### Image
-- **Image:** `ghcr.io/coollabsio/pocketbase:0.38.2` (pin the tag — do NOT use `latest`)
-- **Base:** alpine, runs `pocketbase serve --http=0.0.0.0:8080`
-### Ports
-- **Container port:** `8080` (this is what the coollabsio image listens on — note: differs from PB's own example which uses 8090)
-- **Host port:** managed by Coolify Traefik — don't bind a host port; let Coolify route the subdomain.
-### Volume
-- **Mount:** `/app/pb_data` → named Coolify volume (e.g. `pb-promptfactory-data`). This is PocketBase's compile-time default `--dir`; the coollabsio image entrypoint (`/app/pocketbase serve --http=0.0.0.0:8080`) has no `--dir` override, so the volume MUST land here or writes go to the ephemeral container layer. The `/pb/pb_data` path applies only to PocketBase's upstream Dockerfile example (custom `WORKDIR /pb`), which the coollabsio image does not use.
-- **Why named (not bind):** named volumes back up cleanly with `docker volume`, perform better than bind mounts on Linux, and survive container recreation without permission churn.
-- **Contents:** SQLite DB (`data.db`), uploads, logs, backups subdir.
-- **Single mount only.** Do not mount `/pb/pb_public` unless you're serving custom static files — not needed for this project.
-### Environment Variables
-- **None required for basic operation.**
-- **Optional `GOMEMLIMIT=512MiB`** if the VPS is memory-constrained (druska likely isn't, so skip).
-- **Optional encryption-at-rest:** set a 32-char env var (e.g. `PB_ENCRYPTION_KEY`) and add `--encryptionEnv=PB_ENCRYPTION_KEY` to the command. Adds complexity — defer to a later phase; not needed for v1.
-### Healthcheck
-- **Endpoint:** `GET /api/health` on port 8080
-- The coollabsio image bakes this in: 30s interval, 5s timeout, 5s startup grace, 3 retries.
-- Coolify will surface red/green based on it — no extra config needed.
-### Domain / TLS
-- **Subdomain:** decide between `pb-promptfactory.institutosintonia.com.br` (project-scoped) vs `pb.institutosintonia.com.br` (reusable for other PB projects later). SPEC §6.1 lists this as Pending. Recommendation: project-scoped is safer (avoids forced multi-tenancy if Alex spins up another PB instance).
-- **TLS:** Coolify's Traefik handles Let's Encrypt automatically. Do NOT use PocketBase's own `--http` + autocert flags — when behind a proxy, PB should serve plain HTTP on 8080 and the proxy terminates TLS.
-- **Proxy headers:** in Coolify, ensure `X-Forwarded-For` and `X-Real-IP` are passed (Traefik does this by default). On the PB side, configure "User IP proxy headers" in the admin UI's Settings → Application so rate limits and IP whitelisting see real client IPs, not the Traefik container IP.
-### Cloudflare Access
-- SPEC §6.2 is Pending. Recommendation: **do not put Access in front of the API path** (`/api/*`) — it would block the SPA's calls or force double-auth. If you want Access on the admin UI (`/_/`), configure it as a path-scoped Access policy on Cloudflare, not on the whole hostname. Simpler v1: skip Access entirely on the PB hostname and rely on PB's native auth + the new (v0.38) superuser IP whitelist + MFA on the `_superusers` collection.
-### Backup
-- The `pb_data` volume IS the entire backup surface (SQLite + uploads + logs).
-- For v1: nightly `rsync` of the Coolify named volume to a second location (laptop or another VPS). PocketBase's built-in zip backup is fine for <2GB datasets — this project will stay there for years.
-- **Don't** rely on snapshotting while writes happen — either use PB's admin UI backup (which uses SQLite's online backup API) or `sqlite3 .backup` for consistency.
-## React-Side Architecture (Companion Libs)
-### Why nothing beyond the SDK
-- `pb.authStore` — auth state with `localStorage` persistence + cross-tab `BroadcastChannel` sync + `onChange(callback)` listener for React effects.
-- `pb.collection(name).getFullList({ filter })` — replaces `storage.getCollection()` 1:1.
-- `pb.collection(name).create() / update() / delete()` — replaces `addItem / updateItem / deleteItem`.
-- `pb.collection(name).subscribe('*' | recordId, callback)` — WebSocket realtime for the Production Queue.
-- Built-in request cancellation per-method (auto-cancels duplicate in-flight requests with the same key — saves you from manually managing AbortControllers in `useEffect`).
-### The minimal React pattern
-## API Rules Model (per SPEC §5.3)
-## Version Compatibility
-| Package | Compatible With | Notes |
-|---------|-----------------|-------|
-| pocketbase@0.27.0 (JS SDK) | pocketbase server 0.23.0+ | Post-v0.23 is the current API line. SDK 0.27 specifically pairs with server v0.38.x — both lines move together. Avoid mixing across the v0.23 break. |
-| pocketbase server 0.38.2 | Coolify (any current) | Image port 8080; no Coolify version constraint. |
-| pocketbase server 0.38.2 | React 18 / React 19 | SDK is framework-agnostic; React version doesn't matter. |
-| pocketbase server 0.38.2 | Vite 6 | Works via the standard `import PocketBase from 'pocketbase'`. Use `import.meta.env.VITE_PB_URL` for the base URL. |
-## Alternatives Considered
-| Recommended | Alternative | When to Use Alternative |
-|-------------|-------------|-------------------------|
-| Coolify "PocketBase" service template using coollabsio/pocketbase | Custom Dockerfile from PocketBase docs example | Only if you need a non-standard build (e.g. Go plugins, JSVM hooks bundled in). For this project: never. |
-| coollabsio/pocketbase image | muchobien/pocketbase-docker | muchobien's image is well-maintained but Coolify already runs coollabsio's — staying on Coolify's recommended path avoids friction. |
-| PocketBase JS SDK only | + @tanstack/react-query | Use react-query if/when you outgrow ~30 collections, need optimistic mutations with rollback across multiple screens, or want background refetch on window focus. Not v1. |
-| PocketBase JS SDK only | + Zustand / Jotai | Use a state lib if auth + global app state grows beyond what `useState` + `authStore.onChange` handles. Not v1. |
-| `users` collection with `role` text field | A separate `roles` collection with FK | Use a relation when you need many-to-many roles or per-role metadata. For admin/funcionario binary: a `select` field on `users` is correct. |
-| LocalAuthStore (default) | AsyncAuthStore | AsyncAuthStore is for React Native / non-browser environments. SPAs use the default. |
-## What NOT to Use
-| Avoid | Why | Use Instead |
-|-------|-----|-------------|
-| Supabase / Postgres + RLS thinking | PB API rules are filter strings, not SQL policies. Trying to model RLS-style policies leads to over-engineering and confusion (e.g. "policies for each operation in a SECURITY DEFINER function" has no PB equivalent). | One filter expression per List/View/Create/Update/Delete slot, evaluated as a record filter. |
-| `latest` Docker tag for PocketBase | PB is pre-1.0; minor versions (e.g. v0.23 → v0.24) have broken APIs before. An unattended `latest` pull can take the app down. | Pin a specific tag (`coollabsio/pocketbase:0.38.2`). Upgrade explicitly. |
-| Putting Alex's daily login in `_superusers` | Superusers bypass ALL API rules — you can't test role enforcement as Alex. Also, leaked superuser credentials = full data exfiltration. | Two `users` records: `alex@...` with `role=admin` (daily use, exercised through API rules) and a separate superuser only for emergency admin UI access. |
-| Constructing `new PocketBase()` inside components | Each instance has its own authStore — `onChange` won't fire across instances, auth state diverges. | Single instance in `src/lib/pb.js`, imported everywhere. |
-| `--http` + autocert flags on PB while behind Traefik | Double TLS termination, certificate conflicts, port confusion. | PB serves plain HTTP on 8080; Coolify's Traefik terminates TLS. |
-| Bind-mounting `/app/pb_data` to a host directory | Permission churn on container recreation, weaker backup story. | Coolify named volume. |
-| Filtering by `owner` in client-side JS | Bypassable, leaks data on any rule misconfiguration, duplicates server work. | Set the API rule on the collection; the SDK request will return only authorized records. |
-| PB's built-in `--encryptionEnv` for v1 | Adds an extra failure mode (lose the key = lose settings/OAuth secrets). | Skip for v1. Revisit if adding OAuth or storing third-party tokens. |
-| Subscribing in `useEffect` without `unsubscribe` in cleanup | Memory leaks + duplicate handlers on hot reload. | Always return `() => pb.collection(x).unsubscribe(topic)` from the effect. |
-| Calling `getFullList` for collections that could grow large | Loads everything into memory; fine for ~160 scenarios, bad if a collection ever exceeds ~5k rows. | For Production Queue history etc., use `getList(page, perPage, opts)` with pagination. v1 is small enough this isn't critical, but flag it. |
-## Stack Patterns by Variant
-- Add a JSVM hook (`pb_hooks/main.pb.js`) that runs on `onRecordBeforeCreate` for the relevant collection.
-- Hooks live in a directory mounted into the container at `/pb/pb_hooks`. Add a second volume mount in Coolify if/when this is needed.
-- Not needed for v1's role model — API rules alone cover SPEC §5.3.
-- Cloudflare Free tier proxies WebSockets but with idle timeouts (~100s). PocketBase v0.38 has its own 5-min idle timeout + 30-min max timeout — the SDK auto-reconnects.
-- If issues: serve PB on a "grey-clouded" DNS record (proxy off) or use Cloudflare Tunnel.
-- Use a single PB instance with collection-prefix conventions (`pf_pages`, `pf_personas` etc.) and a project-scoped subdomain alias. Or: spin up a second instance — SQLite is cheap. The latter is cleaner for clear blast-radius separation.
-## Sources
-- `/pocketbase/pocketbase` (Context7) — confirmed library, versions v0.28.4 / v0.29.0 / v0.30.2 / v0.35.0 listed in Context7's index
-- `/pocketbase/js-sdk` (Context7) — confirmed v0.26.2 indexed (latest npm v0.27.0 per GitHub releases)
-- https://github.com/pocketbase/pocketbase/releases — v0.38.2 (May 22, 2026) confirmed latest stable; HIGH confidence
-- https://github.com/pocketbase/js-sdk/releases — v0.27.0 (May 24) confirmed latest SDK; HIGH confidence
-- https://pocketbase.io/docs/going-to-production/ — official Docker pattern, volume path `/pb/pb_data`, port 8080, proxy header config; HIGH confidence
-- https://github.com/coollabsio/pocketbase — Coolify-maintained image, alpine base, port 8080, daily auto-builds since v0.31.0, healthcheck on `/api/health`; HIGH confidence
-- https://github.com/coollabsio/pocketbase/blob/main/Dockerfile — `ARG PB_VERSION`, alpine:latest base, `ENTRYPOINT ["/app/pocketbase","serve","--http=0.0.0.0:8080"]`, healthcheck configured; HIGH confidence
-- https://coolify.io/docs/services/pocketbase — Coolify lists PB as a one-click service; MEDIUM confidence (page is a stub; details cross-verified from coollabsio repo)
-- https://pocketbase.io/docs/api-rules-and-filters/ — confirmed filter expression model with `@request.auth.*`; HIGH confidence
-- https://pocketbase.io/docs/authentication/ — confirmed `_superusers` collection bypasses API rules; HIGH confidence
-- https://github.com/pocketbase/js-sdk README — confirmed `LocalAuthStore` is default with cross-tab sync; `AsyncAuthStore` is for RN; HIGH confidence
-- PocketBase community discussions (#861, #3262, #3514) — confirmed authStore `onChange` doesn't fire on backend changes; need separate `subscribeOne` for live user-record updates; MEDIUM confidence
-<!-- GSD:stack-end -->
+- App serve sob base path **`/prompt-factory/`**. Container Express na porta 3050 (`Dockerfile` multi-stage: build Vite → Express servindo `public/`).
+- `readclarito.com` é Cloudflare-proxied: chamadas de script precisam de `User-Agent` (Python-urllib toma 1010).
+- **Domínios `*.institutosintonia.com.br` do app e do PB estão mortos (503)** desde a troca para `readclarito.com` (2026-06). Só o domínio mudou; prod nunca saiu do Contabo.
+- PB separado por ambiente. `VITE_PB_URL` é **build-time** (vira `ARG` no Dockerfile); `PB_URL`, `OPENCODE_GO_API_KEY`, `PB_REVIEWER_*` são runtime. `PB_URL` do `.env` de prod é IP interno do container: de fora, use o domínio.
 
-<!-- GSD:conventions-start source:CONVENTIONS.md -->
-## Conventions
+## Deploy
 
-Conventions not yet established. Will populate as patterns emerge during development.
-<!-- GSD:conventions-end -->
+Regras gerais do Coolify (push-OU-API, checar gatilho no banco, token, domínios em compose): ver **`~/projects/CLAUDE.md`**.
 
-<!-- GSD:architecture-start source:ARCHITECTURE.md -->
-## Architecture
+> **Direção (Alex, 2026-09-25): trabalhar direto em prod.** O app não é sensível a ponto de exigir staging→prod. O objetivo é "commit + push em `main` = deploy em prod", **mas isso ainda NÃO existe** (ver [TODO](#todo)). Hoje o push em `main` só deploya o **staging**; prod continua manual.
 
-Architecture not yet mapped. Follow existing patterns found in the codebase.
-<!-- GSD:architecture-end -->
+**Como está hoje (não mudou ainda):**
 
-<!-- GSD:skills-start source:skills/ -->
-## Project Skills
+- **Staging: push em `main` deploya** (verificado 2026-09-07, `is_webhook=t`). O gatilho é um GitHub App, então o hook de repo `629427703` em `active=false` não quer dizer nada.
+- **Prod: manual, pela API ou UI do Coolify do Contabo.** Sobe o **`main` HEAD do momento**, sem trava. Nenhum webhook chega na prod (todos os deploys são `is_api=t`). Não há pin de commit.
+- **Push OU API, nunca os dois no mesmo ciclo** (vale para o staging hoje e para a prod quando o push passar a deployá-la). Os dois juntos geram 2 deploys concorrentes, que colidem na troca de container e deixam o app em 503 (15/07 e 20/07). Build do push falhou? Pushe de novo (`--allow-empty`), não chame a API.
+- **Não pushe duas vezes em sequência.** Dois pushes com 20s de intervalo geraram 2 deploys do mesmo commit (07/09). Convergiu, mas foi sorte: espere o primeiro terminar.
+- **Tag `v*`:** o Coolify não reage a ela, **mas `.github/workflows/release.yml` chama a API de deploy da prod em todo push de tag `v*`**. Se os secrets `COOLIFY_CONTABO_*` ainda estiverem no repo, empurrar tag = deploy de prod. Não empurre tag sem conferir.
 
-No project skills found. Add skills to any of: `.claude/skills/`, `.agents/skills/`, `.cursor/skills/`, `.github/skills/`, or `.codex/skills/` with a `SKILL.md` index file.
-<!-- GSD:skills-end -->
+```bash
+# deploy de PROD (só com aprovação do Alex)
+curl -H "Authorization: Bearer $(head -1 ~/.secrets/coolify-contabo.token)" \
+  "https://coolify.readclarito.com/api/v1/deploy?uuid=marv90lu59ix8894wbjzqaqe"
+# redeploy de STAGING (só se NÃO houve push neste ciclo)
+curl -H "Authorization: Bearer $(head -1 ~/.secrets/coolify-druska.token)" \
+  "https://coolify.institutosintonia.com.br/api/v1/deploy?uuid=nlcuerhphhsx5colix4qteam"
+# como os últimos deploys foram disparados (staging; prod = ssh contabo, id '6')
+ssh alex@druska "docker exec coolify-db psql -U coolify -tAc \"SELECT is_webhook,is_api,substring(commit,1,8),status,created_at FROM application_deployment_queues WHERE application_id='11' ORDER BY created_at DESC LIMIT 5\""
+# saúde: 1 container + 200/302
+ssh alex@druska "docker ps | grep nlcuerhphhsx5colix4qteam"
+```
 
-<!-- GSD:workflow-start source:GSD defaults -->
-## GSD Workflow Enforcement
+- Token: arquivo com o token na linha 1, **`head -1`, nunca `cat`**.
+- `deploy.sh` (scp para `207.180.234.253`/yesbooster) é o deploy antigo, do lado Weuker. **Não usar.**
 
-Before using Edit, Write, or other file-changing tools, start work through a GSD command so planning artifacts and execution context stay in sync.
+## TODO
 
-Use these entry points:
-- `/gsd-quick` for small fixes, doc updates, and ad-hoc tasks
-- `/gsd-debug` for investigation and bug fixing
-- `/gsd-execute-phase` for planned phase work
+### TODO-DEPLOY-01: push em `main` = deploy em prod
 
-Do not make direct repo edits outside a GSD workflow unless the user explicitly asks to bypass it.
-<!-- GSD:workflow-end -->
+Decisão do Alex (2026-09-25), **não implementada**. Detalhe e checklist: `.planning/todos/pending/deploy-01-push-main-prod.md`. Decidir:
 
+1. **Gatilho da prod.** (a) GitHub App/webhook do Coolify do **Contabo** apontando para o app `marv90lu59ix8894wbjzqaqe`; ou (b) GitHub Action no push de `main` chamando a API do Contabo (o mesmo `curl` acima).
+2. **`.github/workflows/release.yml`**: hoje dispara deploy de prod em todo push de tag `v*`, com secrets `COOLIFY_CONTABO_TOKEN`/`COOLIFY_CONTABO_URL`/`COOLIFY_PROMPTFACTORY_UUID` de estado desconhecido. Apagar, reaproveitar como o gatilho (b), ou manter. Conferir os secrets (`gh secret list`) antes.
+3. **Staging no druska**: o push em `main` hoje também deploya o staging (GitHub App). Decidir se o staging é desligado ou mantido em paralelo.
+4. **Push OU API, nunca os dois** continua valendo: com o gatilho ligado, depois de um push não se chama a API.
+5. O plano de tag-gating (`docs/plans/001-tag-gating-prod.md`) fica superado por esta direção.
 
+## PocketBase: regras que valem
 
-<!-- GSD:profile-start -->
-## Developer Profile
+- **Imagem pinada** (`coollabsio/pocketbase:0.38.2`), nunca `latest`: PB é pré-1.0 e quebra API entre minors. SDK JS `pocketbase@^0.27` casa com o server 0.38.
+- Imagem coollabsio escuta na **8080** e o volume tem que montar em **`/app/pb_data`** (não `/pb/pb_data`, que é do exemplo upstream); fora dali os dados caem na camada efêmera do container.
+- TLS termina no Traefik; PB serve HTTP puro. Healthcheck: `GET /api/health`.
+- **Um único cliente** em `src/lib/pb.js`. `new PocketBase()` em outro lugar diverge o authStore.
+- `pb.autoCancellation(false)` é intencional: com ela ligada, operações paralelas na mesma collection se cancelam e perdem dados em silêncio.
+- Autorização mora nas **API rules** da collection, não em filtro no JS do cliente.
+- Login diário do Alex é um `users` com `role=admin`, não `_superusers`: superuser ignora as API rules e não testa o controle de papel.
+- `subscribe` em `useEffect` sempre com `unsubscribe` no cleanup.
+- Superuser de prod para scripts: `~/.secrets/pb-superuser-prod.env` (exemplo de auth em `docs/ESTADO.md`).
+- Migrations em `deploy/pocketbase/pb_migrations/`, rodar contra **os dois** bancos. Runbook: `deploy/pocketbase/README.md`; backup: `deploy/backup/RUNBOOK.md`.
 
-> Profile not yet configured. Run `/gsd-profile-user` to generate your developer profile.
-> This section is managed by `generate-claude-profile` -- do not edit manually.
-<!-- GSD:profile-end -->
+## GSD
+
+O `.planning/` (milestones v1–v4, até 2026-06) é do GSD. Para trabalho planejado em fases, use `/gsd-quick`, `/gsd-debug` ou `/gsd-execute-phase`.
+
+Este arquivo **não tem marcadores `<!-- GSD:...-start/end -->` de propósito** (removidos em 2026-09-25): com os marcadores, o `generate-claude-md` do GSD substitui o que está entre eles pelo gerado a partir do `.planning/`; sem eles, só anexa seções novas no fim, que dá para apagar. Não recoloque os marcadores.
