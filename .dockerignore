@@ -9,5 +9,4 @@ api/.env
 *.log
 .DS_Store
 README.md
-deploy.sh
 nginx-prompt-factory.conf

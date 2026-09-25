@@ -17,7 +17,6 @@ Welcome to the repository knowledge base. Start with the project overview, then 
 - `BACKLOG.md/`
 - `CLAUDE.md/`
 - `deploy/`
-- `deploy.sh/`
 - `Dockerfile/`
 - `docs/` — Living documentation produced by this tool.
 - `index.html/`

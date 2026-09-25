@@ -53,7 +53,6 @@ ssh alex@druska "docker ps | grep nlcuerhphhsx5colix4qteam"
 ```
 
 - Token: arquivo com o token na linha 1, **`head -1`, nunca `cat`**.
-- `deploy.sh` (scp para `207.180.234.253`/yesbooster) é o deploy antigo, do lado Weuker. **Não usar.**
 
 ## TODO
 
