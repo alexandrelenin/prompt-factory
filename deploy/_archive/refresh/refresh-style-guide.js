@@ -37,10 +37,15 @@ config({ path: join(__dir, '.env') })
 // ─── Config ───────────────────────────────────────────────────────────────────
 
 const DRY_RUN = process.argv.includes('--dry-run')
-const PB_URL = process.env.PB_URL ?? 'https://prompt-factory-pb.readclarito.com'
+const PB_URL = process.env.PB_URL
+if (!PB_URL) {
+  // Sem default de propósito: o único PB vivo é a PROD. Escolha o alvo na linha de comando.
+  console.error('ERRO: defina PB_URL explicitamente (prod = https://prompt-factory-pb.readclarito.com).')
+  process.exit(1)
+}
 
 // Container name for the app (docker cp target). Override via env if needed.
-const CONTAINER_NAME = process.env.CONTAINER_NAME ?? 'nlcuerhphhsx5colix4qteam-222213739139'
+const CONTAINER_NAME = process.env.CONTAINER_NAME // sem default: o antigo era o container de STAGING do druska
 const CONTAINER_PATH = '/app/competitor-style-guide.json'
 
 // Temp path where the script writes the JSON before docker cp

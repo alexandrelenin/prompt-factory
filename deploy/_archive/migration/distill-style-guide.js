@@ -26,7 +26,12 @@ config({ path: join(dirname(fileURLToPath(import.meta.url)), '.env') })
 
 const __dir = dirname(fileURLToPath(import.meta.url))
 const DRY_RUN = process.argv.includes('--dry-run')
-const PB_URL = process.env.PB_URL ?? 'https://prompt-factory-pb.readclarito.com'
+const PB_URL = process.env.PB_URL
+if (!PB_URL) {
+  // Sem default de propósito: o único PB vivo é a PROD. Escolha o alvo na linha de comando.
+  console.error('ERRO: defina PB_URL explicitamente (prod = https://prompt-factory-pb.readclarito.com).')
+  process.exit(1)
+}
 
 // WR-02: hard caps on OpenAI input to prevent token/cost blowout as the
 // competitor_refs collection grows. Without these, 373+ refs would be sent in a

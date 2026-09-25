@@ -19,7 +19,12 @@ import { randomBytes } from 'node:crypto'
 // ─── Setup ─────────────────────────────────────────────────────────────────────
 
 const DRY_RUN = process.argv.includes('--dry-run')
-const PB_URL = process.env.PB_URL ?? 'https://prompt-factory-pb.readclarito.com'
+const PB_URL = process.env.PB_URL
+if (!PB_URL) {
+  // Sem default de propósito: o único PB vivo é a PROD. Escolha o alvo na linha de comando.
+  console.error('ERRO: defina PB_URL explicitamente (prod = https://prompt-factory-pb.readclarito.com).')
+  process.exit(1)
+}
 
 // Three separate PB clients — each with its own auth state
 const pbSuper = new PocketBase(PB_URL) // superuser — seed + cleanup (bypasses all rules)

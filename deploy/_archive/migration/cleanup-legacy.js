@@ -30,7 +30,12 @@ const DRY_RUN = process.argv.includes('--dry-run')
 // CR-01: destructive writes require an explicit --confirm flag, separate from
 // dry-run. Without --confirm a non-dry run refuses to write (safe-by-default).
 const CONFIRM = process.argv.includes('--confirm')
-const PB_URL = process.env.PB_URL ?? 'https://prompt-factory-pb.readclarito.com'
+const PB_URL = process.env.PB_URL
+if (!PB_URL) {
+  // Sem default de propósito: o único PB vivo é a PROD. Escolha o alvo na linha de comando.
+  console.error('ERRO: defina PB_URL explicitamente (prod = https://prompt-factory-pb.readclarito.com).')
+  process.exit(1)
+}
 
 // CR-01: count assertion. The operator must declare how many legacy personas
 // are expected (EXPECTED_LEGACY_COUNT). If the resolved set differs, the script

@@ -8,7 +8,7 @@
  * Usage:
  *   cd deploy/realtime
  *   PB_ADMIN_EMAIL=... PB_ADMIN_PASSWORD=... PB_FUNC_EMAIL=... PB_FUNC_PASSWORD=... node smoke-test.js [--dry-run]
- *   PB_URL defaults to https://prompt-factory-pb.readclarito.com
+ *   PB_URL é obrigatório (sem default): prod = https://prompt-factory-pb.readclarito.com
  */
 
 import PocketBase from 'pocketbase'
@@ -22,7 +22,12 @@ globalThis.EventSource = globalThis.EventSource ?? EventSource
 // ─── Setup ─────────────────────────────────────────────────────────────────────
 
 const DRY_RUN = process.argv.includes('--dry-run')
-const PB_URL = process.env.PB_URL ?? 'https://prompt-factory-pb.readclarito.com'
+const PB_URL = process.env.PB_URL
+if (!PB_URL) {
+  // Sem default de propósito: o único PB vivo é a PROD. Escolha o alvo na linha de comando.
+  console.error('ERRO: defina PB_URL explicitamente (prod = https://prompt-factory-pb.readclarito.com).')
+  process.exit(1)
+}
 
 // Two separate PB clients — each with its own auth state and EventSource
 const pbAdmin = new PocketBase(PB_URL) // admin role — subscriber A + creator
