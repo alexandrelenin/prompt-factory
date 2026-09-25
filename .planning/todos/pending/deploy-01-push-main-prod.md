@@ -56,6 +56,13 @@ regenerados em 2026-07-15, então o token do secret pode estar morto.
   `staging-prompt-factory.readclarito.com` e `staging-prompt-factory-pb.readclarito.com` do
   `~/.cloudflared/config.yml` (backup antes; **`docker restart druska-tunnel`, nunca `kill -s HUP`**)
   e os registros DNS na Cloudflare.
+  - O mesmo `config.yml` ainda tem as regras **mortas** de `prompt-factory.institutosintonia.com.br`
+    e `pb.institutosintonia.com.br` (linhas ~50-58 em 2026-09-25; o domínio `institutosintonia` foi
+    para o Contabo). Saem junto, no mesmo restart.
+  - Volume órfão `pb-promptfactory-data` (sem prefixo de uuid, criado 2026-06-10, **vazio**, nenhum
+    container usa). Pode ser removido; o do staging é `s85n1n1l759rw79ochoq813f-pb-promptfactory-data`.
+  - Env `OPENCODE_API_KEY` existe **só** no app de staging (provider Zen antigo; a prod usa
+    `OPENCODE_GO_API_KEY`). Não foi resgatada; morre com o app.
 - Antes de apagar o PB de staging: decidir se vira a base do PB local de dev (§4, decisão pendente);
   se sim, tirar um backup dele.
 - Prova de que o push não deploya mais o druska: após o push de teste do §6, nenhuma linha nova em
@@ -129,6 +136,20 @@ Crontab de `alex@druska` (horários em hora local do druska, EDT):
    `~/pb-promptfactory/`, `~/.secrets/pb-promptfactory-superuser*`, `~/.ssh/id_ed25519_artur`
    (e a pubkey dele no `authorized_keys` do artur-1). As units `pf-*.service/timer` do repo nunca
    foram instaladas (não há timers `pf-*` no druska).
+   Também `~/.pf-pb-superuser-staging` (credencial do PB de staging; a cópia local é
+   `~/.secrets/pb-superuser-staging.env`) e os `*.bak_20260823` de `~/pb-promptfactory/`.
+   Inventário de 2026-09-25: fora de `~/pb-promptfactory/` não há nada do prompt-factory no druska
+   (nem em `/opt`, `/srv`, systemd), exceto as menções em `~/fonte-viewer/docs/` (outro projeto).
+
+6. **O que ainda cita o druska no repo, fora de `deploy/backup/`** (inventário 2026-09-25):
+   - `CLAUDE.md` (Ambientes, Deploy): comandos de staging. Sai no checklist do §6.
+   - `deploy/pocketbase/README.md`: o corpo é o bootstrap de 2026-05 feito no druska. Tem aviso no
+     topo; reescrever os passos para o Contabo (ou para o PB local do §4) quando a migração fechar.
+   - `scripts/pf3_pb.py` (`SAFE_HOSTS`) e `scripts/prova-companion-role.mjs` tratam o host `druska`
+     como alvo seguro (não-prod, escreve sem confirmação). Tirar `druska` da lista junto com o staging.
+   - `scripts/provision-image-collections.py` e `scripts/import-image-catalog.py`: só comentário.
+   - Nenhum script de `deploy/` (fora de `backup/`) chama host do druska. Os scripts Node de
+     `deploy/` passaram a **exigir `PB_URL`** (sem default para a prod).
 
 ## 6. Checklist de verificação pós-migração
 
