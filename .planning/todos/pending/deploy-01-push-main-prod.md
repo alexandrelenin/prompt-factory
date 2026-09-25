@@ -118,7 +118,13 @@ Crontab de `alex@druska` (horários em hora local do druska, EDT):
    `/app/competitor-style-guide.json`, que vem do `src/lib/competitor-style-guide.json` da imagem
    (`Dockerfile`); `docker cp` + restart se perde no próximo deploy. Caminho coerente com o fluxo
    novo: gerar localmente (ou em CI) e **commitar o JSON** → push → deploy. Credenciais: superuser
-   de prod novo (`~/.secrets/pb-superuser-prod.env`), `OPENAI_API_KEY`.
+   de prod novo (`~/.secrets/pb-superuser-prod.env`), `OPENAI_API_KEY` (já está local em
+   `~/.secrets/prompt-factory-api.env`, mesmo valor do `.env` do druska, conferido por hash).
+   - **Requisito da versão nova: o JSON vai commitado em `src/lib/competitor-style-guide.json`.**
+     Sem `docker cp`, sem container-alvo, sem cron no druska.
+   - O código antigo foi **arquivado e marcado como aposentado** em `deploy/_archive/refresh/`
+     (2026-09-25). Histórico: 1 `PASS` em 2026-06-12 (no staging), `FAIL` nas 15 semanas seguintes.
+     Serve de base (prompt, caps WR-02, validação de chaves), não de modelo de entrega.
 5. **Desinstalar do druska** só depois do substituto ter um PASS: as 3 linhas do crontab,
    `~/pb-promptfactory/`, `~/.secrets/pb-promptfactory-superuser*`, `~/.ssh/id_ed25519_artur`
    (e a pubkey dele no `authorized_keys` do artur-1). As units `pf-*.service/timer` do repo nunca
@@ -147,5 +153,5 @@ Crontab de `alex@druska` (horários em hora local do druska, EDT):
 - `deploy/backup/pf-backup-offsite.service` e `.timer` (nunca instalados; druska → artur-1).
 - `deploy/backup/cron-backup.sh` (se o §5.2 aposentar).
 - `deploy/backup/offsite-rsync.sh` (substituído pelo pull do artur-1).
-- `deploy/refresh/pf-refresh-style-guide.service/.timer` (nunca instalados) e, conforme o §5.4,
-  o resto de `deploy/refresh/`.
+- ~~`deploy/refresh/`~~: já arquivado em `deploy/_archive/refresh/` (2026-09-25), README marcado
+  como aposentado. Apagar de vez depois do redesenho do §5.4, se ninguém mais precisar.

@@ -1,11 +1,29 @@
-# deploy/refresh — REF-01: Weekly Style-Guide Refresh
+# deploy/_archive/refresh — REF-01: refresh semanal do style-guide (APOSENTADO)
 
-> **Estado (2026-09-25): QUEBRADO desde 2026-06-14 e mal-direcionado.** No druska o cron roda
-> domingo 05:00 (hora local) e falha na autenticação toda semana: o `.env` instalado ainda aponta
-> `PB_URL` para o domínio morto `pb.institutosintonia.com.br`. Mesmo consertado, o `docker cp` vai
-> para o container do **staging** (`nlcuerhphhsx5colix4qteam-…`, com sufixo velho no `.env`), nunca
-> para a prod, e qualquer deploy sobrescreve o arquivo com o `src/lib/competitor-style-guide.json`
-> da imagem (ver `Dockerfile`). O redesenho está no TODO-DEPLOY-01 (`CLAUDE.md`).
+> **APOSENTADO em 2026-09-25. Não reinstale este código.** Fica aqui só como referência para o
+> redesenho (TODO-DEPLOY-01 §5.4, `.planning/todos/pending/deploy-01-push-main-prod.md`).
+>
+> **Por que nunca teve efeito em prod:** o app lê `/app/competitor-style-guide.json`, que vem do
+> `src/lib/competitor-style-guide.json` embutido na imagem (`Dockerfile`). Este script fazia
+> `docker cp` + restart num container, e o próximo deploy sobrescrevia tudo. Pior: o `docker cp`
+> mirava o container do **staging** no druska (`nlcuerhphhsx5colix4qteam-222213739139`, sufixo que
+> nem existe mais), nunca a prod.
+>
+> **Histórico real, lido do `refresh.log` do druska em 2026-09-25:** um único `PASS`
+> (2026-06-12 22:34Z, 373 refs, US$ 0,0009, `docker cp` no staging) e `FAIL` de autenticação em
+> todas as 15 execuções semanais de 2026-06-14 a 2026-09-20: o `.env` instalado ainda apontava
+> `PB_URL` para o domínio morto `pb.institutosintonia.com.br`.
+>
+> **Instalado no druska** (a desinstalar no TODO-DEPLOY-01 §5.5): crontab `0 5 * * 0` →
+> `~/pb-promptfactory/refresh/refresh-style-guide.js`, com `.env` local (`PB_URL`, `PB_EMAIL`,
+> `PB_PASSWORD`, `OPENAI_API_KEY`, `CONTAINER_NAME`, `APP_URL`). A cópia instalada é mais velha que
+> esta (default de `PB_URL` ainda no domínio morto). O `package-lock.json` desta pasta veio de lá.
+> As units `pf-refresh-style-guide.service/.timer` nunca foram instaladas.
+>
+> **O que a versão nova tem que fazer:** gerar o JSON localmente (ou em CI) e **commitar
+> `src/lib/competitor-style-guide.json` no repo** → push → deploy. Nada de `docker cp`.
+>
+> O texto abaixo é o original (2026-06) e descreve o desenho antigo.
 
 ## What it does
 
