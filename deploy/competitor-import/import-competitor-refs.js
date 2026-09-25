@@ -23,7 +23,7 @@ import { dirname, join } from 'node:path'
 
 const __dir = dirname(fileURLToPath(import.meta.url))
 const DRY_RUN = process.argv.includes('--dry-run')
-const PB_URL = process.env.PB_URL ?? 'https://pb.institutosintonia.com.br'
+const PB_URL = process.env.PB_URL ?? 'https://prompt-factory-pb.readclarito.com'
 
 const pb = new PocketBase(PB_URL)
 pb.autoCancellation(false) // Critical: prevents autocancellation in sequential import loops

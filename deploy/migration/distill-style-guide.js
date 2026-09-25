@@ -26,7 +26,7 @@ config({ path: join(dirname(fileURLToPath(import.meta.url)), '.env') })
 
 const __dir = dirname(fileURLToPath(import.meta.url))
 const DRY_RUN = process.argv.includes('--dry-run')
-const PB_URL = process.env.PB_URL ?? 'https://pb.institutosintonia.com.br'
+const PB_URL = process.env.PB_URL ?? 'https://prompt-factory-pb.readclarito.com'
 
 // WR-02: hard caps on OpenAI input to prevent token/cost blowout as the
 // competitor_refs collection grows. Without these, 373+ refs would be sent in a

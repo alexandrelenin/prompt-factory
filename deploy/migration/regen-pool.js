@@ -35,8 +35,8 @@ const DRY_RUN = process.argv.includes('--dry-run')
 // CR-02: Phase 3 is destructive (retires legacy scenarios/outfits/speeches).
 // A real run requires --confirm, separate from --dry-run (safe-by-default).
 const CONFIRM = process.argv.includes('--confirm')
-const PB_URL = process.env.PB_URL ?? 'https://pb.institutosintonia.com.br'
-const APP_URL = process.env.APP_URL ?? 'https://prompt-factory.institutosintonia.com.br'
+const PB_URL = process.env.PB_URL ?? 'https://prompt-factory-pb.readclarito.com'
+const APP_URL = process.env.APP_URL ?? 'https://prompt-factory.readclarito.com'
 
 // CR-02: count-assertion guards for Phase 3 legacy retirement. The operator
 // declares how many legacy records are expected per collection; if the resolved

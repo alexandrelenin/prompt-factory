@@ -37,7 +37,7 @@ config({ path: join(__dir, '.env') })
 // ─── Config ───────────────────────────────────────────────────────────────────
 
 const DRY_RUN = process.argv.includes('--dry-run')
-const PB_URL = process.env.PB_URL ?? 'https://pb.institutosintonia.com.br'
+const PB_URL = process.env.PB_URL ?? 'https://prompt-factory-pb.readclarito.com'
 
 // Container name for the app (docker cp target). Override via env if needed.
 const CONTAINER_NAME = process.env.CONTAINER_NAME ?? 'nlcuerhphhsx5colix4qteam-222213739139'

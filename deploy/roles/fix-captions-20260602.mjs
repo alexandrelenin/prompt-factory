@@ -11,7 +11,7 @@ import { writeFileSync } from 'node:fs'
 
 const DRY = process.argv.includes('--dry')
 const PB_URL = process.env.PB_URL
-const API_URL = 'https://prompt-factory.institutosintonia.com.br'
+const API_URL = 'https://prompt-factory.readclarito.com'
 const MARKER = '**📱 LEGENDA PARA O REELS:**'
 const PLACEHOLDER_START = '[Legenda gerada com IA'
 const PROD_FROM = '2026-06-02 00:00:00'

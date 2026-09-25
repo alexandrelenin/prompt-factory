@@ -19,8 +19,16 @@
 >   Último PASS: 2026-08-28 (`pb_daily_20260828_073001.zip`). Logs:
 >   `~/pb-promptfactory/backups/backup-pb.log` e `offsite-rsync.log` no druska.
 > - O off-host **está agendado** (crontab do druska), ao contrário do que a seção B-04 abaixo diz.
-> - As cópias instaladas no druska (`~/pb-promptfactory/bin/`, `~/pb-promptfactory/backup/`) já usam
->   `prompt-factory-pb.readclarito.com`; as deste repo (`deploy/backup/*.sh`) ainda têm o domínio morto.
+> - **Causa da falha (diagnosticada 2026-09-25):** a senha do superuser de prod foi trocada em
+>   **2026-08-28 14:24Z** (`_superusers.updated`; mesmo instante de `~/.secrets/pb-superuser-prod.env`,
+>   que tem a senha nova e bate com o hash). O arquivo do druska `~/.secrets/pb-promptfactory-superuser`
+>   ficou com a senha antiga — **não bate com o hash atual**. Domínio e e-mail estão certos.
+> - Último off-host no artur-1: `~/backups/prompt-factory/daily/pb_daily_20260828_073001.zip`.
+> - `deploy/backup/cron-backup.sh` e `offsite-rsync.sh` deste repo foram sincronizados com as cópias
+>   instaladas no druska (domínio `prompt-factory-pb.readclarito.com` + `trap ERR`). O `drill-restore.sh`
+>   do druska está **mais velho** que o do repo (sem o fix CR-02) e o do repo ainda procura o container
+>   pelo uuid do **staging** (`s85n1n1l759rw79ochoq813f`) — ver TODO-DEPLOY-01.
+> - O druska vai deixar de ser staging (TODO-DEPLOY-01): estes crons **saem de lá**. Plano no TODO.
 
 ---
 

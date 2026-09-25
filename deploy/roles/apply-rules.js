@@ -3,7 +3,7 @@ import { RULES } from './rules.js'
 
 const DRY_RUN = process.argv.includes('--dry-run')
 
-const PB_URL = process.env.PB_URL ?? 'https://pb.institutosintonia.com.br'
+const PB_URL = process.env.PB_URL ?? 'https://prompt-factory-pb.readclarito.com'
 
 const pb = new PocketBase(PB_URL)
 pb.autoCancellation(false)

@@ -1,5 +1,15 @@
 # PocketBase deploy — prompt-factory-db
 
+> **Estado atual (2026-09-25) — ler antes do resto.** Este README foi escrito em 2026-05, quando o PB
+> de prod morava no **druska** atrás do domínio `pb.institutosintonia.com.br`. Hoje:
+> - **Prod:** Contabo, app Coolify `liz97qc5hfu9gnvm12fk4qtd`, `https://prompt-factory-pb.readclarito.com`.
+> - **Staging:** druska, `s85n1n1l759rw79ochoq813f`, `https://staging-prompt-factory-pb.readclarito.com`
+>   (a aposentar, ver TODO-DEPLOY-01 no `CLAUDE.md`).
+> - `pb.institutosintonia.com.br` está **morto (503)**. As seções "Bind Subdomain" e "Why no subdomain
+>   yet" abaixo são **histórico** do bootstrap e mantêm o domínio antigo de propósito.
+> - Os scripts de `deploy/` usam `prompt-factory-pb.readclarito.com` como default de `PB_URL`, ou seja,
+>   **rodar sem `PB_URL` = rodar contra prod**.
+
 This directory is the deploy + runbook source-of-truth for the PocketBase instance that backs
 prompt-factory-db (per D-12). All deploy parameters, bootstrap steps, and acceptance checks
 live here, version-controlled alongside the code they describe.
@@ -624,7 +634,7 @@ the phase summary.
 
 3. Run the full suite against the public URL:
    ```bash
-   PB_URL=https://pb.institutosintonia.com.br \
+   PB_URL=https://prompt-factory-pb.readclarito.com \
      PB_SUPERUSER_EMAIL='<email-from-1Password>' \
      PB_SUPERUSER_PASSWORD='<password-from-1Password>' \
      PB_CONTAINER_ID="$CTR" \

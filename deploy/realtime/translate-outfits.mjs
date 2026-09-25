@@ -16,7 +16,7 @@ import PocketBase from 'pocketbase'
 import { writeFileSync } from 'fs'
 
 const DRY = process.argv.includes('--dry-run')
-const PB_URL = process.env.PB_URL ?? 'https://pb.institutosintonia.com.br'
+const PB_URL = process.env.PB_URL ?? 'https://prompt-factory-pb.readclarito.com'
 const KEY = process.env.OPENAI_API_KEY
 const EMAIL = process.env.PB_EMAIL
 const PASSWORD = process.env.PB_PASSWORD

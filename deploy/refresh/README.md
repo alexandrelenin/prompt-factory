@@ -1,5 +1,12 @@
 # deploy/refresh — REF-01: Weekly Style-Guide Refresh
 
+> **Estado (2026-09-25): QUEBRADO desde 2026-06-14 e mal-direcionado.** No druska o cron roda
+> domingo 05:00 (hora local) e falha na autenticação toda semana: o `.env` instalado ainda aponta
+> `PB_URL` para o domínio morto `pb.institutosintonia.com.br`. Mesmo consertado, o `docker cp` vai
+> para o container do **staging** (`nlcuerhphhsx5colix4qteam-…`, com sufixo velho no `.env`), nunca
+> para a prod, e qualquer deploy sobrescreve o arquivo com o `src/lib/competitor-style-guide.json`
+> da imagem (ver `Dockerfile`). O redesenho está no TODO-DEPLOY-01 (`CLAUDE.md`).
+
 ## What it does
 
 A weekly cron job on druska that regenerates `competitor-style-guide.json` from the
@@ -60,7 +67,7 @@ ssh druska "cd /home/alex/pb-promptfactory/refresh && npm install"
 
 # 3. Create the .env file (NOT committed — contains secrets)
 ssh druska "cat > /home/alex/pb-promptfactory/refresh/.env" <<'EOF'
-PB_URL=https://pb.institutosintonia.com.br
+PB_URL=https://prompt-factory-pb.readclarito.com
 PB_EMAIL=<superuser-email>
 PB_PASSWORD=<superuser-password-from-~/.secrets/pb-promptfactory-superuser>
 OPENAI_API_KEY=<key>
@@ -98,7 +105,7 @@ systemctl status pf-refresh-style-guide.service
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `PB_URL` | No | PocketBase URL (default: https://pb.institutosintonia.com.br) |
+| `PB_URL` | No | PocketBase URL (default: https://prompt-factory-pb.readclarito.com) |
 | `PB_EMAIL` | Yes | Superuser email (D-09: server-to-server, not user JWT) |
 | `PB_PASSWORD` | Yes | Superuser password |
 | `OPENAI_API_KEY` | Yes | OpenAI API key |

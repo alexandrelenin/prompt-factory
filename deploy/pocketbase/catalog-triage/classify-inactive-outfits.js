@@ -27,7 +27,7 @@ import { dirname, join } from 'path'
 
 const __dir = dirname(fileURLToPath(import.meta.url))
 
-const PB_URL = process.env.PB_URL ?? 'https://pb.institutosintonia.com.br'
+const PB_URL = process.env.PB_URL ?? 'https://prompt-factory-pb.readclarito.com'
 const EMAIL = process.env.PB_ADMIN_EMAIL
 const PASSWORD = process.env.PB_ADMIN_PASSWORD
 

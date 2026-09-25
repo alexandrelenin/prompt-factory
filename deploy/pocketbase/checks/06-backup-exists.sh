@@ -6,7 +6,7 @@
 # Default threshold: 2 days (allows 1 day of cron + tolerance).
 #
 # Usage:
-#   PB_URL=https://pb.institutosintonia.com.br \
+#   PB_URL=https://prompt-factory-pb.readclarito.com \
 #     PB_SUPERUSER_EMAIL='<email>' \
 #     PB_SUPERUSER_PASSWORD='<password>' \
 #     bash checks/06-backup-exists.sh [base_url]

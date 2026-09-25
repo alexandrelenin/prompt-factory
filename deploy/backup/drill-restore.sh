@@ -30,7 +30,7 @@ set -euo pipefail
 # Configuration
 # ---------------------------------------------------------------------------
 
-PROD_URL="https://pb.institutosintonia.com.br"
+PROD_URL="https://prompt-factory-pb.readclarito.com"
 PROD_EMAIL="alexandre.lenin@gmail.com"
 PB_PASSWORD_FILE="${HOME}/.secrets/pb-promptfactory-superuser"
 

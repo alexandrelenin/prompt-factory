@@ -13,7 +13,7 @@
 #                                    perturb earlier results
 #
 # Usage:
-#   PB_URL=https://pb.institutosintonia.com.br \
+#   PB_URL=https://prompt-factory-pb.readclarito.com \
 #     PB_SUPERUSER_EMAIL='<email>' \
 #     PB_SUPERUSER_PASSWORD='<password>' \
 #     PB_CONTAINER_ID="$CTR" \

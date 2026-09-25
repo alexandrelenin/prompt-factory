@@ -25,7 +25,7 @@ const __dir = dirname(fileURLToPath(import.meta.url))
 const DRY = process.argv.includes('--dry-run')
 const VALID_DRESS = ['casual', 'smart-casual', 'formal', 'black-tie']
 
-const PB_URL = process.env.PB_URL ?? 'https://pb.institutosintonia.com.br'
+const PB_URL = process.env.PB_URL ?? 'https://prompt-factory-pb.readclarito.com'
 const EMAIL = process.env.PB_ADMIN_EMAIL
 const PASSWORD = process.env.PB_ADMIN_PASSWORD
 if (!EMAIL || !PASSWORD) { console.error('Missing env: PB_ADMIN_EMAIL, PB_ADMIN_PASSWORD'); process.exit(1) }

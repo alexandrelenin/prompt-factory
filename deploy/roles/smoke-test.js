@@ -19,7 +19,7 @@ import { randomBytes } from 'node:crypto'
 // ─── Setup ─────────────────────────────────────────────────────────────────────
 
 const DRY_RUN = process.argv.includes('--dry-run')
-const PB_URL = process.env.PB_URL ?? 'https://pb.institutosintonia.com.br'
+const PB_URL = process.env.PB_URL ?? 'https://prompt-factory-pb.readclarito.com'
 
 // Three separate PB clients — each with its own auth state
 const pbSuper = new PocketBase(PB_URL) // superuser — seed + cleanup (bypasses all rules)

@@ -27,7 +27,7 @@ const DRY = process.argv.includes('--dry-run')
 const VALID_ARCHETYPES = ['rancheiro','magnata','capitao','medico','vinhateiro','escritor','bombeiro','chef','musico','carpinteiro','arquiteto']
 const VALID_TOD = ['sunrise','morning','midday','afternoon','sunset','dusk','golden hour','twilight','early evening','evening','night']
 
-const PB_URL = process.env.PB_URL ?? 'https://pb.institutosintonia.com.br'
+const PB_URL = process.env.PB_URL ?? 'https://prompt-factory-pb.readclarito.com'
 const EMAIL = process.env.PB_ADMIN_EMAIL
 const PASSWORD = process.env.PB_ADMIN_PASSWORD
 if (!EMAIL || !PASSWORD) { console.error('Missing env: PB_ADMIN_EMAIL, PB_ADMIN_PASSWORD'); process.exit(1) }

@@ -33,7 +33,7 @@
 
 set -euo pipefail
 
-PB_URL="https://pb.institutosintonia.com.br"
+PB_URL="https://prompt-factory-pb.readclarito.com"
 PB_EMAIL="alexandre.lenin@gmail.com"
 PB_PASSWORD_FILE="${HOME}/.secrets/pb-promptfactory-superuser"
 LOG_DIR="${HOME}/pb-promptfactory/backups"
@@ -42,6 +42,16 @@ TIMESTAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 # Ensure log dir exists
 mkdir -p "$LOG_DIR"
+
+# ── Rede de segurança contra morte silenciosa ────────────────────────────────
+# Em 2026-08-23 descobriu-se que este script vinha morrendo há 32 dias SEM ESCREVER
+# UMA LINHA: com `set -euo pipefail`, a atribuição `TOKEN=$(curl -sf ... | ...)` aborta
+# o script quando o curl falha — ANTES do `if [ -z "$TOKEN" ]` que existia justamente
+# para logar isso. O tratamento estava escrito e era inalcançável.
+# Duas defesas: o `|| TOKEN=""` na atribuição (abaixo), e este trap, para que o PRÓXIMO
+# motivo de falha, qualquer que seja, deixe rastro em vez de sumir.
+trap 'c=$?; if [ $c -ne 0 ]; then echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) FAIL saida inesperada (codigo $c, linha $LINENO) — script abortado por set -e" >> "${LOG_DIR}/backup-pb.log"; fi' ERR
+
 
 # Validate password file exists
 if [ ! -f "$PB_PASSWORD_FILE" ]; then
@@ -53,7 +63,7 @@ fi
 TOKEN=$(curl -sf -X POST "${PB_URL}/api/collections/_superusers/auth-with-password" \
   -H 'Content-Type: application/json' \
   -d "{\"identity\":\"${PB_EMAIL}\",\"password\":\"$(cat "${PB_PASSWORD_FILE}")\"}" \
-  | grep -oE '"token":"[^"]+"' | head -1 | cut -d'"' -f4)
+  | grep -oE '"token":"[^"]+"' | head -1 | cut -d'"' -f4) || TOKEN=""
 
 if [ -z "$TOKEN" ]; then
   echo "${TIMESTAMP} FAIL authentication failed — check ${PB_PASSWORD_FILE}" | tee -a "${LOG_DIR}/backup-pb.log"

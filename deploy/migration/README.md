@@ -55,7 +55,7 @@ PB_EMAIL=alexandre.lenin@gmail.com PB_PASSWORD=<password> node migrate.js
 |----------|----------|---------|-------------|
 | `PB_EMAIL` | yes | — | Email of the alex user in PocketBase |
 | `PB_PASSWORD` | yes | — | Password of the alex user |
-| `PB_URL` | no | `https://pb.institutosintonia.com.br` | Override PB base URL |
+| `PB_URL` | no | `https://prompt-factory-pb.readclarito.com` | Override PB base URL |
 
 ## Audit logs
 
