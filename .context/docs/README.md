@@ -20,7 +20,6 @@ Welcome to the repository knowledge base. Start with the project overview, then 
 - `Dockerfile/`
 - `docs/` — Living documentation produced by this tool.
 - `index.html/`
-- `nginx-prompt-factory.conf/`
 - `package-lock.json/`
 - `package.json/`
 - `postcss.config.js/`

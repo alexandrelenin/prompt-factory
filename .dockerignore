@@ -9,4 +9,3 @@ api/.env
 *.log
 .DS_Store
 README.md
-nginx-prompt-factory.conf
