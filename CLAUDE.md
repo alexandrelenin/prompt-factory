@@ -56,15 +56,21 @@ ssh alex@druska "docker ps | grep nlcuerhphhsx5colix4qteam"
 
 ## TODO
 
-### TODO-DEPLOY-01: push em `main` = deploy em prod
+### TODO-DEPLOY-01: dev (local) → prod, aposentando o druska
 
-Decisão do Alex (2026-09-25), **não implementada**. Detalhe e checklist: `.planning/todos/pending/deploy-01-push-main-prod.md`. Decidir:
+Decisão do Alex (2026-09-25), **não implementada**: parar de usar o druska como staging; fluxo passa a ser dev local → push em `main` → deploy em prod. Plano completo e checklist: **`.planning/todos/pending/deploy-01-push-main-prod.md`**. Resumo:
 
-1. **Gatilho da prod.** (a) GitHub App/webhook do Coolify do **Contabo** apontando para o app `marv90lu59ix8894wbjzqaqe`; ou (b) GitHub Action no push de `main` chamando a API do Contabo (o mesmo `curl` acima).
-2. **`.github/workflows/release.yml`**: hoje dispara deploy de prod em todo push de tag `v*`, com secrets `COOLIFY_CONTABO_TOKEN`/`COOLIFY_CONTABO_URL`/`COOLIFY_PROMPTFACTORY_UUID` de estado desconhecido. Apagar, reaproveitar como o gatilho (b), ou manter. Conferir os secrets (`gh secret list`) antes.
-3. **Staging no druska**: o push em `main` hoje também deploya o staging (GitHub App). Decidir se o staging é desligado ou mantido em paralelo.
-4. **Push OU API, nunca os dois** continua valendo: com o gatilho ligado, depois de um push não se chama a API.
-5. O plano de tag-gating (`docs/plans/001-tag-gating-prod.md`) fica superado por esta direção.
+1. **Gatilho da prod**: (a) GitHub App/webhook do Coolify do Contabo no app `marv90lu59ix8894wbjzqaqe`; ou (b) GitHub Action no push de `main` chamando a API do Contabo.
+2. **`release.yml`**: hoje tag `v*` = deploy de prod. Reaproveitar como (b) ou apagar. Secrets `COOLIFY_CONTABO_*` em estado desconhecido.
+3. **Aposentar o staging do druska** (`nlcuerhphhsx5colix4qteam` + PB `s85n1n1l759rw79ochoq813f`): desligar primeiro o gatilho (GitHub App/auto-deploy), depois parar os apps, tirar as regras do túnel e o DNS.
+4. **Dev local contra qual PB: DECISÃO PENDENTE** (PB local com seed vs. PB de prod).
+5. **Tirar os crons do druska** (backup, off-site, refresh-style-guide). Estão falhando:
+   - backup/off-site desde 2026-08-29: a senha do superuser de prod mudou em 2026-08-28 14:24Z e `~/.secrets/pb-promptfactory-superuser` do druska ficou com a antiga;
+   - refresh desde 2026-06-14: `.env` instalado aponta para o domínio morto, e o `docker cp` vai para o container de staging, nunca para a prod.
+   - Recomendação: **artur-1 puxa os `@auto_pb_backup_*.zip` do Contabo por rsync/SSH** (sem senha de PB), aposentar o `cron-backup.sh`, reescrever o `drill-restore.sh` (hoje procura o container pelo uuid do staging) para rodar no artur-1.
+6. **Checklist pós-migração** no arquivo do TODO.
+
+**Push OU API, nunca os dois** continua valendo depois da migração. O plano de tag-gating (`docs/plans/001-tag-gating-prod.md`) fica superado.
 
 ## PocketBase: regras que valem
 
