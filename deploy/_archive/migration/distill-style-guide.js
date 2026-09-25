@@ -9,8 +9,8 @@
  * temperature=0.3 for deterministic distillation.
  *
  * Usage:
- *   cd deploy/migration && node distill-style-guide.js --dry-run   (no OpenAI call)
- *   cd deploy/migration && node distill-style-guide.js              (real run, ~$0.01)
+ *   cd deploy/_archive/migration && node distill-style-guide.js --dry-run   (no OpenAI call)
+ *   cd deploy/_archive/migration && node distill-style-guide.js              (real run, ~$0.01)
  */
 
 import PocketBase from 'pocketbase'
@@ -59,9 +59,9 @@ const openai = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPE
 
 // ─── Output path ──────────────────────────────────────────────────────────────
 
-// The prompt-factory repo is a sibling of prompt-factory-db
-// deploy/migration/ → deploy/ → prompt-factory-db/ → projects/ → prompt-factory/
-const APP_LIB_DIR = join(__dir, '../../../prompt-factory/src/lib')
+// Escrito quando isto morava no repo irmão prompt-factory-db. Hoje o deploy/ está dentro do
+// próprio repo: deploy/_archive/migration/ → deploy/_archive/ → deploy/ → raiz → src/lib
+const APP_LIB_DIR = join(__dir, '../../../src/lib')
 const OUTPUT_PATH = join(APP_LIB_DIR, 'competitor-style-guide.json')
 
 // ─── System prompt (D-08: extract structural patterns only) ──────────────────

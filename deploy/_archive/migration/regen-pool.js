@@ -15,7 +15,7 @@
  *   - pb.autoCancellation(false) + requestKey:null on every create/update (Pitfall 2)
  *
  * Usage:
- *   cd deploy/migration
+ *   cd deploy/_archive/migration
  *   node regen-pool.js --dry-run    # preview all 3 phases
  *   node regen-pool.js              # real run (~5-15 min)
  */

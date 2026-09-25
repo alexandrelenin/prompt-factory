@@ -24,12 +24,12 @@ keys.forEach(k => {
 console.log(JSON.stringify(snapshot, null, 2))
 ```
 
-Copy the output and save it to `deploy/migration/snapshot-alex.json`.
+Copy the output and save it to `deploy/_archive/migration/snapshot-alex.json`.
 
 ## Step 2 — Install dependencies
 
 ```bash
-cd deploy/migration
+cd deploy/_archive/migration
 npm install
 ```
 
@@ -60,7 +60,7 @@ PB_EMAIL=alexandre.lenin@gmail.com PB_PASSWORD=<password> node migrate.js
 ## Audit logs
 
 After every run (real or dry-run), a file `migration-log-<timestamp>.json` is written
-to `deploy/migration/`. It records per-collection source/imported/skipped counts,
+to `deploy/_archive/migration/`. It records per-collection source/imported/skipped counts,
 any skipped generated_prompts with their unresolved refs, and the run timestamp.
 
 ## Import order

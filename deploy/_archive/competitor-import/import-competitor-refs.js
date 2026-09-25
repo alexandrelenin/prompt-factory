@@ -8,7 +8,7 @@
  * skip already-imported records without error.
  *
  * Usage:
- *   cd deploy/competitor-import && npm install
+ *   cd deploy/_archive/competitor-import && npm install
  *   PB_EMAIL=... PB_PASSWORD=... node import-competitor-refs.js --dry-run
  *   PB_EMAIL=... PB_PASSWORD=... node import-competitor-refs.js
  */

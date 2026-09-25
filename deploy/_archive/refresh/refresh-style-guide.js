@@ -13,8 +13,8 @@
  * D-12: generated_at + ref count logged on every run (PASS/FAIL).
  *
  * Usage:
- *   cd deploy/refresh && node refresh-style-guide.js --dry-run   (no OpenAI call)
- *   cd deploy/refresh && node refresh-style-guide.js              (real run, ~$0.01)
+ *   cd deploy/_archive/refresh && node refresh-style-guide.js --dry-run   (no OpenAI call)
+ *   cd deploy/_archive/refresh && node refresh-style-guide.js              (real run, ~$0.01)
  *
  * Propagation mechanism (b): writes JSON to /tmp, then:
  *   docker cp /tmp/competitor-style-guide.json <CONTAINER_NAME>:/app/competitor-style-guide.json
@@ -79,7 +79,7 @@ pb.autoCancellation(false) // Critical: prevents autocancellation in getFullList
 
 if (!process.env.OPENAI_API_KEY && !DRY_RUN) {
   log('ERROR: OPENAI_API_KEY environment variable is required.')
-  log('Set it in deploy/refresh/.env or export it before running.')
+  log('Set it in deploy/_archive/refresh/.env or export it before running.')
   process.exit(1)
 }
 
@@ -89,7 +89,7 @@ const openai = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPE
 
 if (!process.env.PB_EMAIL || !process.env.PB_PASSWORD) {
   log('ERROR: PB_EMAIL and PB_PASSWORD environment variables are required.')
-  log('Set them in deploy/refresh/.env')
+  log('Set them in deploy/_archive/refresh/.env')
   process.exit(1)
 }
 

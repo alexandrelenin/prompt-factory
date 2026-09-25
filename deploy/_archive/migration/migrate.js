@@ -11,7 +11,7 @@
  *   - Local JSON audit log per run
  *
  * Usage:
- *   cd deploy/migration && npm install
+ *   cd deploy/_archive/migration && npm install
  *   PB_EMAIL=alex@... PB_PASSWORD=... node migrate.js --dry-run
  *   PB_EMAIL=alex@... PB_PASSWORD=... node migrate.js
  */

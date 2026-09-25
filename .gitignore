@@ -7,12 +7,12 @@ api/.env
 .DS_Store
 
 # deploy/ tooling (from former prompt-factory-db)
-deploy/migration/node_modules/
-deploy/migration/migration-log-*.json
-deploy/migration/cleanup-log-*.json
-deploy/migration/.env
-deploy/pocketbase/catalog-triage/.env
-deploy/competitor-import/import-log-*.json
+deploy/_archive/migration/node_modules/
+deploy/_archive/migration/migration-log-*.json
+deploy/_archive/migration/cleanup-log-*.json
+deploy/_archive/migration/.env
+deploy/_archive/catalog-triage/.env
+deploy/_archive/competitor-import/import-log-*.json
 
 # Playwright CLI artifacts (snapshots/console logs)
 .playwright-cli/

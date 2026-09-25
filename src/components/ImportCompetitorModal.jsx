@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react'
 import { X, Loader2 } from 'lucide-react'
 import pb from '../lib/pb'
 
-// Mesma chave de idempotência do script deploy/competitor-import/import-competitor-refs.js:
+// Mesma chave de idempotência do script deploy/_archive/competitor-import/import-competitor-refs.js:
 // sha256(text) em hex, truncado nos 16 primeiros caracteres. No browser usamos Web Crypto;
 // o TextEncoder usa UTF-8, igual ao Buffer default do Node, então os hashes batem.
 async function sha256Hex16(text) {

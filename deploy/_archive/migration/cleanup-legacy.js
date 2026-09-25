@@ -10,7 +10,7 @@
  * persona_id='' e não mais aparecem no resultado. Segunda execução: 0 atualizações.
  *
  * Usage:
- *   cd deploy/migration
+ *   cd deploy/_archive/migration
  *   node cleanup-legacy.js --dry-run    # preview sem escrever
  *   node cleanup-legacy.js              # execução real
  */

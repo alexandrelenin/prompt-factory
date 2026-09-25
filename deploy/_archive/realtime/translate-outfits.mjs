@@ -3,7 +3,7 @@
  *
  * Por quê: o Veo3 renderiza melhor instrução visual em inglês. Roupas novas já
  * nascem em EN (server.js OUTFIT_SYSTEM_PROMPT). Este script converte as antigas.
- * Reversível: backup em deploy/cleanup/outfits-description-pt-backup.json.
+ * Reversível: backup em deploy/_archive/cleanup/outfits-description-pt-backup.json.
  *
  * Rodar na DRUSKA (onde a OPENAI_API_KEY existe) a partir de deploy/realtime:
  *   OPENAI_API_KEY=sk-... PB_EMAIL=alexandre.lenin@gmail.com PB_PASSWORD=... \
