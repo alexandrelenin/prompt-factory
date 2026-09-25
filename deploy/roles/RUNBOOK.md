@@ -6,7 +6,7 @@ Operações do dia a dia: criar funcionário, entregar senha, desativar acesso, 
 
 ## 1. Criar um novo funcionário
 
-**URL do admin:** `https://pb.institutosintonia.com.br/_/`
+**URL do admin:** `https://prompt-factory-pb.readclarito.com/_/` (prod, Contabo)
 
 1. Acesse `/_/` e faça login como superuser.
 2. No menu lateral, clique em **Collections** → **users**.
@@ -35,7 +35,7 @@ Após criar o registro:
    - **WhatsApp** (mensagem criptografada de ponta a ponta), ou
    - **1Password** (shared item com acesso temporário).
 3. Oriente o funcionário a acessar o app em:
-   **`https://prompt-factory.institutosintonia.com.br/login`**
+   **`https://prompt-factory.readclarito.com/prompt-factory/login`**
 4. Ao fazer login, o funcionário verá apenas as telas de workflow:
    - Dashboard
    - Prompt Generator

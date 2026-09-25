@@ -1,7 +1,26 @@
 # PocketBase Backup + Restore Runbook
 
-**Scope:** prompt-factory PocketBase on druska (`pb.institutosintonia.com.br`)
-**Last updated:** 2026-05-30
+**Scope:** prompt-factory PocketBase de **produção**, no **Contabo** (`https://prompt-factory-pb.readclarito.com`, app Coolify `liz97qc5hfu9gnvm12fk4qtd`)
+**Last updated:** 2026-05-30 (corpo) · 2026-09-25 (banner de estado abaixo)
+
+> **Estado verificado em 2026-09-25 (ler antes do resto):**
+>
+> - **Onde está o PB de prod:** Contabo (`ssh contabo`), volume `liz97qc5hfu9gnvm12fk4qtd-pb-promptfactory-data`
+>   (`/var/lib/docker/volumes/liz97qc5hfu9gnvm12fk4qtd-pb-promptfactory-data/_data/backups/`).
+>   O domínio antigo `pb.institutosintonia.com.br` está **morto (503)**. O PB do druska
+>   (`s85n1n1l759rw79ochoq813f`) hoje é o **staging** (`staging-prompt-factory-pb.readclarito.com`).
+>   O corpo deste runbook foi escrito quando o PB de prod morava no druska; os comandos `docker`
+>   abaixo valem para o host onde o container está (prod = `ssh contabo`).
+> - **Backup nativo do PB (03:00 UTC): funcionando** — `@auto_pb_backup_acme_20260925030000.zip` no volume de prod.
+> - 🔴 **Backup nomeado do host (`cron-backup.sh`, 03:30 UTC) e off-host para o artur-1
+>   (`offsite-rsync.sh`, 04:00) estão FALHANDO desde 2026-08-29.** Os dois rodam pelo crontab do
+>   `alex@druska` contra `prompt-factory-pb.readclarito.com` e morrem em
+>   `FAIL authentication failed — check /home/alex/.secrets/pb-promptfactory-superuser`.
+>   Último PASS: 2026-08-28 (`pb_daily_20260828_073001.zip`). Logs:
+>   `~/pb-promptfactory/backups/backup-pb.log` e `offsite-rsync.log` no druska.
+> - O off-host **está agendado** (crontab do druska), ao contrário do que a seção B-04 abaixo diz.
+> - As cópias instaladas no druska (`~/pb-promptfactory/bin/`, `~/pb-promptfactory/backup/`) já usam
+>   `prompt-factory-pb.readclarito.com`; as deste repo (`deploy/backup/*.sh`) ainda têm o domínio morto.
 
 ---
 
@@ -41,18 +60,19 @@ The 30-minute gap prevents HTTP 400 collisions — PB serializes backup operatio
 | Path | Description |
 |------|-------------|
 | Inside container | `/app/pb_data/backups/` |
-| On host (direct) | `/var/lib/docker/volumes/s85n1n1l759rw79ochoq813f-pb-promptfactory-data/_data/backups/` |
+| On host (direct, prod no Contabo) | `/var/lib/docker/volumes/liz97qc5hfu9gnvm12fk4qtd-pb-promptfactory-data/_data/backups/` |
+| On host (staging no druska) | `/var/lib/docker/volumes/s85n1n1l759rw79ochoq813f-pb-promptfactory-data/_data/backups/` |
 
-Volume name: `s85n1n1l759rw79ochoq813f-pb-promptfactory-data`
+Volume name: prod `liz97qc5hfu9gnvm12fk4qtd-pb-promptfactory-data` · staging `s85n1n1l759rw79ochoq813f-pb-promptfactory-data`
 
 ### List backups
 
 ```bash
-# Via Docker (druska):
+# Via Docker (prod = ssh contabo):
 docker exec <container-id> ls -lh /app/pb_data/backups/
 
 # Via API (requires superuser token):
-curl -sf https://pb.institutosintonia.com.br/api/backups \
+curl -sf https://prompt-factory-pb.readclarito.com/api/backups \
   -H "Authorization: <superuser-token>"
 ```
 
@@ -67,7 +87,7 @@ curl -sf https://pb.institutosintonia.com.br/api/backups \
 
 **To increase auto-retention** (no restart needed):
 ```bash
-PATCH https://pb.institutosintonia.com.br/api/settings
+PATCH https://prompt-factory-pb.readclarito.com/api/settings
 Authorization: <superuser-token>
 Content-Type: application/json
 
@@ -81,7 +101,7 @@ Content-Type: application/json
 Run the automated check (requires env vars — not stored in git):
 
 ```bash
-PB_URL=https://pb.institutosintonia.com.br \
+PB_URL=https://prompt-factory-pb.readclarito.com \
 PB_SUPERUSER_EMAIL=<email> \
 PB_SUPERUSER_PASSWORD=<password-from-secrets-file> \
 bash deploy/pocketbase/checks/06-backup-exists.sh
@@ -97,7 +117,7 @@ Full suite: `bash deploy/pocketbase/checks/run-all.sh` (with all env vars set).
 
 1. Authenticate (get superuser token):
 ```bash
-curl -sf -X POST https://pb.institutosintonia.com.br/api/collections/_superusers/auth-with-password \
+curl -sf -X POST https://prompt-factory-pb.readclarito.com/api/collections/_superusers/auth-with-password \
   -H 'Content-Type: application/json' \
   -d '{"identity":"<email>","password":"<password>"}'
 # → {"token":"<jwt>", ...}
@@ -105,7 +125,7 @@ curl -sf -X POST https://pb.institutosintonia.com.br/api/collections/_superusers
 
 2. Create backup:
 ```bash
-curl -sf -X POST https://pb.institutosintonia.com.br/api/backups \
+curl -sf -X POST https://prompt-factory-pb.readclarito.com/api/backups \
   -H "Authorization: <token>" \
   -H 'Content-Type: application/json' \
   -d '{"name":"manual_YYYYMMDD.zip"}'
@@ -118,7 +138,7 @@ See `deploy/backup/cron-backup.sh` for a working implementation of the auth + tr
 
 ## Restore Procedure (Scratch Container — for Drill or Emergency)
 
-> **NEVER run `/api/backups/{key}/restore` against `pb.institutosintonia.com.br`.**
+> **NEVER run `/api/backups/{key}/restore` against `prompt-factory-pb.readclarito.com`.**
 > That restarts the live process and replaces ALL prod data. Use the scratch procedure below.
 
 ### Automated (recommended):
@@ -194,6 +214,10 @@ bash deploy/backup/drill-restore.sh
 Script is idempotent — cleans up before and after. Requires `docker` access on druska and
 the prod superuser password at `~/.secrets/pb-promptfactory-superuser`.
 
+> ⚠️ (2026-09-25) O script ainda aponta para o domínio morto (`PROD_URL`) e procura o container
+> pelo uuid do druska (`s85n1n1l759rw79ochoq813f`, hoje staging). Para drill contra a prod, ajuste
+> `PROD_URL` para `https://prompt-factory-pb.readclarito.com` e rode no Contabo (container `liz97qc5hfu9gnvm12fk4qtd-*`).
+
 Full output must end with `=== DRILL COMPLETE: PASS ===`.
 
 **Pre-launch gate criteria (all must be true):**
@@ -213,7 +237,7 @@ Use only when the live `data.db` is corrupt or unrecoverable.
 
 3. Trigger prod restore:
    ```bash
-   curl -sf -X POST https://pb.institutosintonia.com.br/api/backups/<key>/restore \
+   curl -sf -X POST https://prompt-factory-pb.readclarito.com/api/backups/<key>/restore \
      -H "Authorization: <superuser-token>"
    # → 204; PB process restarts; live data is replaced
    ```

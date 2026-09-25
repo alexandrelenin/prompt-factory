@@ -78,4 +78,4 @@ Frontend is React 18 + Vite 6 + Tailwind 3, routed with react-router 6, talking 
 
 ## Next Steps
 
-The active roadmap and current deployment state live in `docs/plans/HANDOFF.md`. Staging is `staging-prompt-factory.readclarito.com` (druska/Coolify) and production is `prompt-factory.readclarito.com` (Contabo/Coolify) — both deployed manually via the Coolify API/UI (see [development-workflow.md](./development-workflow.md)).
+The active roadmap and current deployment state live in `docs/plans/HANDOFF.md`. Staging is `staging-prompt-factory.readclarito.com` (druska/Coolify) and production is `prompt-factory.readclarito.com` (Contabo/Coolify). Staging deploys on push to `main`; prod is deployed manually via the Coolify API/UI (see [development-workflow.md](./development-workflow.md)).

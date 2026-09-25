@@ -1,6 +1,6 @@
 import PocketBase from 'pocketbase'
 
-const PB_URL = import.meta.env.VITE_PB_URL || 'https://pb.institutosintonia.com.br'
+const PB_URL = import.meta.env.VITE_PB_URL || 'https://prompt-factory-pb.readclarito.com'
 
 // Single shared client. AUTH-06: never construct `new PocketBase()` outside this module.
 const pb = new PocketBase(PB_URL)

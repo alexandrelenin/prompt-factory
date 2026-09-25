@@ -13,7 +13,7 @@ trabalho pessoal. É um dos lados de um setup dual:
 
 | Repo | Dono | Deploy |
 |------|------|--------|
-| `alexandrelenin/prompt-factory` | Alex (este) | Druska via Coolify → `prompt-factory.institutosintonia.com.br` |
+| `alexandrelenin/prompt-factory` | Alex (este) | Contabo via Coolify → `prompt-factory.readclarito.com/prompt-factory/` (prod); druska → `staging-prompt-factory.readclarito.com` (staging) |
 | `YesMonetize/prompt-factory` | Weuker (conta compartilhada YesMonetize) | Servidor dele `207.180.234.253` → `yesbooster.app/prompt-factory/` |
 
 **Os dois repos NÃO se sincronizam automaticamente.** Quando você quiser ver
@@ -45,33 +45,25 @@ cd api && node server.js
 
 ---
 
-## Deploy (druska, automático ao push)
+## Deploy
 
-Fluxo:
+Fonte de verdade: **`CLAUDE.md`** (seção Deploy) e **`docs/ESTADO.md`** §6.
 
-```
-lenintop/WSL ──git push origin main──> alexandrelenin/prompt-factory
-                                              │ (GitHub webhook)
-                                              ▼
-                            Druska Coolify (app `prompt-factory`)
-                                              │
-                                              ▼
-                        prompt-factory.institutosintonia.com.br
-```
-
-**Auto-deploy ativo** desde 2026-05-23 — push pra `main` dispara build em ~1 min.
-Webhook GitHub (id 629427703) → `https://coolify.institutosintonia.com.br/webhooks/source/github/events/manual`
-com secret em DB Coolify (`manual_webhook_secret_github`).
-
-Trigger manual quando precisar (sem push):
+| Ambiente | Onde | Domínio | Como deploya |
+|---|---|---|---|
+| **Produção** | Contabo (Coolify, app `marv90lu59ix8894wbjzqaqe`) | `https://prompt-factory.readclarito.com/prompt-factory/` · PB `https://prompt-factory-pb.readclarito.com` | **Manual**, pela API ou UI do Coolify do Contabo. Sobe o `main` HEAD do momento. |
+| **Staging** | druska (Coolify, app `nlcuerhphhsx5colix4qteam`) | `https://staging-prompt-factory.readclarito.com/` · PB `https://staging-prompt-factory-pb.readclarito.com` | Push em `main` (GitHub App). |
 
 ```bash
-TOKEN=$(head -1 ~/.secrets/coolify-druska.token)
-ssh druska "curl -s -X POST -H 'Authorization: Bearer $TOKEN' \
-  http://localhost:8000/api/v1/deploy?uuid=nlcuerhphhsx5colix4qteam"
+# deploy de prod (só com aprovação do Alex)
+curl -H "Authorization: Bearer $(head -1 ~/.secrets/coolify-contabo.token)" \
+  "https://coolify.readclarito.com/api/v1/deploy?uuid=marv90lu59ix8894wbjzqaqe"
 ```
 
-UI Coolify: `https://coolify.institutosintonia.com.br/` → app `prompt-factory`.
+- **Push OU API, nunca os dois no mesmo ciclo**: os dois juntos geram 2 deploys concorrentes e derrubam o app.
+- Tag `v*` não é o fluxo de prod, mas `.github/workflows/release.yml` ainda chama a API da prod em push de tag. Não empurre tag sem conferir.
+- Os domínios `*.institutosintonia.com.br` do app e do PB estão mortos (503) desde a troca para `readclarito.com` (2026-06).
+- Direção nova (2026-09-25): trabalhar direto em prod, com push em `main` deployando a prod. **Ainda não implementado**: ver TODO-DEPLOY-01 no `CLAUDE.md`.
 
 ---
 

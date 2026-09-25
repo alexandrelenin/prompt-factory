@@ -15,12 +15,13 @@ Work is done in small, atomic commits — pointed fixes without ceremony, no lar
 ## Branching & Releases
 
 - **Trunk-based on `main`.** Push to `main` is the mainline; branch for isolation when a change needs it.
-- **Tags `v1.0.x` exist but gate nothing** — they do not trigger deploys.
+- **Tags don't gate prod.** Coolify ignores tags, but `.github/workflows/release.yml` still calls the prod deploy API on every `v*` tag push (secrets of unknown state) — don't push tags without checking.
 - **Two remotes may exist:** `origin` (`alexandrelenin/prompt-factory`, Alex's repo) and optionally `weuker` (`YesMonetize/prompt-factory`, read-only reference — imported manually via cherry-pick, never auto-synced).
-- **Deploy is manual, pull-HEAD:**
-  - **Staging** — druska/Coolify → `staging-prompt-factory.readclarito.com`. The GitHub webhook was **disabled 2026-07-20**; staging is now **API-only** (a push no longer deploys it). Trigger via the Coolify deploy API (uuid `nlcuerhphhsx5colix4qteam`).
+- **Deploy (as of 2026-09-25):**
+  - **Staging** — druska/Coolify → `staging-prompt-factory.readclarito.com`. **A push to `main` deploys it** (via a GitHub App, invisible in `gh api .../hooks`). Push OR API, never both in the same cycle.
   - **Production** — Contabo/Coolify → `prompt-factory.readclarito.com`. Deploy manually via the Coolify API/UI; it pulls the current `main` HEAD.
-  - > The root `CLAUDE.md` and `docs/plans/HANDOFF.md` hold the exact deploy commands, tokens, and the webhook-race caveat. The README's "auto-deploy on push" line is **stale** — treat deploy as manual.
+  - **Direction:** work directly in prod, with a push to `main` deploying prod. **Not implemented yet** — see TODO-DEPLOY-01 in the root `CLAUDE.md`.
+  - > The root `CLAUDE.md` and `docs/ESTADO.md` §6 hold the exact deploy commands, tokens, and the race caveat.
 
 ## Local Development
 
