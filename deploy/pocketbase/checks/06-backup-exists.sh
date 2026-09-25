@@ -61,7 +61,7 @@ if [ -z "$BACKUP_JSON" ] || [ "$BACKUP_JSON" = "[]" ] || [ "$BACKUP_JSON" = "nul
 fi
 
 # Parse: find the most recently modified backup and compute its age in hours
-# Uses python3 (available on druska Ubuntu host; no jq required)
+# Uses python3 (available on the Ubuntu PB hosts; no jq required)
 RESULT=$(printf '%s' "$BACKUP_JSON" | python3 -c "
 import sys, json
 from datetime import datetime, timezone

@@ -7,8 +7,11 @@
 >   (a aposentar, ver TODO-DEPLOY-01 no `CLAUDE.md`).
 > - `pb.institutosintonia.com.br` está **morto (503)**. As seções "Bind Subdomain" e "Why no subdomain
 >   yet" abaixo são **histórico** do bootstrap e mantêm o domínio antigo de propósito.
-> - Os scripts de `deploy/` usam `prompt-factory-pb.readclarito.com` como default de `PB_URL`, ou seja,
->   **rodar sem `PB_URL` = rodar contra prod**.
+> - Os scripts Node de `deploy/` **exigem `PB_URL` explícito** (sem default desde 2026-09-25). Os
+>   `checks/*.sh` usam `http://localhost:8080` como default. Onde o texto abaixo diz "druska", leia
+>   "o host onde o PB roda" (hoje, `ssh contabo`).
+> - As ferramentas one-off que moravam em `catalog-generation/` e `catalog-triage/` foram para
+>   `deploy/_archive/` (ver `deploy/README.md`).
 
 This directory is the deploy + runbook source-of-truth for the PocketBase instance that backs
 prompt-factory-db (per D-12). All deploy parameters, bootstrap steps, and acceptance checks

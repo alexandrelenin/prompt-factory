@@ -34,7 +34,7 @@
 #   PB_SUPERUSER_PASSWORD  Superuser password.
 #   PB_CONTAINER_ID        Docker container ID — `docker restart` target.
 #                          MUST be runnable from this script's shell (i.e.,
-#                          run this from a druska shell, not from inside
+#                          run this from the PB host's shell (prod: Contabo), not from inside
 #                          the container).
 #
 # Exit codes:
