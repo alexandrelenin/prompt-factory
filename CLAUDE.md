@@ -67,7 +67,7 @@ Decisão do Alex (2026-09-25), **não implementada**: parar de usar o druska com
 5. **Tirar os crons do druska** (backup, off-site, refresh-style-guide). Estão falhando:
    - backup/off-site desde 2026-08-29: a senha do superuser de prod mudou em 2026-08-28 14:24Z e `~/.secrets/pb-promptfactory-superuser` do druska ficou com a antiga;
    - refresh desde 2026-06-14: `.env` instalado aponta para o domínio morto, e o `docker cp` vai para o container de staging, nunca para a prod.
-   - Recomendação: **artur-1 puxa os `@auto_pb_backup_*.zip` do Contabo por rsync/SSH** (sem senha de PB), aposentar o `cron-backup.sh`, reescrever o `drill-restore.sh` (hoje procura o container pelo uuid do staging) para rodar no artur-1.
+   - ✅ **Feito em 2026-09-25 para o backup:** crons comentados no druska; o artur-1 puxa os `@auto_pb_backup_*.zip` do Contabo (rsync + chave `rrsync -ro`) e roda o drill local. Ver `deploy/backup/RUNBOOK.md`.
 6. **Checklist pós-migração** no arquivo do TODO.
 
 **Push OU API, nunca os dois** continua valendo depois da migração. O plano de tag-gating (`docs/plans/001-tag-gating-prod.md`) fica superado.

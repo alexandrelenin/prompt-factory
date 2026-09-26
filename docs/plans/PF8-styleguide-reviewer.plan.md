@@ -35,7 +35,7 @@
 **Endereços úteis (estudo §4/§6.2):**
 - PB de prod público: `https://prompt-factory-pb.readclarito.com` (health 200)
 - PB de prod interno (só de dentro do Contabo): `http://10.0.1.8:8080` — superuser em `~/.secrets/pb-superuser-prod.env`
-- Script local: `deploy/refresh/refresh-style-guide.js` (default `PB_URL=https://pb.institutosintonia.com.br`, container default `nlcuerhphhsx5colix4qteam-222213739139` — **ambos os defaults estão errados para prod**; tudo deve vir do `.env`)
+- Script local: `deploy/_archive/refresh/refresh-style-guide.js` (era `deploy/refresh/`; arquivado e **aposentado** em 2026-09-25, ver o `README.md` da pasta) (default `PB_URL=https://pb.institutosintonia.com.br`, container default `nlcuerhphhsx5colix4qteam-222213739139` — **ambos os defaults estão errados para prod**; tudo deve vir do `.env`)
 
 ### 1.2 Estado do revisor
 
@@ -96,9 +96,12 @@ A PARTE A não depende de nada e pode ir primeiro.
 
 ### A.2 Correção (com aprovação do Alex — mexe em prod)
 1. **Copiar o script para o Contabo** (o refresh tem que rodar no host do container de prod):
+   > ⚠️ **2026-09-25:** o script foi para `deploy/_archive/refresh/` e está **aposentado** (o `docker cp`
+   > é sobrescrito por todo deploy, então nunca teve efeito em prod). **Não execute este passo como está**;
+   > o redesenho está no TODO-DEPLOY-01 §5.4. O caminho abaixo foi atualizado só para não apontar para o vazio.
    ```bash
    ssh alex@contabo "mkdir -p ~/pb-promptfactory/refresh"
-   scp -r /home/alex/projects/prompt-factory/deploy/refresh/* alex@contabo:~/pb-promptfactory/refresh/
+   scp -r /home/alex/projects/prompt-factory/deploy/_archive/refresh/* alex@contabo:~/pb-promptfactory/refresh/
    ssh alex@contabo "cd ~/pb-promptfactory/refresh && npm install"
    ```
 2. **Criar o `.env` de prod no Contabo** (chmod 600; valores a confirmar com Alex):
@@ -304,7 +307,7 @@ automaticamente. Passos:
 
 | Arquivo | Mudança | Tipo |
 |---|---|---|
-| `deploy/refresh/refresh-style-guide.js` | provavelmente nenhuma (config via .env); se mudar default do container → código | código (opcional) |
+| `deploy/_archive/refresh/refresh-style-guide.js` (aposentado) | provavelmente nenhuma (config via .env); se mudar default do container → código | código (opcional) |
 | `.env` no Contabo (`~/pb-promptfactory/refresh/.env`) | novo — segredos (nunca commitado) | config |
 | `api/server.js:943-963` | bloco de critério de CTA no prompt do revisor (B.2) | código + deploy |
 | PB `ai_reviewer_config` | `enabled=true`, `provider_id` (documental) | PATCH no PB |

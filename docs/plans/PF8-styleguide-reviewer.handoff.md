@@ -12,7 +12,7 @@ despacha via `ag` → execução → handoff de volta → Hermes verifica e regi
 ## 1. Contexto verificado (12/08 estudo + health ao vivo 15/08)
 
 - **`competitor-style-guide.json` está CONGELADO desde 2026-05-31** em produção. O refresh
-  semanal (`deploy/refresh/`) falha há ~9 semanas: (a) auth do PocketBase, (b) aponta para o
+  semanal (`deploy/refresh/`, hoje `deploy/_archive/refresh/`, aposentado) falha há ~9 semanas: (a) auth do PocketBase, (b) aponta para o
   **staging no druska** em vez da prod do Contabo. O style-guide é o `guideSection` anexado a 4
   dos 5 system prompts (speeches/captions/scenarios/outfits) — é o "PADRÕES DO CONCORRENTE" que
   guia a geração. Congelado = geração guiada por padrões de 31/05, sem as refs novas.
@@ -66,7 +66,7 @@ despacha via `ag` → execução → handoff de volta → Hermes verifica e regi
 | O quê | Onde |
 |---|---|
 | guideSection / style-guide baked | `~/projects/prompt-factory/src/lib/competitor-style-guide.json` + `api/server.js:253-258` |
-| Refresh semanal | `~/projects/prompt-factory/deploy/refresh/` (log: `ssh alex@druska grep result= ~/pb-promptfactory/refresh/refresh.log`) |
+| Refresh semanal | `~/projects/prompt-factory/deploy/_archive/refresh/` (aposentado em 2026-09-25; log: `ssh alex@druska grep result= ~/pb-promptfactory/refresh/refresh.log`) |
 | getSystemPrompt / ai_prompts | `api/server.js:832-838` |
 | ai_reviewer_config + revisor | `api/server.js:1113+` (fluxo), `:943-963` (prompt), `:969-970` (user) |
 | Defeito documentado | `~/projects/weuker/yesmidia/estudo/06-nosso-prompt-factory.md` §8.3 (style-guide congelado) e §3.6 (revisor off) |

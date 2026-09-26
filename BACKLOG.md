@@ -4,23 +4,13 @@ Technical debt and deferred items tracked here for future milestones.
 
 ## B-04 — Off-Host Backup Transfer (OPS-03)
 
-**Status:** Deferred (milestone v0.38, Phase 7)
-**Priority:** Medium
-**Decision date:** 2026-05-29
+**Status:** ✅ Feito em 2026-09-25 (desenho diferente do planejado aqui)
+**Decision date:** 2026-05-29 (adiado) · 2026-09-25 (resolvido)
 
-**Description:**
-Off-host backup transfer was not implemented in Phase 7. Backups currently exist
-on-host only, on the same named Docker volume as the live database. A host disk
-failure on druska would lose both the live DB and all backup ZIPs.
+O PB de prod mudou do druska para o Contabo, e o `cron-backup.sh` do druska foi aposentado. Hoje o
+backup é o cron **nativo** do PB no Contabo (03:00 UTC, keep 7) e o **artur-1 puxa** os zips via
+rsync com uma chave `rrsync -ro` (`deploy/backup/pull-offsite.sh`), com validação, retenção 7+4 e
+drill de restore (`deploy/backup/drill-restore.sh`).
 
-**Intended target:** rsync to the **artur** server (details TBD at resume time).
-
-**Resume checklist:**
-- [ ] Determine artur host/IP and SSH user
-- [ ] Confirm transfer direction (push from druska vs pull from artur)
-- [ ] Set up passwordless SSH (druska → artur, or artur → druska)
-- [ ] Agree on target path on artur
-- [ ] Extend `deploy/backup/cron-backup.sh` to rsync after verifying backup
-
-**Reference:** See `deploy/backup/RUNBOOK.md` §"Deferred: Off-Host Transfer (B-04)" for full context.
-**Requirement:** OPS-03 (deferred from Phase 7 scope fence per 07-CONTEXT.md §6.5 decision).
+**Reference:** `deploy/backup/RUNBOOK.md` (desenho, verificação, drill, restore e pendências).
+**Requirement:** OPS-03.
