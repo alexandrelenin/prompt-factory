@@ -11,6 +11,11 @@ import { writeFileSync } from 'node:fs'
 
 const DRY = process.argv.includes('--dry')
 const PB_URL = process.env.PB_URL
+if (!PB_URL) {
+  // Sem default de propósito: o único PB vivo é a PROD. Escolha o alvo na linha de comando.
+  console.error('ERRO: defina PB_URL explicitamente (prod = https://prompt-factory-pb.readclarito.com).')
+  process.exit(1)
+}
 const API_URL = 'https://prompt-factory.readclarito.com'
 const MARKER = '**📱 LEGENDA PARA O REELS:**'
 const PLACEHOLDER_START = '[Legenda gerada com IA'

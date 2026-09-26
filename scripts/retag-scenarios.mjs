@@ -22,8 +22,9 @@
  *   - Dog/animal present (not human) → solo (not situational_character)
  *
  * Usage:
- *   PB_ADMIN_EMAIL=... PB_ADMIN_PASSWORD=... node scripts/retag-scenarios.mjs [--dry-run] [--force]
- *   PB_ADMIN_EMAIL=... PB_ADMIN_PASSWORD=... node scripts/retag-scenarios.mjs --dry-run
+ *   PB_URL=... PB_ADMIN_EMAIL=... PB_ADMIN_PASSWORD=... node scripts/retag-scenarios.mjs [--dry-run] [--force]
+ *   PB_URL=... PB_ADMIN_EMAIL=... PB_ADMIN_PASSWORD=... node scripts/retag-scenarios.mjs --dry-run
+ *   PB_URL é obrigatório (sem default); prod = https://prompt-factory-pb.readclarito.com
  *
  * Flags:
  *   --dry-run  Log what would be patched, skip actual PATCH calls
@@ -53,12 +54,13 @@ if (mapFlagIdx !== -1 && (!mapArg || mapArg.startsWith('--'))) {
 const mapPath = mapArg ? resolve(mapArg) : join(__dir, 'scenario-type-map.json')
 
 // ── Env guard ──────────────────────────────────────────────────────────────
-const PB_URL  = process.env.PB_URL ?? 'https://pb.institutosintonia.com.br'
+// Sem default de propósito: o antigo (pb.institutosintonia.com.br) está morto e o único PB vivo é a prod.
+const PB_URL  = process.env.PB_URL
 const EMAIL   = process.env.PB_ADMIN_EMAIL
 const PASSWORD = process.env.PB_ADMIN_PASSWORD
-if (!EMAIL || !PASSWORD) {
-  console.error('Missing env vars: PB_ADMIN_EMAIL and PB_ADMIN_PASSWORD are required.')
-  console.error('Usage: PB_ADMIN_EMAIL=... PB_ADMIN_PASSWORD=... node scripts/retag-scenarios.mjs')
+if (!PB_URL || !EMAIL || !PASSWORD) {
+  console.error('Missing env vars: PB_URL, PB_ADMIN_EMAIL and PB_ADMIN_PASSWORD are required.')
+  console.error('Usage: PB_URL=... PB_ADMIN_EMAIL=... PB_ADMIN_PASSWORD=... node scripts/retag-scenarios.mjs')
   process.exit(1)
 }
 

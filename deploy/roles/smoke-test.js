@@ -10,7 +10,9 @@
  *
  * Usage:
  *   cd deploy/roles
+ *   PB_URL=https://prompt-factory-pb.readclarito.com \
  *   PB_SUPERUSER_EMAIL=... PB_SUPERUSER_PASSWORD=... PB_ADMIN_EMAIL=... PB_ADMIN_PASSWORD=... node smoke-test.js [--dry-run]
+ *   PB_URL é obrigatório (sem default); o único PB vivo é a prod.
  */
 
 import PocketBase from 'pocketbase'

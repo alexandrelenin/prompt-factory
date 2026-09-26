@@ -18,7 +18,7 @@ app.use(express.json())
 // CSP — production only. Dev (vite, local proxy) skips it because HMR needs unsafe-eval.
 // PB origin must match the browser's VITE_PB_URL (build-time) per environment, else
 // the browser's CSP blocks the login fetch ("Failed to fetch"). Derive it from env.
-const PB_ORIGIN = process.env.VITE_PB_URL || process.env.PB_URL || 'https://pb.institutosintonia.com.br'
+const PB_ORIGIN = process.env.VITE_PB_URL || process.env.PB_URL || 'https://prompt-factory-pb.readclarito.com'
 if (process.env.NODE_ENV === 'production') {
   app.use(helmet({
     contentSecurityPolicy: {
@@ -37,7 +37,7 @@ if (process.env.NODE_ENV === 'production') {
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
-const PB_URL = process.env.PB_URL || 'https://pb.institutosintonia.com.br'
+const PB_URL = process.env.PB_URL || 'https://prompt-factory-pb.readclarito.com'
 
 // === Provider cache (Phase 28 / MODEL-02) ===
 // Cache por tipo de geração, TTL 60s. Cada entrada: { data: record|null, ts: number }
