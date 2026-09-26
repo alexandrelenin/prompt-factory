@@ -28,7 +28,7 @@
 #
 # EXIT CODES: 0 PASS · 1 FAIL
 
-set -euo pipefail
+set -Eeuo pipefail
 
 PB_IMAGE="ghcr.io/coollabsio/pocketbase:0.38.2"   # mesma imagem pinada da prod
 BACKUP_DIR="${PF_BACKUP_DEST:-${HOME}/backups/prompt-factory}/daily"
@@ -51,7 +51,10 @@ cleanup() {
   fi
 }
 trap cleanup EXIT
-die() { echo "FAIL: $*"; docker logs "$NAME" 2>&1 | tail -20 || true; exit 1; }
+die() { trap - ERR; echo "FAIL: $*"; docker logs "$NAME" 2>&1 | tail -20 || true; exit 1; }
+# Qualquer comando que falhe fora de um teste explícito (curl sem resposta, python, docker) também
+# termina em FAIL com o comando e os logs do container, em vez de sair calado pelo set -e.
+trap 'die "erro inesperado (codigo $?, linha $LINENO: $BASH_COMMAND)"' ERR
 
 echo "=== Drill de restore PB (local, artur-1, via POST /api/backups/<key>/restore) ==="
 echo "Zip:       $ZIP ($(stat -c %s "$ZIP") bytes)"

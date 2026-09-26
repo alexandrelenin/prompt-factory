@@ -137,6 +137,10 @@ check_zip() {
   local ts="${BASH_REMATCH[1]}" iso
   iso=$(date -u -d "${ts:0:8} ${ts:8:2}:${ts:10:2}:${ts:12:2}" +%Y%m%d%H%M%S 2>/dev/null || true)
   [ "$iso" = "$ts" ] || { echo "timestamp impossível no nome ($ts)"; return; }
+  # O PB nomeia pelo horário UTC de criação: nome no futuro (> 1 h de folga de relógio) viraria o
+  # "mais novo" para sempre, com idade negativa, e mascararia a falta de backup recente.
+  local ts_epoch; ts_epoch=$(date -u -d "${ts:0:8} ${ts:8:2}:${ts:10:2}:${ts:12:2}" +%s)
+  [ "$ts_epoch" -le $(( $(date -u +%s) + 3600 )) ] || { echo "timestamp no futuro ($ts)"; return; }
   if [ -n "${RSIZE[$f]+x}" ]; then
     local lsize; lsize=$(stat -c %s "$p")
     [ "$lsize" = "${RSIZE[$f]}" ] || { echo "tamanho difere (local $lsize, origem ${RSIZE[$f]})"; return; }
