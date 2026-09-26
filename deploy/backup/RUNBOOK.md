@@ -190,7 +190,8 @@ Nada é apagado; o estado anterior fica em `/root/pb-restore-<ts>/old`.
 ssh contabo "Z='<caminho do zip no Contabo>' bash -euo pipefail -s" <<'EOF'
 APP=liz97qc5hfu9gnvm12fk4qtd
 V=/var/lib/docker/volumes/${APP}-pb-promptfactory-data/_data
-if [ -n "$(docker ps -q --filter "name=${APP}")" ]; then echo "ABORTADO: container do PB ainda rodando (STOP no Coolify)"; exit 1; fi
+RUNNING=$(docker ps -q --filter "name=${APP}")   # fora do if: docker sem resposta aborta aqui (set -e)
+if [ -n "$RUNNING" ]; then echo "ABORTADO: container do PB ainda rodando (STOP no Coolify)"; exit 1; fi
 test -d "$V/backups" || { echo "ABORTADO: $V/backups não existe"; exit 1; }
 test -f "$Z"         || { echo "ABORTADO: zip não existe: $Z"; exit 1; }
 unzip -tq "$Z"
