@@ -53,13 +53,11 @@ WEEKLY_KEEP=4
 QUAR_KEEP=10
 MAX_AGE_H=36
 
-mkdir -p "${DEST}/daily" "${DEST}/weekly" "${DEST}/logs" "$QUAR"
-
-# shellcheck disable=SC1091
-if [ -f "${DEST}/alert.env" ]; then . "${DEST}/alert.env"; fi
 PF_ALERT_CMD="${PF_ALERT_CMD:-}"
 
-log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >> "$LOG"; }
+# log/status/alerta nunca podem derrubar o script (disco cheio, diretório sumido): o FAIL tem que
+# chegar ao alerta mesmo quando nada mais pode ser gravado. Também vai para o syslog (logger).
+log() { { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >> "$LOG"; } 2>/dev/null || true; }
 alert() {
   [ -n "$PF_ALERT_CMD" ] || return 0
   local msg="[pf-backup artur-1] $*"
@@ -70,7 +68,8 @@ FINISHED=false
 fail() {
   FINISHED=true
   log "FAIL $*"
-  echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) FAIL $*" > "$STATUS"
+  { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) FAIL $*" > "$STATUS"; } 2>/dev/null || true
+  logger -t pf-backup-pull "FAIL $*" 2>/dev/null || true
   echo "FAIL $*" >&2
   alert "FAIL $*"
   exit 1
@@ -80,10 +79,20 @@ on_err() {
   "$FINISHED" && return 0
   fail "saida inesperada (codigo ${code}, linha ${line}: ${BASH_COMMAND})"
 }
+# Instalado antes de qualquer coisa que possa falhar (mkdir, alert.env).
 trap 'on_err $LINENO' ERR
 
+mkdir -p "${DEST}/daily" "${DEST}/weekly" "${DEST}/logs" "$QUAR" \
+  || fail "não consegui criar os diretórios em ${DEST} (disco cheio? permissão?)"
+
+if [ -f "${DEST}/alert.env" ]; then
+  # shellcheck disable=SC1091
+  . "${DEST}/alert.env" || fail "erro ao carregar ${DEST}/alert.env"
+  PF_ALERT_CMD="${PF_ALERT_CMD:-}"
+fi
+
 # Um run por vez.
-exec 9>"${DEST}/logs/.pull-offsite.lock"
+exec 9>"${DEST}/logs/.pull-offsite.lock" || fail "não consegui abrir o lock em ${DEST}/logs"
 flock -n 9 || fail "outra execução em andamento"
 
 # Ferramenta faltando faria todo zip "falhar" na validação e ir para a quarentena. Checa antes.
@@ -125,6 +134,9 @@ is_new() { local x; for x in "${NEW[@]}"; do [ "$x" = "$1" ] && return 0; done; 
 check_zip() {
   local p="$1" f; f=$(basename "$p")
   [[ "$f" =~ $NAME_RE ]] || { echo "nome sem timestamp YYYYMMDDHHMMSS"; return; }
+  local ts="${BASH_REMATCH[1]}" iso
+  iso=$(date -u -d "${ts:0:8} ${ts:8:2}:${ts:10:2}:${ts:12:2}" +%Y%m%d%H%M%S 2>/dev/null || true)
+  [ "$iso" = "$ts" ] || { echo "timestamp impossível no nome ($ts)"; return; }
   if [ -n "${RSIZE[$f]+x}" ]; then
     local lsize; lsize=$(stat -c %s "$p")
     [ "$lsize" = "${RSIZE[$f]}" ] || { echo "tamanho difere (local $lsize, origem ${RSIZE[$f]})"; return; }

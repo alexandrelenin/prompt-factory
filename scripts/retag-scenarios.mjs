@@ -54,7 +54,7 @@ if (mapFlagIdx !== -1 && (!mapArg || mapArg.startsWith('--'))) {
 const mapPath = mapArg ? resolve(mapArg) : join(__dir, 'scenario-type-map.json')
 
 // ── Env guard ──────────────────────────────────────────────────────────────
-// Sem default de propósito: o antigo (pb.institutosintonia.com.br) está morto e o único PB vivo é a prod.
+// Sem default de propósito: o default antigo apontava para um domínio morto e o único PB vivo é a prod.
 const PB_URL  = process.env.PB_URL
 const EMAIL   = process.env.PB_ADMIN_EMAIL
 const PASSWORD = process.env.PB_ADMIN_PASSWORD

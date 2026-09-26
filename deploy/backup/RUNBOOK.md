@@ -180,23 +180,35 @@ curl -sf -X POST https://prompt-factory-pb.readclarito.com/api/backups/upload \
 existe no volume atual (`storage/` novo, `data.db-wal`/`-shm`, `auxiliary.db`) ficaria misturado com
 o snapshot, e o resultado não seria o que passou no drill. Troque o conteúdo inteiro, preservando só
 `backups/`, e guarde o antigo fora do volume até validar:
+Passo 0: drill PASS no mesmo zip (artur-1) e, no Coolify, **STOP** do app `liz97qc5hfu9gnvm12fk4qtd`.
+Se o zip só existe no artur-1, leve-o antes: `scp artur:backups/prompt-factory/daily/<zip> /tmp/ && scp /tmp/<zip> contabo:/root/`.
+
+O bloco abaixo roda como **um script `bash -euo pipefail`**: qualquer passo que falhe (container
+ainda de pé, zip ausente ou corrompido, sobra no volume) aborta **antes** de mexer no próximo.
+Nada é apagado; o estado anterior fica em `/root/pb-restore-<ts>/old`.
 ```bash
-# 0. drill PASS no mesmo zip (artur-1). No Coolify: STOP do app liz97qc5hfu9gnvm12fk4qtd.
-ssh contabo
-docker ps --format '{{.Names}}' | grep liz97qc5hfu9gnvm12fk4qtd && echo "PARE: container ainda rodando"
-V=/var/lib/docker/volumes/liz97qc5hfu9gnvm12fk4qtd-pb-promptfactory-data/_data
+ssh contabo "Z='<caminho do zip no Contabo>' bash -euo pipefail -s" <<'EOF'
+APP=liz97qc5hfu9gnvm12fk4qtd
+V=/var/lib/docker/volumes/${APP}-pb-promptfactory-data/_data
+if [ -n "$(docker ps -q --filter "name=${APP}")" ]; then echo "ABORTADO: container do PB ainda rodando (STOP no Coolify)"; exit 1; fi
+test -d "$V/backups" || { echo "ABORTADO: $V/backups não existe"; exit 1; }
+test -f "$Z"         || { echo "ABORTADO: zip não existe: $Z"; exit 1; }
+unzip -tq "$Z"
 R=/root/pb-restore-$(date -u +%Y%m%dT%H%M%SZ); mkdir -p "$R/new" "$R/old"
-Z="$V/backups/<zip>"    # se o zip só existe no artur-1: scp artur:backups/prompt-factory/daily/<zip> contabo:$R/ e Z="$R/<zip>"
-unzip -tq "$Z" && unzip -q "$Z" -d "$R/new" && test -f "$R/new/data.db"
+unzip -q "$Z" -d "$R/new"
+test -f "$R/new/data.db"
 # 1. tira TUDO do pb_data atual, menos backups/ (inclusive ocultos e -wal/-shm)
 find "$V" -mindepth 1 -maxdepth 1 ! -name backups -exec mv -t "$R/old/" {} +
-ls -A "$V"                                   # deve listar só: backups
-# 2. põe o snapshot (sem um eventual backups/ de dentro do zip) e acerta o dono
+[ "$(ls -A "$V")" = "backups" ] || { echo "ABORTADO: sobrou algo em $V além de backups/"; exit 1; }
+# 2. põe o snapshot (sem um eventual backups/ de dentro do zip) e acerta o dono pelo de backups/
 find "$R/new" -mindepth 1 -maxdepth 1 ! -name backups -exec mv -t "$V/" {} +
 chown -R --reference="$V/backups" "$V"
-# 3. No Coolify: START. Conferir /api/health 200 e as contagens (mesmas do drill).
-# 4. Só depois de validar: rm -rf "$R"   (até lá, "$R/old" é o estado anterior)
+echo "OK: snapshot no lugar. Estado anterior em $R/old"
+EOF
 ```
+Depois: **START** no Coolify, `/api/health` 200 e as contagens (as mesmas do drill). Só então
+`ssh contabo 'rm -rf /root/pb-restore-<ts>'`; até lá, `old/` é o caminho de volta (STOP, mesmo
+procedimento ao contrário).
 
 **Backup manual antes de mexer em dado** (fica ao lado dos automáticos e **não** entra no pull,
 que só pega `@auto_*`):
