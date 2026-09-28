@@ -84,6 +84,19 @@ function inferStructuredOutputSupport(base_url) {
   return base_url.includes('api.openai.com') || base_url.includes('azure.com')
 }
 
+// Modelos "reasoning" (ex: minimax-m3) antepõem um bloco <think>...</think> ao JSON de
+// verdade, mesmo com finish_reason='stop' — sem isso, JSON.parse quebra em todo generate-*.
+// Tira o bloco e, se ainda sobrar prosa em volta, corta pro primeiro '{'/'[' e último '}'/']'.
+function parseModelJson(content) {
+  let text = content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim()
+  if (!text.startsWith('{') && !text.startsWith('[')) {
+    const start = text.search(/[{[]/)
+    const end = Math.max(text.lastIndexOf('}'), text.lastIndexOf(']'))
+    if (start !== -1 && end !== -1) text = text.slice(start, end + 1)
+  }
+  return JSON.parse(text)
+}
+
 // Escapa um valor pra interpolação segura dentro de uma string de filtro PB (aspas simples).
 // IDs do PB são alfanuméricos por estrutura, mas não dependemos disso.
 function pbEscape(s) {
@@ -439,7 +452,7 @@ Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
     throw new Error(`batch refused/truncated: refusal=${choice.message.refusal}, finish_reason=${choice.finish_reason}`)
   }
 
-  const result = JSON.parse(choice.message.content)
+  const result = parseModelJson(choice.message.content)
   const rawSpeeches = result.speeches ?? []
 
   // Para json_schema strict: rede de segurança leve de acento. Para json_object: validação completa.
@@ -603,7 +616,7 @@ app.post('/api/generate-captions', requireAuth, async (req, res) => {
     if (choice.message.refusal || choice.finish_reason !== 'stop') {
       throw new Error(`captions refused/truncated: refusal=${choice.message.refusal}, finish_reason=${choice.finish_reason}`)
     }
-    const result = JSON.parse(choice.message.content)
+    const result = parseModelJson(choice.message.content)
     const rawCaptions = result.captions ?? []
     const captions = provider.supportsStructuredOutput
       ? rawCaptions
@@ -740,7 +753,7 @@ app.post('/api/generate-scenarios', requireAuth, async (req, res) => {
     if (choice.message.refusal || choice.finish_reason !== 'stop') {
       throw new Error(`scenarios refused/truncated: refusal=${choice.message.refusal}, finish_reason=${choice.finish_reason}`)
     }
-    const result = JSON.parse(choice.message.content)
+    const result = parseModelJson(choice.message.content)
     const rawScenarios = result.scenarios ?? []
 
     let scenarios
@@ -872,7 +885,7 @@ app.post('/api/generate-image-scenes', requireAuth, async (req, res) => {
     if (choice.message.refusal || choice.finish_reason !== 'stop') {
       throw new Error(`image scenes refused/truncated: refusal=${choice.message.refusal}, finish_reason=${choice.finish_reason}`)
     }
-    const result = JSON.parse(choice.message.content)
+    const result = parseModelJson(choice.message.content)
     const rawScenes = result.scenes ?? []
     // Filtra SEMPRE (mesmo no structured-output): o schema garante campos/enum,
     // mas o guardrail de linguagem-de-vídeo é conteúdo — só o validador pega.
@@ -1111,7 +1124,7 @@ CAPTION: "${captionText}"${jsonObjectHint}`
     throw new Error(`reviewer refused/truncated: refusal=${choice.message.refusal}, finish_reason=${choice.finish_reason}`)
   }
 
-  const raw = JSON.parse(choice.message.content)
+  const raw = parseModelJson(choice.message.content)
   const score = typeof raw.score === 'number' ? Math.min(10, Math.max(0, Math.round(raw.score))) : null
   const reason = typeof raw.reason === 'string' ? raw.reason.slice(0, 120) : ''
   return { score, reason, usage: completion.usage }
@@ -1184,7 +1197,7 @@ app.post('/api/generate-outfits', requireAuth, async (req, res) => {
     if (choice.message.refusal || choice.finish_reason !== 'stop') {
       throw new Error(`outfits refused/truncated: refusal=${choice.message.refusal}, finish_reason=${choice.finish_reason}`)
     }
-    const result = JSON.parse(choice.message.content)
+    const result = parseModelJson(choice.message.content)
     const rawItems = result.items ?? []
     const items = provider.supportsStructuredOutput
       ? rawItems
