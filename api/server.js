@@ -2,6 +2,7 @@ import express from 'express'
 import cors from 'cors'
 import helmet from 'helmet'
 import OpenAI from 'openai'
+import { randomUUID } from 'crypto'
 import { config } from 'dotenv'
 import { readFileSync, existsSync } from 'fs'
 import path from 'path'
@@ -164,10 +165,19 @@ async function requireAuth(req, res, next) {
   }
 }
 
+// OpenCode Zen Go passou a exigir x-opencode-session em toda chamada ("Request is missing
+// x-opencode-session and cannot be routed efficiently") — sem isso, generate-speeches/captions/
+// scenarios/etc caem todos em 500. Um id estável por processo satisfaz a exigência.
+const OPENCODE_SESSION_ID = randomUUID()
+
 // Cria um cliente OpenAI para o provider. Reusa o global quando for OpenAI padrão.
 function getProviderClient(provider) {
   if (provider.baseURL === 'https://api.openai.com/v1') return openai
-  return new OpenAI({ baseURL: provider.baseURL, apiKey: provider.apiKey })
+  return new OpenAI({
+    baseURL: provider.baseURL,
+    apiKey: provider.apiKey,
+    defaultHeaders: { 'x-opencode-session': OPENCODE_SESSION_ID },
+  })
 }
 
 // Validação pós-parse para json_object fallback (MODEL-04)
