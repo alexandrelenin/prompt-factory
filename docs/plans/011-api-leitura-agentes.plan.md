@@ -1,281 +1,90 @@
-# 011 — API de leitura para agentes: plano de implementação
+# 011 — API de leitura para os agentes: plano de implementação (v2, enxuto)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** expor `GET /api/v1/*` (catálogos, prompts de vídeo por página+datas, bundle da página) em JSON, com chave por consumidor, lendo o PocketBase com um usuário só-leitura.
+**Goal:** os agentes do Alex leem páginas, personas, cenários, falas, roupas, specs e prompts do PF em JSON, com uma chave gerada numa tela do próprio PF.
 
-**Architecture:** a lógica que hoje mora no browser (manifesto de legenda, blocos do prompt, pool por arquétipo) sai para `src/shared/` — módulos puros que o front (Vite) e a API (Node) importam do MESMO arquivo. A API ganha `api/v1/` (chaves, leitor do PB, validação, roteador), montado no `api/server.js` existente. O PB ganha o papel `reader` por migration.
+**Architecture:**
+- **Tela `/api-keys`:** gera a chave no browser e grava só o sha256 na coleção `api_keys`.
+- **`api/v1/`:** rotas `GET` montadas no Express que já existe. Conferem a chave contra `api_keys` (cache de 60 s) e leem o PB com um usuário de serviço.
+- **`src/shared/manifest.js`:** o JSON-legenda, compartilhado com o botão do app.
 
-**Tech Stack:** Node 20 (ESM), Express 4, PocketBase 0.38.2 (REST cru, sem SDK na API), Vite/React no front, testes Node puros (`node arquivo.test.js`), esbuild (já instalado como dependência do Vite) só para o teste golden do motor.
+**Tech Stack:** Node 20 ESM, Express 4, PocketBase 0.38.2 (REST cru no servidor), React/Vite, testes Node puros.
 
-**Spec:** `docs/plans/011-api-leitura-agentes.md` (leia antes; este plano argumenta a partir dela).
+**Spec:** `docs/plans/011-api-leitura-agentes.md` (v2).
 
 ## Global Constraints
 
-- Operação só do Alex: nada de dados/usuários do Weuker; nunca pushar no remote `weuker`.
-- **Toda ação externa (PB de staging/prod, Coolify, envs, push que deploya, deploy de prod) só com aprovação explícita do Alex naquele momento.** Tarefas 1–12 são locais; a Tarefa 13 é o rollout, e cada passo dela começa com ⛔.
-- Commits atômicos, um por tarefa (ou por passo de commit indicado). **Nunca `git add -A` / `git add .`**: o working tree tem `package.json`, `package-lock.json`, `.claude/`, `.mcp.json` alterados por fora — não são desta feature. Adicione caminhos explícitos.
-- Mensagens de commit terminam com:
+- Ação externa (PB de staging/prod, Coolify, push, deploy) só com OK do Alex na hora. Só a Tarefa 6 tem ação externa.
+- Commits com caminhos explícitos. **Nunca `git add -A`**: `package.json`, `package-lock.json`, `.claude/` e `.mcp.json` estão alterados por fora e não são desta feature.
+- Rodapé dos commits:
   ```
   Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
   Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V
   ```
-- `src/shared/*.js`: sem React, sem `pocketbase`, sem `import.meta.env`, sem importar de `src/lib/` (o teste da Tarefa 1 reprova).
-- `storage.js` mantém a API pública; nenhuma página pode quebrar. `promptEngine.js` não pode mudar de comportamento (golden da Tarefa 3).
-- Push OU API no Coolify, nunca os dois no mesmo ciclo. Envs novas: `POST` uma vez e conferir que existe 1 linha; alterar valor depois: `PATCH`.
-- Token do Coolify: `head -1 ~/.secrets/coolify-<host>.token`, nunca `cat`.
-- Chamadas ao `readclarito.com` por script: sempre com `User-Agent` próprio (o Cloudflare bloqueia `Python-urllib`).
-- Imagem do PB pinada `coollabsio/pocketbase:0.38.2`.
-- Respostas da API: corpo de erro sempre `{"error":{"code","message"}}`; nunca vazar senha, token ou chave em mensagem/log.
-
-## Desvios da spec (decididos neste plano — a Tarefa 12 atualiza a spec)
-
-1. O código da API vai em `api/v1/` (5 módulos: `keys.js`, `pbReader.js`, `query.js`, `usage.js`, `router.js`) em vez de um `api/v1.js` único. Dockerfile: `COPY api/v1 ./v1`.
-2. Erros a mais: `500 internal_error` (bug nosso, distinto de PB fora = 502), `404 not_found` (rota inexistente sob `/api/v1`), e `400 bad_request` para parâmetro repetido (`?status=a&status=b`).
-3. `technical_specs` no pool: `status === 'active'` estrito — é o que o motor usa (`hasActiveTechSpec`, `pickCompatibleTechSpec`). A spec dizia "ou sem status".
-4. `?archetype=` vazio filtra os genéricos (sem arquétipo). Documentado.
-5. `scripts/api-key.mjs <nome> --out <arquivo>` grava a chave direto no arquivo (modo 600) e imprime só a linha `nome:hash` — a chave não passa pelo terminal.
-6. `PF_API_KEYS` malformada **não derruba o app** (que também serve a UI): a API v1 fica 503 e o erro vai pro log.
-7. Bundle: com persona sem arquétipo, as falas de "match" e as genéricas são o mesmo conjunto; a resposta deduplica por id e marca `match: "generic"`.
-8. Usage: item usado cujo registro foi apagado aparece com `code`/`name` `null` e `in_pool: false`.
-9. A paridade do motor é provada por um **teste golden** que bundla o `promptEngine.js` real com esbuild (ele não importa em Node puro por causa de `pb.js`/`import.meta.env`).
-10. A migration **falha alto** se uma regra atual não for a esperada (é o "parar e reportar" da spec, automatizado); `image_prompts` ausente (banco virgem) é pulada com log.
+- `src/lib/promptEngine.js` **não é editado**.
+- `src/shared/*.js`: sem React, sem `pocketbase`, sem `import.meta.env`. A API importa esses arquivos em Node.
+- Push OU API no Coolify, nunca os dois no mesmo ciclo. Token: `head -1 ~/.secrets/coolify-<host>.token`.
+- Scripts contra `readclarito.com` sempre com `User-Agent` próprio.
+- Erro da API: `{"error":{"code","message"}}`, sem vazar senha, token ou chave.
 
 ## Review Focus
 
-1. **Injeção no filtro do PB** via `?archetype=`, `?language=`, `?status=` (aspas, `||`). Esperado: valor escapado dentro de aspas, nunca vira operador. Teste na Tarefa 6 (`pbQuote`) e na Tarefa 7 (filtro gravado pelo fake).
-2. **Datas impossíveis ou fora de formato** (`2026-02-30`, `2026-1-1`, só `from`). Esperado: 400 com mensagem dizendo o que está errado. Teste na Tarefa 6.
-3. **Página sem persona** (`persona_id` vazio). Esperado: bundle 200 com `persona: null`, pool vazio e `usage` preenchido — nunca 500. Teste na Tarefa 9.
-4. **Primeiras requisições concorrentes** (o bundle dispara 4 leituras em paralelo com token frio). Esperado: um único login no PB. Teste na Tarefa 5.
-5. **`PF_API_KEYS` malformada no Coolify.** Esperado: UI continua de pé, `/api/v1/*` responde 503 `api_disabled`, log diz o motivo sem ecoar o hash inteiro. Teste na Tarefa 4 (parse) e verificação na Tarefa 10 (container).
+1. **Chave recém-gerada na tela** tem que funcionar no mesmo minuto, sem esperar o cache de 60 s. Teste na Tarefa 3.
+2. **Chave revogada** para de funcionar em até 60 s. Teste na Tarefa 3.
+3. **Injeção no filtro do PB** por `?archetype=`/`?language=`/`?status=` (aspas, `||`): o valor fica preso nas aspas. Teste na Tarefa 3.
+4. **Datas impossíveis** (`2026-02-30`, só `from`, `from > to`) dão 400 com motivo. Teste na Tarefa 4.
+5. **Página sem persona** no bundle dá 200 com `persona: null` e pool vazio, nunca 500. Teste na Tarefa 4.
 
----
+## Arquivos
 
-## Mapa de arquivos
-
-| Arquivo | Responsabilidade |
+| Arquivo | Para quê |
 |---|---|
-| `src/shared/package.json` | `{"type":"module"}` — no container `/src/shared` não tem package.json acima |
-| `src/shared/dates.js` | `pbDateOnly` (movida de `src/lib/dates.js`) |
-| `src/shared/personaText.js` | `personaAppearance` (movida de `src/lib/personaText.js`) |
-| `src/shared/blocks.js` | `parsePromptBlocks`, `buildPersonaField` (movidas de `src/lib/exportUtils.js`) |
-| `src/shared/manifest.js` | `sceneCode`, `slotMinutes`, `extractCaption`, `getCaption`, `formatDatetimeIso`, `captionTitle`, `titleHook`, `buildManifestItem`, `buildPromptItem` |
-| `src/shared/pool.js` | `isCompanionSpeech`, `speechRole`, `eligiblePool`, `describePool` |
-| `src/shared/__tests__/*.test.js` | pureza/carga, manifesto (oráculo congelado), pool |
-| `src/lib/__tests__/helpers/bundleEngine.mjs` + `promptEngine.poolGolden.test.js` + `fixtures/engine-pool-golden.json` | golden do motor |
-| `api/v1/keys.js` | hash/parse/verificação de chave + middleware |
-| `api/v1/pbReader.js` | login do `api-reader`, cache de token, `list`/`listAll`/`getOne` |
-| `api/v1/query.js` | `ApiError`, validação de parâmetros, `pbQuote`, `cleanRecord`, `resolvePage` |
-| `api/v1/usage.js` | contagem e rótulos do bloco `usage` |
-| `api/v1/router.js` | `createV1Router({keys, pb, log})` com todas as rotas |
-| `api/__tests__/*.test.js` + `api/__tests__/helpers.js` | testes da API |
-| `scripts/api-key.mjs` | gera chave + linha `nome:hash` |
-| `deploy/pocketbase/pb_migrations/1700000022_reader_role.js` | papel `reader` + regras |
-| `deploy/roles/rules.js` | espelho das regras (D-11) |
-| `deploy/roles/audit-write-rules.js`, `deploy/roles/smoke-reader.js` | auditoria pré/pós e prova de só-leitura |
-| `docs/API.md` | doc para agentes |
+| `src/shared/{package.json, dates.js, personaText.js, blocks.js, manifest.js}` | JSON-legenda + blocos do prompt (fonte única app/API) |
+| `src/shared/__tests__/manifest.test.js` | oráculo congelado do JSON-legenda |
+| `deploy/pocketbase/pb_migrations/1700000022_api_keys.js` | coleção `api_keys` (só admin) |
+| `src/lib/apiKeyGen.js` + `src/lib/__tests__/apiKeyGen.test.js` | gerar chave + sha256 (browser e Node) |
+| `src/pages/ApiKeys.jsx` | a tela |
+| `api/v1/pb.js` | login do usuário de serviço + `list`/`listAll`/`getOne`/`patch` |
+| `api/v1/pool.js` | regra do pool (cópia da regra do motor) + contagem do usage |
+| `api/v1/router.js` | chave, validação e todas as rotas |
+| `api/__tests__/v1.test.js` | testes da API com PB falso |
+| `docs/API.md` | o que um agente precisa saber |
 
-Modificados: `src/lib/dates.js`, `src/lib/personaText.js`, `src/lib/exportUtils.js`, `src/lib/promptEngine.js`, `src/pages/ProductionQueue.jsx`, `api/server.js`, `api/env.example`, `Dockerfile`, `CLAUDE.md`, `docs/ESTADO.md`, `docs/plans/011-api-leitura-agentes.md`.
+Modificados: `src/lib/dates.js`, `src/lib/personaText.js`, `src/lib/exportUtils.js`, `src/pages/ProductionQueue.jsx`, `src/App.jsx`, `src/components/Layout.jsx`, `api/server.js`, `api/env.example`, `Dockerfile`, `CLAUDE.md`.
 
 ---
 
-### Task 1: `src/shared/` — base pura (datas, persona, blocos)
+### Task 1: JSON-legenda em `src/shared/` (fonte única app + API)
 
 **Files:**
-- Create: `src/shared/package.json`, `src/shared/dates.js`, `src/shared/personaText.js`, `src/shared/blocks.js`
-- Create: `src/shared/__tests__/purity.test.js`
-- Modify: `src/lib/dates.js` (função `pbDateOnly`, linhas ~1-8), `src/lib/personaText.js` (arquivo todo), `src/lib/exportUtils.js` (linha 1 e bloco ~229-310: `stripWrappingQuotes`, `parsePromptBlocks`, `buildPersonaField`)
+- Create: `src/shared/package.json`, `src/shared/dates.js`, `src/shared/personaText.js`, `src/shared/blocks.js`, `src/shared/manifest.js`, `src/shared/__tests__/manifest.test.js`
+- Modify: `src/lib/dates.js`, `src/lib/personaText.js`, `src/lib/exportUtils.js` (bloco "JSON-vídeos export": `stripWrappingQuotes`, `parsePromptBlocks`, `buildPersonaField`), `src/pages/ProductionQueue.jsx`
 
 **Interfaces:**
-- Produces: `pbDateOnly(v) → string` em `src/shared/dates.js`; `personaAppearance(persona) → string` em `src/shared/personaText.js`; `parsePromptBlocks(finalPrompt) → {persona, cenario, wardrobe, speech, technical, negative}` e `buildPersonaField(persona) → string` em `src/shared/blocks.js`. Os caminhos antigos (`src/lib/dates.js`, `src/lib/personaText.js`, `src/lib/exportUtils.js`) continuam exportando os mesmos nomes.
-
-- [ ] **Step 1: Escrever o teste de pureza (falha: os arquivos não existem)**
-
-`src/shared/__tests__/purity.test.js`:
-
-```js
-/**
- * purity.test.js — src/shared/ precisa carregar em Node puro e no Vite.
- *
- * Node-puro — rode: node src/shared/__tests__/purity.test.js
- *
- * POR QUE: a API (container Node, sem Vite) importa estes arquivos de /src/shared.
- * Um `import.meta.env`, um `import pb` ou um import de src/lib/ (que puxa o SDK)
- * derruba a API no boot em produção. Este teste reprova antes.
- */
-import { readFileSync, readdirSync } from 'node:fs'
-import path from 'node:path'
-
-const dir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
-let pass = 0, fail = 0
-function assert(label, cond) {
-  if (cond) { console.log('PASS:', label); pass++ } else { console.error('FAIL:', label); fail++ }
-}
-
-const FORBIDDEN = [
-  [/from\s+['"]react/, 'react'],
-  [/from\s+['"]pocketbase/, 'pocketbase'],
-  [/import\.meta\.env/, 'import.meta.env'],
-  [/from\s+['"]\.\.\/lib\//, 'import de src/lib/'],
-  [/^\s*(window|navigator|document)\./m, 'window/navigator/document no topo do módulo'],
-]
-
-const files = readdirSync(dir).filter(f => f.endsWith('.js'))
-assert('src/shared tem módulos', files.length > 0)
-for (const f of files) {
-  const src = readFileSync(path.join(dir, f), 'utf8')
-  for (const [re, what] of FORBIDDEN) assert(`${f} não usa ${what}`, !re.test(src))
-  const mod = await import(path.join(dir, f))
-  assert(`${f} carrega em Node puro e exporta algo`, Object.keys(mod).length > 0)
-}
-
-const pkg = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8'))
-assert('src/shared/package.json é type=module', pkg.type === 'module')
-
-console.log(`\nResult: ${pass} passed, ${fail} failed`)
-if (fail > 0) process.exit(1)
-```
-
-- [ ] **Step 2: Rodar e ver falhar**
-
-Run: `node src/shared/__tests__/purity.test.js`
-Expected: erro `ENOENT` (diretório/package.json inexistente).
-
-- [ ] **Step 3: Criar os módulos compartilhados**
-
-`src/shared/package.json`:
-
-```json
-{
-  "private": true,
-  "type": "module"
-}
-```
-
-`src/shared/dates.js` (mova o comentário e a função de `src/lib/dates.js`):
-
-```js
-// PocketBase `date` fields read back as "2026-05-27 00:00:00.000Z" (space-separated
-// datetime), but the app compares and groups against plain "YYYY-MM-DD" strings.
-// Normalize any PB date value to its date-only part so equality/grouping works.
-// Fixed-width slice is safe for both PB datetime and already-plain date strings.
-export function pbDateOnly(v) {
-  if (!v) return ''
-  return String(v).slice(0, 10)
-}
-```
-
-`src/shared/personaText.js`: copie **o arquivo inteiro** de `src/lib/personaText.js` (docblock + `personaAppearance`), acrescentando ao docblock a linha:
-
-```js
- * Vive em src/shared/ desde a API v1 (plano 011): a API Node importa daqui também.
-```
-
-`src/shared/blocks.js`: mova de `src/lib/exportUtils.js`, **sem alterar o corpo**, o cabeçalho de seção "JSON-vídeos export", `stripWrappingQuotes` (privada, sem `export`), `parsePromptBlocks` com seu docblock e `buildPersonaField` com seu docblock. Topo do arquivo:
-
-```js
-// Blocos do final_prompt e campo persona do JSON-vídeos — puros, compartilhados
-// entre o export do app (exportUtils/ProductionQueue) e a API v1 (plano 011).
-import { personaAppearance } from './personaText.js'
-```
-
-- [ ] **Step 4: Trocar as definições antigas por reexports**
-
-`src/lib/dates.js` — apague a função `pbDateOnly` e seu comentário; no topo do arquivo:
-
-```js
-// pbDateOnly mora em src/shared/dates.js (a API v1 importa de lá). Reexport para
-// não quebrar os imports de `../lib/dates` nas páginas.
-import { pbDateOnly } from '../shared/dates.js'
-export { pbDateOnly }
-```
-
-(O `import` é necessário porque `dateRangeBounds`, mais abaixo no mesmo arquivo, chama `pbDateOnly`.)
-
-`src/lib/personaText.js` — conteúdo inteiro passa a ser:
-
-```js
-// personaAppearance mora em src/shared/personaText.js (plano 011). Reexport para
-// promptEngine.js, imageEngine.js e exportUtils.js continuarem iguais.
-export { personaAppearance } from '../shared/personaText.js'
-```
-
-`src/lib/exportUtils.js` — no lugar do bloco removido:
-
-```js
-// parsePromptBlocks / buildPersonaField moram em src/shared/blocks.js (plano 011):
-// o export do app e a API v1 usam a MESMA implementação.
-export { parsePromptBlocks, buildPersonaField } from '../shared/blocks.js'
-```
-
-Depois rode `grep -n "personaAppearance" src/lib/exportUtils.js`. Se a única ocorrência for o `import` da linha 1, apague essa linha.
-
-- [ ] **Step 5: Rodar os testes (novo + existentes) e o build**
-
-Run:
-```bash
-node src/shared/__tests__/purity.test.js && \
-node src/lib/__tests__/exportVideos.test.js && \
-node src/lib/__tests__/exportUtils.test.js && \
-node src/lib/__tests__/dates.test.js && \
-npm run build
-```
-Expected: todos `0 failed`; `vite build` termina sem erro.
-
-- [ ] **Step 6: Commit**
-
-```bash
-git add src/shared/ src/lib/dates.js src/lib/personaText.js src/lib/exportUtils.js
-git commit -m "refactor(shared): move pbDateOnly, personaAppearance e blocos do prompt para src/shared
-
-Módulos puros que a API v1 (plano 011) vai importar no container Node.
-Os caminhos antigos em src/lib reexportam; nenhuma página muda.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
-```
-
----
-
-### Task 2: `src/shared/manifest.js` — manifesto de legenda com fonte única
-
-**Files:**
-- Create: `src/shared/manifest.js`, `src/shared/__tests__/manifest.test.js`
-- Modify: `src/pages/ProductionQueue.jsx` (módulo: `sceneCode` ~128-133, `slotMinutes` ~135-140; componente: `extractCaption` ~423-443, `getCaption` ~445-447, `formatDatetimeIso` ~517-523, `captionTitle` ~525-529, `titleHook` ~531-541, `exportJson` ~578-592)
-
-**Interfaces:**
-- Consumes: `pbDateOnly` (`src/shared/dates.js`), `parsePromptBlocks`, `buildPersonaField` (`src/shared/blocks.js`).
-- Produces (todos em `src/shared/manifest.js`):
-  - `sceneCode(p) → "c_<id>"`
-  - `slotMinutes(p) → number` (`Number.MAX_SAFE_INTEGER` sem slot)
-  - `extractCaption(finalPrompt) → string|null`
-  - `getCaption(p) → string`
-  - `formatDatetimeIso(p) → "YYYY-MM-DDTHH:MM"` ou `"YYYY-MM-DD"`
-  - `captionTitle(p) → string`
-  - `titleHook(p) → string`
+- Produces (`src/shared/manifest.js`):
+  - `sceneCode(p)`, `slotMinutes(p)`, `extractCaption(text)`, `getCaption(p)`, `formatDatetimeIso(p)`, `captionTitle(p)`, `titleHook(p)`
   - `buildManifestItem(p, pageName) → {code, page, title, caption, datetime, type:'reel', ai:1}`
-  - `buildPromptItem(p, {pageName, persona}) → item completo da spec §4.4`
+  - `buildPromptItem(p, {pageName, persona}) → manifesto + {status, production_date, post_slot, persona, cenario, wardrobe, speech, technical, negative, refs:{page_id, persona_id, scenario_id, outfit_id, speech_id, technical_id}}`
+- Produces: `pbDateOnly` (`src/shared/dates.js`), `parsePromptBlocks`, `buildPersonaField` (`src/shared/blocks.js`), `personaAppearance` (`src/shared/personaText.js`). Os caminhos antigos em `src/lib/` reexportam.
 
-- [ ] **Step 1: Escrever o teste com o oráculo congelado**
+- [ ] **Step 1: Escrever o teste (oráculo congelado)**
 
 `src/shared/__tests__/manifest.test.js`:
 
 ```js
 /**
- * manifest.test.js — o manifesto de legenda tem UMA implementação (plano 011).
- *
+ * manifest.test.js — o JSON-legenda tem UMA implementação (plano 011).
  * Node-puro — rode: node src/shared/__tests__/manifest.test.js
  *
- * O ORÁCULO abaixo é a cópia LITERAL das funções que viviam dentro de
- * src/pages/ProductionQueue.jsx antes da extração (commit anterior ao plano 011).
- * Ele está congelado de propósito: se buildManifestItem divergir dele, o export
- * do app e a API passaram a dizer coisas diferentes ao yesbot.
+ * O ORÁCULO é cópia LITERAL das funções que viviam dentro de ProductionQueue.jsx antes
+ * da extração. Se buildManifestItem divergir dele, o botão do app e a API passaram a
+ * dizer coisas diferentes ao yesbot.
  */
 import assert from 'node:assert/strict'
-import {
-  sceneCode, slotMinutes, getCaption, formatDatetimeIso, titleHook,
-  buildManifestItem, buildPromptItem,
-} from '../manifest.js'
+import { readFileSync, readdirSync } from 'node:fs'
+import path from 'node:path'
+import { slotMinutes, titleHook, buildManifestItem, buildPromptItem } from '../manifest.js'
 import { parsePromptBlocks, buildPersonaField } from '../blocks.js'
 
 let pass = 0, fail = 0
@@ -284,10 +93,8 @@ function test(label, fn) {
   catch (e) { console.error('FAIL:', label, '\n  ', e.message); fail++ }
 }
 
-// ── ORÁCULO (cópia literal de ProductionQueue.jsx, pré-plano 011) ──────────────
 const oracle = (() => {
   const pbDateOnly = v => (v ? String(v).slice(0, 10) : '')
-  function sceneCode(p) { return `c_${p.id}` }
   function extractCaption(prompt) {
     if (!prompt) return null
     const mainMarker = '**📱 LEGENDA PARA O REELS:**'
@@ -300,21 +107,16 @@ const oracle = (() => {
       return caption
     }
     idx = prompt.indexOf(legacyMarker)
-    if (idx !== -1) {
-      return prompt.substring(idx + legacyMarker.length).trim()
-    }
+    if (idx !== -1) return prompt.substring(idx + legacyMarker.length).trim()
     return null
   }
-  function getCaption(p) { return p.caption || extractCaption(p.final_prompt) || '' }
+  const getCaption = p => p.caption || extractCaption(p.final_prompt) || ''
   function formatDatetimeIso(p) {
     const date = pbDateOnly(p.production_date)
     const time = (p.post_slot || '').split('#')[0]
     return time ? `${date}T${time}` : date
   }
-  function captionTitle(p) {
-    const caption = getCaption(p) || ''
-    return caption.split(/\s+/).filter(Boolean).slice(0, 4).join(' ')
-  }
+  const captionTitle = p => (getCaption(p) || '').split(/\s+/).filter(Boolean).slice(0, 4).join(' ')
   function titleHook(p) {
     const caption = getCaption(p) || ''
     const inverted = caption.match(/¿[^?]*\?/)
@@ -323,102 +125,101 @@ const oracle = (() => {
     if (question && question[0].trim()) return question[0].trim()
     return captionTitle(p)
   }
-  return p => ({
-    code: sceneCode(p), page: 'Pág', title: titleHook(p), caption: getCaption(p),
-    datetime: formatDatetimeIso(p), type: 'reel', ai: 1,
-  })
+  return p => ({ code: `c_${p.id}`, page: 'Pág', title: titleHook(p), caption: getCaption(p), datetime: formatDatetimeIso(p), type: 'reel', ai: 1 })
 })()
 
 const FIXTURES = [
-  { id: 'aaaaaaaaaaaaaa1', caption: 'Hola. ¿Me extrañaste hoy? Escríbeme.', production_date: '2026-10-14 00:00:00.000Z', post_slot: '19:30#1' },
-  { id: 'aaaaaaaaaaaaaa2', caption: '', final_prompt: 'x\n\n**📱 LEGENDA PARA O REELS:**\n¿Crees en segundas oportunidades?\n---\nlixo depois', production_date: '2026-10-14', post_slot: '08:00#2' },
-  { id: 'aaaaaaaaaaaaaa3', final_prompt: 'x\n**legenda_instagram:** Legado sem pergunta aqui mesmo', production_date: '2026-10-15', post_slot: '' },
-  { id: 'aaaaaaaaaaaaaa4', final_prompt: 'sem legenda nenhuma', production_date: '2026-10-15', post_slot: '14:00#1' },
-  { id: 'aaaaaaaaaaaaaa5', caption: 'Dime la verdad, tú también lo sientes?', production_date: '2026-10-16', post_slot: '16:30#3' },
-  { id: 'aaaaaaaaaaaaaa6', caption: 'Uma frase sem pergunta nenhuma aqui', production_date: '', post_slot: '20:00#1' },
+  { id: 'a1', caption: 'Hola. ¿Me extrañaste hoy? Escríbeme.', production_date: '2026-10-14 00:00:00.000Z', post_slot: '19:30#1' },
+  { id: 'a2', caption: '', final_prompt: 'x\n\n**📱 LEGENDA PARA O REELS:**\n¿Crees en segundas oportunidades?\n---\nlixo', production_date: '2026-10-14', post_slot: '08:00#2' },
+  { id: 'a3', final_prompt: 'x\n**legenda_instagram:** Legado sem pergunta aqui', production_date: '2026-10-15', post_slot: '' },
+  { id: 'a4', final_prompt: 'sem legenda', production_date: '2026-10-15', post_slot: '14:00#1' },
+  { id: 'a5', caption: 'Dime la verdad, tú también lo sientes?', production_date: '2026-10-16', post_slot: '16:30#3' },
+  { id: 'a6', caption: 'Uma frase sem pergunta nenhuma aqui', production_date: '', post_slot: '20:00#1' },
 ]
-
 for (const p of FIXTURES) {
-  test(`buildManifestItem == oráculo (${p.id})`, () => {
-    assert.deepEqual(buildManifestItem(p, 'Pág'), oracle(p))
-  })
+  test(`buildManifestItem == oráculo (${p.id})`, () => assert.deepEqual(buildManifestItem(p, 'Pág'), oracle(p)))
 }
 
-test('sceneCode / formatDatetimeIso / getCaption básicos', () => {
-  assert.equal(sceneCode({ id: 'abc' }), 'c_abc')
-  assert.equal(formatDatetimeIso({ production_date: '2026-10-14 00:00:00.000Z', post_slot: '19:30#1' }), '2026-10-14T19:30')
-  assert.equal(formatDatetimeIso({ production_date: '2026-10-14', post_slot: '' }), '2026-10-14')
-  assert.equal(getCaption({ caption: '', final_prompt: '' }), '')
-})
-
-test('slotMinutes: HH:MM#seq e vazio', () => {
-  assert.equal(slotMinutes({ post_slot: '19:30#1' }), 19 * 60 + 30)
+test('slotMinutes e titleHook', () => {
+  assert.equal(slotMinutes({ post_slot: '19:30#1' }), 1170)
   assert.equal(slotMinutes({ post_slot: '' }), Number.MAX_SAFE_INTEGER)
-})
-
-test('titleHook prefere ¿…?', () => {
   assert.equal(titleHook({ caption: 'Algo. ¿Tú qué piensas? Y más?' }), '¿Tú qué piensas?')
 })
 
-const FINAL = [
-  '**persona:** Tall man, silver hair',
-  '**cenario:** A sunny café',
-  '**wardrobe:** Navy linen shirt',
-  '**fala:**\n"Buenos días, mi amor…"',
-  '---\n\n**technical_specifications:**\nSelfie-style',
-  '---\n\n**negative_rules:** No other people',
-].join('\n\n')
+const FINAL = '**persona:** Tall man\n\n**cenario:** A sunny café\n\n**wardrobe:** Navy shirt\n\n**fala:**\n"Buenos días"\n\n---\n\n**technical_specifications:**\nSelfie\n\n---\n\n**negative_rules:** No people'
 
 test('buildPromptItem: manifesto + blocos + status + refs', () => {
-  const p = {
-    id: 'bbbbbbbbbbbbbb1', caption: '¿Hola?', production_date: '2026-10-14 00:00:00.000Z',
-    post_slot: '19:30#1', status: 'video_ready', final_prompt: FINAL,
-    page_id: 'pg', persona_id: 'pe', scenario_id: 'sc', outfit_id: 'ou', speech_id: 'sp', technical_id: 'te',
-  }
+  const p = { id: 'b1', caption: '¿Hola?', production_date: '2026-10-14 00:00:00.000Z', post_slot: '19:30#1', status: 'video_ready', final_prompt: FINAL, page_id: 'pg', persona_id: 'pe', scenario_id: 'sc', outfit_id: 'ou', speech_id: 'sp', technical_id: 'te' }
   const persona = { flow_character_handle: 'carlos', appearance: 'Tall man' }
-  const item = buildPromptItem(p, { pageName: 'El Caballero', persona })
-  const blocks = parsePromptBlocks(FINAL)
-  assert.deepEqual(item, {
+  const b = parsePromptBlocks(FINAL)
+  assert.deepEqual(buildPromptItem(p, { pageName: 'El Caballero', persona }), {
     ...buildManifestItem(p, 'El Caballero'),
-    status: 'video_ready',
-    production_date: '2026-10-14',
-    post_slot: '19:30#1',
-    persona: buildPersonaField(persona),
-    cenario: blocks.cenario, wardrobe: blocks.wardrobe, speech: blocks.speech,
-    technical: blocks.technical, negative: blocks.negative,
+    status: 'video_ready', production_date: '2026-10-14', post_slot: '19:30#1',
+    persona: buildPersonaField(persona), cenario: b.cenario, wardrobe: b.wardrobe, speech: b.speech,
+    technical: b.technical, negative: b.negative,
     refs: { page_id: 'pg', persona_id: 'pe', scenario_id: 'sc', outfit_id: 'ou', speech_id: 'sp', technical_id: 'te' },
   })
 })
 
-test('buildPromptItem sem persona usa o bloco persona do final_prompt; refs vazias viram ""', () => {
-  const item = buildPromptItem({ id: 'x', final_prompt: FINAL }, { pageName: 'P', persona: null })
-  assert.equal(item.persona, 'Tall man, silver hair')
-  assert.deepEqual(item.refs, { page_id: '', persona_id: '', scenario_id: '', outfit_id: '', speech_id: '', technical_id: '' })
-  assert.equal(item.status, '')
+test('buildPromptItem sem persona usa o bloco do prompt; refs vazias = ""', () => {
+  const it = buildPromptItem({ id: 'x', final_prompt: FINAL }, { pageName: 'P', persona: null })
+  assert.equal(it.persona, 'Tall man')
+  assert.equal(it.refs.speech_id, '')
 })
+
+// src/shared roda em Node no container: nada de Vite/React/SDK aqui.
+const dir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
+for (const f of readdirSync(dir).filter(f => f.endsWith('.js'))) {
+  test(`${f} é puro`, () => {
+    const src = readFileSync(path.join(dir, f), 'utf8')
+    assert.ok(!/import\.meta\.env|from\s+['"](react|pocketbase)|from\s+['"]\.\.\/lib\//.test(src))
+  })
+}
 
 console.log(`\nResult: ${pass} passed, ${fail} failed`)
 if (fail > 0) process.exit(1)
 ```
 
-- [ ] **Step 2: Rodar e ver falhar**
+Run: `node src/shared/__tests__/manifest.test.js` → Expected: `ERR_MODULE_NOT_FOUND`.
 
-Run: `node src/shared/__tests__/manifest.test.js`
-Expected: `ERR_MODULE_NOT_FOUND` para `../manifest.js`.
+- [ ] **Step 2: Criar `src/shared/`**
 
-- [ ] **Step 3: Implementar `src/shared/manifest.js`**
+`src/shared/package.json`:
+
+```json
+{ "private": true, "type": "module" }
+```
+
+`src/shared/dates.js`:
 
 ```js
-// Manifesto de legenda (autopost) e item de prompt da API v1 — FONTE ÚNICA (plano 011).
-// O botão "JSON-legenda" da Fila de Produção e GET /api/v1/prompts usam estas funções;
-// divergir aqui é o yesbot receber duas verdades. Oráculo em __tests__/manifest.test.js.
+// PocketBase `date` fields read back as "2026-05-27 00:00:00.000Z"; the app compares
+// plain "YYYY-MM-DD". Fixed-width slice is safe for both. (Movida de src/lib/dates.js — plano 011.)
+export function pbDateOnly(v) {
+  if (!v) return ''
+  return String(v).slice(0, 10)
+}
+```
+
+`src/shared/personaText.js`: copie **o arquivo inteiro** de `src/lib/personaText.js`, sem alterações.
+
+`src/shared/blocks.js`: mova de `src/lib/exportUtils.js`, sem alterar o corpo, `stripWrappingQuotes` (privada), `parsePromptBlocks` e `buildPersonaField`, com seus docblocks. Topo:
+
+```js
+// Blocos do final_prompt e campo persona do JSON-vídeos — compartilhados entre o export
+// do app e a API v1 (plano 011).
+import { personaAppearance } from './personaText.js'
+```
+
+`src/shared/manifest.js`:
+
+```js
+// JSON-legenda (manifesto de autopost) e item de GET /api/v1/prompts — FONTE ÚNICA (plano 011).
+// O botão "JSON-legenda" da Fila e a API usam estas funções; oráculo em __tests__/manifest.test.js.
 import { pbDateOnly } from './dates.js'
 import { parsePromptBlocks, buildPersonaField } from './blocks.js'
 
-// Código único da cena — o "join" do pipeline (manifest ↔ MP4 ↔ registro interno).
-// Reutiliza o id interno estável do PocketBase (`[a-z0-9]{15}`, global e imutável) com
-// prefixo `c_`, ficando URL/arquivo-safe (`[a-z0-9_]`). Estável por cena, NÃO sequencial
-// por lote — dois lotes nunca colidem. Não precisa persistir campo novo: o id já existe.
+// Código único da cena (join manifest ↔ MP4 ↔ registro): id estável do PocketBase com prefixo c_.
 export function sceneCode(p) {
   return `c_${p.id}`
 }
@@ -433,7 +234,6 @@ export function extractCaption(prompt) {
   if (!prompt) return null
   const mainMarker = '**📱 LEGENDA PARA O REELS:**'
   const legacyMarker = '**legenda_instagram:**'
-
   let idx = prompt.indexOf(mainMarker)
   if (idx !== -1) {
     let caption = prompt.substring(idx + mainMarker.length).trim()
@@ -441,37 +241,29 @@ export function extractCaption(prompt) {
     if (sepIdx !== -1) caption = caption.substring(0, sepIdx).trim()
     return caption
   }
-
   idx = prompt.indexOf(legacyMarker)
-  if (idx !== -1) {
-    return prompt.substring(idx + legacyMarker.length).trim()
-  }
-
+  if (idx !== -1) return prompt.substring(idx + legacyMarker.length).trim()
   return null
 }
 
-// VAR-06/F1: read persisted caption first, fall back to legacy parse.
+// VAR-06/F1: legenda persistida primeiro, parse legado como fallback.
 export function getCaption(p) {
   return p.caption || extractCaption(p.final_prompt) || ''
 }
 
-// ISO wall-clock "YYYY-MM-DDTHH:MM" a partir de production_date + post_slot ("HH:MM#seq").
-// Sem timezone/offset — o fuso é resolvido no yesbot pelo `timezone` da página (yb_pages).
+// "YYYY-MM-DDTHH:MM" sem fuso — o yesbot aplica o timezone da página.
 export function formatDatetimeIso(p) {
-  const date = pbDateOnly(p.production_date) // já vem "YYYY-MM-DD"
+  const date = pbDateOnly(p.production_date)
   const time = (p.post_slot || '').split('#')[0]
   return time ? `${date}T${time}` : date
 }
 
-// Título curto: primeiras 4 palavras da legenda extraída (fallback do gancho).
+// Fallback do título: 4 primeiras palavras da legenda.
 export function captionTitle(p) {
-  const caption = getCaption(p) || ''
-  return caption.split(/\s+/).filter(Boolean).slice(0, 4).join(' ')
+  return (getCaption(p) || '').split(/\s+/).filter(Boolean).slice(0, 4).join(' ')
 }
 
-// Gancho/pergunta que puxa reação → vira o `title` do Reel (campo separado da legenda).
-// Reaproveita a pergunta que já mora na legenda: prefere o span invertido "¿…?" (espanhol),
-// depois qualquer frase terminada em "?". Sem pergunta clara, cai nas 4 primeiras palavras.
+// Título do Reel: prefere "¿…?", depois qualquer frase com "?", senão as 4 primeiras palavras.
 export function titleHook(p) {
   const caption = getCaption(p) || ''
   const inverted = caption.match(/¿[^?]*\?/)
@@ -481,68 +273,73 @@ export function titleHook(p) {
   return captionTitle(p)
 }
 
-// Uma linha do manifesto de autopost (JSON-legenda): code/page/title/caption/datetime.
 export function buildManifestItem(p, pageName) {
   return {
-    code: sceneCode(p),
-    page: pageName,
-    title: titleHook(p),
-    caption: getCaption(p),
-    datetime: formatDatetimeIso(p),
-    type: 'reel',
-    ai: 1,
+    code: sceneCode(p), page: pageName, title: titleHook(p), caption: getCaption(p),
+    datetime: formatDatetimeIso(p), type: 'reel', ai: 1,
   }
 }
 
-// Item de GET /api/v1/prompts: manifesto + blocos do JSON-vídeos + status + refs.
-// `persona` segue o exportVideosJson: @handle+descrição quando há registro, senão o bloco.
+// persona segue o exportVideosJson: @handle + descrição quando há registro, senão o bloco do prompt.
 export function buildPromptItem(p, { pageName, persona }) {
-  const blocks = parsePromptBlocks(p.final_prompt)
+  const b = parsePromptBlocks(p.final_prompt)
   return {
     ...buildManifestItem(p, pageName),
     status: p.status || '',
     production_date: pbDateOnly(p.production_date),
     post_slot: p.post_slot || '',
-    persona: persona ? buildPersonaField(persona) : blocks.persona,
-    cenario: blocks.cenario,
-    wardrobe: blocks.wardrobe,
-    speech: blocks.speech,
-    technical: blocks.technical,
-    negative: blocks.negative,
+    persona: persona ? buildPersonaField(persona) : b.persona,
+    cenario: b.cenario, wardrobe: b.wardrobe, speech: b.speech, technical: b.technical, negative: b.negative,
     refs: {
-      page_id: p.page_id || '',
-      persona_id: p.persona_id || '',
-      scenario_id: p.scenario_id || '',
-      outfit_id: p.outfit_id || '',
-      speech_id: p.speech_id || '',
-      technical_id: p.technical_id || '',
+      page_id: p.page_id || '', persona_id: p.persona_id || '', scenario_id: p.scenario_id || '',
+      outfit_id: p.outfit_id || '', speech_id: p.speech_id || '', technical_id: p.technical_id || '',
     },
   }
 }
 ```
 
-- [ ] **Step 4: Rodar o teste**
+Run: `node src/shared/__tests__/manifest.test.js` → Expected: `0 failed`.
 
-Run: `node src/shared/__tests__/manifest.test.js && node src/shared/__tests__/purity.test.js`
-Expected: `0 failed` nos dois.
+- [ ] **Step 3: Reexports nos caminhos antigos**
 
-- [ ] **Step 5: `ProductionQueue.jsx` passa a importar**
-
-1. Apague as definições de módulo `sceneCode` (com o comentário de 4 linhas acima) e `slotMinutes` (com o comentário de 2 linhas).
-2. Dentro do componente, apague `extractCaption`, `getCaption`, `formatDatetimeIso`, `captionTitle` e `titleHook` (com seus comentários).
-3. Junto aos imports (perto da linha 43), acrescente:
+`src/lib/dates.js`: apague `pbDateOnly` e o comentário dela. No topo:
 
 ```js
-import {
-  sceneCode, slotMinutes, getCaption, formatDatetimeIso, titleHook, buildManifestItem,
-} from '../shared/manifest.js'
+// pbDateOnly mora em src/shared/dates.js (plano 011); reexport mantém os imports das páginas.
+import { pbDateOnly } from '../shared/dates.js'
+export { pbDateOnly }
 ```
 
-4. Em `exportJson`, troque o objeto literal do `list.map` por `buildManifestItem`:
+`src/lib/personaText.js` passa a ter só:
 
 ```js
-  // JSON-legenda: manifest de autopost (uma linha por reel — code/page/title/caption/datetime).
-  // Fonte única com a API v1: src/shared/manifest.js (plano 011).
+// personaAppearance mora em src/shared/personaText.js (plano 011).
+export { personaAppearance } from '../shared/personaText.js'
+```
+
+`src/lib/exportUtils.js`: no lugar do bloco removido:
+
+```js
+// parsePromptBlocks / buildPersonaField moram em src/shared/blocks.js (plano 011).
+export { parsePromptBlocks, buildPersonaField } from '../shared/blocks.js'
+```
+
+Se `grep -n personaAppearance src/lib/exportUtils.js` só mostrar o import da linha 1, apague essa linha.
+
+- [ ] **Step 4: `ProductionQueue.jsx` passa a importar**
+
+1. Apague as funções de módulo `sceneCode` e `slotMinutes`, com seus comentários.
+2. Dentro do componente, apague `extractCaption`, `getCaption`, `formatDatetimeIso`, `captionTitle` e `titleHook`.
+3. Junto aos imports:
+
+```js
+import { sceneCode, slotMinutes, getCaption, titleHook, buildManifestItem } from '../shared/manifest.js'
+```
+
+4. `exportJson` passa a ser:
+
+```js
+  // JSON-legenda: manifest de autopost. Fonte única com a API v1: src/shared/manifest.js.
   function exportJson() {
     return runExport(list => {
       const data = list.map(p => buildManifestItem(p, getPageName(p.page_id)))
@@ -551,24 +348,22 @@ import {
   }
 ```
 
-5. Rode `grep -n "formatDatetimeIso\|captionTitle\|extractCaption" src/pages/ProductionQueue.jsx`. Remova do import os nomes que não aparecerem mais fora da linha do import. `captionTitle` e `extractCaption` não devem estar nele.
+5. Rode `grep -n "formatDatetimeIso\|captionTitle\|extractCaption" src/pages/ProductionQueue.jsx`. Expected: nenhuma linha. Se alguma aparecer, importe o nome que ela usa.
 
-- [ ] **Step 6: Build e smoke visual**
+- [ ] **Step 5: Testes existentes + build**
 
-Run: `npm run build`
-Expected: sem erro (um import faltando quebra aqui, porque o Vite resolve tudo).
+Run:
+```bash
+node src/shared/__tests__/manifest.test.js && node src/lib/__tests__/exportVideos.test.js && \
+node src/lib/__tests__/exportUtils.test.js && node src/lib/__tests__/dates.test.js && npm run build
+```
+Expected: tudo `0 failed`, build ok.
 
-Run também: `grep -n "function sceneCode\|function titleHook\|function getCaption" src/pages/ProductionQueue.jsx`
-Expected: nenhuma linha.
-
-- [ ] **Step 7: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
-git add src/shared/manifest.js src/shared/__tests__/manifest.test.js src/pages/ProductionQueue.jsx
-git commit -m "refactor(shared): manifesto de legenda sai do ProductionQueue para src/shared/manifest.js
-
-Fonte única para o JSON-legenda do app e para a API v1 (plano 011). O teste
-compara com um oráculo congelado das funções antigas.
+git add src/shared/ src/lib/dates.js src/lib/personaText.js src/lib/exportUtils.js src/pages/ProductionQueue.jsx
+git commit -m "refactor(shared): JSON-legenda e blocos do prompt em src/shared (fonte única app + API)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
@@ -576,1320 +371,537 @@ Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
 
 ---
 
-### Task 3: `src/shared/pool.js` — pool elegível com fonte única (motor intacto)
+### Task 2: Coleção `api_keys` + tela "Chaves de API"
 
 **Files:**
-- Create: `src/lib/__tests__/helpers/bundleEngine.mjs`, `src/lib/__tests__/promptEngine.poolGolden.test.js`, `src/lib/__tests__/fixtures/engine-pool-golden.json` (gerado)
-- Create: `src/shared/pool.js`, `src/shared/__tests__/pool.test.js`
-- Modify: `src/lib/promptEngine.js` (definições `isCompanionSpeech` ~236-238 e `speechRole` ~250-252; bloco de pools ~838-878 dentro de `generateSlotPrompt`)
+- Create: `deploy/pocketbase/pb_migrations/1700000022_api_keys.js`, `src/lib/apiKeyGen.js`, `src/lib/__tests__/apiKeyGen.test.js`, `src/pages/ApiKeys.jsx`
+- Modify: `src/App.jsx` (import + rota), `src/components/Layout.jsx` (ícone + item de menu)
 
 **Interfaces:**
-- Produces (todos em `src/shared/pool.js`):
-  - `isCompanionSpeech(speech) → boolean`
-  - `speechRole(speech) → string`
-  - `eligiblePool({page, persona, scenarios, speeches, outfits, technicalSpecs}) → {poolScenarios, scenariosMatch, matchSpeeches, fallbackSpeeches, companionSpeeches, poolOutfits, outfitsMatch, activeTechSpecs}`, onde `scenariosMatch` e `outfitsMatch` valem `'archetype'|'generic'`
-  - `describePool(pool, persona) → {scenarios, outfits, speeches, companion_speeches, technical_specs}`: registros crus, os três primeiros com o campo `match`
-- `promptEngine.js` continua exportando `isCompanionSpeech`, `speechRole` e `isDaughterSpeech`.
+- Produces:
+  - coleção `api_keys {name, key_hash, key_prefix, last_used_at, created}`, com todas as regras `@request.auth.active = true && @request.auth.role = "admin"`;
+  - `generateApiKey() → "pfk_" + 43 caracteres base64url`;
+  - `sha256Hex(text) → Promise<hex 64>`, igual a `createHash('sha256')` do Node. A API (Tarefa 3) compara com esse formato.
 
-- [ ] **Step 1: Escrever o harness golden (antes de tocar no motor)**
+- [ ] **Step 1: Teste do gerador**
 
-`src/lib/__tests__/helpers/bundleEngine.mjs`:
+`src/lib/__tests__/apiKeyGen.test.js`:
 
 ```js
-// Bundla o promptEngine.js REAL para Node: ele não importa em Node puro porque
-// pb.js lê import.meta.env (Vite). O stub vira `{}` e o PB SDK nunca é chamado
-// pelos caminhos puros testados aqui.
-import { build } from 'esbuild'
-import { mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
-import { pathToFileURL } from 'node:url'
+// Node-puro — rode: node src/lib/__tests__/apiKeyGen.test.js
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { generateApiKey, sha256Hex } from '../apiKeyGen.js'
 
-export async function loadEngine(root) {
-  const out = await build({
-    entryPoints: [path.join(root, 'src/lib/promptEngine.js')],
-    bundle: true,
-    format: 'esm',
-    platform: 'node',
-    write: false,
-    define: { 'import.meta.env': '{}' },
-    logLevel: 'silent',
-  })
-  const dir = mkdtempSync(path.join(tmpdir(), 'pf-engine-'))
-  const file = path.join(dir, 'engine.mjs')
-  writeFileSync(file, out.outputFiles[0].text)
-  return import(pathToFileURL(file).href)
+const k1 = generateApiKey(), k2 = generateApiKey()
+assert.match(k1, /^pfk_[A-Za-z0-9_-]{43}$/)
+assert.notEqual(k1, k2)
+assert.equal(await sha256Hex(k1), createHash('sha256').update(k1, 'utf8').digest('hex'))
+console.log('PASS: formato, aleatoriedade e sha256 igual ao do Node\n\nResult: 1 passed, 0 failed')
+```
+
+Run → Expected: `ERR_MODULE_NOT_FOUND`.
+
+- [ ] **Step 2: `src/lib/apiKeyGen.js`**
+
+```js
+// Chave da API v1 (plano 011): gerada no browser, só o sha256 vai para o PocketBase.
+// Usa Web Crypto (browser e Node 20 têm globalThis.crypto).
+export function generateApiKey() {
+  const bytes = new Uint8Array(32)
+  crypto.getRandomValues(bytes)
+  let bin = ''
+  for (const b of bytes) bin += String.fromCharCode(b)
+  return 'pfk_' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+export async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('')
 }
 ```
 
-`src/lib/__tests__/promptEngine.poolGolden.test.js`:
+Run: `node src/lib/__tests__/apiKeyGen.test.js` → Expected: `0 failed`.
+
+- [ ] **Step 3: Migration**
+
+`deploy/pocketbase/pb_migrations/1700000022_api_keys.js`:
 
 ```js
-/**
- * promptEngine.poolGolden.test.js — a extração do pool (plano 011) não muda o motor.
- *
- * Rode: node src/lib/__tests__/promptEngine.poolGolden.test.js
- * Regerar o golden (SÓ com o motor de antes da extração): ... --write
- *
- * Roda generateSlotPrompt REAL (bundlado por esbuild) com Math.random semeado
- * sobre fixtures fixas e compara cenário/fala/roupa/spec/prompt com o golden.
+/// <reference path="../pb_data/types.d.ts" />
+// deploy/pocketbase/pb_migrations/1700000022_api_keys.js
+/*
+ * Chaves da API v1 de leitura (plano 011). Só o sha256 da chave é gravado; a chave
+ * aparece uma vez na tela /api-keys. Tudo só admin (o servidor lê com o usuário de serviço).
+ * GOTCHA: em collection NOVA, campos como objetos planos (ver 1700000006).
  */
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
-import path from 'node:path'
-import { loadEngine } from './helpers/bundleEngine.mjs'
+const MID = "1700000022_api_keys";
+const ADMIN = '@request.auth.active = true && @request.auth.role = "admin"';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../..')
-const GOLDEN = path.join(root, 'src/lib/__tests__/fixtures/engine-pool-golden.json')
-const { generateSlotPrompt } = await loadEngine(root)
+migrate((app) => {
+  const col = new Collection({
+    type: "base",
+    name: "api_keys",
+    listRule: ADMIN, viewRule: ADMIN, createRule: ADMIN, updateRule: ADMIN, deleteRule: ADMIN,
+    fields: [
+      { name: "name",         type: "text", required: true, max: 64 },
+      { name: "key_hash",     type: "text", required: true, max: 64 },
+      { name: "key_prefix",   type: "text", max: 16 },
+      { name: "last_used_at", type: "date" },
+      { name: "created",      type: "autodate", onCreate: true },
+    ],
+    indexes: ["CREATE UNIQUE INDEX `idx_api_keys_hash` ON `api_keys` (`key_hash`)"],
+  });
+  app.save(col);
+  console.log(`[migration ${MID}] api_keys criada`);
+}, (app) => {
+  app.delete(app.findCollectionByNameOrId("api_keys"));
+  console.log(`[migration ${MID}] api_keys removida`);
+});
+```
 
-function mulberry32(a) {
-  return function () {
-    a |= 0; a = (a + 0x6D2B79F5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
+Teste num PB descartável local. O banco virgem roda todas as migrations do repo:
 
-const persona = (id, archetype) => ({
-  id, persona_code: id.toUpperCase(), persona_name: `Persona ${id}`, archetype,
-  appearance: 'Tall man', hair: 'silver hair', beard: 'short beard', eyes: 'brown eyes',
-  body: 'fit', skin_texture: 'natural skin', voice_style: 'warm', personality_rules: 'gentle',
-  negative_rules: 'no logos', flow_character_handle: id, status: 'active',
-})
-const scen = (id, archetype, status = 'active', extra = {}) => ({
-  id, scenario_code: id, scenario_name: `Cena ${id}`, scenario_description: `Description ${id}`,
-  environment_type: 'outdoor', time_of_day: 'morning', visual_mood: 'warm', archetype, status,
-  scenario_type: 'solo', speaker: 'main', companion_role: '', ...extra,
-})
-const speech = (id, archetype, language = 'Spanish', extra = {}) => ({
-  id, speech_code: id, speech_text: `Texto ${id}`, language, emotion_category: 'romance',
-  intensity_level: 2, engagement_goal: 'comment', cta_type: 'question', archetype,
-  status: 'active', use_count: 0, last_used_at: '', speech_role: '', ...extra,
-})
-const outfit = (id, archetype, status = 'active') => ({
-  id, outfit_code: id, outfit_description: `Outfit ${id}`, color_palette: 'navy', style: 'casual',
-  archetype, status, dress_code: 'casual',
-})
+```bash
+docker run -d --rm --name pf-pb-mig -p 18090:8080 \
+  -v "$PWD/deploy/pocketbase/pb_migrations:/app/pb_migrations" coollabsio/pocketbase:0.38.2
+```
 
-const SCENARIOS = [
-  scen('s_r1', 'ranch'), scen('s_r2', 'ranch'), scen('s_r3', 'ranch', 'inactive'),
-  scen('s_g1', ''), scen('s_g2', ''), scen('s_m1', 'medico'),
-]
-const SPEECHES = [
-  speech('f_r1', 'ranch'), speech('f_r2', 'ranch', 'Spanish', { intensity_level: 3 }),
-  speech('f_g1', ''), speech('f_g2', '', 'Spanish', { intensity_level: 3 }),
-  speech('f_en', 'ranch', 'English'), speech('f_off', 'ranch', 'Spanish', { status: 'inactive' }),
-  speech('f_d1', 'ranch', 'Spanish', { speech_role: 'daughter' }),
-]
-const OUTFITS = [outfit('o_r1', 'ranch'), outfit('o_r2', 'ranch'), outfit('o_g1', ''), outfit('o_off', 'ranch', 'inactive')]
-const SPECS = [
-  { id: 't_self', name: 'Selfie', technical_text: 'Selfie-style', status: 'active', camera_type: 'selfie' },
-  { id: 't_std', name: 'Standard', technical_text: 'Standard cam', status: 'active', camera_type: 'standard' },
-  { id: 't_off', name: 'Off', technical_text: 'off', status: 'inactive', camera_type: 'selfie' },
-]
-const PAGE_ES = { id: 'pg_es', page_name: 'Página ES', language: 'Spanish' }
-const PAGE_EN = { id: 'pg_en', page_name: 'Página EN', language: 'English' }
+Use Monitor ou `run_in_background` para esperar o boot, depois:
 
-const CASES = [
-  { name: 'arquétipo com match, página ES', persona: persona('ranch1', 'ranch'), page: PAGE_ES },
-  { name: 'arquétipo sem cenário próprio → genéricos', persona: persona('doc1', 'piloto'), page: PAGE_ES },
-  { name: 'sem página (persona-only)', persona: persona('ranch2', 'ranch'), page: null },
-  { name: 'página EN', persona: persona('ranch3', 'ranch'), page: PAGE_EN },
-  { name: 'persona sem arquétipo', persona: persona('none1', ''), page: PAGE_ES },
-]
+```bash
+docker logs pf-pb-mig 2>&1 | grep -E "1700000022|rror"
+docker stop pf-pb-mig
+```
 
-const results = []
-for (const c of CASES) {
-  for (let seed = 1; seed <= 20; seed++) {
-    const orig = Math.random
-    Math.random = mulberry32(seed)
+Expected: `api_keys criada`, sem erro. Se o PB rejeitar o campo `created` (`autodate`), troque `sort: '-created'` na tela por `sort: '-id'`, tire o campo e registre isso no commit.
+
+- [ ] **Step 4: A tela `src/pages/ApiKeys.jsx`**
+
+```jsx
+import { useState } from 'react'
+import { addItem, deleteItem } from '../lib/storage'
+import { useCollection } from '../lib/useCollection'
+import { useConfirm } from '../lib/useConfirm'
+import { mapPbError } from '../lib/pbError'
+import { copyToClipboard } from '../lib/exportUtils'
+import { generateApiKey, sha256Hex } from '../lib/apiKeyGen'
+import LoadingState from '../components/LoadingState'
+import ErrorState from '../components/ErrorState'
+import EmptyState from '../components/EmptyState'
+import { KeyRound, Copy, Trash2, Loader2 } from 'lucide-react'
+
+const API_BASE = `${window.location.origin}/api/v1`
+const fmt = d => (d ? new Date(d).toLocaleString('pt-BR') : '—')
+
+// Chaves da API v1 de leitura (plano 011; contrato em docs/API.md). A chave aparece UMA vez;
+// o banco guarda só o sha256. Revogar = apagar (o servidor esquece em até 60 s).
+export default function ApiKeys() {
+  const { data: keys, loading, error, refetch } = useCollection('api_keys', { sort: '-created' })
+  const { confirm, modal } = useConfirm()
+  const [name, setName] = useState('')
+  const [newKey, setNewKey] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+
+  if (loading) return <LoadingState label="Carregando chaves…" />
+  if (error) return <ErrorState message={error.message} onRetry={refetch} />
+
+  async function generate(e) {
+    e.preventDefault()
+    if (!name.trim()) return setMsg('Dê um nome (ex.: claude, yesbot)')
+    setBusy(true); setMsg('')
     try {
-      const r = await generateSlotPrompt({
-        persona: c.persona, page: c.page, scenarios: SCENARIOS, speeches: SPEECHES,
-        outfits: OUTFITS, technicalSpecs: SPECS, intensities: [2, 3],
-        emotionCategories: ['romance'], usedSpeechIds: new Set(), usedScenarioCount: {},
-      })
-      results.push({
-        case: c.name, seed,
-        out: r ? { scenario: r.scenario?.id, speech: r.speech?.id, outfit: r.outfit?.id, techSpec: r.techSpec?.id, prompt: r.prompt } : null,
-      })
+      const key = generateApiKey()
+      await addItem('api_keys', { name: name.trim(), key_hash: await sha256Hex(key), key_prefix: key.slice(0, 12) })
+      setNewKey(key); setName(''); refetch()
+    } catch (err) {
+      setMsg(mapPbError(err))
     } finally {
-      Math.random = orig
+      setBusy(false)
     }
   }
-}
 
-if (process.argv.includes('--write')) {
-  mkdirSync(path.dirname(GOLDEN), { recursive: true })
-  writeFileSync(GOLDEN, JSON.stringify(results, null, 2) + '\n')
-  const nonNull = results.filter(r => r.out).length
-  console.log(`golden escrito: ${results.length} execuções, ${nonNull} com prompt`)
-  process.exit(0)
-}
-
-const golden = JSON.parse(readFileSync(GOLDEN, 'utf8'))
-let fail = 0
-results.forEach((r, i) => {
-  if (JSON.stringify(r) !== JSON.stringify(golden[i])) {
-    fail++
-    console.error(`FAIL: ${r.case} seed=${r.seed}\n  esperado ${JSON.stringify(golden[i]?.out)?.slice(0, 200)}\n  obtido   ${JSON.stringify(r.out)?.slice(0, 200)}`)
+  async function revoke(k) {
+    const ok = await confirm({ message: `Revogar a chave "${k.name}"? Quem usa para de acessar em até 1 minuto.`, danger: true, confirmLabel: 'Revogar' })
+    if (!ok) return
+    await deleteItem('api_keys', k.id)
+    refetch()
   }
-})
-if (results.length !== golden.length) { fail++; console.error(`FAIL: ${results.length} execuções vs ${golden.length} no golden`) }
-console.log(`\nResult: ${results.length - fail} passed, ${fail} failed`)
-if (fail > 0) process.exit(1)
+
+  return (
+    <div className="space-y-6">
+      {modal}
+      <div>
+        <h1 className="text-2xl font-bold flex items-center gap-2"><KeyRound size={22} /> Chaves de API</h1>
+        <p className="text-gray-400 text-sm mt-1">
+          Para seus agentes lerem páginas, personas, falas e prompts em JSON. Comece por <code>GET {API_BASE}</code>.
+        </p>
+      </div>
+
+      <form onSubmit={generate} className="flex gap-2">
+        <input className="input flex-1" placeholder="Nome de quem vai usar (ex.: claude)" value={name} onChange={e => setName(e.target.value)} maxLength={64} />
+        <button className="btn-primary flex items-center gap-2 disabled:opacity-50" disabled={busy}>
+          {busy && <Loader2 size={16} className="animate-spin" />} Gerar chave
+        </button>
+      </form>
+      {msg && <p className="text-brand-red text-sm">{msg}</p>}
+
+      {newKey && (
+        <div className="card border border-brand-green/40 space-y-3">
+          <p className="font-semibold">Copie agora. Esta chave não será mostrada de novo.</p>
+          <div className="flex gap-2">
+            <code className="flex-1 break-all bg-dark-700 p-2 rounded">{newKey}</code>
+            <button type="button" className="btn-secondary flex items-center gap-1" onClick={() => copyToClipboard(newKey)}><Copy size={16} /> Copiar</button>
+          </div>
+          <pre className="text-xs text-gray-400 whitespace-pre-wrap">{`curl -A meu-agente/1.0 -H "Authorization: Bearer ${newKey}" ${API_BASE}`}</pre>
+          <button type="button" className="btn-secondary" onClick={() => setNewKey(null)}>Já copiei</button>
+        </div>
+      )}
+
+      {!keys?.length ? (
+        <EmptyState title="Nenhuma chave ainda" />
+      ) : (
+        <table className="w-full text-sm">
+          <thead className="text-gray-400 text-left">
+            <tr><th className="py-2">Nome</th><th>Chave</th><th>Criada</th><th>Último uso</th><th /></tr>
+          </thead>
+          <tbody>
+            {keys.map(k => (
+              <tr key={k.id} className="border-t border-dark-600">
+                <td className="py-2">{k.name}</td>
+                <td><code>{k.key_prefix}…</code></td>
+                <td>{fmt(k.created)}</td>
+                <td>{fmt(k.last_used_at)}</td>
+                <td className="text-right">
+                  <button className="p-2 hover:bg-brand-red/10 rounded-lg text-gray-400 hover:text-brand-red" onClick={() => revoke(k)} title="Revogar"><Trash2 size={16} /></button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  )
+}
 ```
 
-- [ ] **Step 2: Gerar o golden com o motor ATUAL e provar que é determinístico**
+Antes de salvar, confira três coisas em `src/pages/AIProviders.jsx` e `src/components/`:
 
-Run:
-```bash
-node src/lib/__tests__/promptEngine.poolGolden.test.js --write
-node src/lib/__tests__/promptEngine.poolGolden.test.js
+- as classes `input`, `card` e `bg-dark-700`;
+- as props de `EmptyState`;
+- `confirm({ danger, confirmLabel })`.
+
+Se algum nome for diferente, use o desse arquivo. A tela tem que seguir o visual das outras de admin.
+
+- [ ] **Step 5: Rota e menu**
+
+`src/App.jsx`: `import ApiKeys from './pages/ApiKeys'` e, depois da rota `/usuarios`:
+
+```jsx
+          <Route path="/api-keys" element={<ApiKeys />} />
 ```
-Expected:
-- o `--write` imprime `golden escrito: 100 execuções, N com prompt`, com **N ≥ 40**;
-- a segunda execução dá `0 failed`.
 
-Se N < 40, as fixtures não exercitam o motor: veja qual camada devolve `null` e enriqueça as fixtures. Mexa só nas fixtures, nunca no motor.
+`src/components/Layout.jsx`: acrescente `KeyRound` ao import do `lucide-react` e, depois do item `/usuarios`:
 
-Se a segunda execução falhar, há não-determinismo além do `Math.random` (data no prompt, por exemplo). Nesse caso tire `prompt` do objeto `out` nos dois lugares, regere e reconfirme. Registre isso no commit.
+```js
+  { path: '/api-keys', icon: KeyRound, label: 'Chaves de API', adminOnly: true },
+```
 
-- [ ] **Step 3: Commit do golden (antes da extração)**
+- [ ] **Step 6: Build + commit**
+
+Run: `npm run build && node src/lib/__tests__/apiKeyGen.test.js` → Expected: ok.
 
 ```bash
-git add src/lib/__tests__/helpers/bundleEngine.mjs src/lib/__tests__/promptEngine.poolGolden.test.js src/lib/__tests__/fixtures/engine-pool-golden.json
-git commit -m "test(engine): golden do generateSlotPrompt real (bundle esbuild, random semeado)
-
-Trava o comportamento do motor antes da extração do pool para src/shared (plano 011).
+git add deploy/pocketbase/pb_migrations/1700000022_api_keys.js src/lib/apiKeyGen.js src/lib/__tests__/apiKeyGen.test.js src/pages/ApiKeys.jsx src/App.jsx src/components/Layout.jsx
+git commit -m "feat(api-keys): coleção api_keys e tela para gerar/revogar chaves da API de leitura
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
 ```
 
-- [ ] **Step 4: Escrever o teste do pool (falha: módulo inexistente)**
+---
 
-`src/shared/__tests__/pool.test.js`:
+### Task 3: API — chave, descoberta, páginas e catálogos
+
+**Files:**
+- Create: `api/v1/pb.js`, `api/v1/router.js`, `api/__tests__/v1.test.js`
+
+**Interfaces:**
+- Produces:
+  - `createPb({pbUrl, email, password, fetchImpl?}) → {list, listAll, getOne, patch}`;
+  - `createV1Router({pb, now?, log?}) → express.Router`, montado em `/api/v1` na Tarefa 5;
+  - em `router.js`: `ApiError`, `param`, `pbQuote`, `andFilters`, `cleanRecord`, `parseRange`, `resolvePage` e o `wrap` interno, usados pela Tarefa 4.
+
+- [ ] **Step 1: Teste**
+
+`api/__tests__/v1.test.js`. A Tarefa 4 acrescenta casos neste mesmo arquivo, no marcador.
 
 ```js
-/**
- * pool.test.js — eligiblePool/describePool (plano 011).
- * Node-puro — rode: node src/shared/__tests__/pool.test.js
- */
+// Testes da API v1 (plano 011). Rode: node api/__tests__/v1.test.js
 import assert from 'node:assert/strict'
-import { eligiblePool, describePool, isCompanionSpeech, speechRole } from '../pool.js'
+import { createHash } from 'node:crypto'
+import express from 'express'
+import { createV1Router } from '../v1/router.js'
 
 let pass = 0, fail = 0
-function test(label, fn) {
-  try { fn(); console.log('PASS:', label); pass++ }
-  catch (e) { console.error('FAIL:', label, '\n  ', e.message); fail++ }
+async function test(label, fn) {
+  try { await fn(); console.log('PASS:', label); pass++ }
+  catch (e) { console.error('FAIL:', label, '\n  ', e.stack?.split('\n').slice(0, 3).join('\n   ')); fail++ }
 }
-const ids = list => list.map(x => x.id)
+const sha = k => createHash('sha256').update(k).digest('hex')
+const KEY = 'pfk_chave_de_teste'
 
-const scenarios = [
-  { id: 's1', archetype: 'ranch', status: 'active' },
-  { id: 's2', archetype: 'ranch', status: 'inactive' },
-  { id: 's3', archetype: '', status: 'active' },
-  { id: 's4', archetype: 'medico', status: 'active' },
-]
-const outfits = [
-  { id: 'o1', archetype: 'ranch', status: 'active' },
-  { id: 'o2', archetype: '', status: 'active' },
-]
-const speeches = [
-  { id: 'sp1', archetype: 'ranch', language: 'Spanish', status: 'active' },
-  { id: 'sp2', archetype: '', language: 'Spanish', status: 'active' },
-  { id: 'sp3', archetype: 'ranch', language: 'English', status: 'active' },
-  { id: 'sp4', archetype: 'ranch', language: 'Spanish', status: 'active', speech_role: 'daughter' },
-  { id: 'sp5', archetype: '', language: 'Spanish', status: 'inactive' },
-  { id: 'sp6', archetype: '', language: 'English', status: 'active', speech_role: 'mother' },
-]
-const technicalSpecs = [
-  { id: 't1', status: 'active' }, { id: 't2', status: 'inactive' }, { id: 't3', status: '' },
-]
-const ranch = { archetype: 'ranch' }
-const ES = { language: 'Spanish' }
+// PB falso: devolve os registros da coleção ignorando `filter` (grava a chamada para conferir).
+function fakePb(data, { failOn } = {}) {
+  const calls = []
+  const rows = c => (data[c] || []).map(r => ({ collectionId: 'x', collectionName: c, ...r }))
+  const boom = c => { if (failOn === c) throw Object.assign(new Error('boom interno'), { name: 'UpstreamError' }) }
+  return {
+    calls, data,
+    async list(c, o = {}) { calls.push({ op: 'list', c, o }); boom(c); const items = rows(c); return { items, page: o.page || 1, perPage: o.perPage || 100, totalItems: items.length, totalPages: 1 } },
+    async listAll(c, o = {}) { calls.push({ op: 'listAll', c, o }); boom(c); return rows(c) },
+    async getOne(c, id) { calls.push({ op: 'getOne', c, id }); return rows(c).find(r => r.id === id) ?? null },
+    async patch(c, id, body) { calls.push({ op: 'patch', c, id, body }); return {} },
+  }
+}
 
-test('cenários: arquétipo com match, inativos fora', () => {
-  const p = eligiblePool({ page: ES, persona: ranch, scenarios, speeches, outfits, technicalSpecs })
-  assert.deepEqual(ids(p.poolScenarios), ['s1'])
-  assert.equal(p.scenariosMatch, 'archetype')
+async function withApi(pb, fn, { now } = {}) {
+  const app = express()
+  app.use('/api/v1', createV1Router({ pb, now, log: () => {} }))
+  const srv = app.listen(0)
+  await new Promise(r => srv.once('listening', r))
+  const base = `http://127.0.0.1:${srv.address().port}/api/v1`
+  const get = (p, key = KEY) => fetch(base + p, { headers: key ? { Authorization: `Bearer ${key}` } : {} })
+  try { await fn(get) } finally { await new Promise(r => srv.close(r)) }
+}
+
+const PG1 = 'aaaaaaaaaaaaaa1', PG2 = 'aaaaaaaaaaaaaa2'
+const baseData = () => ({
+  api_keys: [{ id: 'k1', name: 'claude', key_hash: sha(KEY), last_used_at: '' }],
+  personas: [{ id: 'pe1', persona_code: 'RAN-01', persona_name: 'Rancho', archetype: 'ranch', owner: 'u1', appearance: 'Tall man', flow_character_handle: 'carlos' }],
+  pages: [
+    { id: PG1, page_name: 'El Caballero', persona_id: 'pe1', status: 'active', language: 'Spanish', owner: 'u1' },
+    { id: PG2, page_name: 'Órfã', persona_id: '', status: 'inactive', language: 'Spanish', owner: 'u1' },
+  ],
+  speeches: [{ id: 'sp1aaaaaaaaaaaa', speech_code: 'F1', speech_text: 'Hola', language: 'Spanish', archetype: '', status: 'active' }],
 })
 
-test('roupas: sem match → genéricos', () => {
-  const p = eligiblePool({ page: ES, persona: { archetype: 'medico' }, scenarios, speeches, outfits, technicalSpecs })
-  assert.deepEqual(ids(p.poolOutfits), ['o2'])
-  assert.equal(p.outfitsMatch, 'generic')
-  assert.deepEqual(ids(p.poolScenarios), ['s4'])
+await test('sem chave / chave errada → 401; rota inexistente → 404 JSON', () => withApi(fakePb(baseData()), async get => {
+  assert.equal((await get('/pages', null)).status, 401)
+  assert.equal((await get('/pages', 'pfk_errada')).status, 401)
+  const r = await get('/nada')
+  assert.equal(r.status, 404)
+  assert.equal((await r.json()).error.code, 'not_found')
+}))
+
+await test('chave certa → 200 e last_used_at gravado (no máximo 1x por hora)', async () => {
+  const pb = fakePb(baseData())
+  await withApi(pb, async get => {
+    assert.equal((await get('/pages')).status, 200)
+    assert.equal((await get('/pages')).status, 200)
+  })
+  assert.equal(pb.calls.filter(c => c.op === 'patch' && c.c === 'api_keys').length, 1)
 })
 
-test('falas com página: idioma, ativas, sem acompanhante; acompanhante separada', () => {
-  const p = eligiblePool({ page: ES, persona: ranch, scenarios, speeches, outfits, technicalSpecs })
-  assert.deepEqual(ids(p.matchSpeeches), ['sp1'])
-  assert.deepEqual(ids(p.fallbackSpeeches), ['sp2'])
-  assert.deepEqual(ids(p.companionSpeeches), ['sp4'])
+await test('chave recém-gerada funciona na hora (recarrega o cache num hash desconhecido)', async () => {
+  const pb = fakePb(baseData())
+  let t = 0
+  await withApi(pb, async get => {
+    assert.equal((await get('/pages')).status, 200)
+    pb.data.api_keys.push({ id: 'k2', name: 'novo', key_hash: sha('pfk_nova'), last_used_at: '' })
+    t = 10_000
+    assert.equal((await get('/pages', 'pfk_nova')).status, 200)
+  }, { now: () => t })
 })
 
-test('falas sem página: sem filtro de idioma', () => {
-  const p = eligiblePool({ page: null, persona: ranch, scenarios, speeches, outfits, technicalSpecs })
-  assert.deepEqual(ids(p.matchSpeeches), ['sp1', 'sp3'])
-  assert.deepEqual(ids(p.companionSpeeches), ['sp4', 'sp6'])
+await test('chave revogada para em até 60 s', async () => {
+  const pb = fakePb(baseData())
+  let t = 0
+  await withApi(pb, async get => {
+    assert.equal((await get('/pages')).status, 200)
+    pb.data.api_keys = []
+    t = 61_000
+    assert.equal((await get('/pages')).status, 401)
+  }, { now: () => t })
 })
 
-test('technical specs: só status active (igual ao motor)', () => {
-  const p = eligiblePool({ page: ES, persona: ranch, scenarios, speeches, outfits, technicalSpecs })
-  assert.deepEqual(ids(p.activeTechSpecs), ['t1'])
+await test('GET /api/v1 (descoberta): rotas + páginas com persona resumida', () => withApi(fakePb(baseData()), async get => {
+  const b = await (await get('')).json()
+  assert.ok(b.endpoints.some(e => e.path === '/api/v1/prompts'))
+  assert.deepEqual(b.pages.map(p => p.page_name), ['El Caballero', 'Órfã'])
+  assert.deepEqual(b.pages[0].persona, { id: 'pe1', persona_code: 'RAN-01', persona_name: 'Rancho', archetype: 'ranch' })
+  assert.equal(b.pages[1].persona, null)
+  assert.equal(b.pages[0].owner, undefined)
+}))
+
+await test('GET /pages: paginação e sem owner/collectionId', () => withApi(fakePb(baseData()), async get => {
+  const b = await (await get('/pages?status=active')).json()
+  assert.deepEqual(Object.keys(b).sort(), ['items', 'page', 'perPage', 'totalItems', 'totalPages'])
+  assert.equal(b.items[0].owner, undefined)
+  assert.equal(b.items[0].collectionId, undefined)
+  assert.equal(b.items[0].persona.persona_code, 'RAN-01')
+}))
+
+await test('catálogo: filtros escapados; archetype vazio = genéricos; perPage > 500 → 400', async () => {
+  const pb = fakePb(baseData())
+  await withApi(pb, async get => {
+    await get('/speeches?language=Spanish&archetype=')
+    assert.equal(pb.calls.find(c => c.c === 'speeches').o.filter, '(archetype = "") && (language = "Spanish")')
+    await get('/scenarios?archetype=' + encodeURIComponent('x" || owner != "'))
+    assert.equal(pb.calls.find(c => c.c === 'scenarios').o.filter, '(archetype = "x\\" || owner != \\"")')
+    assert.equal((await get('/outfits?perPage=501')).status, 400)
+    assert.equal((await get('/personas?status=a&status=b')).status, 400)
+  })
 })
 
-test('persona sem arquétipo: match vira "generic"', () => {
-  const p = eligiblePool({ page: ES, persona: { archetype: '' }, scenarios, speeches, outfits, technicalSpecs })
-  assert.equal(p.scenariosMatch, 'generic')
-  assert.deepEqual(ids(p.poolScenarios), ['s3'])
-})
+await test('PB fora → 502 sem detalhe interno', () => withApi(fakePb(baseData(), { failOn: 'personas' }), async get => {
+  const r = await get('/personas')
+  assert.equal(r.status, 502)
+  const b = await r.json()
+  assert.equal(b.error.code, 'upstream_error')
+  assert.ok(!b.error.message.includes('boom'))
+}))
 
-test('describePool: tags de match, acompanhantes e specs', () => {
-  const persona = ranch
-  const d = describePool(eligiblePool({ page: ES, persona, scenarios, speeches, outfits, technicalSpecs }), persona)
-  assert.deepEqual(Object.keys(d), ['scenarios', 'outfits', 'speeches', 'companion_speeches', 'technical_specs'])
-  assert.deepEqual(d.scenarios.map(s => [s.id, s.match]), [['s1', 'archetype']])
-  assert.deepEqual(d.speeches.map(s => [s.id, s.match]), [['sp1', 'archetype'], ['sp2', 'generic']])
-  assert.deepEqual(ids(d.companion_speeches), ['sp4'])
-  assert.deepEqual(ids(d.technical_specs), ['t1'])
-})
-
-test('describePool: persona sem arquétipo não duplica falas', () => {
-  const persona = { archetype: '' }
-  const d = describePool(eligiblePool({ page: ES, persona, scenarios, speeches, outfits, technicalSpecs }), persona)
-  assert.deepEqual(d.speeches.map(s => [s.id, s.match]), [['sp2', 'generic']])
-})
-
-test('isCompanionSpeech / speechRole', () => {
-  assert.equal(isCompanionSpeech({ speech_role: 'mother' }), true)
-  assert.equal(isCompanionSpeech({ speech_role: '' }), false)
-  assert.equal(speechRole({ speech_role: ' daughter ' }), 'daughter')
-  assert.equal(speechRole(null), '')
-})
+// (Task 4: casos de /prompts e /pages/:ref entram AQUI)
 
 console.log(`\nResult: ${pass} passed, ${fail} failed`)
 if (fail > 0) process.exit(1)
 ```
 
-Run: `node src/shared/__tests__/pool.test.js` → Expected: `ERR_MODULE_NOT_FOUND`.
+Run: `node api/__tests__/v1.test.js` → Expected: `ERR_MODULE_NOT_FOUND`.
 
-- [ ] **Step 5: Implementar `src/shared/pool.js`**
-
-Mova para cá **os docblocks** de `isCompanionSpeech` e de `speechRole` que estão no `promptEngine.js` (o aviso PF-3C precisa vir junto).
+- [ ] **Step 2: `api/v1/pb.js`**
 
 ```js
-// Pool elegível por página/persona — FONTE ÚNICA da regra de arquétipo (plano 011).
-// generateSlotPrompt (promptEngine.js) e GET /api/v1/pages/:ref usam eligiblePool;
-// mudar a regra aqui muda o motor E a API. Golden em src/lib/__tests__/promptEngine.poolGolden.test.js.
+// Acesso ao PocketBase da API v1 (plano 011): usuário de serviço (role=admin, ativo) com
+// PB_API_EMAIL/PB_API_PASSWORD. REST cru, User-Agent obrigatório (Cloudflare bloqueia UA de lib).
+const UA = 'prompt-factory-api/1.0 (v1)'
+const TTL = 30 * 60 * 1000
 
-/* (docblock PF-3C movido do promptEngine.js — cole aqui sem editar) */
-export function isCompanionSpeech(speech) {
-  return !!speech?.speech_role
+function upstream(message) {
+  return Object.assign(new Error(message), { name: 'UpstreamError' })
 }
 
-/** Papel declarado numa fala de acompanhante ('' quando é fala do protagonista). */
-export function speechRole(speech) {
-  return (speech?.speech_role || '').trim()
-}
-
-/**
- * eligiblePool — o que o motor PODE usar para (página, persona). Limite superior:
- * a geração ainda filtra por emoção/intensidade/formalidade do slot e deduplica.
- *
- * Regra (idêntica ao generateSlotPrompt pré-plano 011):
- *  - cenários e roupas: ativos do arquétipo da persona; se nenhum, os genéricos (sem arquétipo);
- *  - falas: ativas, sem acompanhante, no idioma da página (sem página: qualquer idioma);
- *    match = do arquétipo, fallback = genéricas (o motor usa fallback como top-up);
- *  - acompanhante: ativas, com speech_role, no idioma da página;
- *  - technical specs: status === 'active' (a escolha real é por tipo de cena, pickCompatibleTechSpec).
- */
-export function eligiblePool({ page, persona, scenarios = [], speeches = [], outfits = [], technicalSpecs = [] }) {
-  const arch = persona.archetype
-
-  const matchScenarios = scenarios.filter(s => s.archetype === arch && s.status === 'active')
-  const fallbackScenarios = scenarios.filter(s => !s.archetype && s.status === 'active')
-  const poolScenarios = matchScenarios.length > 0 ? matchScenarios : fallbackScenarios
-  const scenariosMatch = matchScenarios.length > 0 && arch ? 'archetype' : 'generic'
-
-  let matchSpeeches, fallbackSpeeches
-  if (page) {
-    matchSpeeches = speeches.filter(s => s.language === page.language && s.archetype === arch && s.status === 'active' && !isCompanionSpeech(s))
-    fallbackSpeeches = speeches.filter(s => s.language === page.language && !s.archetype && s.status === 'active' && !isCompanionSpeech(s))
-  } else {
-    matchSpeeches = speeches.filter(s => s.archetype === arch && s.status === 'active' && !isCompanionSpeech(s))
-    fallbackSpeeches = speeches.filter(s => !s.archetype && s.status === 'active' && !isCompanionSpeech(s))
-  }
-
-  const companionSpeeches = speeches.filter(s =>
-    isCompanionSpeech(s) && s.status === 'active' && (!page || s.language === page.language)
-  )
-
-  const matchOutfits = outfits.filter(o => o.archetype === arch && o.status === 'active')
-  const fallbackOutfits = outfits.filter(o => !o.archetype && o.status === 'active')
-  const poolOutfits = matchOutfits.length > 0 ? matchOutfits : fallbackOutfits
-  const outfitsMatch = matchOutfits.length > 0 && arch ? 'archetype' : 'generic'
-
-  const activeTechSpecs = (technicalSpecs || []).filter(t => t.status === 'active')
-
-  return {
-    poolScenarios, scenariosMatch, matchSpeeches, fallbackSpeeches,
-    companionSpeeches, poolOutfits, outfitsMatch, activeTechSpecs,
-  }
-}
-
-/**
- * describePool — forma do bloco `pool` da API (registros crus + campo `match`).
- * Persona sem arquétipo: match e fallback de falas são o mesmo conjunto → dedup por id.
- */
-export function describePool(pool, persona) {
-  const speechTag = persona.archetype ? 'archetype' : 'generic'
-  const seen = new Set()
-  const speeches = []
-  for (const [list, tag] of [[pool.matchSpeeches, speechTag], [pool.fallbackSpeeches, 'generic']]) {
-    for (const s of list) {
-      if (seen.has(s.id)) continue
-      seen.add(s.id)
-      speeches.push({ ...s, match: tag })
-    }
-  }
-  return {
-    scenarios: pool.poolScenarios.map(s => ({ ...s, match: pool.scenariosMatch })),
-    outfits: pool.poolOutfits.map(o => ({ ...o, match: pool.outfitsMatch })),
-    speeches,
-    companion_speeches: pool.companionSpeeches,
-    technical_specs: pool.activeTechSpecs,
-  }
-}
-```
-
-> Nota: com `arch === ''`, um registro com `archetype: ''` cai em `matchSpeeches` **e** em `fallbackSpeeches`. É o comportamento do motor hoje, e o golden prova que ele não muda. O `describePool` deduplica só na saída da API.
-
-Run: `node src/shared/__tests__/pool.test.js && node src/shared/__tests__/purity.test.js` → Expected: `0 failed`.
-
-- [ ] **Step 6: O motor passa a usar `eligiblePool`**
-
-Em `src/lib/promptEngine.js`:
-
-1. Apague as definições de `isCompanionSpeech` e `speechRole`, com seus docblocks (já movidos). Mantenha `export const isDaughterSpeech = isCompanionSpeech` e o docblock dele.
-2. Junto aos imports do topo, acrescente:
-
-```js
-// isCompanionSpeech/speechRole/eligiblePool moram em src/shared/pool.js (plano 011):
-// o motor e a API v1 usam a MESMA regra de pool. Reexport mantém os imports externos.
-import { isCompanionSpeech, speechRole, eligiblePool } from '../shared/pool.js'
-export { isCompanionSpeech, speechRole }
-```
-
-3. Dentro de `generateSlotPrompt`, substitua as linhas desde `// 1. Filtro archetype+fallback` até `const poolOutfits = ...` (≈839-878). Preserve os comentários PF-3/PF-3C sobre acompanhante e top-up, que explicam o uso adiante:
-
-```js
-  // 1. Filtro archetype+fallback (Phase 10 / D-02) — preservado em todos os pools.
-  // A regra mora em src/shared/pool.js (plano 011); ver lá o porquê de cada camada.
-  // (comentários PF-3/PF-3C sobre acompanhante e top-up: mantenha aqui, sem editar)
-  const {
-    poolScenarios, matchSpeeches, fallbackSpeeches, companionSpeeches, poolOutfits,
-  } = eligiblePool({ page, persona, scenarios, speeches, outfits })
-  const companionPool = (role) => companionSpeeches.filter(s => speechRole(s) === role)
-  // poolSpeeches é a UNIÃO (específicas + genéricas; pools disjuntos, concat = união sem dups).
-  // Usada SÓ pelo null-check, pela camada 0 IA e pela camada de repetidas. A ladder de seleção
-  // roda via pickLadder(matchSpeeches) primeiro e só cai em pickLadder(fallbackSpeeches) quando
-  // as específicas esgotam por dedup (específica-primeiro, genérica-top-up).
-  const poolSpeeches = [...matchSpeeches, ...fallbackSpeeches]
-```
-
-4. Confira:
-
-```bash
-grep -n "matchScenarios\|fallbackScenarios\|matchOutfits\|fallbackOutfits" src/lib/promptEngine.js
-grep -n "^export function isCompanionSpeech\|^export function speechRole" src/lib/promptEngine.js
-```
-Expected: nenhuma linha nos dois.
-
-- [ ] **Step 7: Golden + todos os testes do motor + build**
-
-Run:
-```bash
-node src/lib/__tests__/promptEngine.poolGolden.test.js && \
-for f in src/lib/__tests__/*.test.js src/shared/__tests__/*.test.js; do node "$f" > /dev/null || echo "FALHOU: $f"; done; \
-npm run build
-```
-Expected:
-- golden `0 failed`;
-- nenhuma linha `FALHOU:`;
-- build ok.
-
-Se um teste que já existia falhar, compare com `git stash; node <teste>; git stash pop`. Se ele falhava antes da extração, registre isso no commit, sem consertar. Se a falha é nova, a extração mudou o motor: volte e corrija a extração.
-
-- [ ] **Step 8: Commit**
-
-```bash
-git add src/shared/pool.js src/shared/__tests__/pool.test.js src/lib/promptEngine.js
-git commit -m "refactor(shared): regra de pool por arquétipo sai do generateSlotPrompt para src/shared/pool.js
-
-Fonte única para o motor e para o bundle da API v1 (plano 011). Golden do motor
-real (esbuild + random semeado) igual antes e depois.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
-```
-
----
-
-### Task 4: Chaves de API (`api/v1/keys.js` + `scripts/api-key.mjs`)
-
-**Files:**
-- Create: `api/v1/keys.js`, `scripts/api-key.mjs`, `api/__tests__/helpers.js`, `api/__tests__/keys.test.js`
-
-**Interfaces:**
-- Produces (`api/v1/keys.js`):
-  - `hashKey(key) → hex sha256`
-  - `parseApiKeys(envString) → [{name, hash: Buffer}]`, lança `Error` se a entrada for inválida (a mensagem não ecoa o hash inteiro)
-  - `findConsumer(keys, presented) → name|null`
-  - `sendError(res, status, code, message)`
-  - `requireApiKey(keys) → middleware Express` (preenche `req.apiConsumer`)
-- Produces (`api/__tests__/helpers.js`): `test(label, fn)`, `done()`, `withServer(router, fn(base))`, `TEST_KEY`, `testKeys()`, `fakePb(data)`.
-
-- [ ] **Step 1: Escrever o helper de testes da API**
-
-`api/__tests__/helpers.js`:
-
-```js
-// Helpers dos testes da API v1 (plano 011). Node puro: node api/__tests__/<x>.test.js
-import express from 'express'
-import { hashKey, parseApiKeys } from '../v1/keys.js'
-
-let pass = 0, fail = 0
-export async function test(label, fn) {
-  try { await fn(); console.log('PASS:', label); pass++ }
-  catch (e) { console.error('FAIL:', label, '\n  ', e.stack?.split('\n').slice(0, 3).join('\n   ')); fail++ }
-}
-export function done() {
-  console.log(`\nResult: ${pass} passed, ${fail} failed`)
-  if (fail > 0) process.exit(1)
-}
-
-export const TEST_KEY = 'pfk_test_key_do_plano_011'
-export const testKeys = () => parseApiKeys(`tester:${hashKey(TEST_KEY)}`)
-export const AUTH = { Authorization: `Bearer ${TEST_KEY}` }
-
-// Sobe um app Express efêmero com o router em /api/v1 e devolve a base URL.
-export async function withServer(router, fn) {
-  const app = express()
-  app.use('/api/v1', router)
-  const srv = app.listen(0)
-  await new Promise(r => srv.once('listening', r))
-  try {
-    await fn(`http://127.0.0.1:${srv.address().port}/api/v1`)
-  } finally {
-    await new Promise(r => srv.close(r))
-  }
-}
-
-// PB falso: ignora `filter` (registra a chamada para o teste conferir) e devolve
-// os registros fixos da coleção. A API decide em JS o que importa — o filtro do PB
-// é só pré-redução, então ignorá-lo aqui é o caso mais exigente.
-export function fakePb(data, { failOn } = {}) {
-  const calls = []
-  const rows = c => (data[c] || []).map(r => ({ collectionId: 'x', collectionName: c, ...r }))
-  return {
-    calls,
-    async list(c, o = {}) {
-      calls.push({ op: 'list', c, o })
-      if (failOn === c) throw Object.assign(new Error('boom'), { name: 'UpstreamError' })
-      const items = rows(c)
-      return { items, page: o.page || 1, perPage: o.perPage || 100, totalItems: items.length, totalPages: 1 }
-    },
-    async listAll(c, o = {}) {
-      calls.push({ op: 'listAll', c, o })
-      if (failOn === c) throw Object.assign(new Error('boom'), { name: 'UpstreamError' })
-      return rows(c)
-    },
-    async getOne(c, id) {
-      calls.push({ op: 'getOne', c, id })
-      return rows(c).find(r => r.id === id) ?? null
-    },
-  }
-}
-```
-
-- [ ] **Step 2: Escrever o teste das chaves**
-
-`api/__tests__/keys.test.js`:
-
-```js
-import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, statSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import path from 'node:path'
-import express from 'express'
-import { hashKey, parseApiKeys, findConsumer, requireApiKey } from '../v1/keys.js'
-import { test, done, withServer, TEST_KEY, testKeys } from './helpers.js'
-
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..')
-
-await test('parseApiKeys: vazio/undefined → []', () => {
-  assert.deepEqual(parseApiKeys(''), [])
-  assert.deepEqual(parseApiKeys(undefined), [])
-})
-
-await test('parseApiKeys: duas entradas válidas, espaços tolerados', () => {
-  const k = parseApiKeys(` yesbot:${hashKey('a')} , agentes:${hashKey('b')} `)
-  assert.deepEqual(k.map(x => x.name), ['yesbot', 'agentes'])
-  assert.equal(k[0].hash.length, 32)
-})
-
-await test('parseApiKeys: hash inválido lança, sem ecoar o valor inteiro', () => {
-  const bad = 'yesbot:' + 'z'.repeat(64)
-  assert.throws(() => parseApiKeys(bad), e => /PF_API_KEYS/.test(e.message) && !e.message.includes('z'.repeat(64)))
-})
-
-await test('parseApiKeys: nome inválido ou sem ":" lança', () => {
-  assert.throws(() => parseApiKeys(`ye sbot:${hashKey('a')}`))
-  assert.throws(() => parseApiKeys(hashKey('a')))
-})
-
-await test('findConsumer: certa → nome; errada/vazia → null', () => {
-  const keys = testKeys()
-  assert.equal(findConsumer(keys, TEST_KEY), 'tester')
-  assert.equal(findConsumer(keys, TEST_KEY + 'x'), null)
-  assert.equal(findConsumer(keys, ''), null)
-})
-
-function echoRouter(keys) {
-  const r = express.Router()
-  r.use(requireApiKey(keys))
-  r.get('/who', (req, res) => res.json({ consumer: req.apiConsumer }))
-  return r
-}
-
-await test('middleware: sem chaves configuradas → 503 api_disabled', () => withServer(echoRouter([]), async base => {
-  const r = await fetch(`${base}/who`, { headers: { Authorization: `Bearer ${TEST_KEY}` } })
-  assert.equal(r.status, 503)
-  assert.equal((await r.json()).error.code, 'api_disabled')
-}))
-
-await test('middleware: sem header / Basic / chave errada → 401', () => withServer(echoRouter(testKeys()), async base => {
-  for (const h of [{}, { Authorization: 'Basic abc' }, { Authorization: 'Bearer pfk_errada' }]) {
-    const r = await fetch(`${base}/who`, { headers: h })
-    assert.equal(r.status, 401)
-    assert.equal((await r.json()).error.code, 'unauthorized')
-  }
-}))
-
-await test('middleware: chave certa → passa com apiConsumer', () => withServer(echoRouter(testKeys()), async base => {
-  const r = await fetch(`${base}/who`, { headers: { Authorization: `Bearer ${TEST_KEY}` } })
-  assert.equal(r.status, 200)
-  assert.deepEqual(await r.json(), { consumer: 'tester' })
-}))
-
-await test('scripts/api-key.mjs --out grava a chave (600) e imprime só nome:hash', () => {
-  const out = path.join(mkdtempSync(path.join(tmpdir(), 'pfk-')), 'key')
-  const stdout = execFileSync('node', [path.join(root, 'scripts/api-key.mjs'), 'yesbot', '--out', out], { encoding: 'utf8' })
-  const key = readFileSync(out, 'utf8').trim()
-  assert.match(key, /^pfk_[A-Za-z0-9_-]{43}$/)
-  assert.equal(statSync(out).mode & 0o777, 0o600)
-  assert.equal(stdout.trim(), `yesbot:${hashKey(key)}`)
-  assert.ok(!stdout.includes(key))
-})
-
-await test('scripts/api-key.mjs sem nome → sai com erro', () => {
-  assert.throws(() => execFileSync('node', [path.join(root, 'scripts/api-key.mjs')], { stdio: 'pipe' }))
-})
-
-done()
-```
-
-- [ ] **Step 3: Rodar e ver falhar**
-
-Run: `node api/__tests__/keys.test.js`
-Expected: `ERR_MODULE_NOT_FOUND` para `../v1/keys.js`.
-
-- [ ] **Step 4: Implementar `api/v1/keys.js`**
-
-```js
-// Chaves de API da v1 (plano 011). A prod guarda só o sha256 em PF_API_KEYS:
-//   PF_API_KEYS="yesbot:<sha256hex>,agentes:<sha256hex>"
-// A chave pura (pfk_...) fica com o consumidor; gere com scripts/api-key.mjs.
-import { createHash, timingSafeEqual } from 'node:crypto'
-
-const NAME_RE = /^[a-z0-9_-]{1,32}$/i
-const HEX_RE = /^[0-9a-f]{64}$/
-
-export function hashKey(key) {
-  return createHash('sha256').update(String(key), 'utf8').digest('hex')
-}
-
-export function parseApiKeys(env) {
-  return String(env || '')
-    .split(',')
-    .map(s => s.trim())
-    .filter(Boolean)
-    .map((entry, i) => {
-      const sep = entry.indexOf(':')
-      const name = sep > 0 ? entry.slice(0, sep).trim() : ''
-      const hex = sep > 0 ? entry.slice(sep + 1).trim().toLowerCase() : ''
-      if (!NAME_RE.test(name) || !HEX_RE.test(hex)) {
-        // Nunca ecoar o valor: só posição e o nome (se houver).
-        throw new Error(`PF_API_KEYS: entrada #${i + 1} (${name || 'sem nome'}) inválida — formato nome:sha256hex`)
-      }
-      return { name, hash: Buffer.from(hex, 'hex') }
-    })
-}
-
-// Compara contra TODAS as chaves (sem saída antecipada) em tempo constante.
-export function findConsumer(keys, presented) {
-  if (!presented) return null
-  const h = createHash('sha256').update(presented, 'utf8').digest()
-  let found = null
-  for (const k of keys) {
-    if (timingSafeEqual(k.hash, h)) found = k.name
-  }
-  return found
-}
-
-export function sendError(res, status, code, message) {
-  return res.status(status).json({ error: { code, message } })
-}
-
-export function requireApiKey(keys) {
-  return (req, res, next) => {
-    if (!keys.length) {
-      return sendError(res, 503, 'api_disabled', 'API v1 desligada: PF_API_KEYS ausente ou inválida no servidor')
-    }
-    const m = (req.get('authorization') || '').match(/^Bearer\s+(\S+)$/)
-    const name = m ? findConsumer(keys, m[1]) : null
-    if (!name) return sendError(res, 401, 'unauthorized', 'Chave de API ausente ou inválida (Authorization: Bearer pfk_...)')
-    req.apiConsumer = name
-    next()
-  }
-}
-```
-
-- [ ] **Step 5: Implementar `scripts/api-key.mjs`**
-
-```js
-#!/usr/bin/env node
-// Gera uma chave da API v1 (plano 011).
-//   node scripts/api-key.mjs <nome> --out ~/.secrets/pf-api-key-<nome>-<ambiente>
-// Com --out: grava a chave pura no arquivo (modo 600) e imprime SÓ a linha nome:hash
-// para colar em PF_API_KEYS. Sem --out: imprime as duas (evite — fica no terminal).
-import { randomBytes } from 'node:crypto'
-import { writeFileSync, chmodSync } from 'node:fs'
-import { hashKey } from '../api/v1/keys.js'
-
-const [name, flag, outPath] = process.argv.slice(2)
-if (!name || !/^[a-z0-9_-]{1,32}$/i.test(name) || (flag && (flag !== '--out' || !outPath))) {
-  console.error('uso: node scripts/api-key.mjs <nome> [--out <arquivo>]   (nome: yesbot, agentes, ...)')
-  process.exit(1)
-}
-
-const key = 'pfk_' + randomBytes(32).toString('base64url')
-const line = `${name}:${hashKey(key)}`
-
-if (outPath) {
-  writeFileSync(outPath, key + '\n', { mode: 0o600 })
-  chmodSync(outPath, 0o600)
-  console.log(line)
-} else {
-  console.log(`chave (guarde agora; não é mostrada de novo):\n${key}\n\nlinha para PF_API_KEYS:\n${line}`)
-}
-```
-
-- [ ] **Step 6: Rodar**
-
-Run: `node api/__tests__/keys.test.js`
-Expected: `0 failed`.
-
-- [ ] **Step 7: Commit**
-
-```bash
-git add api/v1/keys.js api/__tests__/helpers.js api/__tests__/keys.test.js scripts/api-key.mjs
-git commit -m "feat(api): chaves da API v1 (hash sha256 em env, comparação em tempo constante)
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
-```
-
----
-
-### Task 5: Leitor do PocketBase (`api/v1/pbReader.js`)
-
-**Files:**
-- Create: `api/v1/pbReader.js`, `api/__tests__/pbReader.test.js`
-
-**Interfaces:**
-- Produces:
-  - `class UpstreamError extends Error { status }`
-  - `createPbReader({pbUrl, email, password, fetchImpl?, now?}) → { list(collection, {filter, sort, page, perPage, fields}) → {items, page, perPage, totalItems, totalPages}, listAll(collection, {filter, sort, fields}) → items[], getOne(collection, id) → record|null }`
-
-- [ ] **Step 1: Escrever o teste**
-
-`api/__tests__/pbReader.test.js`:
-
-```js
-import assert from 'node:assert/strict'
-import { createPbReader, UpstreamError } from '../v1/pbReader.js'
-import { test, done } from './helpers.js'
-
-const json = (status, body) => ({ ok: status >= 200 && status < 300, status, json: async () => body })
-
-function fakeFetch(handler) {
-  const calls = []
-  const fn = async (url, init = {}) => { calls.push({ url, init }); return handler(url, init, calls) }
-  fn.calls = calls
-  return fn
-}
-const AUTH_PATH = '/api/collections/users/auth-with-password'
-
-await test('login uma vez e reusa o token', async () => {
-  const f = fakeFetch(url => url.endsWith(AUTH_PATH)
-    ? json(200, { token: 'T1' })
-    : json(200, { items: [{ id: 'a' }], page: 1, perPage: 100, totalItems: 1, totalPages: 1 }))
-  const pb = createPbReader({ pbUrl: 'http://pb', email: 'e', password: 'p', fetchImpl: f })
-  await pb.list('pages')
-  await pb.list('pages')
-  assert.equal(f.calls.filter(c => c.url.endsWith(AUTH_PATH)).length, 1)
-  assert.equal(f.calls[1].init.headers.Authorization, 'T1')
-  assert.match(f.calls[1].init.headers['User-Agent'], /prompt-factory-api/)
-})
-
-await test('requisições concorrentes com token frio fazem UM login', async () => {
-  const f = fakeFetch(url => url.endsWith(AUTH_PATH)
-    ? json(200, { token: 'T1' })
-    : json(200, { items: [], page: 1, perPage: 100, totalItems: 0, totalPages: 0 }))
-  const pb = createPbReader({ pbUrl: 'http://pb', email: 'e', password: 'p', fetchImpl: f })
-  await Promise.all([pb.list('a'), pb.list('b'), pb.list('c'), pb.list('d')])
-  assert.equal(f.calls.filter(c => c.url.endsWith(AUTH_PATH)).length, 1)
-})
-
-await test('401 em dado → relogin e repete uma vez', async () => {
-  let n = 0
-  const f = fakeFetch(url => {
-    if (url.endsWith(AUTH_PATH)) return json(200, { token: `T${++n}` })
-    return n === 1 ? json(401, {}) : json(200, { items: [], page: 1, perPage: 100, totalItems: 0, totalPages: 0 })
-  })
-  const pb = createPbReader({ pbUrl: 'http://pb', email: 'e', password: 'p', fetchImpl: f })
-  const d = await pb.list('pages')
-  assert.deepEqual(d.items, [])
-  assert.equal(n, 2)
-})
-
-await test('login recusado → UpstreamError sem a senha na mensagem', async () => {
-  const f = fakeFetch(() => json(400, {}))
-  const pb = createPbReader({ pbUrl: 'http://pb', email: 'e', password: 'segredo123', fetchImpl: f })
-  await assert.rejects(pb.list('pages'), e => e instanceof UpstreamError && !e.message.includes('segredo123'))
-})
-
-await test('sem credenciais → UpstreamError sem chamar a rede', async () => {
-  const f = fakeFetch(() => json(200, {}))
-  const pb = createPbReader({ pbUrl: 'http://pb', email: '', password: '', fetchImpl: f })
-  await assert.rejects(pb.list('pages'), UpstreamError)
-  assert.equal(f.calls.length, 0)
-})
-
-await test('listAll pagina até totalPages com perPage=500 e filtro codificado', async () => {
-  const f = fakeFetch(url => {
-    if (url.endsWith(AUTH_PATH)) return json(200, { token: 'T' })
-    const page = Number(new URL(url).searchParams.get('page'))
-    return json(200, { items: [{ id: `r${page}` }], page, perPage: 500, totalItems: 3, totalPages: 3 })
-  })
-  const pb = createPbReader({ pbUrl: 'http://pb', email: 'e', password: 'p', fetchImpl: f })
-  const items = await pb.listAll('speeches', { filter: 'language = "Spanish"', sort: 'speech_code' })
-  assert.deepEqual(items.map(i => i.id), ['r1', 'r2', 'r3'])
-  const u = new URL(f.calls[1].url)
-  assert.equal(u.searchParams.get('perPage'), '500')
-  assert.equal(u.searchParams.get('filter'), 'language = "Spanish"')
-  assert.equal(u.pathname, '/api/collections/speeches/records')
-})
-
-await test('getOne 404 → null; 500 → UpstreamError', async () => {
-  let status = 404
-  const f = fakeFetch(url => url.endsWith(AUTH_PATH) ? json(200, { token: 'T' }) : json(status, {}))
-  const pb = createPbReader({ pbUrl: 'http://pb', email: 'e', password: 'p', fetchImpl: f })
-  assert.equal(await pb.getOne('personas', 'abc'), null)
-  status = 500
-  await assert.rejects(pb.getOne('personas', 'abc'), UpstreamError)
-})
-
-await test('token expira pelo relógio (30 min) e reloga', async () => {
-  let t = 0, n = 0
-  const f = fakeFetch(url => url.endsWith(AUTH_PATH)
-    ? json(200, { token: `T${++n}` })
-    : json(200, { items: [], page: 1, perPage: 100, totalItems: 0, totalPages: 0 }))
-  const pb = createPbReader({ pbUrl: 'http://pb', email: 'e', password: 'p', fetchImpl: f, now: () => t })
-  await pb.list('a')
-  t = 31 * 60 * 1000
-  await pb.list('a')
-  assert.equal(n, 2)
-})
-
-done()
-```
-
-- [ ] **Step 2: Rodar e ver falhar**
-
-Run: `node api/__tests__/pbReader.test.js` → Expected: `ERR_MODULE_NOT_FOUND`.
-
-- [ ] **Step 3: Implementar `api/v1/pbReader.js`**
-
-```js
-// Leitor do PocketBase para a API v1 (plano 011). Usuário `api-reader` (role=reader):
-// as API rules do PB garantem que ele NÃO escreve — não use o reviewer nem superuser aqui.
-// REST cru (sem SDK), User-Agent obrigatório (Cloudflare bloqueia UA de lib).
-const UA = 'prompt-factory-api/1.0 (v1-reader)'
-const TOKEN_TTL = 30 * 60 * 1000
-
-export class UpstreamError extends Error {
-  constructor(message, status = 0) {
-    super(message)
-    this.name = 'UpstreamError'
-    this.status = status
-  }
-}
-
-export function createPbReader({ pbUrl, email, password, fetchImpl = fetch, now = Date.now }) {
-  let token = null
-  let tokenTs = 0
-  let pending = null
+export function createPb({ pbUrl, email, password, fetchImpl = fetch }) {
+  let token = null, ts = 0, pending = null
 
   async function login() {
-    if (!email || !password) throw new UpstreamError('leitor do PB não configurado (PB_API_READER_EMAIL/PASSWORD)')
+    if (!email || !password) throw upstream('PB_API_EMAIL/PB_API_PASSWORD não configurados')
     const r = await fetchImpl(`${pbUrl}/api/collections/users/auth-with-password`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'User-Agent': UA },
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': UA },
       body: JSON.stringify({ identity: email, password }),
     })
-    if (!r.ok) throw new UpstreamError(`login do leitor no PB falhou (HTTP ${r.status})`, r.status)
-    const data = await r.json()
-    token = data.token
-    tokenTs = now()
+    if (!r.ok) throw upstream(`login do usuário de serviço falhou (HTTP ${r.status})`)
+    token = (await r.json()).token
+    ts = Date.now()
     return token
   }
-
-  // Um login por vez: requisições concorrentes com token frio esperam o mesmo login.
+  // Um login por vez: chamadas paralelas com token frio esperam o mesmo login.
   function getToken() {
-    if (token && now() - tokenTs < TOKEN_TTL) return Promise.resolve(token)
+    if (token && Date.now() - ts < TTL) return Promise.resolve(token)
     if (!pending) pending = login().finally(() => { pending = null })
     return pending
   }
-
-  async function get(pathAndQuery) {
-    const url = `${pbUrl}${pathAndQuery}`
-    let r = await fetchImpl(url, { headers: { Authorization: await getToken(), 'User-Agent': UA } })
-    if (r.status === 401) {
-      token = null
-      r = await fetchImpl(url, { headers: { Authorization: await getToken(), 'User-Agent': UA } })
-    }
+  async function call(method, path, body) {
+    const go = async () => fetchImpl(`${pbUrl}${path}`, {
+      method,
+      headers: { Authorization: await getToken(), 'User-Agent': UA, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    })
+    let r = await go()
+    if (r.status === 401) { token = null; r = await go() }
     if (r.status === 404) return null
-    if (!r.ok) throw new UpstreamError(`PB respondeu HTTP ${r.status} em ${pathAndQuery.split('?')[0]}`, r.status)
+    if (!r.ok) throw upstream(`PB respondeu HTTP ${r.status} em ${method} ${path.split('?')[0]}`)
     return r.json()
   }
+  const qs = o => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== '')).toString()
 
-  function qs(params) {
-    const u = new URLSearchParams()
-    for (const [k, v] of Object.entries(params)) {
-      if (v !== undefined && v !== null && v !== '') u.set(k, String(v))
-    }
-    return u.toString()
-  }
-
-  async function list(collection, { filter, sort, page = 1, perPage = 100, fields } = {}) {
-    const d = await get(`/api/collections/${collection}/records?${qs({ filter, sort, page, perPage, fields })}`)
-    if (!d) throw new UpstreamError(`coleção ${collection} não encontrada no PB`, 404)
+  async function list(c, { filter, sort, page = 1, perPage = 100, fields } = {}) {
+    const d = await call('GET', `/api/collections/${c}/records?${qs({ filter, sort, page, perPage, fields })}`)
+    if (!d) throw upstream(`coleção ${c} não existe`)
     return d
   }
-
-  async function listAll(collection, { filter, sort, fields } = {}) {
+  async function listAll(c, opts = {}) {
     const out = []
     for (let page = 1; ; page++) {
-      const d = await list(collection, { filter, sort, fields, page, perPage: 500 })
+      const d = await list(c, { ...opts, page, perPage: 500 })
       out.push(...d.items)
-      if (d.items.length === 0 || page >= d.totalPages) break
+      if (!d.items.length || page >= d.totalPages) return out
     }
-    return out
   }
-
-  async function getOne(collection, id) {
-    return get(`/api/collections/${collection}/records/${encodeURIComponent(id)}`)
-  }
-
-  return { list, listAll, getOne }
+  const getOne = (c, id) => call('GET', `/api/collections/${c}/records/${encodeURIComponent(id)}`)
+  const patch = (c, id, body) => call('PATCH', `/api/collections/${c}/records/${encodeURIComponent(id)}`, body)
+  return { list, listAll, getOne, patch }
 }
 ```
 
-- [ ] **Step 4: Rodar**
-
-Run: `node api/__tests__/pbReader.test.js` → Expected: `0 failed`.
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add api/v1/pbReader.js api/__tests__/pbReader.test.js
-git commit -m "feat(api): leitor do PB para a API v1 (token em cache, login único concorrente, relogin em 401)
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
-```
-
----
-
-### Task 6: Validação e utilidades de consulta (`api/v1/query.js`)
-
-**Files:**
-- Create: `api/v1/query.js`, `api/__tests__/query.test.js`
-
-**Interfaces:**
-- Produces:
-  - `class ApiError(status, code, message)`
-  - `badRequest(msg)`
-  - `parseDate(v, name) → 'YYYY-MM-DD'`
-  - `parseRange(query, {required}) → {from, to} | null`
-  - `parsePaging(query) → {page, perPage}`
-  - `parseFilterValue(v, name) → string|undefined`
-  - `VALID_STATUSES`
-  - `parseStatuses(v) → string[]|null` (`null` = padrão "exclui rejected")
-  - `pbQuote(v) → string`
-  - `andFilters(parts[]) → string`
-  - `cleanRecord(r) → r` sem `collectionId`/`collectionName`/`owner`/`expand`
-  - `PB_ID_RE`
-  - `resolvePage(pages, ref) → page` (lança `ApiError` 400/404)
-
-- [ ] **Step 1: Escrever o teste**
-
-`api/__tests__/query.test.js`:
+- [ ] **Step 3: `api/v1/router.js` (chave, utilidades, descoberta, páginas, catálogos)**
 
 ```js
-import assert from 'node:assert/strict'
-import {
-  ApiError, parseDate, parseRange, parsePaging, parseFilterValue, parseStatuses,
-  pbQuote, andFilters, cleanRecord, resolvePage,
-} from '../v1/query.js'
-import { test, done } from './helpers.js'
-
-const is400 = e => e instanceof ApiError && e.status === 400
-
-await test('parseDate aceita data real e rejeita formato/impossível', () => {
-  assert.equal(parseDate('2026-10-14', 'from'), '2026-10-14')
-  for (const v of ['2026-02-30', '2026-13-01', '2026-1-1', '14/10/2026', '', undefined]) {
-    assert.throws(() => parseDate(v, 'from'), is400, String(v))
-  }
-})
-
-await test('parseRange: obrigatório, só um lado, from > to', () => {
-  assert.deepEqual(parseRange({ from: '2026-10-01', to: '2026-10-02' }, { required: true }), { from: '2026-10-01', to: '2026-10-02' })
-  assert.equal(parseRange({}, { required: false }), null)
-  assert.throws(() => parseRange({}, { required: true }), is400)
-  assert.throws(() => parseRange({ from: '2026-10-01' }, { required: false }), is400)
-  assert.throws(() => parseRange({ from: '2026-10-03', to: '2026-10-02' }, { required: true }), is400)
-})
-
-await test('parsePaging: padrão, limites e lixo', () => {
-  assert.deepEqual(parsePaging({}), { page: 1, perPage: 100 })
-  assert.deepEqual(parsePaging({ page: '2', perPage: '500' }), { page: 2, perPage: 500 })
-  for (const q of [{ perPage: '501' }, { perPage: '0' }, { page: '0' }, { page: 'abc' }, { perPage: '1.5' }]) {
-    assert.throws(() => parsePaging(q), is400, JSON.stringify(q))
-  }
-})
-
-await test('parseFilterValue: repetido, longo, controle → 400; vazio é valor', () => {
-  assert.equal(parseFilterValue(undefined, 'x'), undefined)
-  assert.equal(parseFilterValue('', 'archetype'), '')
-  assert.throws(() => parseFilterValue(['a', 'b'], 'status'), is400)
-  assert.throws(() => parseFilterValue('a'.repeat(101), 'status'), is400)
-  assert.throws(() => parseFilterValue('a\nb', 'status'), is400)
-})
-
-await test('parseStatuses: padrão null, lista válida, inválido/vazio → 400', () => {
-  assert.equal(parseStatuses(undefined), null)
-  assert.deepEqual(parseStatuses('posted, video_ready'), ['posted', 'video_ready'])
-  assert.throws(() => parseStatuses('posted,bogus'), is400)
-  assert.throws(() => parseStatuses(''), is400)
-})
-
-await test('pbQuote escapa aspas e barra — injeção vira literal', () => {
-  assert.equal(pbQuote('Spanish'), '"Spanish"')
-  assert.equal(pbQuote('x" || owner != "'), '"x\\" || owner != \\""')
-  assert.equal(pbQuote('a\\b'), '"a\\\\b"')
-})
-
-await test('andFilters ignora vazios e parentiza', () => {
-  assert.equal(andFilters(['a = 1', null, '', 'b = 2 || c = 3']), '(a = 1) && (b = 2 || c = 3)')
-  assert.equal(andFilters([null]), '')
-})
-
-await test('cleanRecord tira metadados e owner', () => {
-  assert.deepEqual(
-    cleanRecord({ id: 'i', collectionId: 'c', collectionName: 'n', owner: 'o', expand: {}, page_name: 'P', created: 't' }),
-    { id: 'i', page_name: 'P', created: 't' })
-})
-
-const pages = [
-  { id: 'aaaaaaaaaaaaaa1', page_name: 'El Caballero' },
-  { id: 'aaaaaaaaaaaaaa2', page_name: '40+ y Buscando Amor' },
-  { id: 'aaaaaaaaaaaaaa3', page_name: 'Duplicada' },
-  { id: 'aaaaaaaaaaaaaa4', page_name: 'Duplicada' },
-]
-
-await test('resolvePage: por id, por nome exato (com acento/+), ambíguo, inexistente', () => {
-  assert.equal(resolvePage(pages, 'aaaaaaaaaaaaaa1').page_name, 'El Caballero')
-  assert.equal(resolvePage(pages, '40+ y Buscando Amor').id, 'aaaaaaaaaaaaaa2')
-  assert.throws(() => resolvePage(pages, 'Duplicada'), e => e.status === 400 && e.code === 'ambiguous_page')
-  assert.throws(() => resolvePage(pages, 'el caballero'), e => e.status === 404 && e.code === 'page_not_found')
-  assert.throws(() => resolvePage(pages, ''), is400)
-})
-
-done()
-```
-
-- [ ] **Step 2: Rodar e ver falhar**
-
-Run: `node api/__tests__/query.test.js` → Expected: `ERR_MODULE_NOT_FOUND`.
-
-- [ ] **Step 3: Implementar `api/v1/query.js`**
-
-```js
-// Validação de parâmetros e utilidades de consulta da API v1 (plano 011).
-// Todo valor do usuário que entra num filtro do PB passa por pbQuote — nunca concatene cru.
+// API v1 de leitura para os agentes do Alex (plano 011). Contrato: docs/API.md.
+// Só GET. Chave = sha256 conferido contra a coleção api_keys (tela /api-keys do app).
+import express from 'express'
+import { createHash } from 'node:crypto'
 
 export class ApiError extends Error {
-  constructor(status, code, message) {
-    super(message)
-    this.name = 'ApiError'
-    this.status = status
-    this.code = code
-  }
+  constructor(status, code, message) { super(message); this.status = status; this.code = code }
 }
+const bad = msg => new ApiError(400, 'bad_request', msg)
 
-export const badRequest = msg => new ApiError(400, 'bad_request', msg)
+// Todo valor do usuário que entra num filtro do PB passa por aqui — nunca concatene cru.
+export const pbQuote = v => '"' + String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'
+export const andFilters = parts => parts.filter(Boolean).map(p => `(${p})`).join(' && ')
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const META = new Set(['collectionId', 'collectionName', 'owner', 'expand'])
+export const cleanRecord = r => r && Object.fromEntries(Object.entries(r).filter(([k]) => !META.has(k)))
 
-export function parseDate(v, name) {
-  if (typeof v !== 'string' || !DATE_RE.test(v)) throw badRequest(`${name} deve ser YYYY-MM-DD`)
-  const d = new Date(`${v}T00:00:00Z`)
-  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v) {
-    throw badRequest(`${name} não é uma data válida: ${v}`)
-  }
+export function param(v, name) {
+  if (v === undefined) return undefined
+  if (typeof v !== 'string') throw bad(`${name} repetido ou malformado`)
+  if (v.length > 100 || /[\u0000-\u001f]/.test(v)) throw bad(`${name} inválido`)
   return v
 }
 
-export function parseRange(query, { required }) {
-  const hasFrom = query.from !== undefined
-  const hasTo = query.to !== undefined
-  if (!hasFrom && !hasTo) {
-    if (required) throw badRequest('informe from e to (YYYY-MM-DD)')
+function parseDate(v, name) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v || '')) throw bad(`${name} deve ser YYYY-MM-DD`)
+  const d = new Date(`${v}T00:00:00Z`)
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v) throw bad(`${name} não é uma data válida: ${v}`)
+  return v
+}
+
+export function parseRange(q, { required }) {
+  const from = param(q.from, 'from'), to = param(q.to, 'to')
+  if (from === undefined && to === undefined) {
+    if (required) throw bad('informe from e to (YYYY-MM-DD)')
     return null
   }
-  if (hasFrom !== hasTo) throw badRequest('informe from e to juntos')
-  const from = parseDate(parseFilterValue(query.from, 'from'), 'from')
-  const to = parseDate(parseFilterValue(query.to, 'to'), 'to')
-  if (from > to) throw badRequest(`from (${from}) é depois de to (${to})`)
+  if (from === undefined || to === undefined) throw bad('informe from e to juntos')
+  parseDate(from, 'from'); parseDate(to, 'to')
+  if (from > to) throw bad(`from (${from}) é depois de to (${to})`)
   return { from, to }
 }
 
-function parseIntParam(v, name, min, max, dflt) {
-  if (v === undefined) return dflt
-  const s = parseFilterValue(v, name)
-  if (!/^\d+$/.test(s)) throw badRequest(`${name} deve ser inteiro`)
-  const n = Number(s)
-  if (n < min || n > max) throw badRequest(`${name} deve estar entre ${min} e ${max}`)
-  return n
-}
-
-export function parsePaging(query) {
-  return {
-    page: parseIntParam(query.page, 'page', 1, 1_000_000, 1),
-    perPage: parseIntParam(query.perPage, 'perPage', 1, 500, 100),
+function paging(q) {
+  const int = (v, name, max, dflt) => {
+    if (v === undefined) return dflt
+    const s = param(v, name)
+    if (!/^\d+$/.test(s) || +s < 1 || +s > max) throw bad(`${name} deve ser inteiro entre 1 e ${max}`)
+    return +s
   }
+  return { page: int(q.page, 'page', 1_000_000, 1), perPage: int(q.perPage, 'perPage', 500, 100) }
 }
-
-export function parseFilterValue(v, name) {
-  if (v === undefined) return undefined
-  if (Array.isArray(v) || typeof v === 'object') throw badRequest(`${name} repetido ou malformado`)
-  const s = String(v)
-  if (s.length > 100) throw badRequest(`${name} longo demais (máx. 100)`)
-  if (/[\u0000-\u001f]/.test(s)) throw badRequest(`${name} tem caracteres de controle`)
-  return s
-}
-
-export const VALID_STATUSES = ['generated', 'video_ready', 'posted', 'rejected']
-
-export function parseStatuses(v) {
-  if (v === undefined) return null
-  const list = parseFilterValue(v, 'status').split(',').map(s => s.trim()).filter(Boolean)
-  if (!list.length) throw badRequest(`status vazio; valores: ${VALID_STATUSES.join(', ')}`)
-  const bad = list.filter(s => !VALID_STATUSES.includes(s))
-  if (bad.length) throw badRequest(`status inválido: ${bad.join(', ')}; valores: ${VALID_STATUSES.join(', ')}`)
-  return list
-}
-
-export function pbQuote(v) {
-  return '"' + String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'
-}
-
-export function andFilters(parts) {
-  return parts.filter(Boolean).map(p => `(${p})`).join(' && ')
-}
-
-const META = new Set(['collectionId', 'collectionName', 'owner', 'expand'])
-
-export function cleanRecord(r) {
-  if (!r) return r
-  const out = {}
-  for (const [k, v] of Object.entries(r)) if (!META.has(k)) out[k] = v
-  return out
-}
-
-export const PB_ID_RE = /^[a-z0-9]{15}$/
 
 export function resolvePage(pages, ref) {
-  if (!ref) throw badRequest('informe a página (id ou page_name exato)')
-  if (PB_ID_RE.test(ref)) {
-    const byId = pages.find(p => p.id === ref)
-    if (byId) return byId
-  }
+  if (!ref) throw bad('informe a página (id ou nome exato)')
+  const byId = pages.find(p => p.id === ref)
+  if (byId) return byId
   const byName = pages.filter(p => p.page_name === ref)
   if (byName.length === 1) return byName[0]
-  if (byName.length > 1) {
-    throw new ApiError(400, 'ambiguous_page', `"${ref}" casa com ${byName.length} páginas; use o id`)
-  }
-  throw new ApiError(404, 'page_not_found', `página não encontrada: "${ref}" (veja GET /api/v1/pages)`)
+  if (byName.length > 1) throw new ApiError(400, 'ambiguous_page', `"${ref}" casa com ${byName.length} páginas; use o id`)
+  throw new ApiError(404, 'page_not_found', `página não encontrada: "${ref}" (veja GET /api/v1)`)
 }
-```
 
-- [ ] **Step 4: Rodar**
-
-Run: `node api/__tests__/query.test.js` → Expected: `0 failed`.
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add api/v1/query.js api/__tests__/query.test.js
-git commit -m "feat(api): validação de parâmetros e escape de filtro do PB para a API v1
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
-```
-
----
-
-### Task 7: Roteador — esqueleto, erros, `/pages` e catálogos
-
-**Files:**
-- Create: `api/v1/router.js`, `api/__tests__/router.catalogs.test.js`
-
-**Interfaces:**
-- Consumes: `requireApiKey`, `sendError` (Task 4); `UpstreamError` (Task 5); tudo de `query.js` (Task 6).
-- Produces: `createV1Router({keys, pb, log = console.log}) → express.Router`. As Tasks 8 e 9 acrescentam rotas **dentro** desta função, antes do handler 404 final. O wrapper `wrap(fn)` e o helper `pageInfo(d)` ficam no escopo do módulo.
-
-- [ ] **Step 1: Escrever o teste**
-
-`api/__tests__/router.catalogs.test.js`:
-
-```js
-import assert from 'node:assert/strict'
-import { createV1Router } from '../v1/router.js'
-import { test, done, withServer, testKeys, fakePb, AUTH } from './helpers.js'
-
-const DATA = {
-  personas: [{ id: 'pe1', persona_code: 'RAN-01', persona_name: 'Rancho', archetype: 'ranch', owner: 'u1', appearance: 'x' }],
-  pages: [
-    { id: 'aaaaaaaaaaaaaa1', page_name: 'El Caballero', persona_id: 'pe1', status: 'active', language: 'Spanish', owner: 'u1' },
-    { id: 'aaaaaaaaaaaaaa2', page_name: 'Sem Persona', persona_id: '', status: 'inactive', language: 'Spanish', owner: 'u1' },
-  ],
-  speeches: [{ id: 'sp1', speech_code: 'F1', speech_text: 'Hola', language: 'Spanish', archetype: '', status: 'active' }],
-}
-const quiet = () => {}
-const get = (base, p, h = AUTH) => fetch(base + p, { headers: h })
-
-await test('sem chave → 401; rota inexistente com chave → 404 not_found JSON', async () => {
-  await withServer(createV1Router({ keys: testKeys(), pb: fakePb(DATA), log: quiet }), async base => {
-    assert.equal((await get(base, '/pages', {})).status, 401)
-    const r = await get(base, '/nao-existe')
-    assert.equal(r.status, 404)
-    assert.equal((await r.json()).error.code, 'not_found')
-  })
-})
-
-await test('GET /pages: sem owner/collectionId, persona resumida, paginação', async () => {
-  await withServer(createV1Router({ keys: testKeys(), pb: fakePb(DATA), log: quiet }), async base => {
-    const body = await (await get(base, '/pages?status=active')).json()
-    assert.deepEqual(Object.keys(body).sort(), ['items', 'page', 'perPage', 'totalItems', 'totalPages'])
-    const p = body.items[0]
-    assert.equal(p.owner, undefined)
-    assert.equal(p.collectionId, undefined)
-    assert.deepEqual(p.persona, { id: 'pe1', persona_code: 'RAN-01', persona_name: 'Rancho', archetype: 'ranch' })
-    assert.equal(body.items[1].persona, null)
-  })
-})
-
-await test('GET /speeches: filtros viram filtro do PB escapado; archetype vazio = genéricos', async () => {
-  const pb = fakePb(DATA)
-  await withServer(createV1Router({ keys: testKeys(), pb, log: quiet }), async base => {
-    const r = await get(base, '/speeches?language=Spanish&archetype=&perPage=50&page=2')
-    assert.equal(r.status, 200)
-    const call = pb.calls.find(c => c.c === 'speeches')
-    assert.equal(call.o.filter, '(archetype = "") && (language = "Spanish")')
-    assert.equal(call.o.sort, 'speech_code')
-    assert.equal(call.o.perPage, 50)
-    assert.equal(call.o.page, 2)
-  })
-})
-
-await test('injeção em ?archetype fica presa nas aspas', async () => {
-  const pb = fakePb(DATA)
-  await withServer(createV1Router({ keys: testKeys(), pb, log: quiet }), async base => {
-    await get(base, '/scenarios?archetype=' + encodeURIComponent('x" || owner != "'))
-    assert.equal(pb.calls.find(c => c.c === 'scenarios').o.filter, '(archetype = "x\\" || owner != \\"")')
-  })
-})
-
-await test('filtro desconhecido é ignorado; repetido → 400; perPage > 500 → 400', async () => {
-  const pb = fakePb(DATA)
-  await withServer(createV1Router({ keys: testKeys(), pb, log: quiet }), async base => {
-    await get(base, '/outfits?foo=bar')
-    assert.equal(pb.calls.find(c => c.c === 'outfits').o.filter, undefined)
-    assert.equal((await get(base, '/personas?status=a&status=b')).status, 400)
-    assert.equal((await get(base, '/technical-specs?perPage=501')).status, 400)
-  })
-})
-
-await test('PB fora → 502 upstream_error genérico; log tem consumidor e status', async () => {
-  const lines = []
-  await withServer(createV1Router({ keys: testKeys(), pb: fakePb(DATA, { failOn: 'personas' }), log: l => lines.push(l) }), async base => {
-    const r = await get(base, '/personas')
-    assert.equal(r.status, 502)
-    const b = await r.json()
-    assert.equal(b.error.code, 'upstream_error')
-    assert.ok(!/boom/.test(b.error.message))
-  })
-  assert.ok(lines.some(l => /^\[api\/v1\] tester GET \/personas 502 \d+ms$/.test(l)), lines.join('\n'))
-})
-
-done()
-```
-
-- [ ] **Step 2: Rodar e ver falhar**
-
-Run: `node api/__tests__/router.catalogs.test.js` → Expected: `ERR_MODULE_NOT_FOUND`.
-
-- [ ] **Step 3: Implementar `api/v1/router.js`**
-
-```js
-// API v1 de leitura para agentes e apps (plano 011). Montada em /api/v1 no server.js.
-// Contrato para quem consome: docs/API.md. Só GET, só leitura, chave por consumidor.
-import express from 'express'
-import { requireApiKey, sendError } from './keys.js'
-import {
-  ApiError, parsePaging, parseFilterValue, pbQuote, andFilters, cleanRecord,
-} from './query.js'
-
-// Catálogos simples: rota → coleção, ordenação e filtros aceitos (igualdade).
 const CATALOGS = {
   personas: { collection: 'personas', sort: 'persona_code', filters: ['status', 'archetype'] },
   scenarios: { collection: 'scenarios', sort: 'scenario_code', filters: ['status', 'archetype'] },
@@ -1898,75 +910,111 @@ const CATALOGS = {
   'technical-specs': { collection: 'technical_specs', sort: 'name', filters: ['status'] },
 }
 
-const pageInfo = d => ({ page: d.page, perPage: d.perPage, totalItems: d.totalItems, totalPages: d.totalPages })
+const ENDPOINTS = [
+  { method: 'GET', path: '/api/v1', description: 'Esta descoberta: rotas + páginas existentes' },
+  { method: 'GET', path: '/api/v1/pages', description: 'Páginas com persona resumida (?status=active)' },
+  { method: 'GET', path: '/api/v1/pages/{id ou nome}', description: 'Página + persona + pool (o que o motor pode usar) + usage (o que foi usado) (?from=&to=)' },
+  { method: 'GET', path: '/api/v1/prompts', description: 'Prompts de vídeo: ?from=YYYY-MM-DD&to=YYYY-MM-DD [&page=id|nome] [&status=a,b]. Itens = JSON-legenda + blocos' },
+  ...Object.entries(CATALOGS).map(([r, c]) => ({ method: 'GET', path: `/api/v1/${r}`, description: `Lista de ${c.collection} (filtros: ${c.filters.join(', ')}; page, perPage até 500)` })),
+]
 
-function equalityFilter(query, names) {
-  return andFilters(names.map(f => {
-    const v = parseFilterValue(query[f], f)
-    return v === undefined ? null : `${f} = ${pbQuote(v)}`
-  })) || undefined
-}
+const sha256 = s => createHash('sha256').update(s, 'utf8').digest('hex')
+const HOUR = 60 * 60 * 1000
 
-export function createV1Router({ keys, pb, log = console.log }) {
+export function createV1Router({ pb, now = Date.now, log = console.log }) {
   const r = express.Router()
-  r.use(requireApiKey(keys))
 
-  // Handler → JSON; ApiError → seu status; UpstreamError → 502; resto → 500. Uma linha de log.
+  // Cache das chaves: 60 s. Hash desconhecido recarrega (no máx. a cada 5 s), então chave
+  // recém-gerada na tela funciona na hora e chave revogada morre em até 60 s.
+  let keys = null, loadedAt = 0, loading = null
+  const reload = () => (loading ??= pb.listAll('api_keys', { fields: 'id,name,key_hash,last_used_at' })
+    .then(rows => { keys = new Map(rows.map(k => [k.key_hash, k])); loadedAt = now() })
+    .finally(() => { loading = null }))
+
+  r.use(async (req, res, next) => {
+    try {
+      const m = (req.get('authorization') || '').match(/^Bearer\s+(\S+)$/)
+      if (!m) return res.status(401).json({ error: { code: 'unauthorized', message: 'Authorization: Bearer <chave> (gere na tela Chaves de API do prompt-factory)' } })
+      const hash = sha256(m[1])
+      if (!keys || now() - loadedAt > 60_000) await reload()
+      let k = keys.get(hash)
+      if (!k && now() - loadedAt > 5_000) { await reload(); k = keys.get(hash) }
+      if (!k) return res.status(401).json({ error: { code: 'unauthorized', message: 'chave inválida ou revogada' } })
+      req.apiConsumer = k.name
+      const last = k.last_used_at ? Date.parse(k.last_used_at) : 0
+      if (now() - last > HOUR) {
+        k.last_used_at = new Date(now()).toISOString()
+        pb.patch('api_keys', k.id, { last_used_at: k.last_used_at }).catch(err => console.error('[api/v1] last_used_at:', err.message))
+      }
+      next()
+    } catch (err) {
+      console.error('[api/v1] chaves:', err.message)
+      res.status(502).json({ error: { code: 'upstream_error', message: 'falha ao consultar o banco; tente de novo' } })
+    }
+  })
+
   const wrap = fn => async (req, res) => {
-    const t0 = Date.now()
+    const t0 = now()
     try {
       res.json(await fn(req))
     } catch (err) {
-      if (err instanceof ApiError) {
-        sendError(res, err.status, err.code, err.message)
-      } else if (err?.name === 'UpstreamError') {
-        console.error(`[api/v1] PB: ${err.message}`)
-        sendError(res, 502, 'upstream_error', 'falha ao consultar o banco; tente de novo em instantes')
-      } else {
-        console.error('[api/v1] erro interno:', err)
-        sendError(res, 500, 'internal_error', 'erro interno da API')
-      }
+      if (err instanceof ApiError) res.status(err.status).json({ error: { code: err.code, message: err.message } })
+      else if (err?.name === 'UpstreamError') { console.error('[api/v1] PB:', err.message); res.status(502).json({ error: { code: 'upstream_error', message: 'falha ao consultar o banco; tente de novo' } }) }
+      else { console.error('[api/v1] erro:', err); res.status(500).json({ error: { code: 'internal_error', message: 'erro interno da API' } }) }
     } finally {
-      log(`[api/v1] ${req.apiConsumer} ${req.method} ${req.path} ${res.statusCode} ${Date.now() - t0}ms`)
+      log(`[api/v1] ${req.apiConsumer} ${req.method} ${req.path} ${res.statusCode} ${now() - t0}ms`)
     }
   }
 
+  const personaSummaries = async () => new Map((await pb.listAll('personas', { fields: 'id,persona_code,persona_name,archetype' }))
+    .map(p => [p.id, { id: p.id, persona_code: p.persona_code, persona_name: p.persona_name, archetype: p.archetype }]))
+  const pageView = (p, personas) => ({ ...cleanRecord(p), persona: personas.get(p.persona_id) ?? null })
+  const eqFilter = (q, names) => andFilters(names.map(f => {
+    const v = param(q[f], f)
+    return v === undefined ? null : `${f} = ${pbQuote(v)}`
+  })) || undefined
+
+  r.get('/', wrap(async () => {
+    const [pages, personas] = await Promise.all([pb.listAll('pages', { sort: 'page_name' }), personaSummaries()])
+    return {
+      name: 'prompt-factory API v1 (somente leitura)',
+      endpoints: ENDPOINTS,
+      pages: pages.map(p => {
+        const v = pageView(p, personas)
+        return { id: v.id, page_name: v.page_name, status: v.status, language: v.language, persona: v.persona }
+      }),
+    }
+  }))
+
   r.get('/pages', wrap(async req => {
-    const { page, perPage } = parsePaging(req.query)
-    const d = await pb.list('pages', { filter: equalityFilter(req.query, ['status']), sort: 'page_name', page, perPage })
-    const personas = await pb.listAll('personas', { fields: 'id,persona_code,persona_name,archetype' })
-    const byId = new Map(personas.map(p => [p.id, {
-      id: p.id, persona_code: p.persona_code, persona_name: p.persona_name, archetype: p.archetype,
-    }]))
-    return { ...pageInfo(d), items: d.items.map(p => ({ ...cleanRecord(p), persona: byId.get(p.persona_id) ?? null })) }
+    const { page, perPage } = paging(req.query)
+    const d = await pb.list('pages', { filter: eqFilter(req.query, ['status']), sort: 'page_name', page, perPage })
+    const personas = await personaSummaries()
+    return { page: d.page, perPage: d.perPage, totalItems: d.totalItems, totalPages: d.totalPages, items: d.items.map(p => pageView(p, personas)) }
   }))
 
   for (const [route, cfg] of Object.entries(CATALOGS)) {
     r.get(`/${route}`, wrap(async req => {
-      const { page, perPage } = parsePaging(req.query)
-      const d = await pb.list(cfg.collection, { filter: equalityFilter(req.query, cfg.filters), sort: cfg.sort, page, perPage })
-      return { ...pageInfo(d), items: d.items.map(cleanRecord) }
+      const { page, perPage } = paging(req.query)
+      const d = await pb.list(cfg.collection, { filter: eqFilter(req.query, cfg.filters), sort: cfg.sort, page, perPage })
+      return { page: d.page, perPage: d.perPage, totalItems: d.totalItems, totalPages: d.totalPages, items: d.items.map(cleanRecord) }
     }))
   }
 
-  // (Task 8: GET /prompts) — (Task 9: GET /pages/:ref) — entram AQUI, antes do 404.
+  // (Task 4: /prompts e /pages/:ref entram AQUI, antes do 404 — usam wrap/pb do escopo)
 
-  r.use((req, res) => sendError(res, 404, 'not_found', `rota inexistente: ${req.method} /api/v1${req.path} (veja docs/API.md)`))
+  r.use((req, res) => res.status(404).json({ error: { code: 'not_found', message: `rota inexistente: ${req.method} /api/v1${req.path} (veja GET /api/v1)` } }))
   return r
 }
 ```
 
-> `equalityFilter` com `?archetype=` vazio gera `archetype = ""`, que no PB devolve os genéricos (desvio 4). A ordem das cláusulas segue `cfg.filters`; o teste de `/speeches` depende disso.
+- [ ] **Step 4: Rodar e fazer o commit**
 
-- [ ] **Step 4: Rodar**
-
-Run: `node api/__tests__/router.catalogs.test.js && node api/__tests__/keys.test.js` → Expected: `0 failed`.
-
-- [ ] **Step 5: Commit**
+Run: `node api/__tests__/v1.test.js` → Expected: `0 failed`.
 
 ```bash
-git add api/v1/router.js api/__tests__/router.catalogs.test.js
-git commit -m "feat(api): roteador v1 com /pages e catálogos (personas, cenários, roupas, falas, specs)
+git add api/v1/pb.js api/v1/router.js api/__tests__/v1.test.js
+git commit -m "feat(api): API v1 de leitura — chave via api_keys, descoberta, páginas e catálogos
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
@@ -1974,459 +1022,273 @@ Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
 
 ---
 
-### Task 8: `GET /prompts` — manifesto + blocos por página e datas
+### Task 4: API — `/prompts` e bundle `/pages/:ref`
 
 **Files:**
-- Modify: `api/v1/router.js` (imports + rota no marcador da Task 7)
-- Create: `api/__tests__/router.prompts.test.js`
+- Create: `api/v1/pool.js`
+- Modify: `api/v1/router.js` (imports + 2 rotas no marcador), `api/__tests__/v1.test.js` (casos no marcador)
 
 **Interfaces:**
-- Consumes: `buildPromptItem`, `buildManifestItem`, `sceneCode`, `slotMinutes` (`src/shared/manifest.js`); `pbDateOnly` (`src/shared/dates.js`); `parseRange`, `parseStatuses`, `resolvePage` (`query.js`).
-- Produces: a rota `GET /prompts` no formato da spec §4.4.
+- Consumes: `buildPromptItem`, `sceneCode`, `slotMinutes` (`src/shared/manifest.js`); `pbDateOnly` (`src/shared/dates.js`); `wrap`, `param`, `parseRange`, `resolvePage`, `pbQuote`, `andFilters`, `cleanRecord`, `ApiError` (Tarefa 3).
+- Produces (`api/v1/pool.js`): `eligiblePool({page, persona, scenarios, outfits, speeches, technicalSpecs}) → {scenarios, outfits, speeches, companion_speeches, technical_specs}` (cenários, roupas e falas com o campo `match`), `KINDS` e `usageOf(rows, known, inPool) → {scenarios, outfits, speeches, technical_specs}`.
 
-- [ ] **Step 1: Escrever o teste**
-
-`api/__tests__/router.prompts.test.js`:
+- [ ] **Step 1: Testes (no marcador do `v1.test.js`)**
 
 ```js
-import assert from 'node:assert/strict'
-import { createV1Router } from '../v1/router.js'
-import { buildManifestItem } from '../../src/shared/manifest.js'
-import { test, done, withServer, testKeys, fakePb, AUTH } from './helpers.js'
-
-const PG1 = 'aaaaaaaaaaaaaa1', PG2 = 'aaaaaaaaaaaaaa2'
 const gp = (id, page_id, date, slot, extra = {}) => ({
-  id, page_id, persona_id: 'pe1', production_date: `${date} 00:00:00.000Z`, post_slot: slot,
-  status: 'generated', caption: `¿Pregunta ${id}?`, final_prompt: '**cenario:** Café\n\n**fala:**\n"Hola"',
-  owner: 'u1', ...extra,
+  id, page_id, persona_id: 'pe1', production_date: `${date} 00:00:00.000Z`, post_slot: slot, status: 'generated',
+  caption: `¿Pregunta ${id}?`, final_prompt: '**cenario:** Café\n\n**fala:**\n"Hola"',
+  scenario_id: 'sc1aaaaaaaaaaaa', outfit_id: 'ou1aaaaaaaaaaaa', speech_id: 'sp1aaaaaaaaaaaa', technical_id: 'te1aaaaaaaaaaaa', ...extra,
 })
-const DATA = {
-  pages: [{ id: PG1, page_name: 'Zeta Página' }, { id: PG2, page_name: 'Alfa Página' }],
-  personas: [{ id: 'pe1', flow_character_handle: 'carlos', appearance: 'Tall man' }],
-  generated_prompts: [
-    gp('p3', PG1, '2026-10-14', '20:00#1'),
-    gp('p1', PG1, '2026-10-14', '08:00#1'),
-    gp('p2', PG2, '2026-10-15', '11:30#1'),
-    gp('p4', PG1, '2026-10-13', '', { persona_id: 'sumiu' }),
-  ],
-}
-const quiet = () => {}
-const get = (base, p) => fetch(base + p, { headers: AUTH })
-
-await test('from/to obrigatórios e válidos', async () => {
-  await withServer(createV1Router({ keys: testKeys(), pb: fakePb(DATA), log: quiet }), async base => {
-    for (const q of ['', '?from=2026-10-01', '?from=2026-02-30&to=2026-03-01', '?from=2026-10-05&to=2026-10-01']) {
-      const r = await get(base, '/prompts' + q)
-      assert.equal(r.status, 400, q)
-      assert.equal((await r.json()).error.code, 'bad_request')
-    }
-  })
-})
-
-await test('filtro do PB: datas inclusivas, página por nome, rejected fora por padrão', async () => {
-  const pb = fakePb(DATA)
-  await withServer(createV1Router({ keys: testKeys(), pb, log: quiet }), async base => {
-    const r = await get(base, `/prompts?from=2026-10-13&to=2026-10-15&page=${encodeURIComponent('Zeta Página')}`)
-    assert.equal(r.status, 200)
-    const call = pb.calls.find(c => c.c === 'generated_prompts')
-    assert.equal(call.o.filter,
-      `(production_date >= "2026-10-13 00:00:00") && (production_date <= "2026-10-15 23:59:59") && (page_id = "${PG1}") && (status != "rejected")`)
-    const body = await r.json()
-    assert.deepEqual(body.page, { id: PG1, page_name: 'Zeta Página' })
-    assert.equal(body.from, '2026-10-13')
-  })
-})
-
-await test('?status=posted,rejected vira OR explícito; status inválido → 400', async () => {
-  const pb = fakePb(DATA)
-  await withServer(createV1Router({ keys: testKeys(), pb, log: quiet }), async base => {
-    await get(base, '/prompts?from=2026-10-13&to=2026-10-15&status=posted,rejected')
-    assert.match(pb.calls.find(c => c.c === 'generated_prompts').o.filter, /\(status = "posted" \|\| status = "rejected"\)$/)
-    assert.equal((await get(base, '/prompts?from=2026-10-13&to=2026-10-15&status=bogus')).status, 400)
-  })
-})
-
-await test('itens: ordem página→data→slot, manifesto idêntico, persona resolvida ou fallback', async () => {
-  await withServer(createV1Router({ keys: testKeys(), pb: fakePb(DATA), log: quiet }), async base => {
-    const body = await (await get(base, '/prompts?from=2026-10-13&to=2026-10-15')).json()
-    assert.equal(body.page, null)
-    assert.equal(body.count, 4)
-    assert.deepEqual(body.items.map(i => i.code), ['c_p2', 'c_p4', 'c_p1', 'c_p3'])
-    const p1 = DATA.generated_prompts.find(p => p.id === 'p1')
-    const it = body.items.find(i => i.code === 'c_p1')
-    const manifest = buildManifestItem(p1, 'Zeta Página')
-    for (const k of Object.keys(manifest)) assert.deepEqual(it[k], manifest[k], k)
-    assert.equal(it.persona, '@carlos\nTall man')
-    assert.equal(it.cenario, 'Café')
-    assert.equal(it.refs.page_id, PG1)
-    assert.equal(body.items.find(i => i.code === 'c_p4').datetime, '2026-10-13')
-    assert.equal(it.owner, undefined)
-  })
-})
-
-await test('página inexistente → 404 page_not_found', async () => {
-  await withServer(createV1Router({ keys: testKeys(), pb: fakePb(DATA), log: quiet }), async base => {
-    const r = await get(base, '/prompts?from=2026-10-13&to=2026-10-15&page=Nope')
-    assert.equal(r.status, 404)
-    assert.equal((await r.json()).error.code, 'page_not_found')
-  })
-})
-
-done()
-```
-
-- [ ] **Step 2: Rodar e ver falhar**
-
-Run: `node api/__tests__/router.prompts.test.js`
-Expected: os casos de 400 podem passar à toa (404 ≠ 400 reprova). Os de filtro e itens falham com `404` (rota ainda não existe).
-
-- [ ] **Step 3: Implementar a rota**
-
-Em `api/v1/router.js`, amplie o import de `./query.js` para incluir `parseRange`, `parseStatuses` e `resolvePage`, e acrescente:
-
-```js
-import { buildPromptItem, sceneCode, slotMinutes } from '../../src/shared/manifest.js'
-import { pbDateOnly } from '../../src/shared/dates.js'
-```
-
-No marcador da Task 7, antes do 404:
-
-```js
-  // Prompts de vídeo por faixa de datas (+ página opcional): manifesto de legenda idêntico
-  // ao JSON-legenda do app + blocos do JSON-vídeos + status + refs (spec §4.4).
-  r.get('/prompts', wrap(async req => {
-    const { from, to } = parseRange(req.query, { required: true })
-    const statuses = parseStatuses(req.query.status)
-    const pages = await pb.listAll('pages', { fields: 'id,page_name' })
-    const pageRef = parseFilterValue(req.query.page, 'page')
-    const page = pageRef !== undefined ? resolvePage(pages, pageRef) : null
-
-    const rows = await pb.listAll('generated_prompts', {
-      filter: andFilters([
-        `production_date >= ${pbQuote(`${from} 00:00:00`)}`,
-        `production_date <= ${pbQuote(`${to} 23:59:59`)}`,
-        page && `page_id = ${pbQuote(page.id)}`,
-        statuses ? statuses.map(s => `status = ${pbQuote(s)}`).join(' || ') : 'status != "rejected"',
-      ]),
-      sort: 'production_date,post_slot',
-    })
-    const personas = await pb.listAll('personas')
-    const personaById = new Map(personas.map(p => [p.id, p]))
-    const pageName = new Map(pages.map(p => [p.id, p.page_name]))
-    // Mesmo fallback do getPageName do app (ProductionQueue.jsx).
-    const nameOf = p => pageName.get(p.page_id) ?? p.page_id ?? '(Sem página)'
-
-    const sorted = rows.slice().sort((a, b) =>
-      String(nameOf(a)).localeCompare(String(nameOf(b))) ||
-      pbDateOnly(a.production_date).localeCompare(pbDateOnly(b.production_date)) ||
-      (slotMinutes(a) - slotMinutes(b)) ||
-      sceneCode(a).localeCompare(sceneCode(b)))
-
-    return {
-      from, to,
-      page: page ? { id: page.id, page_name: page.page_name } : null,
-      count: sorted.length,
-      items: sorted.map(p => buildPromptItem(p, { pageName: nameOf(p), persona: personaById.get(p.persona_id) ?? null })),
-    }
-  }))
-```
-
-
-- [ ] **Step 4: Rodar**
-
-Run: `node api/__tests__/router.prompts.test.js && node api/__tests__/router.catalogs.test.js` → Expected: `0 failed`.
-
-- [ ] **Step 5: Commit**
-
-```bash
-git add api/v1/router.js api/__tests__/router.prompts.test.js
-git commit -m "feat(api): GET /api/v1/prompts — manifesto de legenda + blocos por página e datas
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
-```
-
----
-
-### Task 9: `GET /pages/:ref` — bundle (pool + usage)
-
-**Files:**
-- Create: `api/v1/usage.js`, `api/__tests__/router.bundle.test.js`
-- Modify: `api/v1/router.js` (imports + rota no marcador)
-
-**Interfaces:**
-- Consumes: `eligiblePool`, `describePool` (`src/shared/pool.js`); `PB_ID_RE`, `parseRange`, `resolvePage` (`query.js`).
-- Produces (`api/v1/usage.js`):
-  - `USAGE_KINDS` (`{scenarios, outfits, speeches, technical_specs}`, cada um com `rel`, `collection`, `code(r)`, `name(r)`)
-  - `countUsage(rows) → {kind: Map<id, count>}`
-  - `usageList(kind, countMap, knownMap, poolIds:Set) → [{id, code, name, count, in_pool}]`
-- Produces: a rota `GET /pages/:ref` no formato da spec §4.5.
-
-- [ ] **Step 1: Escrever o teste**
-
-`api/__tests__/router.bundle.test.js`:
-
-```js
-import assert from 'node:assert/strict'
-import { createV1Router } from '../v1/router.js'
-import { countUsage, usageList } from '../v1/usage.js'
-import { test, done, withServer, testKeys, fakePb, AUTH } from './helpers.js'
-
-const PG = 'aaaaaaaaaaaaaa1', PG_NOPERSONA = 'aaaaaaaaaaaaaa2'
-const DATA = {
-  pages: [
-    { id: PG, page_name: 'El Caballero', persona_id: 'pe1', language: 'Spanish', owner: 'u1' },
-    { id: PG_NOPERSONA, page_name: 'Órfã', persona_id: '', language: 'Spanish', owner: 'u1' },
-  ],
-  personas: [{ id: 'pe1', persona_code: 'RAN-01', archetype: 'ranch', owner: 'u1' }],
+const fullData = () => ({
+  ...baseData(),
   scenarios: [
     { id: 'sc1aaaaaaaaaaaa', scenario_code: 'S1', scenario_name: 'Establo', archetype: 'ranch', status: 'active' },
     { id: 'sc2aaaaaaaaaaaa', scenario_code: 'S2', scenario_name: 'Velho', archetype: 'ranch', status: 'inactive' },
     { id: 'sc3aaaaaaaaaaaa', scenario_code: 'S3', scenario_name: 'Genérico', archetype: '', status: 'active' },
   ],
-  outfits: [{ id: 'ou1aaaaaaaaaaaa', outfit_code: 'O1', outfit_description: 'x'.repeat(100), archetype: 'ranch', status: 'active' }],
+  outfits: [{ id: 'ou1aaaaaaaaaaaa', outfit_code: 'O1', outfit_description: 'Navy', archetype: '', status: 'active' }],
   speeches: [
     { id: 'sp1aaaaaaaaaaaa', speech_code: 'F1', speech_text: 'Hola', archetype: 'ranch', language: 'Spanish', status: 'active' },
     { id: 'sp2aaaaaaaaaaaa', speech_code: 'F2', speech_text: 'Genérica', archetype: '', language: 'Spanish', status: 'active' },
     { id: 'sp3aaaaaaaaaaaa', speech_code: 'F3', speech_text: 'Hija', archetype: 'ranch', language: 'Spanish', status: 'active', speech_role: 'daughter' },
   ],
   technical_specs: [
-    { id: 'te1aaaaaaaaaaaa', name: 'Selfie', status: 'active', owner: 'u1' },
-    { id: 'te2aaaaaaaaaaaa', name: 'Off', status: 'inactive', owner: 'u1' },
+    { id: 'te1aaaaaaaaaaaa', name: 'Selfie', status: 'active' },
+    { id: 'te2aaaaaaaaaaaa', name: 'Off', status: 'inactive' },
   ],
   generated_prompts: [
-    { page_id: PG, scenario_id: 'sc1aaaaaaaaaaaa', outfit_id: 'ou1aaaaaaaaaaaa', speech_id: 'sp1aaaaaaaaaaaa', technical_id: 'te1aaaaaaaaaaaa' },
-    { page_id: PG, scenario_id: 'sc1aaaaaaaaaaaa', outfit_id: 'ou1aaaaaaaaaaaa', speech_id: 'sp3aaaaaaaaaaaa', technical_id: 'te2aaaaaaaaaaaa' },
-    { page_id: PG, scenario_id: 'sc2aaaaaaaaaaaa', outfit_id: '', speech_id: 'apagadoaaaaaaaa', technical_id: 'te1aaaaaaaaaaaa' },
+    gp('p3', PG1, '2026-10-14', '20:00#1'),
+    gp('p1', PG1, '2026-10-14', '08:00#1', { scenario_id: 'sc2aaaaaaaaaaaa' }),
+    gp('p2', PG2, '2026-10-15', '11:30#1', { speech_id: 'apagadoaaaaaaaa' }),
   ],
-}
-const quiet = () => {}
-const get = (base, p) => fetch(base + p, { headers: AUTH })
-
-await test('countUsage/usageList: contagem, ordem, in_pool, apagado', () => {
-  const counts = countUsage(DATA.generated_prompts)
-  assert.equal(counts.scenarios.get('sc1aaaaaaaaaaaa'), 2)
-  assert.equal(counts.outfits.size, 1)
-  const known = new Map([['sc1aaaaaaaaaaaa', DATA.scenarios[0]]])
-  const list = usageList('scenarios', counts.scenarios, known, new Set(['sc1aaaaaaaaaaaa']))
-  assert.deepEqual(list, [
-    { id: 'sc1aaaaaaaaaaaa', code: 'S1', name: 'Establo', count: 2, in_pool: true },
-    { id: 'sc2aaaaaaaaaaaa', code: null, name: null, count: 1, in_pool: false },
-  ])
 })
 
-await test('bundle por nome: page/persona limpos, pool pela regra, contagens', async () => {
-  await withServer(createV1Router({ keys: testKeys(), pb: fakePb(DATA), log: quiet }), async base => {
-    const r = await get(base, '/pages/' + encodeURIComponent('El Caballero'))
-    assert.equal(r.status, 200)
-    const b = await r.json()
-    assert.equal(b.page.id, PG)
+await test('/prompts: from/to obrigatórios e válidos', () => withApi(fakePb(fullData()), async get => {
+  for (const q of ['', '?from=2026-10-01', '?from=2026-02-30&to=2026-03-01', '?from=2026-10-05&to=2026-10-01']) {
+    assert.equal((await get('/prompts' + q)).status, 400, q)
+  }
+}))
+
+await test('/prompts: filtro do PB, ordem página→data→slot, JSON-legenda idêntico', async () => {
+  const pb = fakePb(fullData())
+  await withApi(pb, async get => {
+    const { buildManifestItem } = await import('../../src/shared/manifest.js')
+    const b = await (await get(`/prompts?from=2026-10-13&to=2026-10-15&page=${encodeURIComponent('El Caballero')}`)).json()
+    assert.equal(pb.calls.find(c => c.c === 'generated_prompts').o.filter,
+      `(production_date >= "2026-10-13 00:00:00") && (production_date <= "2026-10-15 23:59:59") && (page_id = "${PG1}") && (status != "rejected")`)
+    assert.deepEqual(b.page, { id: PG1, page_name: 'El Caballero' })
+    // o PB falso ignora o filtro → vêm as 3; ordem: El Caballero (14/10 08:00, 20:00), depois Órfã
+    assert.deepEqual(b.items.map(i => i.code), ['c_p1', 'c_p3', 'c_p2'])
+    const p1 = pb.data.generated_prompts.find(p => p.id === 'p1')
+    for (const [k, v] of Object.entries(buildManifestItem(p1, 'El Caballero'))) assert.deepEqual(b.items[0][k], v, k)
+    assert.equal(b.items[0].persona, '@carlos\nTall man')
+    assert.equal(b.items[0].cenario, 'Café')
+    assert.equal((await get('/prompts?from=2026-10-13&to=2026-10-15&status=bogus')).status, 400)
+    assert.equal((await get('/prompts?from=2026-10-13&to=2026-10-15&page=Nope')).status, 404)
+  })
+})
+
+await test('/pages/:ref: pool pela regra do motor, acompanhante à parte, specs ativas', async () => {
+  const pb = fakePb(fullData())
+  await withApi(pb, async get => {
+    const b = await (await get('/pages/' + encodeURIComponent('El Caballero'))).json()
     assert.equal(b.page.owner, undefined)
     assert.equal(b.persona.persona_code, 'RAN-01')
-    assert.equal(b.pool.rule, 'archetype=ranch; language=Spanish')
     assert.deepEqual(b.pool.scenarios.map(s => [s.scenario_code, s.match]), [['S1', 'archetype']])
+    assert.deepEqual(b.pool.outfits.map(o => [o.outfit_code, o.match]), [['O1', 'generic']])
     assert.deepEqual(b.pool.speeches.map(s => [s.speech_code, s.match]), [['F1', 'archetype'], ['F2', 'generic']])
-    assert.deepEqual(b.pool.companion_speeches.map(s => [s.speech_code, s.speech_role]), [['F3', 'daughter']])
+    assert.deepEqual(b.pool.companion_speeches.map(s => s.speech_code), ['F3'])
     assert.deepEqual(b.pool.technical_specs.map(t => t.name), ['Selfie'])
-    assert.equal(b.pool.technical_specs[0].owner, undefined)
-    assert.deepEqual(b.pool_counts, { scenarios: 1, outfits: 1, speeches: 2, companion_speeches: 1, technical_specs: 1 })
+    assert.equal(pb.calls.find(c => c.c === 'speeches').o.sort, 'speech_code')
   })
 })
 
-await test('usage: in_pool, item fora do pool resolvido por id, apagado com null, rótulo cortado', async () => {
-  await withServer(createV1Router({ keys: testKeys(), pb: fakePb(DATA), log: quiet }), async base => {
-    const u = (await (await get(base, `/pages/${PG}`)).json()).usage
-    assert.deepEqual([u.from, u.to, u.prompts], [null, null, 3])
+await test('/pages/:ref usage: contagem, in_pool, apagado = null, faixa no filtro', async () => {
+  const pb = fakePb(fullData())
+  await withApi(pb, async get => {
+    const u = (await (await get(`/pages/${PG1}?from=2026-10-01&to=2026-10-31`)).json()).usage
+    assert.deepEqual([u.from, u.to, u.prompts], ['2026-10-01', '2026-10-31', 3])
     assert.deepEqual(u.scenarios.map(s => [s.code, s.count, s.in_pool]), [['S1', 2, true], ['S2', 1, false]])
-    assert.deepEqual(u.speeches.map(s => [s.code, s.in_pool]).sort(), [[null, false], ['F1', true], ['F3', true]])
-    assert.deepEqual(u.technical_specs.map(t => [t.code, t.count, t.in_pool]), [['Selfie', 2, true], ['Off', 1, false]])
-    assert.equal(u.outfits[0].name.length, 81)
+    assert.deepEqual(u.speeches.find(s => s.id === 'apagadoaaaaaaaa'), { id: 'apagadoaaaaaaaa', code: null, name: null, count: 1, in_pool: false })
+    assert.match(pb.calls.find(c => c.c === 'generated_prompts').o.filter, /page_id = "aaaaaaaaaaaaaa1".*2026-10-01 00:00:00.*2026-10-31 23:59:59/)
+    assert.equal((await get(`/pages/${PG1}?from=2026-10-01`)).status, 400)
   })
 })
 
-await test('usage com faixa: datas no filtro do PB e ecoadas', async () => {
-  const pb = fakePb(DATA)
-  await withServer(createV1Router({ keys: testKeys(), pb, log: quiet }), async base => {
-    const b = await (await get(base, `/pages/${PG}?from=2026-10-01&to=2026-10-31`)).json()
-    assert.deepEqual([b.usage.from, b.usage.to], ['2026-10-01', '2026-10-31'])
-    const call = pb.calls.find(c => c.c === 'generated_prompts')
-    assert.equal(call.o.filter, `(page_id = "${PG}") && (production_date >= "2026-10-01 00:00:00") && (production_date <= "2026-10-31 23:59:59")`)
-    assert.equal(call.o.fields, 'scenario_id,outfit_id,speech_id,technical_id')
-    assert.equal((await get(base, `/pages/${PG}?from=2026-10-01`)).status, 400)
-  })
-})
-
-await test('pré-filtro do PB é superconjunto: cenários por arquétipo OU genérico; falas só idioma', async () => {
-  const pb = fakePb(DATA)
-  await withServer(createV1Router({ keys: testKeys(), pb, log: quiet }), async base => {
-    await get(base, `/pages/${PG}`)
-    assert.equal(pb.calls.find(c => c.c === 'scenarios').o.filter, '(status = "active") && (archetype = "ranch" || archetype = "")')
-    assert.equal(pb.calls.find(c => c.c === 'speeches').o.filter, '(status = "active") && (language = "Spanish")')
-  })
-})
-
-await test('página sem persona → 200, persona null, pool vazio, usage presente', async () => {
-  await withServer(createV1Router({ keys: testKeys(), pb: fakePb(DATA), log: quiet }), async base => {
-    const r = await get(base, `/pages/${PG_NOPERSONA}`)
-    assert.equal(r.status, 200)
-    const b = await r.json()
-    assert.equal(b.persona, null)
-    assert.equal(b.pool.rule, 'sem persona')
-    assert.deepEqual(b.pool_counts, { scenarios: 0, outfits: 0, speeches: 0, companion_speeches: 0, technical_specs: 0 })
-    assert.equal(typeof b.usage.prompts, 'number')
-  })
-})
-
-await test('página inexistente → 404', async () => {
-  await withServer(createV1Router({ keys: testKeys(), pb: fakePb(DATA), log: quiet }), async base => {
-    assert.equal((await get(base, '/pages/Nope')).status, 404)
-  })
-})
-
-done()
+await test('/pages/:ref sem persona → 200, persona null, pool vazio', () => withApi(fakePb(fullData()), async get => {
+  const r = await get(`/pages/${PG2}`)
+  assert.equal(r.status, 200)
+  const b = await r.json()
+  assert.equal(b.persona, null)
+  assert.deepEqual(b.pool.scenarios, [])
+  assert.equal(typeof b.usage.prompts, 'number')
+  assert.equal((await get('/pages/Nope')).status, 404)
+}))
 ```
 
-> O fake devolve todas as linhas de `generated_prompts` sem filtrar. Na fixture, as três são da página `PG`, então a página sem persona também vê `usage.prompts = 3`. O teste dela só confere o tipo, de propósito.
+Run: `node api/__tests__/v1.test.js` → Expected: os casos novos falham (`404`, a rota ainda não existe).
 
-- [ ] **Step 2: Rodar e ver falhar**
-
-Run: `node api/__tests__/router.bundle.test.js` → Expected: `ERR_MODULE_NOT_FOUND` (`../v1/usage.js`).
-
-- [ ] **Step 3: Implementar `api/v1/usage.js`**
+- [ ] **Step 2: `api/v1/pool.js`**
 
 ```js
-// Bloco `usage` do bundle da página (plano 011): o que os generated_prompts da página
-// de fato usaram, com contagem. Rótulos curtos para o agente ler sem baixar o registro.
-const cut = s => {
-  const t = (s || '').trim()
-  return t.length > 80 ? t.slice(0, 80) + '…' : t
-}
+// Pool e usage do bundle da página (plano 011).
+// ⚠️ A regra de eligiblePool é CÓPIA da de generateSlotPrompt (src/lib/promptEngine.js,
+// "1. Filtro archetype+fallback"). O motor não importa em Node (pb.js usa import.meta.env),
+// então a API mantém a cópia. Mudou a regra lá? Mude aqui também.
+const isCompanion = s => !!s?.speech_role
 
-export const USAGE_KINDS = {
-  scenarios: { rel: 'scenario_id', collection: 'scenarios', code: r => r.scenario_code ?? null, name: r => r.scenario_name ?? null },
-  outfits: { rel: 'outfit_id', collection: 'outfits', code: r => r.outfit_code ?? null, name: r => cut(r.outfit_description) },
-  speeches: { rel: 'speech_id', collection: 'speeches', code: r => r.speech_code ?? null, name: r => cut(r.speech_text) },
-  technical_specs: { rel: 'technical_id', collection: 'technical_specs', code: r => r.name ?? null, name: r => r.name ?? null },
-}
-
-export function countUsage(rows) {
-  const counts = {}
-  for (const kind of Object.keys(USAGE_KINDS)) counts[kind] = new Map()
-  for (const row of rows) {
-    for (const [kind, cfg] of Object.entries(USAGE_KINDS)) {
-      const id = row[cfg.rel]
-      if (id) counts[kind].set(id, (counts[kind].get(id) || 0) + 1)
-    }
+export function eligiblePool({ page, persona, scenarios, outfits, speeches, technicalSpecs }) {
+  const arch = persona.archetype || ''
+  const pick = list => {
+    const match = list.filter(x => x.archetype === arch && x.status === 'active')
+    const tag = match.length && arch ? 'archetype' : 'generic'
+    return (match.length ? match : list.filter(x => !x.archetype && x.status === 'active')).map(x => ({ ...x, match: tag }))
   }
-  return counts
+  const ok = s => s.language === page.language && s.status === 'active'
+  const seen = new Set()
+  const general = [
+    ...speeches.filter(s => ok(s) && !isCompanion(s) && s.archetype === arch).map(s => ({ ...s, match: arch ? 'archetype' : 'generic' })),
+    ...speeches.filter(s => ok(s) && !isCompanion(s) && !s.archetype).map(s => ({ ...s, match: 'generic' })),
+  ].filter(s => !seen.has(s.id) && seen.add(s.id))
+  return {
+    scenarios: pick(scenarios),
+    outfits: pick(outfits),
+    speeches: general,
+    companion_speeches: speeches.filter(s => ok(s) && isCompanion(s)),
+    technical_specs: technicalSpecs.filter(t => t.status === 'active'),
+  }
 }
 
-// Registro apagado (id usado que não existe mais) → code/name null, in_pool false.
-export function usageList(kind, countMap, knownMap, poolIds) {
-  const cfg = USAGE_KINDS[kind]
-  return [...countMap]
-    .map(([id, count]) => {
-      const r = knownMap.get(id)
-      return { id, code: r ? cfg.code(r) : null, name: r ? cfg.name(r) : null, count, in_pool: poolIds.has(id) }
+const cut = s => { const t = (s || '').trim(); return t.length > 80 ? t.slice(0, 80) + '…' : t }
+export const KINDS = {
+  scenarios: { rel: 'scenario_id', collection: 'scenarios', code: r => r.scenario_code, name: r => r.scenario_name },
+  outfits: { rel: 'outfit_id', collection: 'outfits', code: r => r.outfit_code, name: r => cut(r.outfit_description) },
+  speeches: { rel: 'speech_id', collection: 'speeches', code: r => r.speech_code, name: r => cut(r.speech_text) },
+  technical_specs: { rel: 'technical_id', collection: 'technical_specs', code: r => r.name, name: r => r.name },
+}
+
+// rows = generated_prompts da página; known[kind] = Map id→registro; inPool[kind] = Set de ids.
+export function usageOf(rows, known, inPool) {
+  const out = {}
+  for (const [kind, cfg] of Object.entries(KINDS)) {
+    const counts = new Map()
+    for (const row of rows) if (row[cfg.rel]) counts.set(row[cfg.rel], (counts.get(row[cfg.rel]) || 0) + 1)
+    out[kind] = [...counts].map(([id, count]) => {
+      const r = known[kind].get(id)
+      return { id, code: r ? cfg.code(r) ?? null : null, name: r ? cfg.name(r) ?? null : null, count, in_pool: inPool[kind].has(id) }
+    }).sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
+  }
+  return out
+}
+```
+
+- [ ] **Step 3: As duas rotas em `router.js`**
+
+Imports no topo:
+
+```js
+import { buildPromptItem, sceneCode, slotMinutes } from '../../src/shared/manifest.js'
+import { pbDateOnly } from '../../src/shared/dates.js'
+import { eligiblePool, usageOf, KINDS } from './pool.js'
+```
+
+No marcador da Tarefa 3:
+
+```js
+  const STATUSES = ['generated', 'video_ready', 'posted', 'rejected']
+  const POOL_SORT = { scenarios: 'scenario_code', outfits: 'outfit_code', speeches: 'speech_code' }
+  const dateBounds = ({ from, to }) => [`production_date >= ${pbQuote(`${from} 00:00:00`)}`, `production_date <= ${pbQuote(`${to} 23:59:59`)}`]
+
+  // Prompts de vídeo: JSON-legenda do app (mesmo código) + blocos + status + refs.
+  r.get('/prompts', wrap(async req => {
+    const range = parseRange(req.query, { required: true })
+    const st = param(req.query.status, 'status')
+    const statuses = st === undefined ? null : st.split(',').map(s => s.trim()).filter(Boolean)
+    if (statuses && (!statuses.length || statuses.some(s => !STATUSES.includes(s)))) {
+      throw new ApiError(400, 'bad_request', `status válidos: ${STATUSES.join(', ')}`)
+    }
+    const pages = await pb.listAll('pages', { fields: 'id,page_name' })
+    const ref = param(req.query.page, 'page')
+    const page = ref === undefined ? null : resolvePage(pages, ref)
+    const rows = await pb.listAll('generated_prompts', {
+      filter: andFilters([
+        ...dateBounds(range),
+        page && `page_id = ${pbQuote(page.id)}`,
+        statuses ? statuses.map(s => `status = ${pbQuote(s)}`).join(' || ') : 'status != "rejected"',
+      ]),
+      sort: 'production_date,post_slot',
     })
-    .sort((a, b) => b.count - a.count || a.id.localeCompare(b.id))
-}
-```
+    const personas = new Map((await pb.listAll('personas')).map(p => [p.id, p]))
+    const names = new Map(pages.map(p => [p.id, p.page_name]))
+    const nameOf = p => names.get(p.page_id) ?? p.page_id ?? '(Sem página)' // mesmo fallback do app
+    rows.sort((a, b) => String(nameOf(a)).localeCompare(String(nameOf(b))) ||
+      pbDateOnly(a.production_date).localeCompare(pbDateOnly(b.production_date)) ||
+      (slotMinutes(a) - slotMinutes(b)) || sceneCode(a).localeCompare(sceneCode(b)))
+    return {
+      ...range,
+      page: page ? { id: page.id, page_name: page.page_name } : null,
+      count: rows.length,
+      items: rows.map(p => buildPromptItem(p, { pageName: nameOf(p), persona: personas.get(p.persona_id) ?? null })),
+    }
+  }))
 
-- [ ] **Step 4: Implementar a rota**
-
-Em `api/v1/router.js`, amplie o import de `./query.js` com `PB_ID_RE` e acrescente:
-
-```js
-import { eligiblePool, describePool } from '../../src/shared/pool.js'
-import { USAGE_KINDS, countUsage, usageList } from './usage.js'
-```
-
-No marcador, depois de `/prompts` e antes do 404:
-
-```js
-  // Bundle da página: página + persona + pool elegível (o que o motor PODE usar, limite
-  // superior) + usage (o que de fato saiu, com contagem). Spec §4.5.
+  // Bundle: página + persona + pool (o que o motor PODE usar) + usage (o que foi usado).
   r.get('/pages/:ref', wrap(async req => {
     const range = parseRange(req.query, { required: false })
-    const pages = await pb.listAll('pages')
-    const page = resolvePage(pages, req.params.ref)
+    const page = resolvePage(await pb.listAll('pages'), req.params.ref)
     const persona = page.persona_id ? await pb.getOne('personas', page.persona_id) : null
-
-    // Specs vêm todas (são poucas): o usage precisa delas mesmo fora do pool.
     const technicalSpecs = await pb.listAll('technical_specs', { sort: 'name' })
-    let described = { scenarios: [], outfits: [], speeches: [], companion_speeches: [], technical_specs: [] }
-    let rule = 'sem persona'
+    let pool = { scenarios: [], outfits: [], speeches: [], companion_speeches: [], technical_specs: [] }
     if (persona) {
-      const arch = persona.archetype || ''
-      // Pré-filtro no PB = SUPERCONJUNTO do que eligiblePool aceita; quem decide é ela.
-      const archFilter = arch ? `archetype = ${pbQuote(arch)} || archetype = ""` : 'archetype = ""'
-      const [scenarios, outfits, speeches] = await Promise.all([
-        pb.listAll('scenarios', { filter: andFilters(['status = "active"', archFilter]), sort: 'scenario_code' }),
-        pb.listAll('outfits', { filter: andFilters(['status = "active"', archFilter]), sort: 'outfit_code' }),
-        // Falas de acompanhante não filtram arquétipo no motor → aqui só status+idioma.
-        pb.listAll('speeches', { filter: andFilters(['status = "active"', `language = ${pbQuote(page.language || '')}`]), sort: 'speech_code' }),
-      ])
-      described = describePool(eligiblePool({ page, persona, scenarios, speeches, outfits, technicalSpecs }), persona)
-      rule = `archetype=${arch || '(nenhum)'}; language=${page.language || '(nenhum)'}`
+      const [scenarios, outfits, speeches] = await Promise.all(
+        Object.entries(POOL_SORT).map(([c, sort]) => pb.listAll(c, { filter: 'status = "active"', sort })))
+      pool = eligiblePool({ page, persona, scenarios, outfits, speeches, technicalSpecs })
     }
-
-    const usedRows = await pb.listAll('generated_prompts', {
-      filter: andFilters([
-        `page_id = ${pbQuote(page.id)}`,
-        range && `production_date >= ${pbQuote(`${range.from} 00:00:00`)}`,
-        range && `production_date <= ${pbQuote(`${range.to} 23:59:59`)}`,
-      ]),
+    const rows = await pb.listAll('generated_prompts', {
+      filter: andFilters([`page_id = ${pbQuote(page.id)}`, ...(range ? dateBounds(range) : [])]),
       fields: 'scenario_id,outfit_id,speech_id,technical_id',
     })
-    const counts = countUsage(usedRows)
-
-    const poolByKind = {
-      scenarios: described.scenarios,
-      outfits: described.outfits,
-      speeches: [...described.speeches, ...described.companion_speeches],
-      technical_specs: described.technical_specs,
+    // registros conhecidos: o pool (+ todas as specs); os usados fora do pool vêm por id
+    const known = {
+      scenarios: new Map(pool.scenarios.map(x => [x.id, x])),
+      outfits: new Map(pool.outfits.map(x => [x.id, x])),
+      speeches: new Map([...pool.speeches, ...pool.companion_speeches].map(x => [x.id, x])),
+      technical_specs: new Map(technicalSpecs.map(x => [x.id, x])),
     }
-    const usage = { from: range?.from ?? null, to: range?.to ?? null, prompts: usedRows.length }
-    for (const kind of Object.keys(USAGE_KINDS)) {
-      const known = new Map((kind === 'technical_specs' ? technicalSpecs : poolByKind[kind]).map(r => [r.id, r]))
-      const missing = [...counts[kind].keys()].filter(id => !known.has(id) && PB_ID_RE.test(id))
+    for (const [kind, cfg] of Object.entries(KINDS)) {
+      const missing = [...new Set(rows.map(row => row[cfg.rel]))].filter(id => id && !known[kind].has(id) && /^[a-z0-9]{15}$/.test(id))
       for (let i = 0; i < missing.length; i += 50) {
         const chunk = missing.slice(i, i + 50)
-        const found = await pb.listAll(USAGE_KINDS[kind].collection, { filter: chunk.map(id => `id = ${pbQuote(id)}`).join(' || ') })
-        for (const r of found) if (chunk.includes(r.id)) known.set(r.id, r)
+        for (const rec of await pb.listAll(cfg.collection, { filter: chunk.map(id => `id = ${pbQuote(id)}`).join(' || ') })) {
+          if (chunk.includes(rec.id)) known[kind].set(rec.id, rec)
+        }
       }
-      usage[kind] = usageList(kind, counts[kind], known, new Set(poolByKind[kind].map(r => r.id)))
     }
-
-    const clean = list => list.map(cleanRecord)
-    const pool = {
-      rule,
-      scenarios: clean(described.scenarios),
-      outfits: clean(described.outfits),
-      speeches: clean(described.speeches),
-      companion_speeches: clean(described.companion_speeches),
-      technical_specs: clean(described.technical_specs),
+    const inPool = {
+      scenarios: new Set(pool.scenarios.map(x => x.id)),
+      outfits: new Set(pool.outfits.map(x => x.id)),
+      speeches: new Set([...pool.speeches, ...pool.companion_speeches].map(x => x.id)),
+      technical_specs: new Set(pool.technical_specs.map(x => x.id)),
     }
-    const pool_counts = Object.fromEntries(
-      ['scenarios', 'outfits', 'speeches', 'companion_speeches', 'technical_specs'].map(k => [k, pool[k].length]))
-
-    return { page: cleanRecord(page), persona: persona ? cleanRecord(persona) : null, pool, pool_counts, usage }
+    const clean = Object.fromEntries(Object.entries(pool).map(([k, v]) => [k, v.map(cleanRecord)]))
+    return {
+      page: cleanRecord(page),
+      persona: persona ? cleanRecord(persona) : null,
+      pool: clean,
+      pool_counts: Object.fromEntries(Object.entries(clean).map(([k, v]) => [k, v.length])),
+      usage: { from: range?.from ?? null, to: range?.to ?? null, prompts: rows.length, ...usageOf(rows, known, inPool) },
+    }
   }))
 ```
 
-> `for (const r of found) if (chunk.includes(r.id))` protege contra um PB (ou o fake) que devolva mais do que foi pedido.
+- [ ] **Step 4: Rodar e fazer o commit**
 
-- [ ] **Step 5: Rodar todos os testes da API**
-
-Run: `for f in api/__tests__/*.test.js; do node "$f" > /dev/null && echo "ok $f" || echo "FALHOU: $f"; done`
-Expected: todos `ok`.
-
-- [ ] **Step 6: Commit**
+Run: `node api/__tests__/v1.test.js` → Expected: `0 failed`.
 
 ```bash
-git add api/v1/usage.js api/v1/router.js api/__tests__/router.bundle.test.js
-git commit -m "feat(api): GET /api/v1/pages/:ref — bundle da página com pool elegível e usage
+git add api/v1/pool.js api/v1/router.js api/__tests__/v1.test.js
+git commit -m "feat(api): /api/v1/prompts (JSON-legenda + blocos) e /api/v1/pages/:ref (pool + usage)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
@@ -2434,625 +1296,134 @@ Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
 
 ---
 
-### Task 10: Montar no `server.js`, Dockerfile e prova no container
+### Task 5: Ligar no servidor, Dockerfile e documentação
 
 **Files:**
-- Modify: `api/server.js` (imports no topo; montagem logo após o `app.get('/api/health', …)`), `Dockerfile` (estágio 2), `api/env.example`
+- Create: `docs/API.md`
+- Modify: `api/server.js`, `Dockerfile`, `api/env.example`, `CLAUDE.md`
 
-**Interfaces:**
-- Consumes: `createV1Router` (Task 7), `parseApiKeys` (Task 4), `createPbReader` (Task 5).
-- Produces: envs runtime `PF_API_KEYS`, `PB_API_READER_EMAIL`, `PB_API_READER_PASSWORD`.
+- [ ] **Step 1: `api/server.js`**
 
-- [ ] **Step 1: Montar no `server.js`**
-
-Imports, junto aos do topo:
+Import no topo, junto aos outros:
 
 ```js
 import { createV1Router } from './v1/router.js'
-import { parseApiKeys } from './v1/keys.js'
-import { createPbReader } from './v1/pbReader.js'
+import { createPb } from './v1/pb.js'
 ```
 
-Logo depois do handler de `/api/health`, antes do `express.static`:
+Logo depois do handler `app.get('/api/health', …)`:
 
 ```js
-// API v1 de leitura para agentes e apps (plano 011; contrato em docs/API.md).
-// PF_API_KEYS malformada NÃO derruba o app (ele também serve a UI): a v1 fica 503.
-let apiKeys = []
-try {
-  apiKeys = parseApiKeys(process.env.PF_API_KEYS)
-} catch (err) {
-  console.error(`[api/v1] ${err.message} — API v1 desligada (503)`)
-}
-if (!apiKeys.length) console.warn('[api/v1] sem chaves válidas em PF_API_KEYS — /api/v1/* responde 503')
+// API v1 de leitura para os agentes (plano 011; contrato em docs/API.md; chaves na tela /api-keys).
 app.use('/api/v1', createV1Router({
-  keys: apiKeys,
-  pb: createPbReader({
-    pbUrl: PB_URL,
-    email: process.env.PB_API_READER_EMAIL,
-    password: process.env.PB_API_READER_PASSWORD,
-  }),
+  pb: createPb({ pbUrl: PB_URL, email: process.env.PB_API_EMAIL, password: process.env.PB_API_PASSWORD }),
 }))
 ```
 
-- [ ] **Step 2: Dockerfile**
+- [ ] **Step 2: `Dockerfile`**
 
-No estágio 2, logo depois de `COPY api/server.js ./`:
+No estágio 2, depois de `COPY api/server.js ./`:
 
 ```dockerfile
-# API v1 (plano 011): roteador em /app/v1 e código compartilhado com o front em /src/shared
-# (o import relativo '../../src/shared/x.js' de /app/v1 resolve para /src/shared).
+# API v1 (plano 011): /app/v1 importa '../../src/shared/x.js' → /src/shared
 COPY api/v1 ./v1
 COPY src/shared /src/shared
 ```
 
 - [ ] **Step 3: `api/env.example`**
 
-Acrescente:
-
 ```bash
-# API v1 de leitura (plano 011) — docs/API.md
-# nome:sha256 por consumidor; gere com: node scripts/api-key.mjs <nome> --out <arquivo>
-PF_API_KEYS=
-# usuário role=reader no PocketBase (só leitura; NÃO use o reviewer)
-PB_API_READER_EMAIL=
-PB_API_READER_PASSWORD=
+# API v1 de leitura (plano 011): usuário de serviço do PocketBase (role=admin, active)
+PB_API_EMAIL=
+PB_API_PASSWORD=
 ```
 
-- [ ] **Step 4: Prova local fora do container**
+- [ ] **Step 4: Prova no container**
 
-Run:
 ```bash
-cd api && PF_API_KEYS="tester:$(node -e "import('./v1/keys.js').then(m=>console.log(m.hashKey('pfk_local')))")" PORT=3999 node server.js &
-sleep 2
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3999/api/v1/pages
-curl -s -H 'Authorization: Bearer pfk_local' http://127.0.0.1:3999/api/v1/nao-existe
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3999/api/health
-kill %1; cd ..
+docker build -t pf-api-v1 . && docker run -d --rm --name pf-api-v1 -p 3997:3050 pf-api-v1
 ```
-Expected: `401`, depois `{"error":{"code":"not_found",…}}`, depois `200`.
 
-Se o shell não aceitar `sleep` em primeiro plano, use `run_in_background` para o servidor e consulte depois.
-
-Prova da env malformada:
+Espere o boot (Monitor ou `run_in_background`). Depois:
 
 ```bash
-cd api && PF_API_KEYS="lixo" PORT=3998 node server.js
-```
-Rode em background e consulte. Expected: o log tem `PF_API_KEYS: entrada #1 (sem nome) inválida … API v1 desligada (503)`; `/api/v1/pages` dá `503`; `/api/health` dá `200`.
-
-- [ ] **Step 5: Prova no container (o mesmo Dockerfile do Coolify)**
-
-Run:
-```bash
-docker build -t pf-api-v1-test . && \
-docker run -d --rm --name pf-api-v1-test -p 3997:3050 -e PF_API_KEYS="tester:$(node -e "import('./api/v1/keys.js').then(m=>console.log(m.hashKey('pfk_local')))")" pf-api-v1-test
-```
-Depois:
-```bash
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3997/api/v1/pages
-curl -s -H 'Authorization: Bearer pfk_local' -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3997/api/v1/pages
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3997/api/v1
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Authorization: Bearer pfk_x' http://127.0.0.1:3997/api/v1
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:3997/prompt-factory/
-docker logs pf-api-v1-test 2>&1 | tail -5
-docker stop pf-api-v1-test
+docker logs pf-api-v1 2>&1 | grep -c ERR_MODULE_NOT_FOUND
+docker stop pf-api-v1
 ```
+
 Expected:
 - `401`;
-- `502` (sem `PB_API_READER_*`, o leitor recusa: prova que a rota carregou **dentro do container**, com `/src/shared` resolvido);
+- `502` (sem `PB_API_*`, o login do serviço falha, o que prova que a rota e o `/src/shared` carregaram dentro do container);
 - `200`;
-- nenhum `ERR_MODULE_NOT_FOUND` no log.
+- `0`.
 
-Se não houver Docker local, **pare e reporte**: este passo é o que prova que o container sobe, e não dá para pular.
+Sem Docker local: pare e avise.
 
-- [ ] **Step 6: Commit**
-
-```bash
-git add api/server.js Dockerfile api/env.example
-git commit -m "feat(api): monta /api/v1 no server e copia api/v1 + src/shared para o container
-
-PF_API_KEYS ausente ou malformada deixa só a v1 em 503; a UI segue de pé.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
-```
-
----
-
-### Task 11: PocketBase — papel `reader`, auditoria e smoke (tudo local)
-
-**Files:**
-- Create: `deploy/pocketbase/pb_migrations/1700000022_reader_role.js`, `deploy/roles/audit-write-rules.js`, `deploy/roles/smoke-reader.js`
-- Modify: `deploy/roles/rules.js` (OWNED: `listRule`/`viewRule`/`createRule` de `pages`, `personas`, `technical_specs`, `generated_prompts`)
-
-**Interfaces:**
-- Produces:
-  - `role = "reader"` válido em `users`;
-  - leitura de reader nas 4 coleções OWNED;
-  - criação negada ao reader nas 4 coleções e em `image_prompts`;
-  - `node deploy/roles/audit-write-rules.js --expect=pre|post`, com env `PB_URL`, `PB_SUPERUSER_EMAIL`, `PB_SUPERUSER_PASSWORD`;
-  - `node deploy/roles/smoke-reader.js`, com env `PB_URL`, `PB_API_READER_EMAIL`, `PB_API_READER_PASSWORD`.
-
-- [ ] **Step 1: Escrever a migration**
-
-`deploy/pocketbase/pb_migrations/1700000022_reader_role.js`:
-
-```js
-/// <reference path="../pb_data/types.d.ts" />
-// deploy/pocketbase/pb_migrations/1700000022_reader_role.js
-/*
- * 1700000022_reader_role.js — papel `reader` para a API v1 (plano 011)
- *
- * Date:      2026-10-07
- * PB target: 0.38.x (JSVM migrate API)
- *
- * O usuário `api-reader` (role=reader) é quem a API v1 usa para LER. Esta migration:
- *   1. acrescenta "reader" ao select users.role;
- *   2. deixa o reader LER as coleções OWNED (pages, personas, technical_specs,
- *      generated_prompts) — antes só admin ou dono;
- *   3. FECHA a criação para o reader nas OWNED e em image_prompts. O createRule delas
- *      era `active && body.owner = auth.id`: qualquer usuário ativo cria registro
- *      próprio — e depois edita/apaga, porque é dono. Sem isto o reader escreveria.
- * Catálogos não mudam: o reader já lê (active = true) e escrever já exige admin.
- *
- * Espelho: deploy/roles/rules.js (D-11 — editar os dois juntos). image_prompts não
- * está no rules.js (provisionada por scripts/provision-image-collections.py).
- *
- * FALHA ALTO se uma regra atual não for a esperada: regra divergente = alguém mudou
- * o banco à mão, e reescrever por cima apagaria a mudança em silêncio. Pare e investigue.
- * Idempotente: regra já no valor novo é pulada.
- */
-const MID = "1700000022_reader_role";
-const OWNED = ["pages", "personas", "technical_specs", "generated_prompts"];
-const CREATE_CLOSED = OWNED.concat(["image_prompts"]);
-
-const READ_OLD = '@request.auth.active = true && (@request.auth.role = "admin" || owner = @request.auth.id)';
-const READ_NEW = '@request.auth.active = true && (@request.auth.role = "admin" || @request.auth.role = "reader" || owner = @request.auth.id)';
-const CREATE_OLD = '@request.auth.active = true && @request.body.owner = @request.auth.id';
-const CREATE_NEW = '@request.auth.active = true && @request.auth.role != "reader" && @request.body.owner = @request.auth.id';
-
-function roleValues(users) {
-  const field = users.fields.getByName("role");
-  const vals = [];
-  for (let i = 0; i < field.values.length; i++) vals.push(field.values[i]);
-  return { field, vals };
-}
-
-function swapRule(col, key, from, to) {
-  const cur = col[key];
-  if (cur === to) return false;
-  if (cur !== from) {
-    throw new Error(`[${MID}] ${col.name}.${key} diferente do esperado — pare e investigue. Atual: ${cur}`);
-  }
-  col[key] = to;
-  return true;
-}
-
-function findOptional(app, name) {
-  try {
-    return app.findCollectionByNameOrId(name);
-  } catch (e) {
-    return null;
-  }
-}
-
-migrate((app) => {
-  const users = app.findCollectionByNameOrId("users");
-  const { field, vals } = roleValues(users);
-  if (vals.indexOf("reader") === -1) {
-    field.values = vals.concat(["reader"]);
-    app.save(users);
-    console.log(`[migration ${MID}] users.role ganhou "reader"`);
-  }
-
-  for (const name of OWNED) {
-    const col = app.findCollectionByNameOrId(name);
-    const a = swapRule(col, "listRule", READ_OLD, READ_NEW);
-    const b = swapRule(col, "viewRule", READ_OLD, READ_NEW);
-    if (a || b) { app.save(col); console.log(`[migration ${MID}] ${name}: reader lê`); }
-  }
-
-  for (const name of CREATE_CLOSED) {
-    const col = findOptional(app, name);
-    if (!col) { console.log(`[migration ${MID}] ${name} não existe neste banco — pulando`); continue; }
-    if (swapRule(col, "createRule", CREATE_OLD, CREATE_NEW)) {
-      app.save(col);
-      console.log(`[migration ${MID}] ${name}: reader não cria`);
-    }
-  }
-  console.log(`[migration ${MID}] applied`);
-}, (app) => {
-  for (const name of CREATE_CLOSED) {
-    const col = findOptional(app, name);
-    if (col && swapRule(col, "createRule", CREATE_NEW, CREATE_OLD)) app.save(col);
-  }
-  for (const name of OWNED) {
-    const col = app.findCollectionByNameOrId(name);
-    const a = swapRule(col, "listRule", READ_NEW, READ_OLD);
-    const b = swapRule(col, "viewRule", READ_NEW, READ_OLD);
-    if (a || b) app.save(col);
-  }
-  const readers = app.findRecordsByFilter("users", 'role = "reader"', "", 1, 0);
-  if (readers.length > 0) {
-    throw new Error(`[${MID}] down: ainda há usuário role=reader — apague o api-reader antes`);
-  }
-  const users = app.findCollectionByNameOrId("users");
-  const { field, vals } = roleValues(users);
-  field.values = vals.filter(v => v !== "reader");
-  app.save(users);
-  console.log(`[migration ${MID}] reverted`);
-});
-```
-
-- [ ] **Step 2: Espelhar em `deploy/roles/rules.js`**
-
-Nas 4 entradas OWNED (`pages`, `personas`, `technical_specs`, `generated_prompts`), troque:
-
-- `listRule` e `viewRule` → `'@request.auth.active = true && (@request.auth.role = "admin" || @request.auth.role = "reader" || owner = @request.auth.id)'`
-- `createRule` → `'@request.auth.active = true && @request.auth.role != "reader" && @request.body.owner = @request.auth.id'`
-
-E no topo do arquivo:
-
-```js
-// Plano 011 (2026-10-07): papel `reader` (API v1) — lê as OWNED, não cria. Migration 1700000022.
-```
-
-- [ ] **Step 3: Escrever a auditoria de regras de escrita**
-
-`deploy/roles/audit-write-rules.js`:
-
-```js
-/**
- * audit-write-rules.js — confere create/update/delete de TODAS as coleções contra o
- * esperado, antes (--expect=pre) e depois (--expect=post) da migration 1700000022.
- * Coleção desconhecida ou regra diferente = FAIL: pare e reporte (plano 011 §5.4).
- *
- *   PB_URL=... PB_SUPERUSER_EMAIL=... PB_SUPERUSER_PASSWORD=... node audit-write-rules.js --expect=pre
- */
-const UA = 'pf-audit/1.0'
-const PB_URL = process.env.PB_URL
-const mode = (process.argv.find(a => a.startsWith('--expect=')) || '').split('=')[1]
-if (!PB_URL || !['pre', 'post'].includes(mode)) {
-  console.error('uso: PB_URL=... PB_SUPERUSER_EMAIL=... PB_SUPERUSER_PASSWORD=... node audit-write-rules.js --expect=pre|post')
-  process.exit(2)
-}
-
-const A1 = '@request.auth.active = true && @request.auth.role = "admin"'
-const A2 = '@request.auth.role = "admin"'
-const OWN_C_PRE = '@request.auth.active = true && @request.body.owner = @request.auth.id'
-const OWN_C_POST = '@request.auth.active = true && @request.auth.role != "reader" && @request.body.owner = @request.auth.id'
-const OWN_U = '@request.auth.active = true && (@request.auth.role = "admin" || owner = @request.auth.id) && @request.body.owner:isset = false'
-const OWN_D = '@request.auth.active = true && (@request.auth.role = "admin" || owner = @request.auth.id)'
-const OWN_C = mode === 'pre' ? OWN_C_PRE : OWN_C_POST
-
-const admin = rule => ({ createRule: rule, updateRule: rule, deleteRule: rule })
-const owned = { createRule: OWN_C, updateRule: OWN_U, deleteRule: OWN_D }
-const EXPECTED = {
-  users: {
-    createRule: A1, deleteRule: A1,
-    updateRule: '@request.auth.active = true && (@request.auth.role = "admin" || (id = @request.auth.id && @request.body.role:isset = false && @request.body.active:isset = false))',
-  },
-  pages: owned, personas: owned, technical_specs: owned, generated_prompts: owned, image_prompts: owned,
-  scenarios: admin(A1), outfits: admin(A1), speeches: admin(A1), competitor_refs: admin(A1), posting_slots: admin(A1),
-  image_specs: admin(A1), image_gestures: admin(A1), image_slots: admin(A1), image_scenes: admin(A1), image_outfits: admin(A1),
-  ai_prompts: admin(A2), ai_providers: admin(A2), ai_reviewer_config: admin(A2), export_templates: admin(A2),
-}
-
-const auth = await fetch(`${PB_URL}/api/collections/_superusers/auth-with-password`, {
-  method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': UA },
-  body: JSON.stringify({ identity: process.env.PB_SUPERUSER_EMAIL, password: process.env.PB_SUPERUSER_PASSWORD }),
-})
-if (!auth.ok) { console.error(`login superuser falhou: HTTP ${auth.status}`); process.exit(2) }
-const { token } = await auth.json()
-const r = await fetch(`${PB_URL}/api/collections?perPage=200`, { headers: { Authorization: token, 'User-Agent': UA } })
-const { items } = await r.json()
-
-let fail = 0
-for (const c of items) {
-  if (c.name.startsWith('_')) continue
-  const exp = EXPECTED[c.name]
-  if (!exp) { console.error(`FAIL: coleção não prevista: ${c.name}`); fail++; continue }
-  for (const k of ['createRule', 'updateRule', 'deleteRule']) {
-    if (c[k] !== exp[k]) { console.error(`FAIL: ${c.name}.${k}\n  esperado: ${exp[k]}\n  atual:    ${c[k]}`); fail++ }
-  }
-}
-const missing = Object.keys(EXPECTED).filter(n => !items.some(c => c.name === n))
-if (missing.length) console.log(`aviso: coleções esperadas ausentes neste banco: ${missing.join(', ')}`)
-console.log(fail ? `\n${fail} divergência(s) — PARE e reporte` : `\nOK (${mode}): nenhuma regra de escrita deixa o reader escrever`)
-process.exit(fail ? 1 : 0)
-```
-
-- [ ] **Step 4: Escrever o smoke do reader**
-
-`deploy/roles/smoke-reader.js`:
-
-```js
-/**
- * smoke-reader.js — prova que o api-reader LÊ e NÃO ESCREVE (plano 011 §5.4).
- *   PB_URL=... PB_API_READER_EMAIL=... PB_API_READER_PASSWORD=... node smoke-reader.js
- * Se uma escrita indevida passar, o registro criado é apagado na hora e o smoke reprova.
- */
-const UA = 'pf-smoke-reader/1.0'
-const PB_URL = process.env.PB_URL
-if (!PB_URL || !process.env.PB_API_READER_EMAIL) {
-  console.error('uso: PB_URL=... PB_API_READER_EMAIL=... PB_API_READER_PASSWORD=... node smoke-reader.js')
-  process.exit(2)
-}
-let pass = 0, fail = 0
-const ok = (label, cond, extra = '') => {
-  if (cond) { console.log('PASS:', label); pass++ } else { console.error('FAIL:', label, extra); fail++ }
-}
-
-const a = await fetch(`${PB_URL}/api/collections/users/auth-with-password`, {
-  method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': UA },
-  body: JSON.stringify({ identity: process.env.PB_API_READER_EMAIL, password: process.env.PB_API_READER_PASSWORD }),
-})
-ok('reader faz login', a.ok, `HTTP ${a.status}`)
-if (!a.ok) process.exit(1)
-const { token, record: me } = await a.json()
-ok('reader tem role=reader e active', me.role === 'reader' && me.active === true, JSON.stringify({ role: me.role, active: me.active }))
-const H = { Authorization: token, 'User-Agent': UA, 'Content-Type': 'application/json' }
-const call = (method, path, body) => fetch(`${PB_URL}${path}`, { method, headers: H, body: body && JSON.stringify(body) })
-
-for (const c of ['pages', 'personas', 'technical_specs', 'generated_prompts', 'scenarios', 'outfits', 'speeches']) {
-  const r = await call('GET', `/api/collections/${c}/records?perPage=1`)
-  const d = r.ok ? await r.json() : null
-  ok(`lê ${c}`, r.ok && d.totalItems >= 0, `HTTP ${r.status}`)
-}
-
-for (const c of ['pages', 'personas', 'technical_specs', 'generated_prompts', 'image_prompts']) {
-  const r = await call('POST', `/api/collections/${c}/records`, { owner: me.id, page_name: 'smoke-reader', persona_name: 'smoke', name: 'smoke', final_prompt: 'smoke' })
-  if (r.ok) {
-    const rec = await r.json()
-    await call('DELETE', `/api/collections/${c}/records/${rec.id}`)
-    ok(`NÃO cria em ${c}`, false, '(criou e foi apagado agora)')
-  } else {
-    ok(`NÃO cria em ${c}`, r.status === 400 || r.status === 403 || r.status === 404, `HTTP ${r.status}`)
-  }
-}
-
-const sc = await (await call('GET', '/api/collections/scenarios/records?perPage=1')).json()
-if (sc.items?.[0]) {
-  const s = sc.items[0]
-  const r = await call('PATCH', `/api/collections/scenarios/records/${s.id}`, { scenario_name: s.scenario_name })
-  ok('NÃO edita scenarios', !r.ok, `HTTP ${r.status}`)
-}
-const ru = await call('PATCH', `/api/collections/users/records/${me.id}`, { role: 'admin' })
-ok('NÃO se promove a admin', !ru.ok, `HTTP ${ru.status}`)
-
-console.log(`\nResult: ${pass} passed, ${fail} failed`)
-process.exit(fail ? 1 : 0)
-```
-
-- [ ] **Step 5: Testar migration + auditoria + smoke num PB descartável local**
-
-O PB descartável roda **todas** as migrations do repo num banco virgem. Run:
-
-```bash
-docker run -d --rm --name pf-pb-mig -p 18090:8080 \
-  -v "$PWD/deploy/pocketbase/pb_migrations:/app/pb_migrations" coollabsio/pocketbase:0.38.2
-```
-
-Espere ~5 s (via Monitor ou `run_in_background`) e rode:
-
-```bash
-docker logs pf-pb-mig 2>&1 | grep -E "1700000022|Error|error" | head -20
-docker exec pf-pb-mig /app/pocketbase superuser upsert su@pf.local 'Senha-local-123'
-```
-
-Expected:
-- o log mostra `users.role ganhou "reader"`, `pages: reader lê` e `image_prompts não existe neste banco — pulando`, sem `Error`;
-- se o comando `superuser upsert` não existir nesse caminho, use `docker exec pf-pb-mig ls /app` e ajuste o caminho do binário.
-
-Criar o reader e uma página de admin no banco descartável:
-
-```bash
-B=http://127.0.0.1:18090
-SU=$(curl -s -X POST $B/api/collections/_superusers/auth-with-password -H 'Content-Type: application/json' \
-  -d '{"identity":"su@pf.local","password":"Senha-local-123"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
-curl -s -X POST $B/api/collections/users/records -H "Authorization: $SU" -H 'Content-Type: application/json' \
-  -d '{"email":"api-reader@pf.local","password":"Reader-local-123","passwordConfirm":"Reader-local-123","role":"reader","active":true,"name":"API reader"}' | head -c 200; echo
-```
-
-Rodar a auditoria e o smoke:
-
-```bash
-cd deploy/roles && npm ci --no-audit --no-fund
-PB_URL=$B PB_SUPERUSER_EMAIL=su@pf.local PB_SUPERUSER_PASSWORD='Senha-local-123' node audit-write-rules.js --expect=post
-PB_URL=$B PB_API_READER_EMAIL=api-reader@pf.local PB_API_READER_PASSWORD='Reader-local-123' node smoke-reader.js
-cd ../..
-```
-
-Expected:
-- a auditoria imprime `aviso: coleções esperadas ausentes` (as de imagem e outras que não estão em migrations) e termina `OK (post)`. Se acusar coleção **não prevista** que exista nas migrations, acrescente-a ao `EXPECTED` com a regra que a migration dela define, e anote no commit;
-- o smoke termina `0 failed`.
-
-Rodar o `down` e conferir que ele recusa enquanto o reader existir:
-
-```bash
-docker exec pf-pb-mig /app/pocketbase migrate down 1 2>&1 | tail -3
-```
-Expected: erro `ainda há usuário role=reader`.
-
-```bash
-docker stop pf-pb-mig
-```
-
-- [ ] **Step 6: Commit**
-
-```bash
-git add deploy/pocketbase/pb_migrations/1700000022_reader_role.js deploy/roles/rules.js deploy/roles/audit-write-rules.js deploy/roles/smoke-reader.js
-git commit -m "feat(pb): papel reader (lê OWNED, não cria) + auditoria de regras e smoke do api-reader
-
-Fecha também o createRule das OWNED e de image_prompts para o reader: sem isso
-qualquer usuário ativo cria registro próprio. Migration falha alto em regra divergente.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
-```
-
----
-
-### Task 12: Documentação (API.md, CLAUDE.md, ESTADO.md, spec)
-
-**Files:**
-- Create: `docs/API.md`
-- Modify: `CLAUDE.md` (seção "Ambientes"), `docs/ESTADO.md` (seção nova no fim), `docs/plans/011-api-leitura-agentes.md` (status + desvios)
-
-- [ ] **Step 1: Escrever `docs/API.md`**
+- [ ] **Step 5: `docs/API.md`**
 
 ````markdown
-# API v1 de leitura — prompt-factory
+# API de leitura do prompt-factory
 
-Para agentes e apps do Alex. Só leitura, JSON, chave por consumidor.
+Para os agentes do Alex lerem dados do PF em JSON. Só leitura.
 
-- **Base:** `https://prompt-factory.readclarito.com/api/v1/`
-- **Auth:** `Authorization: Bearer pfk_...` (chave por consumidor; peça ao Alex).
-- **User-Agent obrigatório e próprio** (ex.: `meu-agente/1.0`). O Cloudflare bloqueia `Python-urllib` e outros UAs padrão de biblioteca (erro 1010/403).
-- Todas as rotas são `GET`. Erro: `{"error":{"code":"...","message":"..."}}`.
+1. **Gere uma chave** no app, em **Chaves de API** (menu de admin). Copie na hora: ela não aparece de novo.
+2. **Chame** com `Authorization: Bearer <chave>` e um `User-Agent` próprio. O Cloudflare bloqueia o padrão de bibliotecas, como `Python-urllib`.
+3. **Comece pela descoberta**, que lista as rotas e as páginas existentes:
 
 ```bash
-PF="https://prompt-factory.readclarito.com/api/v1"
-H=(-H "Authorization: Bearer $(head -1 ~/.secrets/pf-api-key-agentes-prod)" -A 'meu-agente/1.0')
+curl -s -A meu-agente/1.0 -H "Authorization: Bearer $CHAVE" https://prompt-factory.readclarito.com/api/v1
 ```
 
-## Rotas
-
-### Catálogos
-
-| Rota | Filtros (igualdade) |
+| Rota | O que devolve |
 |---|---|
-| `pages` | `status` |
-| `personas` | `status`, `archetype` |
-| `scenarios` | `status`, `archetype` |
-| `outfits` | `status`, `archetype` |
-| `speeches` | `status`, `archetype`, `language` |
-| `technical-specs` | `status` |
+| `GET /api/v1` | rotas + páginas existentes |
+| `GET /api/v1/pages` | páginas com persona resumida (`?status=active`) |
+| `GET /api/v1/pages/{id ou nome}` | página + persona + `pool` + `usage` (`?from=&to=`) |
+| `GET /api/v1/prompts?from=YYYY-MM-DD&to=YYYY-MM-DD[&page=][&status=]` | prompts de vídeo |
+| `GET /api/v1/personas`, `scenarios`, `outfits`, `speeches`, `technical-specs` | listas (`?status=`, `?archetype=` (vazio = genéricos), `?language=` só em falas, `page`, `perPage` até 500) |
 
-- Paginação: `page` (padrão 1) e `perPage` (padrão 100, máx. 500).
-- Resposta: `{items, page, perPage, totalItems, totalPages}`.
-- `?archetype=` vazio devolve os **genéricos** (sem arquétipo).
-- Em `pages`, cada item traz `persona: {id, persona_code, persona_name, archetype}` ou `null`.
+**Prompts.**
 
-```bash
-curl -s "${H[@]}" "$PF/pages?status=active"
-curl -s "${H[@]}" "$PF/speeches?language=Spanish&archetype=ranchero&perPage=500"
-```
+- Cada item traz os 7 campos do botão "JSON-legenda" da Fila, gerados pelo mesmo código: `code, page, title, caption, datetime, type, ai`.
+- Traz também `status`, `production_date`, `post_slot`, os blocos do prompt (`persona, cenario, wardrobe, speech, technical, negative`) e os ids em `refs`.
+- `code` = `c_<id>`, a chave que amarra legenda, vídeo e post.
+- Por padrão exclui `rejected`.
 
-### Prompts de vídeo por página e datas
+**Bundle da página.**
 
-`GET prompts?from=YYYY-MM-DD&to=YYYY-MM-DD[&page=<id ou nome exato>][&status=a,b]`
+- `pool` é o que o motor **pode** usar na página. É limite superior: na geração, o motor ainda filtra por emoção e slot.
+  - cenários e roupas: os do arquétipo da persona; se não houver nenhum, os genéricos. O campo `match` diz qual dos dois;
+  - falas: as do idioma da página;
+  - `companion_speeches`: as de acompanhante;
+  - specs: as ativas.
+- `usage` é o que de fato foi usado, com `count`.
+  - `in_pool: false` = o item foi usado mas saiu do pool;
+  - `code: null` = o registro foi apagado.
 
-- `from`/`to` são obrigatórios e inclusivos (sobre a data de produção).
-- Sem `page`: todas as páginas.
-- Por padrão exclui `rejected`. Valores de `status`: `generated`, `video_ready`, `posted`, `rejected`.
-- Ordem: página → data → horário do slot.
+**Erros:** `{"error":{"code","message"}}`.
 
-```bash
-curl -s "${H[@]}" "$PF/prompts?from=2026-10-10&to=2026-10-14&page=El%20Caballero"
-```
+- `400 bad_request`;
+- `401 unauthorized` (chave inválida ou revogada);
+- `404 page_not_found` / `not_found`;
+- `502 upstream_error` (banco indisponível; tente de novo).
 
-```json
-{
-  "from": "2026-10-10", "to": "2026-10-14",
-  "page": {"id": "9301fztll2qca15", "page_name": "El Caballero"},
-  "count": 1,
-  "items": [{
-    "code": "c_abc123def456ghi", "page": "El Caballero", "title": "¿Crees en segundas oportunidades?",
-    "caption": "…", "datetime": "2026-10-14T19:30", "type": "reel", "ai": 1,
-    "status": "video_ready", "production_date": "2026-10-14", "post_slot": "19:30#1",
-    "persona": "@handle\n…", "cenario": "…", "wardrobe": "…", "speech": "…", "technical": "…", "negative": "…",
-    "refs": {"page_id": "…", "persona_id": "…", "scenario_id": "…", "outfit_id": "…", "speech_id": "…", "technical_id": "…"}
-  }]
-}
-```
-
-- Os 7 primeiros campos são **idênticos** ao botão "JSON-legenda" da Fila de Produção (mesma implementação: `src/shared/manifest.js`).
-- `code` = `c_<id do PocketBase>`: é a chave que amarra legenda ↔ vídeo ↔ post no yesbot.
-- `datetime` não tem fuso: o yesbot aplica o fuso da página.
-
-### Bundle da página
-
-`GET pages/<id ou nome exato>[?from=YYYY-MM-DD&to=YYYY-MM-DD]`
-
-```bash
-curl -s "${H[@]}" "$PF/pages/El%20Caballero"
-```
-
-Devolve `{page, persona, pool, pool_counts, usage}`.
-
-**`pool`: o que o motor PODE usar nesta página.** É um limite superior: na geração, o motor ainda filtra por emoção, intensidade e formalidade do slot, e deduplica.
-
-- `scenarios` e `outfits`: os ativos do arquétipo da persona. Se não houver nenhum, os genéricos. `match` diz qual dos dois.
-- `speeches`: ativas, no idioma da página, sem as de acompanhante. Vêm as do arquétipo (`match: "archetype"`) e as genéricas (`match: "generic"`), que o motor usa quando as do arquétipo acabam.
-- `companion_speeches`: falas de acompanhante (filha, mãe…), com `speech_role`.
-- `technical_specs`: as ativas. A escolha real é pelo tipo de cena.
-- `rule`: a regra aplicada, por exemplo `archetype=ranchero; language=Spanish`, ou `sem persona`.
-
-**`usage`: o que de fato saiu.** Agrega os prompts gerados da página (histórico todo, ou a faixa `from`/`to`). Cada item vem como `{id, code, name, count, in_pool}`, ordenado por `count`.
-
-- `in_pool: false` quer dizer que o item foi usado mas saiu do pool (foi inativado ou mudou de arquétipo).
-- `code` e `name` `null` quer dizer que o registro foi apagado.
-
-## Erros
-
-| HTTP | code | Quando |
-|---|---|---|
-| 400 | `bad_request` | parâmetro inválido, repetido ou faltando |
-| 400 | `ambiguous_page` | nome casa com mais de uma página (use o id) |
-| 401 | `unauthorized` | sem chave / chave errada |
-| 404 | `page_not_found` | página não existe (`GET pages` lista os nomes) |
-| 404 | `not_found` | rota inexistente |
-| 500 | `internal_error` | bug da API |
-| 502 | `upstream_error` | banco indisponível; tente de novo |
-| 503 | `api_disabled` | API desligada no servidor |
-
-## Operação (Alex)
-
-- **Chave nova:** `node scripts/api-key.mjs <nome> --out ~/.secrets/pf-api-key-<nome>-<ambiente>`. Isso imprime a linha `nome:hash`. Acrescente-a à env `PF_API_KEYS` do app no Coolify (separadas por vírgula) e dê restart.
-- **Revogar:** tire a linha de `PF_API_KEYS` e dê restart.
-- O leitor do PB é o usuário `api-reader` (`role=reader`), com envs `PB_API_READER_EMAIL`/`PB_API_READER_PASSWORD`. As credenciais ficam em `~/.secrets/pb-api-reader-{staging,prod}.env`.
-- Prova de só leitura: `deploy/roles/smoke-reader.js`. Auditoria das regras: `deploy/roles/audit-write-rules.js`.
-- Spec e plano: `docs/plans/011-api-leitura-agentes.md` e `.plan.md`.
+**Revogar:** apague a chave na tela. Ela para de funcionar em até 1 minuto.
 ````
 
-- [ ] **Step 2: `CLAUDE.md` do projeto**
-
-Na seção "Ambientes", depois da linha sobre `VITE_PB_URL`:
+- [ ] **Step 6: `CLAUDE.md`, na seção "Ambientes"**
 
 ```markdown
-- **API v1 de leitura** (agentes/yesbot): `https://prompt-factory.readclarito.com/api/v1/*`, contrato em **`docs/API.md`**. Envs runtime: `PF_API_KEYS` (`nome:sha256`, gerar com `scripts/api-key.mjs`), `PB_API_READER_EMAIL`/`PB_API_READER_PASSWORD` (usuário `role=reader`, só leitura). Lógica compartilhada com o front em `src/shared/` (o Dockerfile copia para `/src/shared`): mudar manifesto ou pool lá muda app **e** API.
+- **API de leitura** para os agentes: `https://prompt-factory.readclarito.com/api/v1` (contrato em **`docs/API.md`**). Chaves geradas na tela **Chaves de API** (`/api-keys`, coleção `api_keys`, só o hash). O servidor lê com o usuário de serviço `PB_API_EMAIL`/`PB_API_PASSWORD` (runtime). O JSON-legenda vive em `src/shared/manifest.js`, compartilhado com o botão da Fila.
 ```
 
-- [ ] **Step 3: `docs/ESTADO.md`**
-
-No fim do arquivo, uma seção nova. As linhas ficam com "(pendente rollout)" até a Tarefa 13 confirmar:
-
-```markdown
-## API v1 de leitura (plano 011)
-
-| # | Fato | Como reconferir |
-|---|---|---|
-| A1 | `/api/v1` de pé na prod e protegido (pendente rollout) | `curl -s -A pf-estado/1.0 -o /dev/null -w '%{http_code}' https://prompt-factory.readclarito.com/api/v1/pages` → `401` |
-| A2 | Chave dos agentes lê prompts (pendente rollout) | `curl -s -A pf-estado/1.0 -H "Authorization: Bearer $(head -1 ~/.secrets/pf-api-key-agentes-prod)" "https://prompt-factory.readclarito.com/api/v1/prompts?from=$(date +%F)&to=$(date +%F)" \| python3 -c 'import sys,json;print(json.load(sys.stdin)["count"])'` → número ≥ 0 |
-| A3 | `api-reader` só lê (pendente rollout) | `cd deploy/roles && PB_URL=https://prompt-factory-pb.readclarito.com $(cat ~/.secrets/pb-api-reader-prod.env \| xargs) node smoke-reader.js` → `0 failed` |
-```
-
-- [ ] **Step 4: Sincronizar a spec**
-
-Em `docs/plans/011-api-leitura-agentes.md`:
-
-1. Status: `implementada (código); rollout em andamento — ver 011-api-leitura-agentes.plan.md, Tarefa 13`.
-2. §4.1: acrescente as linhas `500 internal_error`, `404 not_found` e "parâmetro repetido" no `bad_request`.
-3. §4.3: acrescente "`?archetype=` vazio = genéricos".
-4. §4.5, `technical_specs`: troque "todas as specs com `status = active` (ou sem status)" por "`status === 'active'` (o mesmo critério do motor)".
-5. §5.2/§5.5: troque `api/v1.js` por `api/v1/` (`keys.js`, `pbReader.js`, `query.js`, `usage.js`, `router.js`) e `COPY api/v1.js ./` por `COPY api/v1 ./v1`.
-6. §5.3: acrescente `--out <arquivo>` ao `scripts/api-key.mjs` e a frase "env malformada não derruba o app: a v1 fica 503".
-
-- [ ] **Step 5: Commit**
+- [ ] **Step 7: Commit**
 
 ```bash
-git add docs/API.md CLAUDE.md docs/ESTADO.md docs/plans/011-api-leitura-agentes.md
-git commit -m "docs(api): contrato da API v1 para agentes, envs no CLAUDE.md, linhas no ESTADO e spec sincronizada
+git add api/server.js Dockerfile api/env.example docs/API.md CLAUDE.md
+git commit -m "feat(api): monta /api/v1 no servidor, copia src/shared no container e documenta a API
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
@@ -3060,145 +1431,30 @@ Claude-Session: https://claude.ai/code/session_013CUrHF3aQYNQyshx4j313V"
 
 ---
 
-### Task 13: Rollout (cada passo ⛔ exige aprovação explícita do Alex)
+### Task 6: Colocar no ar (sessão principal, cada passo ⛔ com OK do Alex)
 
-**Esta tarefa não é delegável a subagente.** Quem executa é a sessão principal, falando com o Alex. Antes de cada ⛔, mostre o que vai rodar e espere o "pode".
-
-Atalhos:
-
-```bash
-CDRU() { ssh alex@druska "docker exec coolify-db psql -U coolify -tAc \"$1\""; }
-CCON() { ssh contabo "docker exec coolify-db psql -U coolify -tAc \"$1\""; }
-```
-
-- [ ] **Step 1: Pré-checagem (só leitura, sem ⛔)**
-
-```bash
-for f in src/shared/__tests__/*.test.js src/lib/__tests__/*.test.js api/__tests__/*.test.js; do node "$f" > /dev/null || echo "FALHOU: $f"; done
-npm run build
-git status --short
-git log --oneline origin/main..main
-CCON "SELECT git_commit_sha FROM applications WHERE uuid='marv90lu59ix8894wbjzqaqe'"
-CCON "SELECT substring(commit,1,8),status,created_at FROM application_deployment_queues WHERE application_id='6' ORDER BY created_at DESC LIMIT 1"
-```
-
-Mostre ao Alex:
-1. testes e build verdes;
-2. os commits locais que vão subir;
-3. **quantos commits a prod está atrás** de `origin/main`: `git log --oneline <commit-da-prod>..origin/main | wc -l`, mais a lista. O deploy de prod leva tudo isso junto.
-
-- [ ] **Step 2: ⛔ Staging PB — auditoria, migration, reader, smoke**
-
-1. Auditoria `--expect=pre` contra `https://staging-prompt-factory-pb.readclarito.com`, com `~/.secrets/pb-superuser-staging.env`. Qualquer FAIL: **pare e reporte**, não aplique.
-2. Aplicar a migration conforme `deploy/pocketbase/README.md` (seção "Apply"):
-   ```bash
-   CTR=$(ssh alex@druska "docker ps --format '{{.Names}}' | grep s85n1n1l759rw79ochoq813f | head -1")
-   scp deploy/pocketbase/pb_migrations/1700000022_reader_role.js alex@druska:/tmp/
-   ssh alex@druska "docker cp /tmp/1700000022_reader_role.js $CTR:/app/pb_migrations/ && docker restart $CTR"
-   ssh alex@druska "docker logs --since 2m $CTR 2>&1 | grep 1700000022"
-   ```
-   Expected: `applied`, sem `diferente do esperado`.
-3. Auditoria `--expect=post` → `OK (post)`.
-4. Criar o reader com senha gerada, gravada só no arquivo:
-   ```bash
-   P=$(openssl rand -base64 24 | tr -d '/+=')
-   umask 077
-   printf 'PB_API_READER_EMAIL=api-reader@pf.local\nPB_API_READER_PASSWORD=%s\n' "$P" > ~/.secrets/pb-api-reader-staging.env
-   ```
-   Depois, `POST /api/collections/users/records` com o token de superuser de staging (`role:"reader"`, `active:true`), no mesmo formato da Tarefa 11, Step 5, com `User-Agent: pf-rollout/1.0`.
-5. `smoke-reader.js` contra staging → `0 failed`.
-
-- [ ] **Step 3: ⛔ Staging app — chaves, envs e push**
-
-1. Gerar as chaves de **staging**:
-   ```bash
-   node scripts/api-key.mjs agentes --out ~/.secrets/pf-api-key-agentes-staging
-   node scripts/api-key.mjs yesbot --out ~/.secrets/pf-api-key-yesbot-staging
-   ```
-   Monte `PF_API_KEYS` com as duas linhas impressas, separadas por vírgula.
-2. Criar as 3 envs runtime (`is_buildtime=false`) no app `nlcuerhphhsx5colix4qteam`, pela UI do Coolify do druska ou por `POST /api/v1/applications/nlcuerhphhsx5colix4qteam/envs` **uma vez por chave**. Depois confira:
-   ```bash
-   CDRU "SELECT key, count(*) FROM environment_variables WHERE key IN ('PF_API_KEYS','PB_API_READER_EMAIL','PB_API_READER_PASSWORD') GROUP BY key"
-   ```
-   Expected: 3 linhas, cada uma com `1`. Se houver duplicata, apague a extra pela UI antes de seguir.
-3. `git push origin main`. **Só push, nenhuma chamada de API neste ciclo.** Acompanhe:
-   ```bash
-   CDRU "SELECT is_webhook,is_api,substring(commit,1,8),status,created_at FROM application_deployment_queues WHERE application_id='11' ORDER BY created_at DESC LIMIT 3"
-   ```
-   Expected: 1 deploy `is_webhook=t` do HEAD, terminando `finished`. Se falhar por build flaky: `git commit --allow-empty` + push, nunca a API.
-4. Saúde: `ssh alex@druska "docker ps | grep nlcuerhphhsx5colix4qteam"` mostra 1 container; `curl -s -o /dev/null -w '%{http_code}' -A pf-rollout/1.0 https://staging-prompt-factory.readclarito.com/` dá `302`.
-5. Exercitar todas as rotas com a chave de staging (base `https://staging-prompt-factory.readclarito.com/api/v1`):
-   - sem chave → `401`;
-   - `pages` → itens sem `owner`;
-   - `speeches?perPage=1` → `200`;
-   - `prompts?from=<hoje-7>&to=<hoje>` → `count`;
-   - `pages/<uma página ativa>` → `pool_counts` não zerado e `usage.prompts`.
-
-   Mostre ao Alex um trecho de cada.
-
-- [ ] **Step 4: ⛔ Prod PB — auditoria, migration, reader, smoke**
-
-Os mesmos passos do Step 2, contra `https://prompt-factory-pb.readclarito.com`:
-- superuser: `~/.secrets/pb-superuser-prod.env`;
-- container: `ssh contabo "docker ps --format '{{.Names}}' | grep liz97qc5hfu9gnvm12fk4qtd"`;
-- secrets do reader: `~/.secrets/pb-api-reader-prod.env`.
-
-Auditoria `pre` com FAIL → **pare**. A migration é compatível com o app atual, então pode vir antes do app.
-
-- [ ] **Step 5: ⛔ Prod app — chaves, envs, deploy pela API**
-
-1. Chaves de **prod** (`...-prod`), como no Step 3.1.
-2. As 3 envs no app `marv90lu59ix8894wbjzqaqe` (Coolify do Contabo) + a mesma conferência de 1 linha por chave, com `CCON`.
-3. Conferir que não há deploy em voo:
-   ```bash
-   CCON "SELECT status FROM application_deployment_queues WHERE application_id='6' ORDER BY created_at DESC LIMIT 1"
-   ```
-   Expected: `finished` ou `failed`, nunca `queued`/`in_progress`.
-4. Deploy (prod é só API; nenhum push neste ciclo):
-   ```bash
-   curl -s -A pf-rollout/1.0 -H "Authorization: Bearer $(head -1 ~/.secrets/coolify-contabo.token)" \
-     "https://coolify.readclarito.com/api/v1/deploy?uuid=marv90lu59ix8894wbjzqaqe"
-   ```
-5. Acompanhar até `finished`. Depois:
-   - `ssh contabo "docker ps | grep marv90lu59ix8894wbjzqaqe"` mostra 1 container;
-   - `curl -s -o /dev/null -w '%{http_code}' -A pf-rollout/1.0 https://prompt-factory.readclarito.com/prompt-factory/` dá `200`.
-6. **Verificação por conteúdo.** Escolha com o Alex um dia e uma página com prompts. O Alex baixa o "JSON-legenda" desse filtro na Fila de Produção (ou faça isso pelo skill `playwright`), e então:
-   ```bash
-   diff <(jq -S 'map({code,page,title,caption,datetime,type,ai}) | sort_by(.code)' legenda-<dia>.json) \
-        <(curl -s -A pf-rollout/1.0 -H "Authorization: Bearer $(head -1 ~/.secrets/pf-api-key-agentes-prod)" \
-            "https://prompt-factory.readclarito.com/api/v1/prompts?from=<dia>&to=<dia>&page=<id>" \
-          | jq -S '.items | map({code,page,title,caption,datetime,type,ai}) | sort_by(.code)')
-   ```
-   Expected: diff vazio. Se o export do app tiver filtro de status ativo na tela, alinhe com `&status=` antes de comparar.
-
+- [ ] **Step 1: Pré-checagem (só leitura)**
+  - todos os testes (`for f in src/shared/__tests__/*.test.js src/lib/__tests__/*.test.js api/__tests__/*.test.js; do node "$f" >/dev/null || echo FALHOU $f; done`) e `npm run build`;
+  - quantos commits a prod está atrás de `origin/main`. O deploy de prod leva todos junto: mostre a lista ao Alex.
+- [ ] **Step 2: ⛔ PBs (staging e prod)**
+  1. Aplicar `1700000022_api_keys.js`: `docker cp` para `/app/pb_migrations` do container do PB e `docker restart`, conforme `deploy/pocketbase/README.md`. Conferir `api_keys criada` no log.
+  2. Criar o usuário de serviço `pf-api@pf.local` (`role=admin`, `active=true`), com senha `openssl rand -base64 24`, via superuser.
+  3. Testar o login dele.
+- [ ] **Step 3: ⛔ Envs `PB_API_EMAIL`/`PB_API_PASSWORD` (runtime) nos dois apps**
+  - staging `nlcuerhphhsx5colix4qteam` e prod `marv90lu59ix8894wbjzqaqe`;
+  - pela UI do Coolify, ou um `POST` por chave;
+  - conferir 1 linha por chave em `environment_variables`.
+- [ ] **Step 4: ⛔ `git push origin main`**
+  - deploya o staging; não chamar a API neste ciclo;
+  - acompanhar a fila (`application_id='11'`) até `finished`;
+  - na tela `/api-keys` do staging, gerar uma chave de teste;
+  - `curl` em `/api/v1`, `/prompts` e `/pages/<página>`;
+  - revogar e confirmar `401` em até 1 minuto.
+- [ ] **Step 5: ⛔ Deploy de prod pela API do Coolify do Contabo**
+  - conferir antes que nenhum deploy está em voo (`application_id='6'`);
+  - depois: 1 container, `/prompt-factory/` → `200`;
+  - o Alex gera a chave dele na tela da prod;
+  - verificação por conteúdo: o `diff` entre o "JSON-legenda" baixado da Fila e `/api/v1/prompts` do mesmo dia e página, comparando os 7 campos ordenados por `code`, tem que sair vazio.
 - [ ] **Step 6: Fechar**
-
-1. `docs/ESTADO.md`: rode os comandos A1–A3 e troque "(pendente rollout)" pela data e pelo resultado medido. Commit e push. **Atenção:** esse push deploya o staging. Não chame a API neste ciclo e espere terminar.
-2. Entregar ao Alex os caminhos das chaves:
-   - `~/.secrets/pf-api-key-agentes-prod` e `~/.secrets/pf-api-key-yesbot-prod` (prod);
-   - os `-staging` (staging).
-
-   Configurar o yesbot para consumir a API é um trabalho separado, no repo dele.
-3. Lembrar ao Alex: as chaves de staging morrem junto com o druska quando a TODO-DEPLOY-01 aposentar o staging.
-
----
-
-## Self-review (feito ao escrever)
-
-- **Cobertura da spec:**
-  - §4.1–4.5 → Tasks 6–9; §5.1 → Tasks 1–3; §5.2 → Tasks 5, 7–9; §5.3 → Task 4; §5.4 → Task 11; §5.5 → Task 10; §5.6 → Task 12;
-  - §6 → testes em cada tarefa + golden (Task 3) + container (Task 10); §7 → Task 13;
-  - §8: a divergência fica coberta pelo oráculo, o motor pelo golden, a chave pela revogação, a regra do leitor pelo smoke e pelo ESTADO A3, e a prod atrasada pela Task 13 Step 1.
-- **Nomes consistentes entre tarefas:**
-  - `eligiblePool` → `{poolScenarios, scenariosMatch, matchSpeeches, fallbackSpeeches, companionSpeeches, poolOutfits, outfitsMatch, activeTechSpecs}` (Tasks 3, 9);
-  - `describePool(pool, persona)` (3, 9);
-  - `buildManifestItem(p, pageName)` e `buildPromptItem(p, {pageName, persona})` (2, 8);
-  - `createV1Router({keys, pb, log})` (7–10);
-  - `createPbReader({pbUrl, email, password, fetchImpl, now})` (5, 10);
-  - `parseApiKeys` / `hashKey` (4, 10, 13).
-- **Review Focus:**
-  1. injeção → Tasks 6 e 7;
-  2. datas → Task 6 (+ 400 na Task 8);
-  3. página sem persona → Task 9;
-  4. login concorrente → Task 5;
-  5. env malformada → Task 4 (parse) + Task 10, Step 4.
+  - uma linha em `docs/ESTADO.md` com o `curl` que prova `/api/v1` respondendo `401` sem chave;
+  - commit + push. Esse push deploya o staging: espere terminar.
