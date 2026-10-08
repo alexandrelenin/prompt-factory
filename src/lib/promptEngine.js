@@ -26,86 +26,88 @@ export function pickDefaultTechSpec(technicalSpecs) {
 // ═══════════════════════════════════════════════════════════════
 
 /**
- * PF-1 — doutrina de CTA (medida em +62.000 comentários analisados do material
- * do Weuker, ver docs/plans/archive/PF1-doutrina-cta.handoff.md §3):
- *   • UMA ação por CTA → COMENTAR. Nunca guardar/compartilhar/etiquetar/seguir
- *     no mesmo pedido (pedir várias coisas reduz a ação).
- *   • BAIXO ESFORÇO: a resposta cabe em 1-3 palavras ou 1 emoji.
- *   • Termo de carinho + 👇 + 1-2 emojis quentes, variando dentro do grupo.
- *   • Sem '?' no CTA — 75,7% das falas da prod (2219/2930) já são pergunta;
- *     um CTA interrogativo daria duas perguntas seguidas (motivo do plano 010).
- * As frases são ORIGINAIS: a doutrina é copiada, o texto não.
- * Exportado porque generateCaption.test.js valida o catálogo inteiro.
+ * Catálogo de GANCHOS por categoria — usado só quando a fala não entra como
+ * gancho (sem `speech_text`, flag desligada, ou fala que pede ação).
+ *
+ * Histórico: a PF-1 (doutrina medida em +62.000 comentários do material do
+ * Weuker, docs/plans/archive/PF1-doutrina-cta.handoff.md §3) pôs aqui um CTA de
+ * comentário por template ("Mi amor 😘 escríbeme algo bonito aquí 👇"). A
+ * decisão do Alex de 08/10/2026 TIROU o CTA: nenhuma fala e nenhuma legenda
+ * pede ação à espectadora (comentar, escrever, dime, compartilhar, guardar,
+ * seguir, like...), porque a Meta pune engagement bait. A legenda virou
+ * gancho + hashtags, e o campo `cta` saiu do catálogo. Os ganchos que pediam
+ * ação ou resposta ("Dime la verdad…", "…quiero la verdad. 👇") foram trocados.
+ * As frases são ORIGINAIS. Exportado porque generateCaption.test.js valida o
+ * catálogo inteiro com `pedeAcao` (src/lib/semPedido.js).
  */
 export const captionTemplates = {
   'conexão emocional': [
-    { hook: 'El amor real no se busca… se siente. 🖤', cta: 'Mi amor 😘 escríbeme algo bonito aquí 👇' },
-    { hook: 'Hay conexiones que no se explican… solo se viven. ✨', cta: 'Una palabra tuya en los comentarios, mi vida 👇❤️' },
-    { hook: 'No todos entienden este sentimiento… pero tú sí. 💫', cta: 'Comenta un ❤️ si me entiendes, mi reina 👇' },
-    { hook: 'Cuando el corazón habla, las palabras sobran. 🤍', cta: 'Preciosa ✨ déjame tu comentario aquí 👇' },
-    { hook: 'Esto es para ti… sí, para ti que estás leyendo. 🖤', cta: 'Quiero leer tu comentario, mi cielo 👇🥰' },
-    { hook: 'Las mejores cosas de la vida no se compran… se sienten. 💭', cta: 'Hermosa 💋 escríbeme una palabra aquí 👇' },
+    { hook: 'El amor real no se busca… se siente. 🖤' },
+    { hook: 'Hay conexiones que no se explican… solo se viven. ✨' },
+    { hook: 'No todos entienden este sentimiento… pero tú sí. 💫' },
+    { hook: 'Cuando el corazón habla, las palabras sobran. 🤍' },
+    { hook: 'Esto es para ti… sí, para ti que estás leyendo. 🖤' },
+    { hook: 'Las mejores cosas de la vida no se compran… se sienten. 💭' },
   ],
   'curiosidade': [
-    { hook: 'Hay algo que necesito decirte… 👀', cta: 'Comenta SÍ y te cuento, mi amor 👇😏' },
-    { hook: 'No todos están listos para escuchar esto… 🔥', cta: 'Mi vida 😘 escríbeme "quiero" aquí 👇' },
-    { hook: 'Esto que voy a decirte cambia todo… 💬', cta: 'Mi reina ✨ deja tu comentario aquí 👇' },
-    { hook: 'Tengo una pregunta para ti… y quiero la verdad. 👇', cta: 'Preciosa 😏 comenta una palabra y sigo 👇' },
-    { hook: 'Prepárate para escuchar algo diferente. 🎯', cta: 'Mi cielo 💋 quiero verte en los comentarios 👇' },
-    { hook: 'Solo los que entienden esto van a reaccionar… 🤫', cta: 'Comenta un ❤️ si quieres saber, mi bella 👇' },
+    { hook: 'Hay algo que necesito decirte… 👀' },
+    { hook: 'No todos están listos para escuchar esto… 🔥' },
+    { hook: 'Esto que voy a decirte cambia todo… 💬' },
+    { hook: 'Tengo una pregunta para ti… y ya sé lo que vas a sentir. 💭' },
+    { hook: 'Prepárate para escuchar algo diferente. 🎯' },
+    { hook: 'Solo quien lo vivió entiende esto… 🤫' },
   ],
   'romance': [
-    { hook: 'El romance no murió… solo cambió de dirección. 🌹', cta: 'Mi amor ❤️ dime una palabra en los comentarios 👇' },
-    { hook: 'Esto es lo que una mujer de verdad merece escuchar. 💐', cta: 'Comenta un 💋 si estás de acuerdo, mi vida 👇' },
-    { hook: 'Si el amor fuera un lugar… sería aquí, contigo. 🤍', cta: 'Mi reina 🥰 escríbeme aquí abajo 👇' },
-    { hook: 'No es un cuento de hadas… es lo que siento de verdad. 🖤', cta: 'Preciosa ✨ dos palabras en los comentarios 👇' },
-    { hook: 'Hay palabras que cambian todo cuando vienen del corazón. 💫', cta: 'Hermosa 😘 déjame un comentario aquí 👇' },
-    { hook: 'Un hombre que ama de verdad… no se cansa de demostrarlo. 🌙', cta: 'Comenta "sí" si lo sientes, mi bella 👇❤️' },
+    { hook: 'El romance no murió… solo cambió de dirección. 🌹' },
+    { hook: 'Esto es lo que una mujer de verdad merece escuchar. 💐' },
+    { hook: 'Si el amor fuera un lugar… sería aquí, contigo. 🤍' },
+    { hook: 'No es un cuento de hadas… es lo que siento de verdad. 🖤' },
+    { hook: 'Hay palabras que cambian todo cuando vienen del corazón. 💫' },
+    { hook: 'Un hombre que ama de verdad… no se cansa de demostrarlo. 🌙' },
   ],
   'sedução leve': [
-    { hook: 'Hay miradas que dicen más que mil palabras… 🔥', cta: 'Mi amor 😏 comenta un 🔥 si te llegó 👇' },
-    { hook: 'Lo prohibido siempre atrae más… 😏', cta: 'Una palabra en los comentarios, mi vida 😏👇' },
-    { hook: 'No necesito tocarte para que sientas algo… 🖤', cta: 'Preciosa 💋 escríbeme algo corto aquí 👇' },
-    { hook: 'Esto no es para cualquiera… es para ti. 🤫', cta: 'Mi cielo 😘 quiero leer tu comentario 👇' },
-    { hook: 'La atracción real no se finge… se siente. 💫', cta: 'Hermosa ✨ deja un comentario aquí 👇' },
+    { hook: 'Hay miradas que dicen más que mil palabras… 🔥' },
+    { hook: 'Lo prohibido siempre atrae más… 😏' },
+    { hook: 'No necesito tocarte para que sientas algo… 🖤' },
+    { hook: 'Esto no es para cualquiera… es para ti. 🤫' },
+    { hook: 'La atracción real no se finge… se siente. 💫' },
   ],
   'vulnerabilidade': [
-    { hook: 'Ser fuerte no significa no sentir… 🤍', cta: 'Mi amor 🥰 una palabra tuya en los comentarios 👇' },
-    { hook: 'La vulnerabilidad de un hombre real es su mayor fortaleza. 💭', cta: 'Mi reina ❤️ escríbeme algo aquí 👇' },
-    { hook: 'No siempre tenemos que estar bien… y eso está bien. 🖤', cta: 'Preciosa 😘 comenta un ❤️ si te pasa 👇' },
-    { hook: 'Detrás de cada hombre fuerte hay batallas que nadie vio. ✊', cta: 'Mi cielo ✨ déjame tu comentario aquí 👇' },
-    { hook: 'La honestidad emocional es la nueva masculinidad. 💬', cta: 'Comenta "yo también" aquí, mi bella 👇💋' },
+    { hook: 'Ser fuerte no significa no sentir… 🤍' },
+    { hook: 'La vulnerabilidad de un hombre real es su mayor fortaleza. 💭' },
+    { hook: 'No siempre tenemos que estar bien… y eso está bien. 🖤' },
+    { hook: 'Detrás de cada hombre fuerte hay batallas que nadie vio. ✊' },
+    { hook: 'La honestidad emocional es la nueva masculinidad. 💬' },
   ],
   'nostalgia': [
-    { hook: 'Hay recuerdos que duelen bonito… 🌅', cta: 'Mi amor ✨ comenta un emoji aquí 👇' },
-    { hook: 'El pasado enseña, el presente duele, el futuro promete. 💭', cta: 'Mi vida 🥰 déjame un comentario cortito 👇' },
-    { hook: 'A veces extrañamos lo que nunca tuvimos… 🤍', cta: 'Preciosa ❤️ comenta "yo" si te pasa 👇' },
-    { hook: 'Los mejores capítulos aún no están escritos. 📖', cta: 'Hermosa 😘 quiero verte en los comentarios 👇' },
+    { hook: 'Hay recuerdos que duelen bonito… 🌅' },
+    { hook: 'El pasado enseña, el presente duele, el futuro promete. 💭' },
+    { hook: 'A veces extrañamos lo que nunca tuvimos… 🤍' },
+    { hook: 'Los mejores capítulos aún no están escritos. 📖' },
   ],
   'pergunta direta': [
-    { hook: 'Necesito tu opinión honesta… 🎯', cta: 'Respóndeme en los comentarios, mi amor 👇❤️' },
-    { hook: 'Esto que voy a preguntarte dice mucho de ti… 👀', cta: 'Mi vida 😏 dos palabras en los comentarios 👇' },
-    { hook: 'Tu respuesta me va a sorprender… estoy seguro. 💬', cta: 'Mi reina 😘 comenta lo primero que pienses 👇' },
-    { hook: 'Una pregunta simple… pero la respuesta lo cambia todo. 🔥', cta: 'Mi cielo ✨ escríbeme tu respuesta aquí 👇' },
-    { hook: 'Quiero conocerte mejor… y esto es el primer paso. ✨', cta: 'Hermosa 💋 deja tu comentario aquí 👇' },
+    { hook: 'Hay preguntas que se responden con el corazón… 🎯' },
+    { hook: 'Esto que voy a preguntarte dice mucho de ti… 👀' },
+    { hook: 'Hay respuestas que no necesitan palabras… 💬' },
+    { hook: 'Una pregunta simple… pero la respuesta lo cambia todo. 🔥' },
+    { hook: 'Quiero conocerte mejor… y esto es el primer paso. ✨' },
   ],
   // 'fé' é a MAIOR categoria da prod (520 falas) e até a PF-1 caía no fallback
-  // 'conexão emocional'. A fala de fé já traz CTA de palavra-chave; o CTA daqui
-  // reforça a MESMA ação (comentar), nunca uma segunda.
+  // 'conexão emocional'.
   'fé': [
-    { hook: 'Hay días en que solo la fe sostiene. 🙏', cta: 'Comenta AMÉN si crees, mi amor 👇❤️' },
-    { hook: 'Dios no llega tarde… llega a tiempo. ✨', cta: 'Mi vida 🥰 escríbeme "yo creo" aquí 👇' },
-    { hook: 'Lo que se pide con fe, se recibe con calma. 🤍', cta: 'Mi reina ✨ deja tu AMÉN en los comentarios 👇' },
-    { hook: 'Cuando todo falla, la fe queda de pie. 🌅', cta: 'Preciosa ❤️ comenta "gracias, Dios" aquí 👇' },
-    { hook: 'Agradecer también es una forma de creer. 🙌', cta: 'Hermosa 😘 una palabra de fe en los comentarios 👇' },
+    { hook: 'Hay días en que solo la fe sostiene. 🙏' },
+    { hook: 'Dios no llega tarde… llega a tiempo. ✨' },
+    { hook: 'Lo que se pide con fe, se recibe con calma. 🤍' },
+    { hook: 'Cuando todo falla, la fe queda de pie. 🌅' },
+    { hook: 'Agradecer también es una forma de creer. 🙌' },
   ],
   // 'pega' é gerada pelo Modo Pega da tela de Falas (emotion_category fixo).
   'pega': [
-    { hook: 'Dime la verdad… la madurez enamora más. 😏', cta: 'Mi amor 😏 respóndeme en los comentarios 👇' },
-    { hook: 'La experiencia tiene un encanto que la edad no explica. ✨', cta: 'Mi vida 😘 dime una palabra en los comentarios 👇' },
-    { hook: 'Un hombre inolvidable no se hace en un día. 🖤', cta: 'Preciosa 💋 comenta lo que sientes, corto 👇' },
-    { hook: 'Sé sincera… la mirada dice más que la edad. 🔥', cta: 'Mi cielo ✨ déjame una palabra en los comentarios 👇' },
-    { hook: 'Lo que enamora no es la juventud… es la certeza. 💫', cta: 'Comenta un 😏 si te atreves, mi bella 👇' },
+    { hook: 'Entre nosotros… la madurez enamora más. 😏' },
+    { hook: 'La experiencia tiene un encanto que la edad no explica. ✨' },
+    { hook: 'Un hombre inolvidable no se hace en un día. 🖤' },
+    { hook: 'Sé sincera… la mirada dice más que la edad. 🔥' },
+    { hook: 'Lo que enamora no es la juventud… es la certeza. 💫' },
   ],
 }
 
@@ -125,7 +127,8 @@ const hashtagSets = [
  *
  * Os arquivos-fonte do Weuker declaram o padrão vencedor ("+62.000 comentários
  * analisados"): 1ª pessoa + Fé/Deus + amor maduro + CTA de palavra-chave, e a fala
- * já carrega isso. O hook de template é genérico e se repete — 500 posts de imagem
+ * já carrega isso. (O "CTA de palavra-chave" — "Comenta AMÉN" — caiu na decisão de
+ * 08/10/2026, ver captionTemplates; o resto do padrão segue.) O hook de template é genérico e se repete — 500 posts de imagem
  * dividiam 24 legendas antes disto.
  *
  * ⚠️ É uma HIPÓTESE, não um fato medido (o A/B dos 20 posts `quote` e o
@@ -152,24 +155,19 @@ export function generateCaption(speech, { fromSpeechText = CAPTION_FROM_SPEECH_T
   const template = templates[seed % templates.length]
   const hashtags = hashtagSets[seed % hashtagSets.length]
 
-  // A fala entra como gancho; o CTA em pergunta continua vindo do template —
-  // é a mesma forma que `caption_from_fala` (scripts/colleague_import/captions.py)
-  // usou nos 1500 vídeos e nas 500 imagens já corrigidas à mão.
+  // A fala entra como gancho — a forma que `caption_from_fala`
+  // (scripts/colleague_import/captions.py) usou nos 1500 vídeos e nas 500 imagens.
+  // Fala que pede ação (registro antigo, ainda não reescrito) NÃO vira legenda:
+  // cai no gancho de template, que é limpo por construção.
   const falaText = (speech?.speech_text || '').trim()
-  const useFala = fromSpeechText && !!falaText
+  const useFala = fromSpeechText && !!falaText && !pedeAcao(falaText)
   const hook = useFala ? falaText : template.hook
 
-  // PF-1: a supressão do CTA agora depende do CTA, não só da fala.
-  // O plano 010 tirava o CTA de toda fala com '?' para não ter duas perguntas
-  // seguidas — mas 75,7% das falas da prod (2219/2930) têm '?', então três em cada
-  // quatro legendas saíam SEM nenhum pedido de comentário, contra a doutrina
-  // ("el CTA es lo más importante de la legenda"). Os CTAs da doutrina são pedido
-  // direto, sem '?', então entram sempre. A guarda do 010 fica de pé para o caso
-  // de alguém reintroduzir um CTA interrogativo.
-  const ctaIsQuestion = /\?/.test(template.cta)
-  const parts = useFala && ctaIsQuestion && /\?/.test(falaText) ? [hook] : [hook, template.cta]
-
-  return `${parts.join('\n\n')}\n\n.\n.\n.\n${hashtags}`
+  // 08/10/2026: sem CTA. A PF-1 punha um pedido de comentário em toda legenda (e o
+  // plano 010 o suprimia quando a fala já era pergunta). A decisão do Alex proibiu
+  // pedido de ação — a Meta pune engagement bait —, então a legenda é gancho +
+  // hashtags e a guarda das "duas perguntas seguidas" deixou de ter objeto.
+  return `${hook}\n\n.\n.\n.\n${hashtags}`
 }
 
 /**

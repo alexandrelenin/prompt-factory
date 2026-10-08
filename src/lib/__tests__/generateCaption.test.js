@@ -1,7 +1,11 @@
 /**
- * Tests for generateCaption (plan 010).
+ * Tests for generateCaption (plan 010 + decisão de 08/10/2026).
  *
- * Duas mudanças sob teste:
+ * 08/10/2026: a legenda perdeu o CTA (nenhuma fala/legenda pede ação à
+ * espectadora — a Meta pune engagement bait). Legenda = gancho + hashtags; o
+ * bloco (9) roda `pedeAcao` (src/lib/semPedido.js) sobre TODA legenda possível.
+ *
+ * Duas mudanças do plano 010 sob teste:
  *  (1) a legenda passa a usar `speech.speech_text` como gancho — o padrão que os
  *      arquivos do Weuker declaram como vencedor (fala de fé + CTA de palavra-chave),
  *      em vez do hook genérico de template;
@@ -18,6 +22,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { pedeAcao } from '../semPedido.js'
 
 const here = path.dirname(new URL(import.meta.url).pathname)
 const root = path.resolve(here, '../../..')
@@ -38,7 +43,8 @@ function assert(label, condition) {
   else { console.error('FAIL:', label); fail++ }
 }
 
-const FALA = "Le pido a Dios que el perdón sincero abre las puertas a la felicidad. Comenta 'YO CREO' si confías."
+const FALA = 'Le pido a Dios que el perdón sincero abre las puertas a la felicidad.'
+const SEP = '\n\n.\n.\n.\n'
 const withText = { id: 's1', speech_code: 'WK-FE-001', emotion_category: 'fé', speech_text: FALA }
 const noText = { id: 's2', speech_code: 'F002', emotion_category: 'romance' }
 
@@ -58,13 +64,14 @@ const capB = generateCaption(noText)
 assert('(3) sem speech_text → não fica vazio', capB.trim().length > 0)
 assert('(3) sem speech_text → usa hook de template, não a fala', !capB.includes(FALA))
 
-// (4) estrutura preservada nos dois caminhos: gancho + CTA + separador + hashtags
+// (4) estrutura nos dois caminhos: gancho + separador + hashtags, SEM bloco de CTA
 for (const [label, cap] of [['com fala', capA], ['sem fala', capB]]) {
   assert(`(4) ${label}: tem hashtags`, /#\w+/.test(cap))
   assert(`(4) ${label}: tem o separador ".\\n.\\n."`, cap.includes('\n.\n.\n.\n'))
-  assert(`(4) ${label}: tem um CTA entre gancho e separador`,
-    cap.split('\n\n').length >= 3)
+  assert(`(4) ${label}: antes do separador há só o gancho (sem CTA)`,
+    cap.split(SEP).length === 2 && !cap.split(SEP)[0].includes('\n\n'))
 }
+assert('(4) com fala: o corpo é exatamente a fala', capA.split(SEP)[0] === FALA)
 
 // (5) a flag desliga o comportamento novo sem mexer no resto
 const capOff = generateCaption(withText, { fromSpeechText: false })
@@ -77,43 +84,31 @@ const variants = new Set(
     generateCaption({ id: `x${i}`, speech_code: `C${i}`, emotion_category: 'romance' })))
 assert('(6) speeches distintos → mais de uma legenda (sem colapso)', variants.size > 1)
 
-// (6b) PF-1: fala que JÁ é pergunta AGORA recebe o CTA — porque o CTA da doutrina
-// é pedido direto, sem '?'. 75,7% das falas da prod (2219/2930) caem neste caso e
-// até a PF-1 saíam SEM nenhum pedido de comentário. A guarda do plano 010 (não ter
-// duas perguntas seguidas) continua valendo, agora condicionada ao CTA.
+// (6b) fala que JÁ é pergunta: entra sozinha, sem nada depois (pergunta pura).
 const jaPergunta = { id: 'q1', speech_code: 'F900', emotion_category: 'romance',
-  speech_text: '¿Qué prefieres… una declaración o una acción? Quiero saber tu opinión.' }
-const SEP = '\n\n.\n.\n.\n'
+  speech_text: '¿Qué prefieres… una declaración o una acción?' }
 const capQ = generateCaption(jaPergunta)
-const corpoQ = capQ.split(SEP)[0].split('\n\n')
-assert('(6b) fala com pergunta → o CTA de comentário ENTRA', corpoQ.length === 2)
-assert('(6b) fala com pergunta → o CTA que entrou pede comentário',
-  /coment|escríbeme/i.test(corpoQ[1]))
-assert('(6b) nunca dois blocos com pergunta na mesma legenda',
-  corpoQ.filter(b => b.includes('?')).length <= 1)
-assert('(6b) fala com pergunta → a fala continua presente', capQ.includes(jaPergunta.speech_text))
+assert('(6b) fala com pergunta → corpo é só a fala', capQ.split(SEP)[0] === jaPergunta.speech_text)
 assert('(6b) fala com pergunta → hashtags preservadas', /#\w+/.test(capQ))
 
-// (6c) fala SEM pergunta (padrão do pool de fé) também mantém o CTA.
-const capFe = generateCaption(withText)
-const corpoFe = capFe.split(SEP)[0].split('\n\n')
-assert('(6c) fala sem pergunta → mantém o CTA do template', corpoFe.length === 2)
-assert('(6c) fala sem pergunta → CTA pede comentário', /coment|escríbeme/i.test(corpoFe[1]))
+// (6c) fala que PEDE AÇÃO (registro antigo, ainda não reescrito) não vira legenda:
+// cai no gancho de template, limpo por construção.
+const falaSuja = { id: 'd1', speech_code: 'F901', emotion_category: 'fé',
+  speech_text: "Le pido a Dios por ti. Comenta 'YO CREO' si confías." }
+const capSuja = generateCaption(falaSuja)
+assert('(6c) fala que pede ação → NÃO entra na legenda', !capSuja.includes(falaSuja.speech_text))
+assert('(6c) fala que pede ação → legenda sem pedido', !pedeAcao(capSuja))
+assert('(6c) fala que pede ação → cai num gancho do catálogo de "fé"',
+  captionTemplates['fé'].some(t => capSuja.startsWith(t.hook)))
 
-// (6d) a guarda do plano 010 não morreu: injetando um grupo temporário com CTA
-// interrogativo, a fala-pergunta volta a suprimir o CTA (é o que impede a legenda
-// com duas perguntas seguidas se alguém reintroduzir um CTA em pergunta).
-captionTemplates['__guarda010__'] = [
-  { hook: 'Hook de teste. ✨', cta: '¿Y tú qué opinas? 👇' },
+// (6d) o CTA não volta por acidente: um template com `cta` injetado (como era na
+// PF-1) não aparece na legenda.
+captionTemplates['__cta_antigo__'] = [
+  { hook: 'Hook de teste. ✨', cta: 'Mi amor 😘 deja tu comentario aquí 👇' },
 ]
-const capGuardaQ = generateCaption({ ...jaPergunta, id: 'g1', speech_code: 'G1', emotion_category: '__guarda010__' })
-const capGuardaA = generateCaption({ id: 'g2', speech_code: 'G2', emotion_category: '__guarda010__',
-  speech_text: 'Hoy quiero decirte algo simple.' })
-delete captionTemplates['__guarda010__']  // devolve o catálogo ao estado real antes do bloco (9)
-assert('(6d) guarda 010 viva: CTA interrogativo + fala interrogativa → 1 bloco só',
-  capGuardaQ.split(SEP)[0].split('\n\n').length === 1)
-assert('(6d) guarda 010 não é cega: CTA interrogativo + fala afirmativa → CTA entra',
-  capGuardaA.split(SEP)[0].split('\n\n').length === 2)
+const capCtaAntigo = generateCaption({ id: 'g1', speech_code: 'G1', emotion_category: '__cta_antigo__' })
+delete captionTemplates['__cta_antigo__']  // devolve o catálogo ao estado real antes do bloco (9)
+assert('(6d) campo cta de template é ignorado', !capCtaAntigo.includes('comentario'))
 
 // (7) categoria desconhecida não quebra
 assert('(7) emotion_category desconhecida → cai no default sem lançar',
@@ -123,17 +118,11 @@ assert('(7) emotion_category desconhecida → cai no default sem lançar',
 assert('(8) objeto vazio não lança e devolve legenda', generateCaption({}).trim().length > 0)
 
 // ─────────────────────────────────────────────────────────────────────────
-// (9) DOUTRINA DE CTA (PF-1) — regras medidas em +62k comentários do Weuker:
-// 1 ação por CTA (comentar), baixo esforço, termo de carinho + 👇 + emoji quente.
-// Estas asserções rodam sobre TODOS os CTAs do catálogo, não sobre amostras.
+// (9) SEM PEDIDO DE AÇÃO (decisão de 08/10/2026) — substitui a doutrina de CTA
+// da PF-1. NENHUMA legenda gerada, de nenhuma categoria, com ou sem fala, pede
+// ação. Roda sobre o catálogo INTEIRO e sobre todos os templates de cada grupo
+// (variando o seed até cobrir todos), não sobre amostras.
 // ─────────────────────────────────────────────────────────────────────────
-const TERMOS = ['mi amor', 'mi vida', 'mi reina', 'preciosa', 'mi cielo', 'hermosa', 'mi bella']
-const QUENTES = ['😘', '❤️', '💋', '😏', '✨', '🥰']
-// Multi-ação e resposta longa: as duas coisas que a doutrina proíbe.
-const PROIBIDO = /guarda|guardar|comparte|compartir|etiqueta|sigue|síguem|dale like|tu historia|tu experiencia|cuéntame|cuentame/i
-// Pedido explícito de comentário (o CTA não pode ser só "emoção da frase").
-const PEDE_COMENTARIO = /coment|escríbeme/i
-
 const GRUPOS = Object.keys(captionTemplates)
 assert('(9) catálogo tem os 9 grupos esperados',
   GRUPOS.length === 9 &&
@@ -143,26 +132,39 @@ assert('(9) catálogo tem os 9 grupos esperados',
 const TODOS = GRUPOS.flatMap(g => captionTemplates[g].map(t => ({ g, ...t })))
 
 for (const t of TODOS) {
-  const id = `${t.g}: "${t.cta}"`
-  assert(`(9) 1 ação — sem guardar/compartilhar/etiquetar/seguir — ${id}`, !PROIBIDO.test(t.cta))
-  assert(`(9) pede comentário explicitamente — ${id}`, PEDE_COMENTARIO.test(t.cta))
-  assert(`(9) tem a seta 👇 — ${id}`, t.cta.includes('👇'))
-  assert(`(9) tem 1+ emoji quente — ${id}`, QUENTES.some(e => t.cta.includes(e)))
-  assert(`(9) tem termo de carinho — ${id}`, TERMOS.some(x => t.cta.toLowerCase().includes(x)))
-  assert(`(9) CTA não é pergunta (senão duplica a pergunta da fala) — ${id}`, !t.cta.includes('?'))
-  assert(`(9) CTA cabe em 1 linha — ${id}`, !t.cta.includes('\n'))
-  assert(`(9) hook não virou CTA — ${id}`, !PEDE_COMENTARIO.test(t.hook))
+  const id = `${t.g}: "${t.hook}"`
+  assert(`(9) template sem campo cta — ${id}`, !('cta' in t))
+  assert(`(9) gancho não pede ação — ${id}`, !pedeAcao(t.hook))
+  assert(`(9) gancho cabe em 1 linha — ${id}`, !t.hook.includes('\n'))
 }
+assert('(9) nenhum gancho repetido no catálogo inteiro',
+  new Set(TODOS.map(t => t.hook)).size === TODOS.length)
 
-assert('(9) nenhum CTA repetido no catálogo inteiro',
-  new Set(TODOS.map(t => t.cta)).size === TODOS.length)
-
-// Variedade dentro do grupo: dois CTAs do mesmo grupo nunca usam o mesmo termo de
-// carinho — é a regra "VARÍA el término de cariño" aplicada ao piso sem IA.
+// Falas limpas de formatos diferentes: pergunta A/B, pergunta sí/no, afirmação.
+const FALAS_LIMPAS = [
+  '¿Café o vino?',
+  '¿Me darías una oportunidad?',
+  'A los 40 el amor ya no se improvisa: se elige.',
+]
 for (const g of GRUPOS) {
-  const termos = captionTemplates[g].map(t => TERMOS.find(x => t.cta.toLowerCase().includes(x)))
-  assert(`(9) termos de carinho distintos dentro de "${g}"`,
-    new Set(termos).size === termos.length && !termos.includes(undefined))
+  // seed varia com speech_code → percorre até cobrir todos os templates do grupo
+  const vistos = new Set()
+  let semPedidoSemFala = true, semPedidoComFala = true
+  for (let i = 0; i < 400 && vistos.size < captionTemplates[g].length; i++) {
+    const cap = generateCaption({ id: `t${i}`, speech_code: `T-${g}-${i}`, emotion_category: g })
+    vistos.add(cap.split(SEP)[0])
+    if (pedeAcao(cap)) semPedidoSemFala = false
+  }
+  for (const [i, fala] of FALAS_LIMPAS.entries()) {
+    const cap = generateCaption({ id: `f${i}`, speech_code: `F-${g}-${i}`, emotion_category: g, speech_text: fala })
+    if (pedeAcao(cap)) semPedidoComFala = false
+  }
+  assert(`(9) "${g}": todos os templates cobertos pelo varrimento`, vistos.size === captionTemplates[g].length)
+  assert(`(9) "${g}": nenhuma legenda SEM fala pede ação`, semPedidoSemFala)
+  assert(`(9) "${g}": nenhuma legenda COM fala (limpa) pede ação`, semPedidoComFala)
+  assert(`(9) "${g}": fala com pedido também não gera legenda com pedido`,
+    !pedeAcao(generateCaption({ id: 'x', speech_code: `X-${g}`, emotion_category: g,
+      speech_text: '¿Café o vino? Dímelo en los comentarios 👇' })))
 }
 
 // ─────────────────────────────────────────────────────────────────────────
