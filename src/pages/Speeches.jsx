@@ -36,7 +36,8 @@ export default function Speeches() {
   const [inlineError, setInlineError] = useState('')
   const [showImportModal, setShowImportModal] = useState(false)
   const [pegaMode, setPegaMode] = useState(false)
-  // PF-1: nasce LIGADO — o objetivo declarado do funil é comentário.
+  // PF-1: nasce LIGADO. Desde 08/10/2026 o servidor trata isto como MODO PREGUNTA
+  // (fala termina em pergunta pura, sem pedir comentário); o nome ficou por compat.
   const [commentFocus, setCommentFocus] = useState(true)
   const perPage = 15
 
@@ -425,8 +426,8 @@ export default function Speeches() {
 
               <div className="flex items-center justify-between p-3 bg-dark-900 rounded-lg">
                 <div>
-                  <p className="text-sm font-medium">Foco em comentários</p>
-                  <p className="text-xs text-gray-400">Gatilho de baixo esforço: resposta em 1-3 palavras ou 1 emoji</p>
+                  <p className="text-sm font-medium">Foco em pergunta</p>
+                  <p className="text-xs text-gray-400">Termina em pergunta pura (1-3 palavras), sem pedir comentário</p>
                 </div>
                 <button
                   onClick={() => setCommentFocus(v => !v)}
@@ -436,7 +437,7 @@ export default function Speeches() {
                 </button>
               </div>
               {commentFocus && pegaMode && (
-                <p className="text-xs text-gray-500">Modo Pega ativo — o foco em comentários fica em espera (os dois brigam por formato).</p>
+                <p className="text-xs text-gray-500">Modo Pega ativo — o foco em pergunta fica em espera (os dois brigam por formato).</p>
               )}
 
               <div className="bg-dark-900 rounded-lg p-3 text-xs text-gray-400">

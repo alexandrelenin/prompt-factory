@@ -10,7 +10,8 @@
  * O teto útil não é 100. O domínio passa por Cloudflare, que corta a conexão
  * com a origem em ~100s. O servidor gera em lotes internos de 15 (~14s cada),
  * então pedir 100 de uma vez (7 lotes ≈ 98s) encosta no corte. 45 (3 lotes,
- * ~45s) deixa folga.
+ * ~45s) deixa folga — inclusive para os até 3 lotes extras que o servidor roda
+ * quando descarta fala que pede ação (08/10/2026): pior caso 6 lotes ≈ 84s.
  *
  * Estas duas constantes são o CONTRATO com o servidor. Se `MAX_POR_CHAMADA` do
  * servidor mudar (api/server.js, rota generate-speeches), mude aqui junto.
