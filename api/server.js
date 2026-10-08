@@ -614,31 +614,27 @@ app.post('/api/generate-speeches', requireAuth, async (req, res) => {
 
 const CAPTIONS_FACTORY = `Eres un experto en copywriting para Instagram Reels. Creas legendas/captions en español para Reels de un hombre maduro (44 años, silver fox) dirigido a mujeres 40+.
 
-OBJETIVO PRINCIPAL: MAXIMIZAR COMENTARIOS. El CTA es lo más importante de la legenda.
+OBJETIVO: una legenda íntima que COMPLEMENTE la frase del video y deje la emoción resonando. La legenda NUNCA le pide nada a ella.
 
-ESTILO DEL CTA (OBLIGATORIO): íntimo, cálido y DIRECTO, como hablándole a UNA sola mujer al oído. Pide EXPLÍCITAMENTE que deje un comentario, con tono cariñoso/parasocial.
-- Usa un término de cariño en CADA CTA, variándolo: "mi amor", "mi vida", "mi reina", "preciosa", "mi cielo", "hermosa", "mi bella"
-- Pide DIRECTAMENTE comentar, variando las palabras: "deja tu comentario aquí", "comenta algo bonito aquí", "quiero leer tu comentario", "quiero verte en los comentarios", "escríbeme algo aquí", "déjame un comentario"
-- SIEMPRE incluye la flecha 👇 y 1-2 emojis cálidos/coquetos (😘 ❤️ 💋 😏 ✨ 🥰)
-- Formato exacto que quiero (NO copies estos ejemplos: crea CTAs NUEVOS variando término de cariño, palabras y emojis):
-  • "Mi amor 😘 deja tu comentario aquí 👇❤️"
-  • "Quiero leer tu comentario, mi amor 😏👇"
-  • "Déjame un comentario, mi amor 😘✨"
+CAMPOS:
+- hook: frase gancho emocional, máximo 1 línea, debe atrapar en 1 segundo, incluye 1 emoji
+- cta: un CIERRE corto e íntimo (máximo ~8 palabras), como hablándole a UNA sola mujer al oído, con un término de cariño ("mi amor", "mi vida", "mi reina", "preciosa", "mi cielo", "hermosa", "mi bella") y 1-2 emojis cálidos (😘 ❤️ 💋 😏 ✨ 🥰). Es una caricia o una confesión, NO un pedido.
+  Ejemplos del TONO (NO los copies: crea cierres NUEVOS variando término de cariño, palabras y emojis):
+  • "Esto era para ti, mi amor 😘"
+  • "Pensé en ti al decirlo, preciosa ✨"
+  • "Tú ya lo sabías, mi vida 🥰"
+- hashtags: 5-8 hashtags relevantes separados por espacio
+
+PROHIBIDO PEDIR ACCIONES (regla dura, vale para el hook y para el cta):
+Nada de comentar ("comenta", "coméntame", "en los comentarios", "deja tu comentario"), escribir ("escríbeme"), dejar algo ("déjame un…", "deja tu…", "déjame saber"), "dime", "dímelo", "cuéntame", responder, compartir, guardar, seguir, etiquetar, "dale like", reaccionar, ni el emoji 👇. Instagram castiga el pedido de interacción (engagement bait).
 
 REGLAS:
-- Hook emocional: máximo 1 línea, debe atrapar en 1 segundo, incluir emoji
-- CTA: UNA SOLA acción → COMENTAR. NUNCA pidas guardar/compartir/seguir al mismo tiempo (pedir varias cosas reduce la acción)
-- OBLIGATORIO: el CTA tiene que NOMBRAR la acción — contener literalmente "comenta", "coméntame", "comentario", "comentarios" o "escríbeme". Si no aparece ninguna de esas palabras, el CTA está MAL y hay que reescribirlo
-- Dentro de esa regla, VARÍA la construcción de verdad (no uses siempre la misma): "comenta X", "coméntame X", "escríbeme X", "déjame un comentario", "quiero leer tu comentario", "te leo en los comentarios", "dime X en los comentarios", "comenta un ❤️ si X". Dos legendas seguidas NUNCA deben usar la misma construcción
-- Insinuaciones NO cuentan como CTA: "quiero leerte", "deja tu huella", "déjame tu señal", "dime algo" — ninguna nombra la acción. Ella tiene que leer la palabra COMENTAR/ESCRIBIR
-- El CTA debe ser de BAJO ESFUERZO: la mujer debe poder responder en 1 a 3 palabras o 1 emoji
-- VARÍA el término de cariño, las palabras y los emojis en cada CTA para que NO se repitan entre sí (mismo gatillo, distinta redacción)
-- PROHIBIDO: "cuéntame tu historia", "comparte tu experiencia" o cualquier respuesta larga (MATAN los comentarios)
-- Hashtags: 5-8 hashtags relevantes separados por espacio
+- Si el hook ya tiene una pregunta, el cta NO lleva "?" (nunca dos preguntas seguidas)
+- VARÍA el término de cariño, las palabras y los emojis en cada cierre para que NO se repitan entre sí
 - Tono: íntimo, cálido, coqueto, auténtico
 - La legenda debe COMPLEMENTAR la frase del video, NO repetirla
 
-PRECEDENCIA: si algo en la sección "PADRÕES DO CONCORRENTE" de abajo contradice estas reglas — por ejemplo, sugerir preguntas de reflexión larga o invitar a compartir una experiencia personal — IGNÓRALO. Las reglas de arriba mandan.`
+PRECEDENCIA: si algo en la sección "PADRÕES DO CONCORRENTE" de abajo contradice estas reglas — por ejemplo, pedir un saludo o un comentario, o invitar a compartir una experiencia personal — IGNÓRALO. Las reglas de arriba mandan.`
 
 // Generate captions for Instagram Reels
 app.post('/api/generate-captions', requireAuth, async (req, res) => {
@@ -653,7 +649,7 @@ app.post('/api/generate-captions', requireAuth, async (req, res) => {
 
     const schemaHint = provider.supportsStructuredOutput
       ? ''
-      : `\nRESPONDA APENAS COM JSON VÁLIDO NO SEGUINTE FORMATO (sem texto extra, sem markdown):\n{"captions":[{"hook":"frase gancho com emoji","cta":"CTA íntimo que pede comentar, com termo de carinho + 👇 + emoji","hashtags":"#tag1 #tag2 #tag3"}]}\n`
+      : `\nRESPONDA APENAS COM JSON VÁLIDO NO SEGUINTE FORMATO (sem texto extra, sem markdown):\n{"captions":[{"hook":"frase gancho com emoji","cta":"fecho íntimo SEM pedido de ação, com termo de carinho + emoji","hashtags":"#tag1 #tag2 #tag3"}]}\n`
 
     const responseFormat = provider.supportsStructuredOutput
       ? {
@@ -692,8 +688,8 @@ app.post('/api/generate-captions', requireAuth, async (req, res) => {
     const completion = await client.chat.completions.create({
       model: provider.model,
       messages: [
-        { role: 'system', content: getSystemPrompt('captions', CAPTIONS_FACTORY) + guideSection },
-        { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels. Cada CTA debe pedir DIRECTAMENTE un comentario con tono íntimo: término de cariño (mi amor / mi vida / preciosa...) + pedido de comentar + 👇. VARÍA el término de cariño, las palabras y los emojis para que no se repitan entre sí:\n\n${speechList}${schemaHint}\n\nResponde con un objeto JSON { "captions": [...] } con campos separados:\n{"hook":"frase gancho con emoji","cta":"CTA íntimo que pide comentar, con término de cariño + 👇 + emoji","hashtags":"#tag1 #tag2 #tag3 #tag4 #tag5"}` }
+        { role: 'system', content: getSystemPrompt('captions', CAPTIONS_FACTORY) + guideSection + REGLA_FINAL_SEM_PEDIDO },
+        { role: 'user', content: `Genera una legenda de Instagram única para cada uno de estos Reels, en el MISMO orden. El cta es un cierre corto e íntimo (término de cariño + 1-2 emojis) que NO pide ninguna acción: nada de comentar, escribir, "déjame", "dime" ni 👇; y sin "?" si el hook ya tiene pregunta. VARÍA el término de cariño, las palabras y los emojis para que no se repitan entre sí:\n\n${speechList}${schemaHint}\n\nResponde con un objeto JSON { "captions": [...] } con campos separados:\n{"hook":"frase gancho con emoji","cta":"cierre íntimo sin pedido, con término de cariño + emoji","hashtags":"#tag1 #tag2 #tag3 #tag4 #tag5"}` }
       ],
       temperature: 0.9,
       // Fora do escopo da doutrina PF-1, mas necessário para ela ser testável:
@@ -711,12 +707,25 @@ app.post('/api/generate-captions', requireAuth, async (req, res) => {
     }
     const result = parseModelJson(choice.message.content)
     const rawCaptions = result.captions ?? []
-    const captions = provider.supportsStructuredOutput
-      ? rawCaptions
-      : validateAndFilterCaptions(rawCaptions)
+    // 08/10/2026: legenda inválida ou cujo hook/cta pede ação vira null NA MESMA POSIÇÃO.
+    // A UI casa legenda e fala pelo índice (BulkGenerator), então um filter() — que era
+    // o que o json_object fazia — desalinha todas as seguintes. null = a UI mantém a
+    // legenda de template daquela fala.
+    let descartadas = 0
+    const captions = rawCaptions.map((c) => {
+      const valida = c !== null && typeof c === 'object' &&
+        (provider.supportsStructuredOutput || validateAndFilterCaptions([c]).length === 1)
+      if (valida && !pedeAcao(c.hook) && !pedeAcao(c.cta)) return c
+      if (valida) descartadas++
+      return null
+    })
+    if (descartadas > 0) {
+      console.log(`[captions] ${descartadas}/${rawCaptions.length} legenda(s) descartada(s) por pedido de ação`)
+    }
 
     res.json({
       captions,
+      discarded_action_requests: descartadas,
       usage: {
         prompt_tokens: completion.usage.prompt_tokens,
         completion_tokens: completion.usage.completion_tokens,

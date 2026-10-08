@@ -6,7 +6,7 @@ import { mapPbError } from '../lib/pbError'
 import { checkForbiddenWords } from '../lib/reviewerUtils'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, validatePromptSelection, checkAlerts, generateRandomPrompt, SLOT_DEFAULTS } from '../lib/promptEngine'
+import { buildPrompt, formatAiCaption, validatePromptSelection, checkAlerts, generateRandomPrompt, SLOT_DEFAULTS } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { Wand2, Copy, Download, Save, Shuffle, CheckCircle, AlertTriangle, Info, Loader2 } from 'lucide-react'
 
@@ -134,10 +134,9 @@ export default function PromptGenerator() {
         })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
         const data = await res.json()
-        const c = data.captions?.[0]
-        if (c) {
-          setGeneratedCaption(`${c.hook}\n\n${c.cta}\n\n.\n.\n.\n${c.hashtags}`)
-        }
+        // null = legenda descartada (pede ação, 08/10/2026) → fica a de template
+        const formatted = formatAiCaption(data.captions?.[0])
+        if (formatted) setGeneratedCaption(formatted)
       } catch {
         setAlerts(prev => [...prev, { type: 'error', message: 'Legenda IA indisponível — usando template' }])
         // caption template already set above — maintain it

@@ -30,7 +30,7 @@ execFileSync(path.join(root, 'node_modules/.bin/esbuild'), [
   `--define:import.meta.env={"VITE_PB_URL":"http://localhost:8090"}`,
 ])
 
-const { generateCaption, captionTemplates } = await import(bundle)
+const { generateCaption, captionTemplates, formatAiCaption } = await import(bundle)
 
 let pass = 0, fail = 0
 function assert(label, condition) {
@@ -164,6 +164,22 @@ for (const g of GRUPOS) {
   assert(`(9) termos de carinho distintos dentro de "${g}"`,
     new Set(termos).size === termos.length && !termos.includes(undefined))
 }
+
+// ─────────────────────────────────────────────────────────────────────────
+// (10) formatAiCaption — legenda da IA → texto final (BulkGenerator/PromptGenerator).
+// Decisão de 08/10/2026: legenda que pede ação NÃO entra; null = fica a de template.
+// ─────────────────────────────────────────────────────────────────────────
+const IA_OK = { hook: '¿La madurez enamora más? 😏', cta: 'Esto era para ti, mi amor 😘', hashtags: '#silverfox #amor' }
+assert('(10) legenda da IA limpa → hook + fecho + separador + hashtags',
+  formatAiCaption(IA_OK) === '¿La madurez enamora más? 😏\n\nEsto era para ti, mi amor 😘\n\n.\n.\n.\n#silverfox #amor')
+assert('(10) cta vazio → sem bloco em branco',
+  formatAiCaption({ ...IA_OK, cta: '' }) === '¿La madurez enamora más? 😏\n\n.\n.\n.\n#silverfox #amor')
+assert('(10) cta que pede comentário → null (fica a de template)',
+  formatAiCaption({ ...IA_OK, cta: 'Mi amor 😘 deja tu comentario aquí 👇' }) === null)
+assert('(10) hook que pede ação → null',
+  formatAiCaption({ ...IA_OK, hook: 'Dímelo, mi vida 😏' }) === null)
+assert('(10) null/undefined (descartada no servidor) → null, sem lançar',
+  formatAiCaption(null) === null && formatAiCaption(undefined) === null)
 
 rmSync(dir, { recursive: true, force: true })
 console.log('\nResult:', pass, 'passed,', fail, 'failed')

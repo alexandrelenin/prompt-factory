@@ -1,6 +1,7 @@
 import { getCollection } from './storage'
 import pb from './pb'
 import { personaAppearance } from './personaText.js'
+import { pedeAcao } from './semPedido.js'
 import { filterByFormality, getAdjacentFormality, FORMALITY_ORDER } from './formality.js'
 // Plan 003: lógica de formalidade movida p/ formality.js (puro, testável). Re-export
 // preserva a superfície pública (getAdjacentFormality/FORMALITY_ORDER eram exportados daqui).
@@ -169,6 +170,23 @@ export function generateCaption(speech, { fromSpeechText = CAPTION_FROM_SPEECH_T
   const parts = useFala && ctaIsQuestion && /\?/.test(falaText) ? [hook] : [hook, template.cta]
 
   return `${parts.join('\n\n')}\n\n.\n.\n.\n${hashtags}`
+}
+
+/**
+ * Legenda que veio da IA (`/api/generate-captions`) → texto final do post.
+ *
+ * Fonte única da montagem (BulkGenerator e PromptGenerator montavam cada um a sua).
+ * O servidor já devolve null para legenda que pede ação (decisão de 08/10/2026);
+ * aqui a mesma checagem roda de novo porque o cliente não confia no prompt do
+ * banco nem em servidor antigo. Devolve null → quem chama mantém a legenda de
+ * template. `cta` vazio não gera bloco em branco.
+ */
+export function formatAiCaption(c) {
+  if (!c || typeof c.hook !== 'string' || !c.hook.trim()) return null
+  if (pedeAcao(c.hook) || pedeAcao(c.cta)) return null
+  const corpo = [c.hook.trim(), typeof c.cta === 'string' ? c.cta.trim() : '']
+    .filter(Boolean).join('\n\n')
+  return `${corpo}\n\n.\n.\n.\n${typeof c.hashtags === 'string' ? c.hashtags.trim() : ''}`
 }
 
 /**

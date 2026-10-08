@@ -6,7 +6,7 @@ import { mapPbError } from '../lib/pbError'
 import { checkForbiddenWords } from '../lib/reviewerUtils'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
-import { buildPrompt, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec, isNonSolo, isCompanionSpeech, poolsInPlay, capacityPool } from '../lib/promptEngine'
+import { buildPrompt, formatAiCaption, buildAgentInstructions, generateSlotPrompt, SLOT_DEFAULTS, deriveSlotBucket, sceneBucket, pickDefaultTechSpec, isNonSolo, isCompanionSpeech, poolsInPlay, capacityPool } from '../lib/promptEngine'
 import { copyToClipboard, exportAsMarkdown } from '../lib/exportUtils'
 import { pbDateOnly, formatDateOnly, addDays, datesInRange } from '../lib/dates'
 import { planejarFatias } from '../lib/aiBatch'
@@ -583,8 +583,9 @@ export default function BulkGenerator() {
             const data = await response.json()
             data.captions.forEach((c, j) => {
               const idx = i + j
-              if (idx < results.length) {
-                const formattedCaption = `${c.hook}\n\n${c.cta}\n\n.\n.\n.\n${c.hashtags}`
+              // null = legenda descartada (pede ação, 08/10/2026) → fica a de template
+              const formattedCaption = formatAiCaption(c)
+              if (formattedCaption && idx < results.length) {
                 results[idx].caption = formattedCaption
                 results[idx].promptData.caption = formattedCaption
               }
