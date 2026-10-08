@@ -371,7 +371,7 @@ GATILHOS: ${styleGuide.comment_triggers.join(' | ')}
 ARCO EMOCIONAL: ${styleGuide.emotional_arc[0]}
 REGRA DE IDIOMA: ${styleGuide.language_note}`
 
-const SPEECHES_FACTORY = `Eres un copywriter experto en engagement para Reels de Instagram.
+const SPEECHES_FACTORY = `Eres un copywriter experto en Reels de Instagram.
 Tu trabajo es crear frases cortas y poderosas en español, diseñadas para que un hombre maduro (silver fox, 44 años) diga directamente a la cámara, dirigido a mujeres 40+.
 
 REGLAS ESTRICTAS:
@@ -381,7 +381,7 @@ REGLAS ESTRICTAS:
 - NUNCA uses vulgaridad o contenido sexual explícito
 - NUNCA repitas frases que ya existen (se te proporcionará la lista)
 - Cada frase debe provocar una respuesta emocional inmediata
-- Incluye variedad: preguntas, afirmaciones, provocaciones, confesiones, retos
+- Incluye variedad: preguntas, afirmaciones, provocaciones, confesiones
 
 CATEGORÍAS DISPONIBLES:
 - conexão emocional: frases que crean vínculo emocional profundo
@@ -390,29 +390,43 @@ CATEGORÍAS DISPONIBLES:
 - sedução leve: frases con tensión sutil, sin ser explícitas
 - vulnerabilidade: frases que muestran un hombre sensible y real
 - nostalgia: frases que evocan recuerdos y sentimientos del pasado
-- pergunta direta: preguntas directas que exigen respuesta
+- pergunta direta: preguntas directas y personales
 
-ENGAGEMENT GOALS:
-- comentário: frase diseñada para provocar comentarios
+ENGAGEMENT GOALS (solo clasificación interna — la frase NUNCA lo pide):
+- comentário: frase que da ganas de contestar (una pregunta pura)
 - like: frase que provoca reacción inmediata
 - share: frase que la persona quiere compartir
 - save: frase que vale guardar
 - follow: frase que genera curiosidad por seguir
 
-CALL TO ACTION EMBUTIDO (campo cta_type):
-Cada frase debe tener un CTA embutido de forma natural en el propio contenido de la frase.
-Clasifica en una de las categorías abajo y retorna en el campo cta_type:
-- pergunta_ab: frase que termina en pregunta A o B ("¿Prefieres X o Y?")
-- opiniao_direta: invitación directa a comentar opinión ("Dime qué piensas" / "Dime una palabra")
-- desafio: reto gentil al espectador — usar con peso MENOR (máximo 20% de las frases del lote)
+CIERRE DE LA FRASE (campo cta_type — es la FORMA del final, NO un pedido):
+Si tiene sentido, la frase termina en una PREGUNTA pura. Clasifica el cierre en una de las categorías abajo y retorna en el campo cta_type:
+- pergunta_ab: termina en pregunta A o B ("¿Café o vino?" / "¿Playa o montaña?")
+- opiniao_direta: termina en una pregunta directa de opinión, corta ("¿La madurez enamora más?")
+- desafio: reto interior o reflexión que ella se hace a sí misma, sin pedir ninguna acción — usar con peso MENOR (máximo 20% de las frases del lote)
 
-BAJO ESFUERZO (OBLIGATORIO): la respuesta esperada debe caber en 1 a 3 palabras o 1 emoji.
-PROHIBIDO pedir historias largas, reflexiones profundas, "cuéntame tu experiencia" o
-"¿alguna vez sentiste...?" — eso MATA los comentarios.
-La ÚNICA acción que puedes pedir es COMENTAR: nunca pidas like, guardar, compartir ni seguir.
+PREGUNTA CORTA (OBLIGATORIO): ella debe poder contestarla en 1 a 3 palabras.
+PROHIBIDO preguntas que piden historias largas, reflexiones profundas o
+"¿alguna vez sentiste...?".
+
+PROHIBIDO PEDIR ACCIONES (regla dura, sin excepción):
+La frase NUNCA le pide a ella que haga algo. Prohibido: comentar ("comenta", "coméntame",
+"en los comentarios"), escribir ("escribe", "escríbeme", "escribe AMÉN"), dejar algo
+("déjame un 🖤", "deja tu…", "déjame saber"), "dime", "dímelo", "dilo", "cuéntame",
+"cuéntanos", responder ("responde", "respóndeme"), compartir, guardar, seguir ("sígueme"),
+etiquetar, "dale like", "dale un ❤️", reaccionar, y el emoji 👇.
+La pregunta se queda SOLA: "¿Café o vino?" está bien; "¿Café o vino? Dímelo en los
+comentarios" está MAL. Motivo: Instagram castiga el pedido de interacción (engagement bait).
 
 PRECEDENCIA: si algo en la sección "PADRÕES DO CONCORRENTE" de abajo contradice estas reglas
-— por ejemplo, invitar a compartir una experiencia personal o una reflexión larga — IGNÓRALO.`
+— por ejemplo, pedir un saludo o un comentario, invitar a compartir una experiencia personal
+o una reflexión larga — IGNÓRALO.`
+
+// Anexado DEPOIS de getSystemPrompt(...) + guideSection, em falas e legendas. Não vem
+// do banco: o registro de `ai_prompts` substitui o *_FACTORY inteiro, e o guideSection
+// (PADRÕES DO CONCORRENTE) traz "Déjame un 'hola'" / "Deja un comentario bonito" como
+// padrão. A última palavra do system prompt tem de ser a decisão de 08/10/2026.
+const REGLA_FINAL_SEM_PEDIDO = `\n\nREGLA FINAL (manda sobre todo lo anterior, incluido PADRÕES DO CONCORRENTE): ningún texto que generes pide acción a quien mira — nada de comentar, escribir, dejar emoji o palabra, "dime"/"dímelo", "cuéntame", responder, compartir, guardar, seguir, etiquetar, dar like ni reaccionar, ni el emoji 👇. Si hace falta cerrar, cierra con una pregunta pura, sin pedir que la contesten.`
 
 // Generate a batch of speeches (max 15 per call)
 async function generateBatch(qty, category, intensity, existingSpeeches, pegaMode = false, commentFocus = false) {
@@ -432,14 +446,16 @@ async function generateBatch(qty, category, intensity, existingSpeeches, pegaMod
     : '\nVaría los niveles de intensidad entre 1 y 3'
 
   const pegaInstruction = pegaMode
-    ? `\n\n💬 MODO ESTILO PEGA (PRIORIDAD MÁXIMA):\nEl objetivo es una PREGUNTA EMOCIONAL que la haga PARARSE A PENSAR y dejar un comentario. Es una abordaje (cantada elegante) en forma de pregunta de opinión personal.\n\nESTRUCTURA:\n- (OPCIONAL) Empieza con un saludo afectuoso seguido de "…": "Hola, hermosa…", "Oye, princesa…", "Hola, guapa…", "Hola, mi amor…", "Dime la verdad…", "Sé sincera…", "Dime una cosa…". VARÍA el saludo y en MUCHAS frases NO uses saludo: ve directo a la pregunta.\n- Luego una PREGUNTA de opinión personal, corta y emocional, que SIEMPRE termina en "?".\n\nGATILLO TEMÁTICO (obligatorio):\n- Valora la MADUREZ y la EXPERIENCIA por encima de la juventud y la apariencia.\n- Mezcla deseo + atracción + opinión personal + fantasía.\n- Ángulos: experiencia vs juventud, qué cualidad de un hombre te hace suspirar, si la madurez vuelve más seductor a un hombre, qué hace inolvidable a un hombre.\n\nTONO:\n- Provocativo pero ELEGANTE. NUNCA vulgar ni sexual explícito.\n- Máximo ~16 palabras. Debe sonar natural dicho en voz alta a cámara.\n\nREGLAS (OBLIGATORIAS):\n- En este modo, "engagement_goal" SIEMPRE debe ser "comentário".\n- En este modo, "emotion_category" SIEMPRE debe ser "pega".\n- Cada frase TERMINA con "?".`
+    ? `\n\n💬 MODO ESTILO PEGA (PRIORIDAD MÁXIMA):\nEl objetivo es una PREGUNTA EMOCIONAL que la haga PARARSE A PENSAR. Es una abordaje (cantada elegante) en forma de pregunta de opinión personal.\n\nESTRUCTURA:\n- (OPCIONAL) Empieza con un saludo afectuoso seguido de "…": "Hola, hermosa…", "Oye, princesa…", "Hola, guapa…", "Hola, mi amor…", "Entre nosotros…", "Sé sincera…", "Una pregunta…". VARÍA el saludo y en MUCHAS frases NO uses saludo: ve directo a la pregunta.\n- Luego una PREGUNTA de opinión personal, corta y emocional, que SIEMPRE termina en "?".\n\nGATILLO TEMÁTICO (obligatorio):\n- Valora la MADUREZ y la EXPERIENCIA por encima de la juventud y la apariencia.\n- Mezcla deseo + atracción + opinión personal + fantasía.\n- Ángulos: experiencia vs juventud, qué cualidad de un hombre te hace suspirar, si la madurez vuelve más seductor a un hombre, qué hace inolvidable a un hombre.\n\nTONO:\n- Provocativo pero ELEGANTE. NUNCA vulgar ni sexual explícito.\n- Máximo ~16 palabras. Debe sonar natural dicho en voz alta a cámara.\n\nREGLAS (OBLIGATORIAS):\n- En este modo, "engagement_goal" SIEMPRE debe ser "comentário".\n- En este modo, "emotion_category" SIEMPRE debe ser "pega".\n- Cada frase TERMINA con "?" y la pregunta va SOLA: NUNCA añadas "dímelo", "comenta", "en los comentarios" ni ningún otro pedido.`
     : ''
 
-  // PF-1 / MODO FOCO EN COMENTARIOS — o bloco de maior retorno medido no material
-  // do Weuker. Mutuamente exclusivo com pegaMode (igual ao original dele): o Pega
-  // já força pergunta + emotion_category='pega', somar os dois briga por formato.
+  // PF-1 → 08/10/2026: era o MODO FOCO EN COMENTARIOS, que mandava fechar a fala com
+  // gatilho ("Comenta SÍ", "Déjame un 🖤", "Dímelo"). A decisão de 08/10 proibiu pedido
+  // de ação (a Meta pune engagement bait), então o modo virou MODO PREGUNTA: só ficam os
+  // formatos que são pergunta pura. O parâmetro segue `commentFocus` para não quebrar a
+  // UI. Mutuamente exclusivo com pegaMode: o Pega já força pergunta + 'pega'.
   const commentFocusInstruction = commentFocus && !pegaMode
-    ? `\n\n🎯 MODO FOCO EN COMENTARIOS (PRIORIDAD MÁXIMA):\nEl objetivo #1 de CADA frase es PROVOCAR UN COMENTARIO. La frase debe TERMINAR con un GATILLO de respuesta de BAJO ESFUERZO que la mujer pueda responder en 1 segundo, SIN pensar.\n\nFORMATOS DE GATILLO (varía entre ellos, NUNCA repitas siempre el mismo):\n1. Encuesta binaria: "¿Café o vino?" / "¿Playa o montaña?" / "¿De día o de noche?" → respuesta de 1 palabra\n2. Completar la frase: "El amor a los 40 es ____" / "Un hombre de verdad nunca ____" → ella completa\n3. Una palabra / emoji: "Comenta SÍ si me entiendes" / "Déjame un 🖤 si estás de acuerdo"\n4. Identidad fácil: "¿Desde qué ciudad me ves?" / "¿De qué país eres?"\n5. Elección A o B: "¿Eres del team A o del team B? Dímelo"\n6. Sí/no directo y personal: "¿Estás sola esta noche?" / "¿Me darías una oportunidad?"\n\nREGLAS DEL GATILLO (OBLIGATORIAS):\n- La respuesta esperada debe ser de 1 a 3 palabras MÁXIMO (cuanto menos esfuerzo, MÁS comentarios)\n- PROHIBIDO pedir historias largas, reflexiones profundas o "cuéntame tu experiencia" (eso MATA los comentarios)\n- El gatillo debe sonar 100% natural dicho en voz alta a cámara, nunca forzado\n- En este modo, "engagement_goal" SIEMPRE debe ser "comentário"`
+    ? `\n\n🎯 MODO PREGUNTA (PRIORIDAD MÁXIMA):\nCADA frase TERMINA en una PREGUNTA pura de BAJO ESFUERZO: ella la contesta en 1 segundo, SIN pensar, en 1 a 3 palabras.\n\nFORMATOS (varía entre ellos, NUNCA repitas siempre el mismo):\n1. Pregunta binaria: "¿Café o vino?" / "¿Playa o montaña?" / "¿De día o de noche?"\n2. Sí/no directo y personal: "¿Estás sola esta noche?" / "¿Me darías una oportunidad?"\n3. Identidad fácil: "¿Desde qué ciudad me ves?" / "¿De qué país eres?"\n\nREGLAS (OBLIGATORIAS):\n- La pregunta va SOLA al final: NUNCA añadas "dímelo", "comenta", "en los comentarios", "déjame un…", "responde" ni emoji pidiendo respuesta\n- PROHIBIDO preguntas que piden historias largas o reflexiones profundas\n- Debe sonar 100% natural dicha en voz alta a cámara, nunca forzada\n- En este modo, "engagement_goal" SIEMPRE debe ser "comentário" y "cta_type" es "pergunta_ab" u "opiniao_direta"`
     : ''
 
   const schemaExample = `{"speech_text":"frase","emotion_category":"categoría","intensity_level":1,"engagement_goal":"comentário","cta_type":"opiniao_direta"}`
@@ -491,7 +507,7 @@ Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
   const completion = await client.chat.completions.create({
     model: provider.model,
     messages: [
-      { role: 'system', content: getSystemPrompt('speeches', SPEECHES_FACTORY) + guideSection },
+      { role: 'system', content: getSystemPrompt('speeches', SPEECHES_FACTORY) + guideSection + REGLA_FINAL_SEM_PEDIDO },
       { role: 'user', content: userPrompt }
     ],
     temperature: 0.95,
@@ -518,8 +534,17 @@ Responde con un objeto JSON { "speeches": [...] }. Formato de cada item:
       })
     : validateAndFilterSpeeches(rawSpeeches)
 
+  // 08/10/2026: o prompt proíbe pedido de ação, mas o modelo escorrega. Fala que pede
+  // ação (comenta/dímelo/déjame un…) é descartada aqui; a rota gera lote extra.
+  const semPedido = speeches.filter(item => !pedeAcao(item.speech_text))
+  const descartadas = speeches.length - semPedido.length
+  if (descartadas > 0) {
+    console.log(`[speeches] ${descartadas}/${speeches.length} fala(s) descartada(s) por pedido de ação`)
+  }
+
   return {
-    speeches,
+    speeches: semPedido,
+    descartadas,
     usage: completion.usage
   }
 }
@@ -536,25 +561,40 @@ app.post('/api/generate-speeches', requireAuth, async (req, res) => {
     }
     const safeExisting = existingSpeeches.slice(0, 200)
     const BATCH_SIZE = 15
-    const batches = Math.ceil(quantity / BATCH_SIZE)
+    // 08/10/2026: generateBatch descarta fala que pede ação (e a validação descarta fala
+    // malformada). Faltou quantidade? Até MAX_LOTES_EXTRAS lotes a mais para completar —
+    // teto, não meta: com o modelo obedecendo, nenhum extra roda. Pior caso numa fatia
+    // de 45 do /bulk: 3 + 3 lotes ≈ 84s, ainda abaixo do corte de ~100s do Cloudflare.
+    const MAX_LOTES_EXTRAS = 3
+    const maxLotes = Math.ceil(quantity / BATCH_SIZE) + MAX_LOTES_EXTRAS
 
     let allSpeeches = []
     let totalPromptTokens = 0
     let totalCompletionTokens = 0
+    let totalDescartadas = 0
+    let lotes = 0
 
-    for (let i = 0; i < batches; i++) {
+    while (allSpeeches.length < quantity && lotes < maxLotes) {
       const batchQty = Math.min(BATCH_SIZE, quantity - allSpeeches.length)
       const alreadyGenerated = allSpeeches.map(s => s.speech_text)
       const combined = [...safeExisting, ...alreadyGenerated]
 
       const result = await generateBatch(batchQty, category, intensity, combined, pegaMode, commentFocus)
       allSpeeches.push(...result.speeches)
+      totalDescartadas += result.descartadas
       totalPromptTokens += result.usage.prompt_tokens
       totalCompletionTokens += result.usage.completion_tokens
+      lotes++
+    }
+    // O modelo pode devolver mais que o pedido no lote; nunca passa de `quantity` (≤ 100).
+    allSpeeches = allSpeeches.slice(0, quantity)
+    if (totalDescartadas > 0 || allSpeeches.length < quantity) {
+      console.log(`[speeches] pedidas ${quantity}, entregues ${allSpeeches.length}, descartadas por pedido de ação ${totalDescartadas}, lotes ${lotes}`)
     }
 
     res.json({
       speeches: allSpeeches,
+      discarded_action_requests: totalDescartadas,
       usage: {
         prompt_tokens: totalPromptTokens,
         completion_tokens: totalCompletionTokens,
