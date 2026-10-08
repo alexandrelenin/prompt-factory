@@ -209,6 +209,59 @@ const VALID_COMPANION_ROLES = ['daughter', 'mother']
 const VALID_DRESS_CODES = ['casual', 'smart-casual', 'formal', 'black-tie']
 const VALID_INTENSITY_LEVELS = [1, 2, 3, 4]
 
+// Decisão do Alex (08/10/2026): nenhuma fala e nenhuma legenda pede ação à
+// espectadora (comentar, escrever, dime, compartilhar, guardar, seguir, like...).
+// A Meta pune engagement bait. Fonte única em src/lib/semPedido.js; esta cópia
+// existe porque o container não tem src/lib (Dockerfile stage 2) e é guardada por
+// src/lib/__tests__/semPedido.test.js, que exige a MESMA regex.
+// >>> PEDIDO_ACAO_RE (bloco copiado em api/server.js — mantenha idêntico)
+// Fronteira Unicode: nada de letra/dígito colado antes nem depois.
+const PA_INICIO = '(?<![\\p{L}\\p{N}])'
+const PA_FIM = '(?![\\p{L}\\p{N}])'
+// Sujeito/pronome/artigo logo antes → o verbo está no indicativo (narração) ou é
+// substantivo ("la etiqueta"), não é imperativo dirigido a ela.
+const PA_NAO_IMPERATIVO =
+  '(?<!(?<![\\p{L}\\p{N}])(?:que|quien|se|me|te|le|les|lo|la|los|las|nos|él|ella|ellas|ellos|' +
+  'nadie|siempre|nunca|también|no|un|una|sin|de|mi|su|tu|el)\\s+)'
+// Verbos ambíguos: imperativo == 3ª pessoa do presente (ou substantivo).
+const PA_AMBIGUOS = [
+  'comenta', 'escribe', 'responde', 'contesta', 'comparte', 'reacciona', 'etiqueta',
+  'd[eé]ja\\s+(?:un|una|unos|tu|tus)',
+  'gu[aá]rda\\s+(?:este|esta|esto|el\\s+v[ií]deo|el\\s+reel)',
+]
+// Sempre pedido: enclítico, subjuntivo de pedido, plural, ou locução fixa.
+const PA_SEMPRE = [
+  'com[eé]nt(?:ame(?:lo)?|alo|ala|anos|ar(?:me|lo)?|arios?|en|es)',
+  'escr[ií]b(?:eme(?:lo)?|elo|ela|enos|irme|irlo|as|an|anme|iendo|i[eé]ndome)',
+  'd[eé]j(?:ame|anos|enme)\\s+(?:un|una|unos|tu|tus|saber|el|la)',
+  'd[eé]jen\\s+(?:un|una|su|sus)',
+  'd[ií]me(?:lo|la)?', 'dilo', 'd[ií]ganme(?:lo)?',
+  'cu[eé]nt(?:ame(?:lo)?|anos|enme)',
+  'resp[oó]nd(?:eme|elo|anme|an)', 'cont[eé]st(?:ame|anme|en)',
+  'comp[aá]rt(?:elo|ela|elos|eme|an|anlo|irlo)',
+  's[ií]gue(?:me|nos)', 's[ií]ganme', 'sigue\\s+(?:me|(?:la|mi|esta)\\s+p[aá]gina)',
+  'etiqu[eé]ta(?:la|lo|las|los|me)', 'etiqueten',
+  'dale\\s+(?:un\\s+)?(?:like|me\\s+gusta|coraz[oó]n(?:cito)?|\\p{Extended_Pictographic})',
+  'likes?',
+  'reaccionen', 'reacciona\\s+con',
+  'm[aá]nd(?:ame|anos)\\s+(?:un|una|tu)', 'env[ií](?:ame|anos)',
+  'suscr[ií]b(?:ete|anse)', 'hazme\\s+saber', 'reg[aá]l(?:ame|anos)\\s+(?:un|una|tu)',
+  'quiero\\s+leer(?:te|\\s+tus?)',
+  '\\u{1F447}', // 👇 — neste formato, a seta aponta os comentários
+]
+const PEDIDO_ACAO_RE = new RegExp(
+  `(?:${PA_NAO_IMPERATIVO}${PA_INICIO}(?:${PA_AMBIGUOS.join('|')})${PA_FIM})` +
+  `|(?:${PA_INICIO}(?:${PA_SEMPRE.join('|')})${PA_FIM})`,
+  'iu',
+)
+/** true se o texto pede alguma ação à espectadora. NFC antes: acento decomposto
+ *  (NFD) não casaria [eé]. Não-string → false. */
+function pedeAcao(texto) {
+  if (typeof texto !== 'string' || !texto) return false
+  return PEDIDO_ACAO_RE.test(texto.normalize('NFC'))
+}
+// <<< PEDIDO_ACAO_RE
+
 function validateAndFilterSpeeches(items) {
   return items.filter(item => {
     if (typeof item.speech_text !== 'string' || !item.speech_text.trim()) return false
