@@ -3,7 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Globe, User, MapPin, MessageSquare,
   Shirt, Settings, Wand2, Zap, History, Calendar,
-  Menu, X, Factory, Play, LogOut, Clock, Bot, Cpu, FileOutput, ShieldCheck, Image, UserCog, Users
+  Menu, X, Factory, Play, LogOut, Clock, Bot, Cpu, FileOutput, ShieldCheck, Image, UserCog, Users, KeyRound
 } from 'lucide-react'
 import pb from '../lib/pb'
 import ErrorBoundary from './ErrorBoundary'
@@ -25,6 +25,7 @@ const navItems = [
   { path: '/ai-reviewer', icon: ShieldCheck, label: 'Revisor IA', adminOnly: true },
   { path: '/export-templates', icon: FileOutput, label: 'Templates Export', adminOnly: true },
   { path: '/usuarios', icon: Users, label: 'Usuários', adminOnly: true },
+  { path: '/api-keys', icon: KeyRound, label: 'Chaves de API', adminOnly: true },
   { path: '/history', icon: History, label: 'Prompts History' },
   { path: '/queue', icon: Play, label: 'Production Queue' },
   { path: '/calendar', icon: Calendar, label: 'Production Calendar' },
