@@ -15,12 +15,12 @@ import re
 
 from colleague_import.builder import _APPEARANCE_FIELDS, persona_appearance
 
-PERSONA_TEXT = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'lib', 'personaText.js')
+PERSONA_TEXT = os.path.join(os.path.dirname(__file__), '..', '..', 'src', 'shared', 'personaText.js')
 
 
 def test_espelho_da_ordem_de_campos_bate_com_personaAppearance_js():
     """persona_appearance() (builder.py) espelha personaAppearance()
-    (src/lib/personaText.js) — mesma ordem de campos, mesmo separador.
+    (src/shared/personaText.js) — mesma ordem de campos, mesmo separador.
 
     Importa porque o `final_prompt` que o import do colega monta usa este
     espelho: se a fórmula JS mudar de ordem sem o Python acompanhar, o prompt

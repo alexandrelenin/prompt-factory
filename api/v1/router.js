@@ -12,7 +12,9 @@ export class ApiError extends Error {
 const bad = msg => new ApiError(400, 'bad_request', msg)
 
 // Todo valor do usuário que entra num filtro do PB passa por aqui — nunca concatene cru.
-export const pbQuote = v => '"' + String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"'
+// O parser de filtro do PB só reconhece \" (não \\): barra invertida é recusada em param(),
+// então aqui basta escapar a aspa.
+export const pbQuote = v => '"' + String(v).replace(/"/g, '\\"') + '"'
 export const andFilters = parts => parts.filter(Boolean).map(p => `(${p})`).join(' && ')
 
 const META = new Set(['collectionId', 'collectionName', 'owner', 'expand'])
@@ -21,7 +23,7 @@ export const cleanRecord = r => r && Object.fromEntries(Object.entries(r).filter
 export function param(v, name) {
   if (v === undefined) return undefined
   if (typeof v !== 'string') throw bad(`${name} repetido ou malformado`)
-  if (v.length > 100 || /[\u0000-\u001f]/.test(v)) throw bad(`${name} inválido`)
+  if (v.length > 100 || /[\u0000-\u001f\\]/.test(v)) throw bad(`${name} inválido (sem barra invertida nem caracteres de controle)`)
   return v
 }
 

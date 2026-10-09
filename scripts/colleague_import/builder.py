@@ -12,7 +12,7 @@ from .captions import caption_from_fala, caption_from_templates
 
 IMPORT_TAG = 'import:colega-2026-07-31'
 
-# Campos físicos da persona, na ordem de personaAppearance() (src/lib/personaText.js).
+# Campos físicos da persona, na ordem de personaAppearance() (src/shared/personaText.js).
 _APPEARANCE_FIELDS = ('appearance', 'hair', 'beard', 'eyes', 'body', 'skin_texture')
 
 

@@ -115,6 +115,12 @@ await test('catálogo: filtros escapados; archetype vazio = genéricos; perPage 
   })
 })
 
+await test('barra invertida em filtro → 400 (o PB não escapa \\ e a aspa final escaparia)', () => withApi(fakePb(baseData()), async get => {
+  const r = await get('/personas?status=x%5C&archetype=' + encodeURIComponent(") || (id != '') //"))
+  assert.equal(r.status, 400)
+  assert.equal((await r.json()).error.code, 'bad_request')
+}))
+
 await test('PB fora → 502 sem detalhe interno', () => withApi(fakePb(baseData(), { failOn: 'personas' }), async get => {
   const r = await get('/personas')
   assert.equal(r.status, 502)
