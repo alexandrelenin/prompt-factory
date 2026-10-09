@@ -41,6 +41,7 @@ import { useRealtimeCollection } from '../lib/realtime'
 import pb from '../lib/pb'
 import { mapPbError } from '../lib/pbError'
 import { pbDateOnly, dateRangeBounds } from '../lib/dates'
+import { sceneCode, slotMinutes, getCaption, titleHook, buildManifestItem } from '../shared/manifest.js'
 import LoadingState from '../components/LoadingState'
 import ErrorState from '../components/ErrorState'
 import EmptyState from '../components/EmptyState'
@@ -122,21 +123,6 @@ function formatPromptForExport(finalPrompt, seq, slot) {
   }
   if (!headerDone) out.unshift(header)
   return out.join('\n')
-}
-
-// Código único da cena — o "join" do pipeline (manifest ↔ MP4 ↔ registro interno).
-// Reutiliza o id interno estável do PocketBase (`[a-z0-9]{15}`, global e imutável) com
-// prefixo `c_`, ficando URL/arquivo-safe (`[a-z0-9_]`). Estável por cena, NÃO sequencial
-// por lote — dois lotes nunca colidem. Não precisa persistir campo novo: o id já existe.
-function sceneCode(p) {
-  return `c_${p.id}`
-}
-
-// Horário do slot em minutos do dia, a partir de post_slot ("HH:MM#seq").
-// Extraído para escopo do módulo — usado tanto em buildMarkdown quanto em copyDayN.
-function slotMinutes(p) {
-  const [h, m] = (p.post_slot || '').split('#')[0].split(':').map(Number)
-  return Number.isFinite(h) ? h * 60 + (m || 0) : Number.MAX_SAFE_INTEGER
 }
 
 export default function ProductionQueue() {
@@ -420,32 +406,6 @@ export default function ProductionQueue() {
     copyAndAdvance(nextPrompt)
   }
 
-  function extractCaption(prompt) {
-    if (!prompt) return null
-    const mainMarker = '**📱 LEGENDA PARA O REELS:**'
-    const legacyMarker = '**legenda_instagram:**'
-
-    let idx = prompt.indexOf(mainMarker)
-    if (idx !== -1) {
-      let caption = prompt.substring(idx + mainMarker.length).trim()
-      const sepIdx = caption.indexOf('\n---\n')
-      if (sepIdx !== -1) caption = caption.substring(0, sepIdx).trim()
-      return caption
-    }
-
-    idx = prompt.indexOf(legacyMarker)
-    if (idx !== -1) {
-      return prompt.substring(idx + legacyMarker.length).trim()
-    }
-
-    return null
-  }
-
-  // VAR-06/F1: read persisted caption first, fall back to legacy parse.
-  function getCaption(p) {
-    return p.caption || extractCaption(p.final_prompt) || ''
-  }
-
   async function copyCaption(p) {
     const caption = getCaption(p)
     if (!caption) return
@@ -514,32 +474,6 @@ export default function ProductionQueue() {
     return `${base}-${suffix}.${ext}`
   }
 
-  // ISO wall-clock "YYYY-MM-DDTHH:MM" a partir de production_date + post_slot ("HH:MM#seq").
-  // Sem timezone/offset — o fuso é resolvido no yesbot pelo `timezone` da página (yb_pages).
-  function formatDatetimeIso(p) {
-    const date = pbDateOnly(p.production_date) // já vem "YYYY-MM-DD"
-    const time = (p.post_slot || '').split('#')[0]
-    return time ? `${date}T${time}` : date
-  }
-
-  // Título curto: primeiras 4 palavras da legenda extraída (fallback do gancho).
-  function captionTitle(p) {
-    const caption = getCaption(p) || ''
-    return caption.split(/\s+/).filter(Boolean).slice(0, 4).join(' ')
-  }
-
-  // Gancho/pergunta que puxa reação → vira o `title` do Reel (campo separado da legenda).
-  // Reaproveita a pergunta que já mora na legenda: prefere o span invertido "¿…?" (espanhol),
-  // depois qualquer frase terminada em "?". Sem pergunta clara, cai nas 4 primeiras palavras.
-  function titleHook(p) {
-    const caption = getCaption(p) || ''
-    const inverted = caption.match(/¿[^?]*\?/)
-    if (inverted) return inverted[0].trim()
-    const question = caption.match(/[^.?!¿¡\n]*\?/)
-    if (question && question[0].trim()) return question[0].trim()
-    return captionTitle(p)
-  }
-
   // Exports do conjunto filtrado ativo (página/data/status).
   //
   // ⚠️ Os exports NÃO podem sair de `filtered`: `prompts` é só a janela paginada
@@ -575,18 +509,10 @@ export default function ProductionQueue() {
     return runExport(list => exportAsMarkdown(buildMarkdown(list), exportFilename('md', 'videos')))
   }
 
-  // JSON-legenda: manifest de autopost (uma linha por reel — code/page/title/caption/datetime).
+  // JSON-legenda: manifest de autopost. Fonte única com a API v1: src/shared/manifest.js.
   function exportJson() {
     return runExport(list => {
-      const data = list.map(p => ({
-        code: sceneCode(p),
-        page: getPageName(p.page_id),
-        title: titleHook(p),
-        caption: getCaption(p),
-        datetime: formatDatetimeIso(p),
-        type: 'reel',
-        ai: 1,
-      }))
+      const data = list.map(p => buildManifestItem(p, getPageName(p.page_id)))
       exportAsJson(JSON.stringify(data, null, 2), exportFilename('json', 'legenda'))
     })
   }

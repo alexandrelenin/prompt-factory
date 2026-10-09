@@ -17,6 +17,9 @@ WORKDIR /app
 COPY api/package.json ./
 RUN npm install --omit=dev --no-audit --no-fund
 COPY api/server.js ./
+# API v1 (plano 011): /app/v1 importa '../../src/shared/x.js' → /src/shared
+COPY api/v1 ./v1
+COPY src/shared /src/shared
 COPY src/lib/competitor-style-guide.json ./
 COPY --from=frontend /build/dist ./public
 ENV NODE_ENV=production

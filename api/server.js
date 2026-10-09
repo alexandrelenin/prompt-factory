@@ -7,6 +7,8 @@ import { config } from 'dotenv'
 import { readFileSync, existsSync } from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { createV1Router } from './v1/router.js'
+import { createPb } from './v1/pb.js'
 
 config()
 
@@ -1567,6 +1569,11 @@ app.get('/api/health', async (req, res) => {
   }
   res.json({ status: 'ok', model: provider.model, provider })
 })
+
+// API v1 de leitura para os agentes (plano 011; contrato em docs/API.md; chaves na tela /api-keys).
+app.use('/api/v1', createV1Router({
+  pb: createPb({ pbUrl: PB_URL, email: process.env.PB_API_EMAIL, password: process.env.PB_API_PASSWORD }),
+}))
 
 // Serve the front-end build (same origin as the API)
 app.use('/prompt-factory', express.static(path.join(__dirname, 'public')))
