@@ -24,6 +24,7 @@
 - `readclarito.com` é Cloudflare-proxied: chamadas de script precisam de `User-Agent` (Python-urllib toma 1010).
 - **Domínios `*.institutosintonia.com.br` do app e do PB estão mortos (503)** desde a troca para `readclarito.com` (2026-06). Só o domínio mudou; prod nunca saiu do Contabo.
 - PB separado por ambiente. `VITE_PB_URL` é **build-time** (vira `ARG` no Dockerfile); `PB_URL`, `OPENCODE_GO_API_KEY`, `PB_REVIEWER_*` são runtime. `PB_URL` do `.env` de prod é IP interno do container: de fora, use o domínio.
+- **API de leitura** para os agentes: `https://prompt-factory.readclarito.com/api/v1` (contrato em **`docs/API.md`**). Chaves geradas na tela **Chaves de API** (`/api-keys`, coleção `api_keys`, só o hash). O servidor lê com o usuário de serviço `PB_API_EMAIL`/`PB_API_PASSWORD` (runtime). O JSON-legenda vive em `src/shared/manifest.js`, compartilhado com o botão da Fila.
 
 ## Deploy
 
