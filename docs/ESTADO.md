@@ -183,3 +183,16 @@ De fora, use o domínio, como acima.
 - **Rotador e autoblog** → Trilha T7 em `docs/plans/PLANO-GERAL-OPERACAO.md`.
 - **O que fazer com tudo isso** → `docs/plans/PLANO-GERAL-OPERACAO.md` (trilhas) e
   `docs/plans/PLANO-LEAD-E-LEGENDA.md` (passo a passo).
+
+---
+
+## API de leitura para os agentes (plano 011) — no ar desde 2026-10-09
+
+| # | Fato (09/10) | Como reconferir |
+|---|---|---|
+| A1 | `/api/v1` de pé na prod e fechado sem chave | `curl -s -A pf-estado/1.0 -o /dev/null -w '%{http_code}' https://prompt-factory.readclarito.com/api/v1` → `401` |
+| A2 | Chaves são geradas na tela **Chaves de API** (`/prompt-factory/api-keys`); só o hash fica em `api_keys` | superuser: `GET $B/api/collections/api_keys/records?fields=name,key_prefix,last_used_at` |
+| A3 | O servidor lê o PB com o usuário de serviço `pf-api@pf.local` (admin), envs runtime `PB_API_EMAIL`/`PB_API_PASSWORD` no app de prod | `ssh contabo "docker exec coolify-db psql -U coolify -tAc \"SELECT key,is_runtime,is_buildtime FROM environment_variables WHERE key LIKE 'PB_API_%' AND is_preview=false\""` → runtime `t`, buildtime `f` |
+| A4 | Verificado por conteúdo em 09/10: `/prompts` de El Caballero em 08/10 = 3 itens, mesmos `code` e legendas do PB | ver `docs/API.md` |
+| A5 | ⚠️ PB de **staging** fora do ar (`exited:unhealthy`, sem container) em 09/10 — a API não foi testada lá | `ssh alex@druska-ts "docker exec coolify-db psql -U coolify -tAc \"SELECT status FROM applications WHERE uuid='s85n1n1l759rw79ochoq813f'\""` |
+| A6 | ⚠️ O `PB_REVIEWER_EMAIL` da prod aponta para um e-mail `@example.com` que não existe no PB de prod → revisor IA provavelmente quebrado | `ssh contabo` + `docker inspect` do app (grep `PB_REVIEWER_EMAIL`) e buscar o e-mail em `users` |
