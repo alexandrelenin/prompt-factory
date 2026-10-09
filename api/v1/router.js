@@ -2,6 +2,9 @@
 // Só GET. Chave = sha256 conferido contra a coleção api_keys (tela /api-keys do app).
 import express from 'express'
 import { createHash } from 'node:crypto'
+import { buildPromptItem, sceneCode, slotMinutes } from '../../src/shared/manifest.js'
+import { pbDateOnly } from '../../src/shared/dates.js'
+import { eligiblePool, usageOf, KINDS } from './pool.js'
 
 export class ApiError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code }
@@ -160,7 +163,90 @@ export function createV1Router({ pb, now = Date.now, log = console.log }) {
     }))
   }
 
-  // (Task 4: /prompts e /pages/:ref entram AQUI, antes do 404 — usam wrap/pb do escopo)
+  const STATUSES = ['generated', 'video_ready', 'posted', 'rejected']
+  const POOL_SORT = { scenarios: 'scenario_code', outfits: 'outfit_code', speeches: 'speech_code' }
+  const dateBounds = ({ from, to }) => [`production_date >= ${pbQuote(`${from} 00:00:00`)}`, `production_date <= ${pbQuote(`${to} 23:59:59`)}`]
+
+  // Prompts de vídeo: JSON-legenda do app (mesmo código) + blocos + status + refs.
+  r.get('/prompts', wrap(async req => {
+    const range = parseRange(req.query, { required: true })
+    const st = param(req.query.status, 'status')
+    const statuses = st === undefined ? null : st.split(',').map(s => s.trim()).filter(Boolean)
+    if (statuses && (!statuses.length || statuses.some(s => !STATUSES.includes(s)))) {
+      throw new ApiError(400, 'bad_request', `status válidos: ${STATUSES.join(', ')}`)
+    }
+    const pages = await pb.listAll('pages', { fields: 'id,page_name' })
+    const ref = param(req.query.page, 'page')
+    const page = ref === undefined ? null : resolvePage(pages, ref)
+    const rows = await pb.listAll('generated_prompts', {
+      filter: andFilters([
+        ...dateBounds(range),
+        page && `page_id = ${pbQuote(page.id)}`,
+        statuses ? statuses.map(s => `status = ${pbQuote(s)}`).join(' || ') : 'status != "rejected"',
+      ]),
+      sort: 'production_date,post_slot',
+    })
+    const personas = new Map((await pb.listAll('personas')).map(p => [p.id, p]))
+    const names = new Map(pages.map(p => [p.id, p.page_name]))
+    const nameOf = p => names.get(p.page_id) ?? p.page_id ?? '(Sem página)' // mesmo fallback do app
+    rows.sort((a, b) => String(nameOf(a)).localeCompare(String(nameOf(b))) ||
+      pbDateOnly(a.production_date).localeCompare(pbDateOnly(b.production_date)) ||
+      (slotMinutes(a) - slotMinutes(b)) || sceneCode(a).localeCompare(sceneCode(b)))
+    return {
+      ...range,
+      page: page ? { id: page.id, page_name: page.page_name } : null,
+      count: rows.length,
+      items: rows.map(p => buildPromptItem(p, { pageName: nameOf(p), persona: personas.get(p.persona_id) ?? null })),
+    }
+  }))
+
+  // Bundle: página + persona + pool (o que o motor PODE usar) + usage (o que foi usado).
+  r.get('/pages/:ref', wrap(async req => {
+    const range = parseRange(req.query, { required: false })
+    const page = resolvePage(await pb.listAll('pages'), req.params.ref)
+    const persona = page.persona_id ? await pb.getOne('personas', page.persona_id) : null
+    const technicalSpecs = await pb.listAll('technical_specs', { sort: 'name' })
+    let pool = { scenarios: [], outfits: [], speeches: [], companion_speeches: [], technical_specs: [] }
+    if (persona) {
+      const [scenarios, outfits, speeches] = await Promise.all(
+        Object.entries(POOL_SORT).map(([c, sort]) => pb.listAll(c, { filter: 'status = "active"', sort })))
+      pool = eligiblePool({ page, persona, scenarios, outfits, speeches, technicalSpecs })
+    }
+    const rows = await pb.listAll('generated_prompts', {
+      filter: andFilters([`page_id = ${pbQuote(page.id)}`, ...(range ? dateBounds(range) : [])]),
+      fields: 'scenario_id,outfit_id,speech_id,technical_id',
+    })
+    // registros conhecidos: o pool (+ todas as specs); os usados fora do pool vêm por id
+    const known = {
+      scenarios: new Map(pool.scenarios.map(x => [x.id, x])),
+      outfits: new Map(pool.outfits.map(x => [x.id, x])),
+      speeches: new Map([...pool.speeches, ...pool.companion_speeches].map(x => [x.id, x])),
+      technical_specs: new Map(technicalSpecs.map(x => [x.id, x])),
+    }
+    for (const [kind, cfg] of Object.entries(KINDS)) {
+      const missing = [...new Set(rows.map(row => row[cfg.rel]))].filter(id => id && !known[kind].has(id) && /^[a-z0-9]{15}$/.test(id))
+      for (let i = 0; i < missing.length; i += 50) {
+        const chunk = missing.slice(i, i + 50)
+        for (const rec of await pb.listAll(cfg.collection, { filter: chunk.map(id => `id = ${pbQuote(id)}`).join(' || ') })) {
+          if (chunk.includes(rec.id)) known[kind].set(rec.id, rec)
+        }
+      }
+    }
+    const inPool = {
+      scenarios: new Set(pool.scenarios.map(x => x.id)),
+      outfits: new Set(pool.outfits.map(x => x.id)),
+      speeches: new Set([...pool.speeches, ...pool.companion_speeches].map(x => x.id)),
+      technical_specs: new Set(pool.technical_specs.map(x => x.id)),
+    }
+    const clean = Object.fromEntries(Object.entries(pool).map(([k, v]) => [k, v.map(cleanRecord)]))
+    return {
+      page: cleanRecord(page),
+      persona: persona ? cleanRecord(persona) : null,
+      pool: clean,
+      pool_counts: Object.fromEntries(Object.entries(clean).map(([k, v]) => [k, v.length])),
+      usage: { from: range?.from ?? null, to: range?.to ?? null, prompts: rows.length, ...usageOf(rows, known, inPool) },
+    }
+  }))
 
   r.use((req, res) => res.status(404).json({ error: { code: 'not_found', message: `rota inexistente: ${req.method} /api/v1${req.path} (veja GET /api/v1)` } }))
   return r
