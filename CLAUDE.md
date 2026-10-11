@@ -17,40 +17,32 @@
 |---|---|---|---|
 | **prod app** (Contabo) | `https://prompt-factory.readclarito.com/prompt-factory/` | `marv90lu59ix8894wbjzqaqe` | `6` |
 | **prod PB** (Contabo) | `https://prompt-factory-pb.readclarito.com` (`coollabsio/pocketbase:0.38.2`) | `liz97qc5hfu9gnvm12fk4qtd` | `5` |
-| **staging app** (druska) | `https://staging-prompt-factory.readclarito.com/` (302 pro login = de pé) | `nlcuerhphhsx5colix4qteam` | `11` |
-| **staging PB** (druska) | `https://staging-prompt-factory-pb.readclarito.com` | `s85n1n1l759rw79ochoq813f` | `12` |
+| ~~staging app/PB~~ (druska) | 🛑 **Não usamos mais staging** (Alex, 2026-10-11). Apps `nlcuerhphhsx5colix4qteam` / `s85n1n1l759rw79ochoq813f` são sobra: não validar nada neles, não tentar consertar | — | — |
 
 - App serve sob base path **`/prompt-factory/`**. Container Express na porta 3050 (`Dockerfile` multi-stage: build Vite → Express servindo `public/`).
 - `readclarito.com` é Cloudflare-proxied: chamadas de script precisam de `User-Agent` (Python-urllib toma 1010).
 - **Domínios `*.institutosintonia.com.br` do app e do PB estão mortos (503)** desde a troca para `readclarito.com` (2026-06). Só o domínio mudou; prod nunca saiu do Contabo.
-- PB separado por ambiente. `VITE_PB_URL` é **build-time** (vira `ARG` no Dockerfile); `PB_URL`, `OPENCODE_GO_API_KEY`, `PB_REVIEWER_*` são runtime. `PB_URL` do `.env` de prod é IP interno do container: de fora, use o domínio.
+- PB separado por ambiente. `VITE_PB_URL` é **build-time** (vira `ARG` no Dockerfile); `PB_URL`, `OPENCODE_GO_API_KEY`, `PB_REVIEWER_*` são runtime. `PB_REVIEWER_*` e `PB_API_*` apontam para o mesmo usuário de serviço `pf-api@pf.local` (admin; até 2026-10-11 o revisor apontava para um `@example.com` inexistente e o revisor IA/scripts de import falhavam no login). `PB_URL` do `.env` de prod é IP interno do container: de fora, use o domínio.
 - **API de leitura** para os agentes: `https://prompt-factory.readclarito.com/api/v1` (contrato em **`docs/API.md`**). Chaves geradas na tela **Chaves de API** (`/api-keys`, coleção `api_keys`, só o hash). O servidor lê com o usuário de serviço `PB_API_EMAIL`/`PB_API_PASSWORD` (runtime). O JSON-legenda vive em `src/shared/manifest.js`, compartilhado com o botão da Fila.
 
 ## Deploy
 
 Regras gerais do Coolify (push-OU-API, checar gatilho no banco, token, domínios em compose): ver **`~/projects/CLAUDE.md`**.
 
-> **Direção (Alex, 2026-09-25): trabalhar direto em prod.** O app não é sensível a ponto de exigir staging→prod. O objetivo é "commit + push em `main` = deploy em prod", **mas isso ainda NÃO existe** (ver [TODO](#todo)). Hoje o push em `main` só deploya o **staging**; prod continua manual.
+> **Sem staging (Alex, 2026-10-11).** Fluxo: testar local → push em `main` → deploy de prod. Precisa testar num servidor? Sobe na druska só para o teste e **derruba depois** (a druska é máquina de testes, ver `~/projects/CLAUDE.md`). Não tente validar no staging antigo.
 
-**Como está hoje (não mudou ainda):**
-
-- **Staging: push em `main` deploya** (verificado 2026-09-07, `is_webhook=t`). O gatilho é um GitHub App, então o hook de repo `629427703` em `active=false` não quer dizer nada.
-- **Prod: manual, pela API ou UI do Coolify do Contabo.** Sobe o **`main` HEAD do momento**, sem trava. Nenhum webhook chega na prod (todos os deploys são `is_api=t`). Não há pin de commit.
-- **Push OU API, nunca os dois no mesmo ciclo** (vale para o staging hoje e para a prod quando o push passar a deployá-la). Os dois juntos geram 2 deploys concorrentes, que colidem na troca de container e deixam o app em 503 (15/07 e 20/07). Build do push falhou? Pushe de novo (`--allow-empty`), não chame a API.
-- **Não pushe duas vezes em sequência.** Dois pushes com 20s de intervalo geraram 2 deploys do mesmo commit (07/09). Convergiu, mas foi sorte: espere o primeiro terminar.
-- **Tag `v*`:** o Coolify não reage a ela, **mas `.github/workflows/release.yml` chama a API de deploy da prod em todo push de tag `v*`**. Se os secrets `COOLIFY_CONTABO_*` ainda estiverem no repo, empurrar tag = deploy de prod. Não empurre tag sem conferir.
+- **Prod: manual, pela API ou UI do Coolify do Contabo.** Sobe o **`main` HEAD do momento** (pushe antes). Nenhum webhook chega na prod (todos `is_api=t`).
+- **Sobra do staging:** o push em `main` ainda dispara (GitHub App) um deploy do app antigo na druska. É inofensivo e não atrapalha a prod; desligar faz parte do TODO-DEPLOY-01.
+- **Push OU API, nunca os dois no mesmo ciclo no mesmo app.** Dois deploys concorrentes colidem na troca de container e deixam o app em 503 (15/07 e 20/07).
+- **Tag `v*`:** `.github/workflows/release.yml` chama a API de deploy da prod em todo push de tag `v*` (se os secrets `COOLIFY_CONTABO_*` existirem). Não empurre tag sem conferir.
 
 ```bash
-# deploy de PROD (só com aprovação do Alex)
-curl -H "Authorization: Bearer $(head -1 ~/.secrets/coolify-contabo.token)" \
+# deploy de PROD (só com aprovação do Alex; pushe o main antes)
+curl -A pf/1.0 -H "Authorization: Bearer $(head -1 ~/.secrets/coolify-contabo.token)" \
   "https://coolify.readclarito.com/api/v1/deploy?uuid=marv90lu59ix8894wbjzqaqe"
-# redeploy de STAGING (só se NÃO houve push neste ciclo)
-curl -H "Authorization: Bearer $(head -1 ~/.secrets/coolify-druska.token)" \
-  "https://coolify.institutosintonia.com.br/api/v1/deploy?uuid=nlcuerhphhsx5colix4qteam"
-# como os últimos deploys foram disparados (staging; prod = ssh contabo, id '6')
-ssh alex@druska "docker exec coolify-db psql -U coolify -tAc \"SELECT is_webhook,is_api,substring(commit,1,8),status,created_at FROM application_deployment_queues WHERE application_id='11' ORDER BY created_at DESC LIMIT 5\""
-# saúde: 1 container + 200/302
-ssh alex@druska "docker ps | grep nlcuerhphhsx5colix4qteam"
+# fila da prod (id '6') e saúde
+ssh contabo "docker exec coolify-db psql -U coolify -tAc \"SELECT is_webhook,is_api,substring(commit,1,8),status,created_at FROM application_deployment_queues WHERE application_id='6' ORDER BY created_at DESC LIMIT 5\""
+ssh contabo "docker ps | grep marv90lu59ix8894wbjzqaqe"   # 1 container; app → 200
 ```
 
 - Token: arquivo com o token na linha 1, **`head -1`, nunca `cat`**.
