@@ -11,34 +11,28 @@
 >
 > Padrão copiado de `~/projects/yesbot/docs/ESTADO.md`, que é o que está funcionando.
 
-**Última verificação completa: 2026-08-22** — banco do yesbot em produção, PocketBase de produção,
-Graph API do Facebook, Coolify dos dois hosts, morgana e o repo.
+**Última verificação completa: 2026-10-11** (a anterior foi 22/08) — banco do yesbot em produção,
+PocketBase de produção, Coolify dos dois hosts, morgana, artur-1 e o repo. Só leitura. A parte de
+visualizações por post (Graph API) **não** foi refeita.
 
 ---
 
-## ▶ Onde estamos
+## ▶ Onde estamos (11/10)
 
-O prompt-factory **gera**; quem publica é o yesbot. A geração pelo app está **parada por decisão
-de teste**: os lotes de agosto saem do **montador de manifesto** (`montar_manifesto.py`, no repo do
-yesbot), escrito à mão por lote — e é esse o caminho que está no ar hoje.
+O prompt-factory **gera**; quem publica é o yesbot. **A geração voltou para o app:** o lote de
+08–14/10 (manifesto 31, 196 linhas = 28/dia × 7) saiu do export JSON do PF com códigos `c_<id>`, e
+**não** do `montar_manifesto.py`, que nem consegue mais montá-lo (C3). A legenda no ar desde 08/10 é a
+doutrina **sem pedido de ação** (fala + hashtags, sem "Comenta").
 
-O elo post↔lead **foi costurado em 22/08** (T1): `fb_story_id` preenchida em 1.147 de 1.147
-publicados, relatório de lead por post gerado, resolvedor rodando de hora em hora. E foi
-justamente a costura que revelou o gargalo real:
-
-> ⚠️ **Este bloco está SUPERADO desde 25/08** (medido em 05/09). Ficava aqui: *"a esteira publica,
-> mas ninguém comenta — 199 reels, 0 comentários, 0 likes; a causa é o autopost assinar como
-> System User"*. **A causa foi corrigida**: desde 25/08 a publicação sai por OAUTH/SolangePost e
-> o canal produziu **90.807 comentários em 12 dias** (9.975 leads só em setembro).
->
-> 🔴 **O gargalo mudou de lugar: agora é ALOCAÇÃO.** As duas maiores páginas concentram 51% da
-> audiência e devolvem 5,3% dos comentários; a página de 28 fãs consumia 12,5% da produção.
-> ~75% do buraco é **distribuição**, ~25% é CTA. Ver **L9/L10** abaixo e
-> `docs/plans/PF11-onde-esta-o-retorno.handoff.md`.
-
-**Já há o que calibrar** — a frase antiga ("não há o que calibrar: qualquer teste mede zero contra
-zero") valia só enquanto o canal estava mudo. O que falta hoje não é sinal, é **desenho**: com 196
-CTAs distintos em 416 posts, nada é atribuível (L10).
+- **Rotação:** 6 páginas (254, 258, 276, 277, 279, 367). As 256, 257 **e 280** (a melhor do PF11)
+  estão desligadas no yesbot desde 16/09 (L9).
+- **Volume de leads:** agosto 44.447, setembro 61.318, outubro (1–11) 6.002. 94% vêm de comentário.
+- 🔴 **Os comentários estão caindo:** o log diário foi de ~11k (30/09) para 2–3k (02–09/10) e 1,6k
+  (10/10). Coincide com a legenda sem "Comenta" (08/10), mas os posts são recentes e de 15–29/09 também
+  não havia "Comenta" com volume alto — **não prova causa** (L11).
+- **A trava de drift da legenda segue vermelha** e o espelho Python carrega a doutrina **proibida**
+  (C4).
+- **Sem staging** (A5). Prod no Contabo; deploy pela API.
 
 ---
 
@@ -57,142 +51,130 @@ PBTOK=$(curl -s -A 'pf-estado/1.0' -X POST "https://prompt-factory-pb.readclarit
 ```
 
 ⚠️ O `PB_URL` dentro do `.env` é **IP interno do container** — só funciona de dentro do Contabo.
-De fora, use o domínio, como acima.
+De fora, use o domínio, como acima. ⚠️ `ssh contabo` limita conexões seguidas: junte tudo numa chamada.
 
 ---
 
 ## 1. Plataforma
 
-| # | Fato (22/08) | Como reconferir |
+| # | Fato (11/10) | Como reconferir |
 |---|---|---|
 | P1 | **Facebook, não Instagram.** Nenhuma tabela de Instagram no banco do yesbot | `PRODSQL "SHOW TABLES LIKE '%insta%'"` → vazio |
-| P2 | **9 páginas** cadastradas, **8** com `bot_enabled=1`, **9** já publicaram | `PRODSQL "SELECT COUNT(*) paginas, SUM(bot_enabled=1) bot_on FROM yb_pages"` → `9 / 8` |
-| P3 | O motor do PF ainda **diz "Instagram"** em 14 pontos de 5 arquivos — texto herdado, não plataforma | `grep -ri instagram src/ api/ --include=*.js --include=*.jsx \| wc -l` → `14` |
+| P2 | **11 páginas** cadastradas, **6** com `bot_enabled=1`, **10** já publicaram. Novas: 367 "El Caballero", 395 "Instituto Sintonia 2"; 394 "Men of Honor" sem posts | `PRODSQL "SELECT COUNT(*) paginas, SUM(bot_enabled=1) bot_on FROM yb_pages"` → `11 / 6` |
+| P3 | O motor do PF ainda **diz "Instagram"** em 18 linhas de 8 arquivos (era 14/5) — texto herdado, não plataforma | `grep -ri instagram src/ api/ --include=*.js --include=*.jsx \| wc -l` → `18` |
 
 ---
 
 ## 2. Publicação
 
-| # | Fato (22/08) | Como reconferir |
+| # | Fato (11/10) | Como reconferir |
 |---|---|---|
-| PB1 | **1.139 posts publicados, todos `reel`.** `photo` = **0**, sempre | `PRODSQL "SELECT post_type, COUNT(*) n FROM yb_autopost_items WHERE status='published' GROUP BY post_type"` → só a linha `reel \| 1139` |
-| PB2 | **40 posts `staged`** agora — o lote de 22/08, ainda não publicado | `PRODSQL "SELECT status, COUNT(*) n FROM yb_autopost_items GROUP BY status"` → `staged 40 · published 1139 · canceled 5` |
-| PB3 | Convite ao grupo **desligado**: 0 posts com `group_cta=1`, 0 legendas com link | `PRODSQL "SELECT COUNT(*) FROM yb_autopost_items WHERE status='published' AND group_cta=1"` → `0`; idem com `caption REGEXP 'https?://'` → `0` |
-| PB4 | **647** publicados têm nome `c_<id>` (ligam ao PocketBase); **492** não têm | `PRODSQL "SELECT COUNT(*) total, SUM(file_name REGEXP '^c_') com_code FROM yb_autopost_items WHERE status='published'"` → `1139 / 647` |
-| PB5 | ⚠️ **Correção do que o plano dizia:** só **40** publicados carregam o sufixo do higienizador (`_h<ts>`), e **todos são o lote de 21/08** — não "476". Os outros 452 sem `c_` são `NNN_hash_hash.mp4`, sem marca de origem | `PRODSQL "SELECT DATE(scheduled_time) d, COUNT(*) n, SUM(file_name LIKE '%_h17%') com_h FROM yb_autopost_items WHERE status='published' AND scheduled_time>='2026-08-15' GROUP BY d"` → só `2026-08-21 \| 40 \| 40` |
-| PB6 | **Os lotes de agosto não gravam `c_<id>`** — 0 em todos os dias desde 10/08. É por isso que o elo está partido justamente no dado novo | `PRODSQL "SELECT DATE(scheduled_time) d, COUNT(*) n, SUM(file_name REGEXP '^c_') com_code FROM yb_autopost_items WHERE scheduled_time>='2026-08-10' GROUP BY d"` → coluna `com_code` inteira em `0` |
-| PB8 | **(07/09) Semana 08–14/09 pronta para postar: 301 prompts, 301 vídeos no Drive** (`0-VideosFlow/agendar/novos`), 324 mp4 no total (os outros 23 são do dia 07/09), **zero duplicado**. Os 301 foram marcados `video_ready` no PB de prod em 07/09 (301 PATCH, 0 erro) — antes disso a fila mostrava tudo como "Aguardando Veo3" | `rclone lsf "gdrive:0-VideosFlow/agendar/novos" --drive-shared-with-me \| grep -c '\.mp4$'` → `324`; filtro de data no PB de prod → `Counter({'video_ready': 301})` |
-| PB9 | O status do PocketBase **não** afeta o autopost — o yesbot não fala com o PB do PF; o casamento é por `code` (`c_<id>`) no manifesto do Drive. Verificado pela sessão `yesbot-a2` em 07/09 (única menção a "prompt-factory" no `src/` dele é um comentário em `src/lib/autopost/manifest.ts:84`) | `grep -rn "prompt-factory" ~/projects/yesbot/src` |
-| PB7 | Cadência: 40 posts/dia, **com buraco em 18–20/08** | mesma consulta de PB6 — 10 a 17/08 e 21/08 têm linha; 18, 19 e 20/08 **não existem** |
+| PB1 | **2.652 publicados: 2.651 `reel` + 1 `photo`** (id 2561, pág 395, 14/09, workshop) | `PRODSQL "SELECT post_type, COUNT(*) n FROM yb_autopost_items WHERE status='published' GROUP BY post_type"` |
+| PB2 | `staged 96 · published 2.652 · canceled 5` | `PRODSQL "SELECT status, COUNT(*) n FROM yb_autopost_items GROUP BY status"` |
+| PB3 | Convite ao grupo desligado: 0 `group_cta=1`; **1** legenda com link (o mesmo post 2561) | `... WHERE status='published' AND group_cta=1` → `0`; `caption REGEXP 'https?://'` → `1` |
+| PB4 | 1.575 de 2.652 publicados têm nome `c_<id>`. **Desde 08/09, 100%** (outubro 290/290) | `PRODSQL "SELECT DATE_FORMAT(scheduled_time,'%Y-%m') m, COUNT(*) n, SUM(file_name REGEXP '^c_') c FROM yb_autopost_items WHERE status='published' GROUP BY m"` |
+| PB5 | O sufixo do higienizador (`_h17…`) aparece em **todo dia de 21/08 a 11/10** | `... SUM(file_name LIKE '%_h17%') ... GROUP BY DATE(scheduled_time) HAVING ...>0` |
+| PB7 | Cadência: 43/dia (08–14/09), buraco em 16–17/09, **24–28/dia desde 19/09** | `PRODSQL "SELECT DATE(scheduled_time) d, COUNT(*) FROM yb_autopost_items WHERE scheduled_time>='2026-09-05' GROUP BY d"` |
+| PB9 | O yesbot **não** fala com o PB do PF nem com a API v1; o casamento é por `code` (`c_<id>`) no manifesto | `grep -rn "prompt-factory\|api/v1" ~/projects/yesbot/src` → só comentário em `manifest.ts:84` |
+| PB10 | ⚠️ **O `status` dos prompts no PB parou de ser atualizado:** 0 `posted` desde setembro (os 805 `posted` são antigos); outubro inteiro está `generated`, com `copied_for_flow_at`/`used_at` vazios, embora agendado no yesbot | GET `generated_prompts` com filtro `status="posted" && production_date>="2026-09-01"` → `0` |
 
 ---
 
 ## 3. Lead e atribuição
 
-| # | Fato (22/08) | Como reconferir |
+| # | Fato (11/10) | Como reconferir |
 |---|---|---|
-| L1 | **11.437 leads em agosto** (eram 9.815 em 21/08) | `PRODSQL "SELECT COUNT(*) FROM yb_subscribers WHERE created_at >= '2026-08-01'"` |
-| L2 | **92% vêm de comentário** — `comment` 10.478 · `messenger` 760 · `scan` 163 · `sync` 36. *(Não é "todos", como se dizia.)* | `PRODSQL "SELECT source, COUNT(*) n FROM yb_subscribers WHERE created_at >= '2026-08-01' GROUP BY source ORDER BY n DESC"` |
-| L3 | **Como era ANTES da costura (histórico):** a junção por `fb_post_id` dava **0 casamentos** em 19.154 logs de comentário de agosto, sobre 376 posts distintos | `PRODSQL "SELECT COUNT(*) FROM yb_comment_automation_logs l JOIN yb_autopost_items i ON i.fb_post_id = l.post_id WHERE l.created_at >= '2026-08-01'"` → `0` |
-| L4 | **A causa, vista lado a lado:** o log traz `1073635869173351_122118181221315308` (`<page>_<story>`), a publicação grava `1036018262397491` (`video_id` puro, igual em `fb_post_id` e `fb_video_id`) | `PRODSQL "SELECT post_id FROM yb_comment_automation_logs ORDER BY id DESC LIMIT 3"` × `PRODSQL "SELECT fb_post_id, fb_video_id FROM yb_autopost_items WHERE status='published' ORDER BY id DESC LIMIT 3"` |
-| L5 | ✅ **`fb_story_id` existe e está preenchida em 1.147 de 1.147 publicados** (22/08). **Só o dado está em prod** — o resolvedor vive na branch `feat/fb-story-id` (não mergeada) e a cron foi removida em 22/08 por rodar de arquivo não versionado | `PRODSQL "SELECT COUNT(fb_story_id) preenchidos, COUNT(*) publicados FROM yb_autopost_items WHERE status='published'"` → `1147 / 1147` |
-| L7 | ✅ **SUPERADO em 05/09 — o canal ligou em 25/08.** Eram 0 comentários em 144 posts até 24/08; de 25/08 a 05/09 são **90.807 comentários** em 416 posts, e **364** posts nossos receberam comentário (era 1). O texto antigo desta linha ("só 1 post em 1.147") valia para o período do System User | `PRODSQL "SELECT DATE(i.scheduled_time) d, COUNT(DISTINCT i.id) posts, COUNT(l.id) coments FROM yb_autopost_items i LEFT JOIN yb_comment_automation_logs l ON l.post_id=i.fb_story_id WHERE i.status='published' AND i.scheduled_time>='2026-08-20' GROUP BY d ORDER BY d DESC"` — a virada é visível entre 24 e 25/08 |
-| L8 | ✅ **SUPERADO — a causa foi corrigida.** Era o autopost assinando como System User; desde 25/08 sai por OAUTH/SolangePost. ⚠️ **Não repita que "ninguém comenta"** — e não repita que "não há o que calibrar": há sinal desde 25/08 | ver **E30** e **A8** em `~/projects/yesbot/docs/ESTADO.md` |
-| L9 | 🔴 **O gargalo agora é ALOCAÇÃO, não identidade** (medido 05/09). As 2 maiores páginas por fãs (256+257 = **51% da audiência**) entregam **5,3%** dos comentários; a 276 tem **28 fãs** e consome 12,5% da produção para **0** comentários. Decomposição do buraco (257 vs 280, 5,2× por post): **alcance 3,9× · conversão 1,3×** → ~75% é distribuição, ~25% é CTA | `docs/plans/PF11-onde-esta-o-retorno.handoff.md` §6; `scripts/medir_alocacao.py --antes 2026-08-25:2026-09-05` no repo do yesbot |
-| L10 | **Não dá para atribuir CTA no desenho atual**: 196 CTAs distintos em 416 posts (~2 cada), sem balanceamento entre páginas cujas linhas de base diferem 30× | mesma fonte de L9 |
-| L6 | Atribuir lead por **dia** mente: as duas pontas existem, mas a ponte não | consequência direta de L3+L4 |
+| L1 | Leads por mês: **agosto 44.447 · setembro 61.318 · outubro (1–11) 6.002** (o "11.437" antigo era agosto até 22/08) | `PRODSQL "SELECT DATE_FORMAT(created_at,'%Y-%m') m, COUNT(*) FROM yb_subscribers GROUP BY m"` |
+| L2 | **94% vêm de comentário** (30 dias: 34.927 de 36.998) | `... GROUP BY source` na janela de 30 dias |
+| L3/L4 | Junção por `fb_post_id` segue dando 0; o log traz `<page>_<story>` e a publicação grava `video_id` | consultas originais (histórico) |
+| L5 | ✅ **`fb_story_id` em 2.650 de 2.652.** O resolvedor está no **master** do yesbot e roda **no worker** `yesbot-autopost` a cada 10 min (`reconcileStoryIdsWorker`, `src/workers/autopost.ts`). Sem cron, sem branch pendente | `git -C ~/projects/yesbot grep -n reconcileStoryIdsWorker`; `pm2 logs yesbot-autopost \| grep reconcil` |
+| L7 | Desde 25/08, **1.150 de 1.409** posts receberam comentário | `SUM(EXISTS(... l.post_id=i.fb_story_id))` |
+| L9 | **Alocação (30 dias):** comentários/post — 258 = 263 · 279 = 224 · 254 = 176 · 277 = 69 · 367 = 3,3. A **276 (30 fãs) ainda recebe 108 de 761 posts (14%) para 5 comentários**. 256/257/280 desligadas desde 16/09 (a 280 fez 206/post nos 19 posts do período). Medido por SQL (o `medir_alocacao.py` citado antes **não existe**) | join `yb_autopost_items` × `yb_comment_automation_logs` por `page_id`, 30 dias |
+| L10 | CTA ainda não é atribuível. Em 30d só 126 de 761 posts pediam palavra; **desde 08/10, 0 posts com "Comenta"** | `COUNT(DISTINCT UPPER(REGEXP_SUBSTR(caption,"'[^']+'")))` + `caption LIKE '%Comenta%'` por dia |
+| L11 | 🔴 **Comentários caindo:** log diário ~11.394 (30/09) → 2–3k (02–09/10) → 1.612 (10/10). Posts de 08–10/10 com 229–343 comentários/dia de postagem, contra 1,4–3,9k no início de outubro. **Coincide com a legenda sem "Comenta" — não prova causa** | `PRODSQL "SELECT DATE(created_at) d, COUNT(*) FROM yb_comment_automation_logs WHERE created_at>='2026-09-25' GROUP BY d"` |
+| L6 | Atribuir lead por **dia** mente | consequência de L3/L4 |
 
 ---
 
-## 4. Legenda — os quatro caminhos
+## 4. Legenda
 
-| # | Fato (22/08) | Como reconferir |
+| # | Fato (11/10) | Como reconferir |
 |---|---|---|
-| C1 | **2.860 legendas** vivem no PocketBase de prod, em 3.640 `generated_prompts` | `curl -s -A 'pf-estado/1.0' -H "Authorization: $PBTOK" "https://prompt-factory-pb.readclarito.com/api/collections/generated_prompts/records?perPage=1" \| python3 -c 'import sys,json;print(json.load(sys.stdin)["totalItems"])'` → `3640`; as com `caption` não-vazia são 2.860 |
-| C2 | Distribuição por `production_date`: jun 1.395 · jul 705 · ago 1.280 · **set 260** | varredura paginada de `generated_prompts` com `fields=production_date` |
-| C3 | **O caminho que está no ar é o 4** — `~/projects/yesbot/scripts/montar_manifesto.py`, escrito à mão por lote, **teto de 155 chars** ("cabe antes do 'Ver mais' do FB") | `grep -n 'TETO = 155' ~/projects/yesbot/scripts/montar_manifesto.py` → linha 155 |
-| C4 | 🔴 **A doutrina está em duas cópias que já divergiram:** o motor JS tem **47** hooks, o espelho Python tem **37** | `python3 -m pytest scripts/__tests__/test_captions.py -q` → falha `assert 47 == 37`. **É a única falha conhecida da suíte** e é a trava de drift funcionando |
-| C5 | O split "424 por IA / 2.436 pelo importador Python" vem do estudo de 21/08 e **não foi reconferido hoje** — o total (2.860) bate | `docs/plans/archive/ESTUDO-LEGENDAS-2026-08-21.md` (histórico) |
+| C1 | **4.650 prompts, 4.350 com legenda** (os 300 sem legenda são de junho) | GET paginado de `generated_prompts` com `fields=production_date,caption` |
+| C2 | Por mês: jun 1.395 · jul 705 · ago 1.280 · **set 878 · out 392** (até 14/10). Setembro 43/dia, outubro 28/dia | mesma varredura |
+| C3 | **O caminho no ar é o export JSON do PF** (lote 08–14/10, códigos `c_<id>`, legenda do PB, inclui a 367), subido com `subir_manifesto.ts` do yesbot. O `montar_manifesto.py` **não** monta mais esse lote: fixa 8 páginas × 5 slots, exclui a 367 e o `valida()` dele exige CTA com verbo de ação — a doutrina proibida em 08/10 | manifesto 31 no Drive; `grep -n "def valida\|ACOES" ~/projects/yesbot/scripts/montar_manifesto.py` |
+| C4 | 🔴 **Trava de drift vermelha e pior:** o motor JS tem 47 ganchos e **0 CTA** (gancho + hashtags); o espelho Python (`scripts/colleague_import/captions.py`, parado desde 02/08) tem CTA de ação em todos ("Comenta tu historia", "Etiqueta…"), travado por teste próprio. A trava só compara gancho e hashtag, não vê isso | `cd scripts && python3 -m pytest __tests__/test_captions.py -q` → `1 failed` (`47 == 37`) |
+| C5 | A divisão "por IA / pelo importador" não é mais mensurável: a reescrita de 08/10 trocou a legenda dos 3.845 não-`posted` — **incluindo os de setembro já publicados** (ver PB10), então a legenda do PB não bate com a que foi ao ar | — |
 
 ---
 
 ## 5. Higienização
 
-| # | Fato (22/08) | Como reconferir |
+| # | Fato (11/10) | Como reconferir |
 |---|---|---|
-| H1 | Roda em **morgana**, em `~/higien/`, **byte a byte igual ao repo** do yesbot (`951d5d2f…`) | `ssh morgana 'sha256sum ~/higien/higienizar.sh'` × `sha256sum ~/projects/yesbot/scripts/higienizar.sh` |
-| H2 | **102 vídeos, 0 falhas** em três rodadas (59 em 21/08 16:24, 21 em 21/08 23:51, 22 em 22/08 00:11) | `ssh morgana 'for f in ~/higien/higien*.log; do echo "$f: $(grep -c "^\[ok\]" $f) ok"; done'` |
-| H3 | 🔴 **Sem automação:** não há cron nem timer — alguém roda à mão | `ssh morgana 'crontab -l \| grep -c higien; systemctl list-timers --all \| grep -c higien'` → `0` e `0` |
-| H4 | O host está certo: morgana tem `ffmpeg` e `exiftool`; druska não tem nenhum dos dois | `ssh morgana 'which ffmpeg exiftool'` |
+| H1 | Roda em **morgana** (`~/higien/`), igual ao repo do yesbot (hash `683749c2…`, script mudou em 07/10, `b9ea925`) | `ssh morgana 'sha256sum ~/higien/higienizar.sh'` × `sha256sum ~/projects/yesbot/scripts/higienizar.sh` |
+| H2 | ~1.105 vídeos `[ok]` em 7 rodadas desde 22/08, **0 falhas** (última: 191 em 07/10) | `ssh morgana 'for f in ~/higien/higien*.log; do echo "$f: $(grep -c "^\[ok\]" $f)"; done'` |
+| H3 | 🔴 **Sem automação:** sem cron nem timer. Morgana também tem `batizar.py`, `afp_repo.py`, `gerar_ledger_lote*.py` — tudo manual | `ssh morgana 'crontab -l; systemctl --user list-timers'` |
+| H4 | Morgana tem `ffmpeg` e `exiftool`; druska não | `ssh morgana 'which ffmpeg exiftool'` |
 
 ---
 
 ## 6. Deploy e ambientes
 
-| # | Fato (22/08) | Como reconferir |
+| # | Fato (11/10) | Como reconferir |
 |---|---|---|
-| D1 | **Staging auto-deploya no push** (GitHub App, invisível em `gh api .../hooks`). Último: `bcddf54`, `is_webhook=t`, `finished`, **07/09 15:38Z** | `ssh alex@druska "docker exec coolify-db psql -U coolify -tAc \"SELECT is_webhook,is_api,substring(commit,1,8),status,created_at FROM application_deployment_queues WHERE application_id='11' ORDER BY created_at DESC LIMIT 3\""` |
-| D1b | 🪤 **Dois pushes seguidos (20s) geraram 2 deploys CONCORRENTES do mesmo commit** `bcddf540` — `is_webhook=t` nos dois, 1s de diferença. É a corrida duplicadora; desta vez **convergiu sem 503** (1 container de pé, app e PB em 200), mas é sorte, não garantia. **Push, e depois espere terminar antes de pushar de novo** | fila acima; saúde por `docker ps \| grep nlcuerhphhsx5colix4qteam` (1 linha) + `curl` nos dois domínios |
-| D2 | **Prod é API-only** — todos os deploys `is_api=t`. Último: `66c1bbe`, **05/09 23:06Z**, disparado por mim pela API | idem no `contabo`, `application_id='6'` |
-| D3 | **Prod está 2 commits atrás da `main` — mas o código é o mesmo.** Os 2 são doc-only | `git log --oneline 66c1bbe..origin/main \| wc -l` → `2`; `git diff --stat 66c1bbe origin/main -- src api deploy scripts Dockerfile package.json` → **vazio** |
-| D4 | 🚨 **Nunca pushe e chame a API no mesmo ciclo** — é o par que já derrubou staging (503). Pushou? Deixe o webhook trabalhar | `~/projects/CLAUDE.md`, seção do Coolify |
-| D5 | Os quatro endpoints respondem | `curl -o /dev/null -w '%{http_code}'` em cada um da tabela abaixo |
-
-| Ambiente | Domínio | uuid Coolify | id na fila |
-|---|---|---|---|
-| **prod app** (Contabo) | `https://prompt-factory.readclarito.com/prompt-factory/` → **200** | `marv90lu59ix8894wbjzqaqe` | `6` |
-| **prod PB** (Contabo) | `https://prompt-factory-pb.readclarito.com/api/health` → **200** | `liz97qc5hfu9gnvm12fk4qtd` | `5` |
-| **staging app** (druska) | `https://staging-prompt-factory.readclarito.com/` → **302** (redireciona para o login; app de pé) | `nlcuerhphhsx5colix4qteam` | `11` |
-| **staging PB** (druska) | `https://staging-prompt-factory-pb.readclarito.com/api/health` → **200** | `s85n1n1l759rw79ochoq813f` | `12` |
+| D1 | **Prod é só API** (sem fonte GitHub no Coolify). Últimos: `ffbfee9` 11/10, `892e9b6` 09/10, `f3b6096` 08/10 | `ssh contabo "docker exec coolify-db psql -U coolify -tAc \"SELECT is_webhook,is_api,substring(commit,1,8),status,created_at FROM application_deployment_queues WHERE application_id='6' ORDER BY created_at DESC LIMIT 5\""` |
+| D2 | Prod roda o código do `main` (só commits de doc depois) | `git diff --stat <commit da prod> origin/main -- src api deploy scripts Dockerfile package.json` → vazio |
+| D3 | **Sem staging** (Alex, 11/10). Sobras na druska: o app `nlcuerhphhsx5colix4qteam` **ainda sobe a cada push** (GitHub App, `is_auto_deploy_enabled=t`); o PB `s85n1n1l…` está `exited:unhealthy` (503); as regras `staging-prompt-factory*` seguem no `~/.cloudflared/config.yml` (linhas 82–91) | `ssh druska-ts "docker exec coolify-db psql -U coolify -tAc \"SELECT is_auto_deploy_enabled FROM applications WHERE uuid='nlcuerhphhsx5colix4qteam'\""` |
+| D4 | 🚨 Nunca push + API no **mesmo app** no mesmo ciclo | `~/projects/CLAUDE.md` |
+| D5 | Prod app 200 · prod PB 200 | `curl -s -A pf/1.0 -o /dev/null -w '%{http_code}' https://prompt-factory.readclarito.com/prompt-factory/` e `https://prompt-factory-pb.readclarito.com/api/health` |
+| D6 | `release.yml` ainda existe: tag `v*` = deploy de prod (se os secrets existirem). **Secrets não conferidos** (`gh` sem login) | `gh auth login`, depois `gh secret list -R alexandrelenin/prompt-factory` |
+| D7 | Backup: PB nativo no Contabo (03:00 UTC, 7 zips); **artur-1 puxa e valida todo dia** (último PASS 11/10 04:30Z). Sem canal de alerta | `deploy/backup/RUNBOOK.md` |
+| D8 | Crons do PF na druska: os 3 seguem **comentados** desde 25/09 | `ssh druska-ts 'crontab -l \| grep -i prompt'` |
 
 ---
 
 ## 7. Repositório
 
-| # | Fato (07/09) | Como reconferir |
+| # | Fato (11/10) | Como reconferir |
 |---|---|---|
-| R1 | `main` = `origin/main`, nada preso na máquina. A limpeza de 07/09 (itens 1..7 da fila) está pushada | `git rev-list --count origin/main..main` → `0` |
-| R2 | ✅ **Branch `plan-009-import-colega` e o worktree de 24 MB apagados em 07/09** (item 1 da fila). Antes disso, a única coisa dela que ainda valia — a trava de drift do espelho de aparência — foi portada para `scripts/__tests__/test_persona_text.py`, agora importando do `builder.py`. A outra metade do arquivo original (espelho do `sanitize`) **não** veio: não há mais contraparte Python (`grep -rni sanitize scripts/` → vazio) | `git branch -vv` · `git worktree list` |
-| R3 | Suíte JS: **1.079 asserts, 0 falhas** | `for t in src/lib/__tests__/*.test.js; do node "$t" \| tail -1; done` |
-| R4 | Suíte Python: **56 passam, 1 falha** (os 2 novos são a trava portada no item 1). A falha é a trava de drift das legendas — e a medição de 07/09 mostrou que **não é um buraco de 10 templates: 35 dos 37 hooks compartilhados têm CTA diferente**, o espelho Python carrega a doutrina **pré-PF-1** ("comenta tu historia", "etiqueta a alguien"). 🪤 A trava só compara **contagem**, por isso os 35 nunca acenderam luz. Adiado (item 7), vira débito da Fase 2 | `cd scripts && python3 -m pytest __tests__ -q` · detalhe em `docs/plans/README.md` § item 7 |
-| R5 | ✅ **Nada mais solto na raiz.** Em 07/09: apagados `DESPACHO-PF1.md` (item 3), `AGENTS.md` (item 4) e `docs/omniroute-providers-reference.md` (item 5 — este estava versionado, entrou no `5e753e5`; recuperável com `git show 5e753e5:docs/…`); do `.context/` entraram os **11 arquivos com conteúdo** (`docs/` + `config/`) e os 24 scaffolds `unfilled` (`agents/`, `skills/`) ficaram ignorados | `git status --short` (limpo) · `git ls-files .context \| wc -l` → 12 |
-| R6 | Limpeza de 07/09: `fix/bulk-data-invalida` (já absorvida) **apagada**; `docs/pf11-retorno-e-gerador` **mergeada** (`a6cdcbb`, zero conflito) e apagada; a remota `origin/pf-1-doutrina-cta` (ancestral da `main`, 0 exclusivo) **apagada** — item 2 da fila resolvido. Sobrou **só a `main`** local; remotas `origin/main` e `weuker/main` | `git branch -vv` · `git branch -r` |
-| R7 | ✅ **Fila de higiene encerrada em 07/09: 6 resolvidos, 1 adiado.** O adiado é o item 7 (trava das legendas), que não era higiene e virou débito da Fase 2 — ver R4, em `docs/plans/README.md` § A decidir | `grep -n "^Estado:" -A2 docs/plans/README.md` |
+| R1 | `main` = `origin/main`; 1 worktree; sem branches locais além de `main` | `git rev-list --count origin/main..main` → `0`; `git worktree list` |
+| R3 | Suíte JS: 22 arquivos (`src/lib`, `src/shared`, `api`), **0 falhas** | `for t in src/lib/__tests__/*.test.js src/shared/__tests__/*.test.js api/__tests__/*.test.js; do node "$t" >/dev/null 2>&1 \|\| echo FAIL $t; done` |
+| R4 | Suíte Python: **56 passam, 1 falha** (a trava C4) | `python3 -m pytest scripts/__tests__ -q` (~70 s) |
+| R5 | Working tree com `package.json`/`package-lock.json` alterados e `.claude/`, `.mcp.json` soltos — **não são de nenhuma feature**, ninguém commitou | `git status --short` |
 
 ---
 
-## 8. Gerador — provider e doutrina (medido 05/09)
+## 8. Gerador — provider e doutrina
 
-| # | Fato (05/09) | Como reconferir |
+| # | Fato (11/10) | Como reconferir |
 |---|---|---|
-| G1 | **Provider é OpenCode Zen Go**, `mimo-v2.5-pro`, env `OPENCODE_GO_API_KEY`, `generation_type=all` (serve falas, legendas, cenários, looks, imagens e revisor). Prod e staging iguais, `fallback=false` | `curl -s -A 'pf/1.0' https://prompt-factory.readclarito.com/prompt-factory/api/health` |
-| G2 | **O plano Go é COTA, não pay-per-token.** Em 05/09: mensal 57% | `curl -s -H "Authorization: Bearer $(head -1 ~/.secrets/opencode-zen.key)" https://opencode.ai/zen/go/v1/usage` |
-| G3 | **`deepseek-v4-flash` funciona e a qualidade empata**, mas gasta **5-12× mais tokens** e é 2-6× mais lento → no plano de cota, é a opção CARA. Modelos que **quebram** no app (queimam o teto só raciocinando → JSON truncado → 500): `glm-5.2`, `glm-5.3`, `deepseek-v4-pro`, `kimi-k2.6`, `hy4-preview`; `minimax-m3` emite `<think>`; `grok-4.6` recusa `oa-compat`; `gpt-5.6-luna` dá 500 | tabela completa em `docs/plans/PF11-onde-esta-o-retorno.handoff.md` §2 |
-| G4 | 🪤 **Timeout intermitente ~70s no endpoint.** Com `maxRetries` default (2), a chamada trava **~210s** antes de estourar | medido: `mimo-v2.5-pro` falhou 1 de 2 chamadas de captions |
-| G5 | ✅ **Doutrina do vídeo restaurada em 05/09.** `technical_specs / Standard Veo3 Selfie` estava com "mão ancorada" (`ONE arm fully extended`); voltou para a campeã (`100% COMPLETELY OUT OF FRAME`, chest-up) | `curl … /api/collections/technical_specs/records/s3ybgm11xi2p139` → tem `OUT OF FRAME`, não tem `ONE arm fully extended` |
-| G6 | ~~✅~~ **SUBSTITUÍDO pelo G6b em 08/10.** **Doutrina da fala ganhou o FORMATO CAMPEÓN em 05/09** (`ai_prompts/speeches`, id `wsgob7wdmjii9an`). Rendimento medido: **1/12 antes → ~10/12 depois** (com `commentFocus` DESLIGADO; ligado dá 8-9/12) | `curl … /api/collections/ai_prompts/records/wsgob7wdmjii9an` → contém `FORMATO CAMPEÓN` |
-| G6b | ✅ **08/10/2026 — fala e legenda SEM PEDIDO DE AÇÃO (decisão do Alex; substitui o G6).** Instagram pune engagement bait. **Dados (PB prod, gravados e conferidos 1 a 1):** 1.082 de 3.302 `speeches` reescritas por agentes (pedido → pergunta pura ou removido); nos 3.845 `generated_prompts` não-`posted`, a fala do `final_prompt` foi trocada em 1.632 e **todas** as `caption` viraram `fala + .\n.\n.\n + hashtags`; `ai_prompts/speeches` e `/captions` (`content` e `default_content`) receberam as constantes novas. Backups e as listas antes→depois: `~/backups/prompt-factory/2026-10-08-sem-pedido/` (laptop do Alex; desfazer = PATCH do `antes`). **Código** (`a3e364e`): detector `src/lib/semPedido.js` (cópia travada em `api/server.js`), falas com pedido são descartadas na geração e o lote completa com até 3 extras, `REGLA_FINAL_SEM_PEDIDO` anexada depois do prompt do banco (o banco não a sobrescreve), `generateCaption` = gancho + hashtags. **Prod do app:** ver linha de deploy abaixo. ⚠️ 18 falas do pool são falso positivo do detector ("Dios escribe historias") — nelas a legenda cai no gancho de template. ⚠️ `competitor-style-guide.json` ainda traz "Déjame un 'hola'"; a regra final anula | `curl … /api/collections/ai_prompts/records/wsgob7wdmjii9an` → contém `PROHIBIDO PEDIR ACCIONES` e não contém `Comenta '` · `for t in src/lib/__tests__/*.test.js; do node $t; done` |
-| G7 | 🚨 **`VALID_CTA_TYPES` (`api/server.js:178`) só aceita `pergunta_ab\|opiniao_direta\|desafio`** e `validateAndFilterSpeeches` **descarta em silêncio** o resto. Um `cta_type` novo faria toda fala campeã sumir sem erro | `grep -n "VALID_CTA_TYPES = " api/server.js` |
-| G8 | ⚠️ **`validateAndFilterCaptions` só checa string não-vazia** — a regra dura da PF-1 ("o CTA tem de nomear a ação") **não tem validador**. Já o `montar_manifesto.py` do yesbot **tem** validador de doutrina — o caminho que publica é mais rígido que o app | `grep -n -A8 "function validateAndFilterCaptions" api/server.js` |
-| G9 | **Metas por página ainda na grade antiga**: as 8 ativas com `daily_video_goal=5`, e `El Caballero` está `active` mesmo estando fora do rodízio do yesbot (E13b) | `curl … /api/collections/pages/records?perPage=30` |
+| G1 | **Provider: OpenCode Go, modelo `minimax-m3`**, `generation_type=all`, sem fallback | `curl -s -A pf/1.0 https://prompt-factory.readclarito.com/api/health` (o caminho é `/api/health`, não `/prompt-factory/api/health`) |
+| G2 | Cota do plano Go: mensal **34%**, semanal 11% (reseta 12/10) | `curl -s -H "Authorization: Bearer $(head -1 ~/.secrets/opencode-zen.key)" https://opencode.ai/zen/go/v1/usage` |
+| G3 | `minimax-m3` emite `<think>`; desde `bd38bf5` (28/09) o servidor tira o `<think>` antes do `JSON.parse`. A lista antiga de "modelos que quebram" está velha para esse modelo | `git show bd38bf5 --stat` |
+| G5 | Spec de vídeo campeã segue (`OUT OF FRAME`, sem `ONE arm`) | GET `technical_specs` "Standard Veo3 Selfie" |
+| G6b | ✅ **08/10: fala e legenda SEM PEDIDO DE AÇÃO** (decisão do Alex). `ai_prompts/speeches` (`wsgob7wdmjii9an`) tem `PROHIBIDO PEDIR ACCIONES`; legenda = gancho + hashtags | GET `ai_prompts/records/wsgob7wdmjii9an` |
+| G7 | `VALID_CTA_TYPES` (`api/server.js:203`) aceita só `pergunta_ab\|opiniao_direta\|desafio` e descarta o resto **sem logar o motivo**. Mitigado desde 08/10: até 3 lotes extras completam a contagem. Em prod, 75% das falas estão fora da lista (legado/importadas; o filtro só vale para saída nova da IA) | `grep -n "VALID_CTA_TYPES" api/server.js` |
+| G8 | `validateAndFilterCaptions` só checa string não-vazia; a rota de legendas agora **descarta** legenda que pede ação (`pedeAcao`). A premissa da PF-1 ("o CTA tem de nomear a ação") é hoje o **oposto** da doutrina | `api/server.js:280`, l.715–726 |
+| G9 | Metas no PF: 7 páginas com 5/dia + El Caballero com 3. **Na prática outubro gera só para 254, 258, 276, 277, 279 (5) e 367 (3) = 28/dia.** 256 e 280 seguem `active` no PF mas sem prompts em outubro; 257 inativa | GET `pages`; `generated_prompts` de 10/10 por `page_id` |
+
+---
+
+## 9. API de leitura para os agentes (plano 011) — no ar desde 09/10
+
+| # | Fato (11/10) | Como reconferir |
+|---|---|---|
+| A1 | `/api/v1` de pé na prod e fechado sem chave | `curl -s -A pf-estado/1.0 -o /dev/null -w '%{http_code}' https://prompt-factory.readclarito.com/api/v1` → `401` |
+| A2 | Chaves geradas na tela **Chaves de API** (`/prompt-factory/api-keys`); só o hash fica em `api_keys`. Nenhuma chave cadastrada ainda | superuser: `GET .../api/collections/api_keys/records?fields=name,key_prefix,last_used_at` |
+| A3 | O servidor lê o PB com o usuário de serviço `pf-api@pf.local` (admin); envs runtime `PB_API_*` | `ssh contabo "docker exec coolify-db psql -U coolify -tAc \"SELECT key,is_runtime,is_buildtime FROM environment_variables WHERE key LIKE 'PB_API_%' AND is_preview=false\""` |
+| A4 | Verificado por conteúdo em 09/10: `/prompts` de El Caballero em 08/10 = 3 itens, mesmos `code` e legendas do PB | ver `docs/API.md` |
+| A6 | Revisor IA e scripts de import (`PB_REVIEWER_*`) consertados em 11/10: apontavam para `smoke@example.com`, inexistente (login 400); agora usam `pf-api@pf.local` (login 200). **Fluxo inteiro do revisor ainda não testado** | `ssh contabo` → `docker exec <app> node -e` login com `PB_REVIEWER_*` → `200` |
+
+---
 
 ## O que este arquivo **não** cobre
 
-- **yesbot** como produto (bug do retry de Reel, `/data-deletion`, branches não mergeadas) →
-  `~/projects/yesbot/docs/ESTADO.md`.
+- **yesbot** como produto (bug do retry de Reel, `/data-deletion`) → `~/projects/yesbot/docs/ESTADO.md`.
 - **Rotador e autoblog** → Trilha T7 em `docs/plans/PLANO-GERAL-OPERACAO.md`.
-- **O que fazer com tudo isso** → `docs/plans/PLANO-GERAL-OPERACAO.md` (trilhas) e
-  `docs/plans/PLANO-LEAD-E-LEGENDA.md` (passo a passo).
-
----
-
-## API de leitura para os agentes (plano 011) — no ar desde 2026-10-09
-
-| # | Fato (09/10) | Como reconferir |
-|---|---|---|
-| A1 | `/api/v1` de pé na prod e fechado sem chave | `curl -s -A pf-estado/1.0 -o /dev/null -w '%{http_code}' https://prompt-factory.readclarito.com/api/v1` → `401` |
-| A2 | Chaves são geradas na tela **Chaves de API** (`/prompt-factory/api-keys`); só o hash fica em `api_keys` | superuser: `GET $B/api/collections/api_keys/records?fields=name,key_prefix,last_used_at` |
-| A3 | O servidor lê o PB com o usuário de serviço `pf-api@pf.local` (admin), envs runtime `PB_API_EMAIL`/`PB_API_PASSWORD` no app de prod | `ssh contabo "docker exec coolify-db psql -U coolify -tAc \"SELECT key,is_runtime,is_buildtime FROM environment_variables WHERE key LIKE 'PB_API_%' AND is_preview=false\""` → runtime `t`, buildtime `f` |
-| A4 | Verificado por conteúdo em 09/10: `/prompts` de El Caballero em 08/10 = 3 itens, mesmos `code` e legendas do PB | ver `docs/API.md` |
-| A5 | **Sem staging** (Alex, 11/10): os apps antigos da druska são sobra, não validar neles; teste em servidor = sobe na druska e derruba | `CLAUDE.md` § Deploy |
-| A6 | Revisor IA e scripts de import (`PB_REVIEWER_*`) consertados em 11/10: apontavam para `smoke@example.com`, inexistente no PB de prod (login 400); agora usam o usuário de serviço `pf-api@pf.local` | `ssh contabo` → `docker exec <app> node -e` login com `PB_REVIEWER_EMAIL/PASSWORD` → `200` |
+- **O que fazer com tudo isso** → `docs/plans/PLANO-GERAL-OPERACAO.md` (trilhas, de 22/08 —
+  **parte das premissas mudou**, ver acima).
