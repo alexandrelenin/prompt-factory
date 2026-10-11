@@ -155,8 +155,8 @@ export function generateCaption(speech, { fromSpeechText = CAPTION_FROM_SPEECH_T
   const template = templates[seed % templates.length]
   const hashtags = hashtagSets[seed % hashtagSets.length]
 
-  // A fala entra como gancho — a forma que `caption_from_fala`
-  // (scripts/colleague_import/captions.py) usou nos 1500 vídeos e nas 500 imagens.
+  // A fala entra como gancho — a forma que o import do colega (plano 009, ago/2026)
+  // usou nos 1500 vídeos e nas 500 imagens.
   // Fala que pede ação (registro antigo, ainda não reescrito) NÃO vira legenda:
   // cai no gancho de template, que é limpo por construção.
   const falaText = (speech?.speech_text || '').trim()

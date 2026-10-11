@@ -30,9 +30,31 @@ doutrina **sem pedido de ação** (fala + hashtags, sem "Comenta").
 - 🔴 **Os comentários estão caindo:** o log diário foi de ~11k (30/09) para 2–3k (02–09/10) e 1,6k
   (10/10). Coincide com a legenda sem "Comenta" (08/10), mas os posts são recentes e de 15–29/09 também
   não havia "Comenta" com volume alto — **não prova causa** (L11).
-- **A trava de drift da legenda segue vermelha** e o espelho Python carrega a doutrina **proibida**
-  (C4).
-- **Sem staging** (A5). Prod no Contabo; deploy pela API.
+- ✅ **Espelho Python da legenda apagado** (11/10, C4): era a ferramenta de import do colega, já
+  usada; levava junto a doutrina proibida e o único teste vermelho.
+- **Sem staging** (D3). Prod no Contabo; deploy pela API.
+
+### ✅ Ciclo "melhorias dos colegas" — ENCERRADO em 11/10 (decisão do Alex)
+
+O ciclo começou em 31/07 para trazer as melhorias dos colegas: os 2.000 prompts do colega (plano
+009), as falas de fé do Weuker e o padrão de legenda (010), os gestos das imagens. Tudo entrou no PB
+em 02/08. A ferramenta de import foi apagada em 11/10 (recuperável pelo git: `git show 0f68f8d:scripts/colleague_import/`).
+
+**Parqueado — nada disto está em andamento.** Não comece nenhum sem o Alex escolher; mudança no que
+vai ao ar só com número de antes e depois (comentário ou lead por post).
+
+| Item | Ref. | Natureza |
+|---|---|---|
+| Queda de comentários × legenda sem "Comenta" (o padrão do colega era "Comenta AMÉN") | L11, G6b | **decisão do Alex**; medir antes |
+| Alocação: 276 com 14% dos posts; 280 desligada no yesbot | L9, G9 | decisão do Alex |
+| `status` dos prompts no PB não vira `posted` | PB10 | débito |
+| `montar_manifesto.py` do yesbot exige a doutrina velha | C3 | outro repo (yesbot) |
+| Staging na druska ainda sobe a cada push; túnel e DNS | D3 | limpeza |
+| `release.yml` e secrets não conferidos | D6 | limpeza |
+| Revisor IA sem teste ponta a ponta pela tela | A6 | conferir |
+| yesbot puxar legenda pela API | A2, PB9 | estrutural |
+| Higienização sem automação | H3 | estrutural |
+| Backup sem canal de alerta | D7 | estrutural |
 
 ---
 
@@ -103,7 +125,7 @@ De fora, use o domínio, como acima. ⚠️ `ssh contabo` limita conexões segui
 | C1 | **4.650 prompts, 4.350 com legenda** (os 300 sem legenda são de junho) | GET paginado de `generated_prompts` com `fields=production_date,caption` |
 | C2 | Por mês: jun 1.395 · jul 705 · ago 1.280 · **set 878 · out 392** (até 14/10). Setembro 43/dia, outubro 28/dia | mesma varredura |
 | C3 | **O caminho no ar é o export JSON do PF** (lote 08–14/10, códigos `c_<id>`, legenda do PB, inclui a 367), subido com `subir_manifesto.ts` do yesbot. O `montar_manifesto.py` **não** monta mais esse lote: fixa 8 páginas × 5 slots, exclui a 367 e o `valida()` dele exige CTA com verbo de ação — a doutrina proibida em 08/10 | manifesto 31 no Drive; `grep -n "def valida\|ACOES" ~/projects/yesbot/scripts/montar_manifesto.py` |
-| C4 | 🔴 **Trava de drift vermelha e pior:** o motor JS tem 47 ganchos e **0 CTA** (gancho + hashtags); o espelho Python (`scripts/colleague_import/captions.py`, parado desde 02/08) tem CTA de ação em todos ("Comenta tu historia", "Etiqueta…"), travado por teste próprio. A trava só compara gancho e hashtag, não vê isso | `cd scripts && python3 -m pytest __tests__/test_captions.py -q` → `1 failed` (`47 == 37`) |
+| C4 | ✅ **Apagado em 11/10:** o espelho Python (`scripts/colleague_import/captions.py`, com a doutrina proibida) e a trava de drift vermelha (`47 == 37`) saíram junto com a ferramenta de import do colega. A legenda só existe no motor JS | `git ls-files scripts/colleague_import` → vazio |
 | C5 | A divisão "por IA / pelo importador" não é mais mensurável: a reescrita de 08/10 trocou a legenda dos 3.845 não-`posted` — **incluindo os de setembro já publicados** (ver PB10), então a legenda do PB não bate com a que foi ao ar | — |
 
 ---
@@ -140,7 +162,7 @@ De fora, use o domínio, como acima. ⚠️ `ssh contabo` limita conexões segui
 |---|---|---|
 | R1 | `main` = `origin/main`; 1 worktree; sem branches locais além de `main` | `git rev-list --count origin/main..main` → `0`; `git worktree list` |
 | R3 | Suíte JS: 22 arquivos (`src/lib`, `src/shared`, `api`), **0 falhas** | `for t in src/lib/__tests__/*.test.js src/shared/__tests__/*.test.js api/__tests__/*.test.js; do node "$t" >/dev/null 2>&1 \|\| echo FAIL $t; done` |
-| R4 | Suíte Python: **56 passam, 1 falha** (a trava C4) | `python3 -m pytest scripts/__tests__ -q` (~70 s) |
+| R4 | Suíte Python: **9 passam, 0 falhas** (só `test_lead_report`; os testes do import do colega saíram com ele em 11/10) | `python3 -m pytest scripts/__tests__ -q` |
 | R5 | Working tree com `package.json`/`package-lock.json` alterados e `.claude/`, `.mcp.json` soltos — **não são de nenhuma feature**, ninguém commitou | `git status --short` |
 
 ---

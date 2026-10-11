@@ -83,7 +83,6 @@ Por isso nenhum `.json` foi para `archive/`, mesmo quando o `.md` do mesmo plano
 | `004-backfill-ops.json` · `004-scene-archetype-map.json` | `scripts/backfill-catalog.py` |
 | `006-image-*.draft.json` | `scripts/import-image-{scenes,outfits}.py`, `src/lib/__tests__/imageEngine.test.js` |
 | `008-image-scenes-rewrite.draft.json` | `scripts/update-image-scenes.py` |
-| `009-import-colega.draft.json` · `009-fix-*.json` | `scripts/import-colleague-prompts.py` |
 | `010-falas-fe-weuker.json` · `010-captions-rollback.json` · `010-datas-set-para-ago.json` | scripts do plano 010 |
 | `PF2-fix1-3-classification.json` + `.rollback.json` | `scripts/pf2-fix-scenario-selfie.mjs`, `scripts/pf2-guard-vehicle-spec.mjs` |
 | `PF3C-prod-fam-snapshot.json` | `scripts/seed-fam-staging.py` |
@@ -101,7 +100,7 @@ próximo. Entre um item e outro o contexto pode ser limpo — por isso cada item
 evidência que o sustenta, e não depende de nada que só exista na conversa.
 
 Estado: **fila de higiene encerrada em 07/09 — 6 resolvidos, 1 adiado.** Ordem executada:
-~~2~~ → ~~3~~ → ~~5~~ → ~~4~~ → ~~6~~ → ~~1~~ → **7 (adiado, com achado novo)**. O item 7 não era
+~~2~~ → ~~3~~ → ~~5~~ → ~~4~~ → ~~6~~ → ~~1~~ → **7 (adiado, com achado novo; resolvido por remoção em 11/10)**. O item 7 não era
 higiene: virou débito de produto da Fase 2, e a medição dele está escrita abaixo.
 
 ### 1. ✅ RESOLVIDO 07/09 — trava portada, branch e worktree apagados
@@ -185,7 +184,14 @@ verdade, tira-se do ignore e commita.
 
 Reconferir: `git ls-files .context | wc -l` → 12 · `sed -n '/unfilled/p' .context/agents/*.md`
 
-### 7. ⏸️ ADIADO 07/09 — trava de drift vermelha *(débito de produto, não higiene)*
+### 7. ✅ RESOLVIDO 11/10 — espelho Python apagado *(ciclo dos colegas encerrado)*
+
+O Alex encerrou o ciclo "melhorias dos colegas" em 11/10. A ferramenta de import do colega
+(`scripts/colleague_import/`, `import-colleague-prompts.py`, `patch-image-captions.py`, seus testes e
+os `009-*.json`) foi apagada: já tinha cumprido o papel em 02/08, e o espelho com a doutrina velha
+morreu com ela. A legenda agora só existe no motor JS. O histórico abaixo fica como registro.
+
+#### Histórico (07/09)
 
 `test_captions.py::test_espelho_dos_templates_bate_com_o_motor_js` → `assert 47 == 37`. Alex
 escolheu a opção (c), adiar. **Mas a medição de 07/09 mudou a premissa do item, e é isto que a
@@ -223,7 +229,7 @@ gerado daqui pra frente — registro já no PB só muda por PATCH.
 
 Reconferir: `cd scripts && python3 -m pytest __tests__/test_captions.py -q`
 
-Segue como débito da **Fase 2 (T4a)** do [`PLANO-LEAD-E-LEGENDA.md`](PLANO-LEAD-E-LEGENDA.md).
+~~Segue como débito da **Fase 2 (T4a)**~~ — resolvido por remoção em 11/10.
 
 ---
 
