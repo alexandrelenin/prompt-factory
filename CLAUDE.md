@@ -17,11 +17,11 @@
 |---|---|---|---|
 | **prod app** (Contabo) | `https://prompt-factory.readclarito.com/prompt-factory/` | `marv90lu59ix8894wbjzqaqe` | `6` |
 | **prod PB** (Contabo) | `https://prompt-factory-pb.readclarito.com` (`coollabsio/pocketbase:0.38.2`) | `liz97qc5hfu9gnvm12fk4qtd` | `5` |
-| ~~staging app/PB~~ (druska) | 🛑 **Não usamos mais staging** (Alex, 2026-10-11). Apps `nlcuerhphhsx5colix4qteam` / `s85n1n1l759rw79ochoq813f` são sobra: não validar nada neles, não tentar consertar | — | — |
+| ~~staging app/PB~~ (druska) | 🛑 **Aposentado em 22/10/2026**: apps `nlcuerhphhsx5colix4qteam` / `s85n1n1l759rw79ochoq813f` parados, auto-deploy desligado, regras do túnel e DNS (`staging-prompt-factory(-pb).readclarito.com`) removidos | — | — |
 
 - App serve sob base path **`/prompt-factory/`**. Container Express na porta 3050 (`Dockerfile` multi-stage: build Vite → Express servindo `public/`).
 - `readclarito.com` é Cloudflare-proxied: chamadas de script precisam de `User-Agent` (Python-urllib toma 1010).
-- **Domínios `*.institutosintonia.com.br` do app e do PB estão mortos (503)** desde a troca para `readclarito.com` (2026-06). Só o domínio mudou; prod nunca saiu do Contabo.
+- Os domínios antigos `prompt-factory.institutosintonia.com.br` e `pb.institutosintonia.com.br` (mortos desde a troca para `readclarito.com`, 2026-06) tiveram o DNS removido em 22/10/2026. Só o domínio mudou; prod nunca saiu do Contabo.
 - PB separado por ambiente. `VITE_PB_URL` é **build-time** (vira `ARG` no Dockerfile); `PB_URL`, `OPENCODE_GO_API_KEY`, `PB_REVIEWER_*` são runtime. `PB_REVIEWER_*` e `PB_API_*` apontam para o mesmo usuário de serviço `pf-api@pf.local` (admin; até 2026-10-11 o revisor apontava para um `@example.com` inexistente e o revisor IA/scripts de import falhavam no login). `PB_URL` do `.env` de prod é IP interno do container: de fora, use o domínio.
 - **API de leitura** para os agentes: `https://prompt-factory.readclarito.com/api/v1` (contrato em **`docs/API.md`**). Chaves geradas na tela **Chaves de API** (`/api-keys`, coleção `api_keys`, só o hash). O servidor lê com o usuário de serviço `PB_API_EMAIL`/`PB_API_PASSWORD` (runtime). O JSON-legenda vive em `src/shared/manifest.js`, compartilhado com o botão da Fila.
 
@@ -31,7 +31,8 @@ Regras gerais do Coolify (push-OU-API, checar gatilho no banco, token, domínios
 
 > **Sem staging (Alex, 2026-10-11).** Fluxo: testar local → push em `main` → deploy de prod. Precisa testar num servidor? Sobe na druska só para o teste e **derruba depois** (a druska é máquina de testes, ver `~/projects/CLAUDE.md`). Não tente validar no staging antigo.
 
-- **Prod: push em `main` deploya** (webhook do repo → `https://coolify.readclarito.com/webhooks/source/github/events/manual`, com o `manual_webhook_secret_github` do app; mesmo modelo do solange-site). Confira na fila: `is_webhook=t`.
+- **Prod: push em `main` deploya** (webhook do repo → `https://coolify.readclarito.com/webhooks/source/github/events/manual`, com o `manual_webhook_secret_github` do app; mesmo modelo do solange-site). Confira na fila: `is_webhook=t`. Ligado em 22/10/2026 (hook `701527197`).
+- O secret fica **criptografado** no banco do Coolify (`eyJpdiI6…`): para recriar o hook, use o valor decifrado (`docker exec coolify php artisan tinker --execute='echo App\Models\Application::find(6)->manual_webhook_secret_github;'`). Com o ciphertext, o Coolify responde `No matching application or invalid signature`.
 - **Não chame a API de deploy depois de um push.** Push OU API, nunca os dois no mesmo ciclo no mesmo app: dois deploys concorrentes colidem na troca de container e deixam o app em 503 (15/07 e 20/07). Build falhou? Pushe de novo (`--allow-empty`), não use a API.
 - API só para redeployar **sem push novo** (ex.: mudou env var), e só com a fila parada. Desde a 4.4.7 (22/10/2026) o deploy é **POST**: GET em `/deploy` devolve `post_required` e não deploya.
 - Não há mais `release.yml`: tag `v*` não deploya nada.
@@ -51,11 +52,11 @@ ssh contabo "docker ps | grep marv90lu59ix8894wbjzqaqe"   # 1 container; app →
 
 ### TODO-DEPLOY-01: dev (local) → prod, aposentando o druska
 
-Decisão do Alex (2026-09-25), **não implementada**: parar de usar o druska como staging; fluxo passa a ser dev local → push em `main` → deploy em prod. Plano completo e checklist: **`.planning/todos/pending/deploy-01-push-main-prod.md`**. Resumo:
+Decisão do Alex (2026-09-25), **§1–§3 feitos em 22/10/2026**: parar de usar o druska como staging; fluxo passa a ser dev local → push em `main` → deploy em prod. Plano completo e checklist: **`.planning/todos/pending/deploy-01-push-main-prod.md`**. Resumo:
 
-1. **Gatilho da prod**: ✅ decidido em 22/10/2026: **webhook do repo** para o Coolify do Contabo (modelo do solange-site). Ligar faz parte da virada.
+1. **Gatilho da prod**: ✅ 22/10/2026: **webhook do repo** para o Coolify do Contabo (modelo do solange-site), ligado e testado.
 2. **`release.yml`**: ✅ removido junto (com o webhook, tag `v*` viraria segundo deploy).
-3. **Aposentar o staging do druska** (`nlcuerhphhsx5colix4qteam` + PB `s85n1n1l759rw79ochoq813f`): desligar primeiro o gatilho (GitHub App/auto-deploy), depois parar os apps, tirar as regras do túnel e o DNS.
+3. **Aposentar o staging do druska**: ✅ 22/10/2026: auto-deploy desligado, apps parados, regras do túnel e DNS removidos, hook antigo do repo (druska) apagado.
 4. **Dev local contra qual PB: DECISÃO PENDENTE** (PB local com seed vs. PB de prod).
 5. **Tirar os crons do druska** (backup, off-site, refresh-style-guide). Estão falhando:
    - backup/off-site desde 2026-08-29: a senha do superuser de prod mudou em 2026-08-28 14:24Z e `~/.secrets/pb-promptfactory-superuser` do druska ficou com a antiga;

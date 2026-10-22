@@ -12,6 +12,8 @@ priority: high
 
 **22/10/2026:** §1 = **(a) webhook do repo** (o solange-site já usa esse modelo; o app tem `manual_webhook_secret_github`). §2 = `release.yml` **apagado** (o GET dele também já estava morto: o Coolify 4.4.7 exige POST). Roteiro da virada em `~/projects/RUNBOOK-deploy-direto-prod.md`.
 
+**Executado em 22/10/2026:** webhook ligado (hook `701527197`), primeiro deploy por push `85e6126` com `is_webhook=t`. §3 feito: auto-deploy dos apps 11/12 desligado no druska, apps parados, regras do túnel e DNS de `staging-prompt-factory(-pb).readclarito.com`, `prompt-factory.institutosintonia.com.br` e `pb.institutosintonia.com.br` removidos. Seguem abertos §4–§7.
+
 **Decisão (Alex, 2026-09-25):** parar de usar o druska como staging. O fluxo passa a ser
 **dev local → push em `main` → deploy em prod (Contabo)**. O app não é sensível a ponto de exigir
 staging→prod.
