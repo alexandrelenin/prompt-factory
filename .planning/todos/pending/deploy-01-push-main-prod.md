@@ -10,6 +10,8 @@ priority: high
 
 **Status:** aberto, **não implementado**. Plano para uma sessão dedicada.
 
+**22/10/2026:** §1 = **(a) webhook do repo** (o solange-site já usa esse modelo; o app tem `manual_webhook_secret_github`). §2 = `release.yml` **apagado** (o GET dele também já estava morto: o Coolify 4.4.7 exige POST). Roteiro da virada em `~/projects/RUNBOOK-deploy-direto-prod.md`.
+
 **Decisão (Alex, 2026-09-25):** parar de usar o druska como staging. O fluxo passa a ser
 **dev local → push em `main` → deploy em prod (Contabo)**. O app não é sensível a ponto de exigir
 staging→prod.

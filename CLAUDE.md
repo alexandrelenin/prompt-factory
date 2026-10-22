@@ -31,14 +31,14 @@ Regras gerais do Coolify (push-OU-API, checar gatilho no banco, token, domínios
 
 > **Sem staging (Alex, 2026-10-11).** Fluxo: testar local → push em `main` → deploy de prod. Precisa testar num servidor? Sobe na druska só para o teste e **derruba depois** (a druska é máquina de testes, ver `~/projects/CLAUDE.md`). Não tente validar no staging antigo.
 
-- **Prod: manual, pela API ou UI do Coolify do Contabo.** Sobe o **`main` HEAD do momento** (pushe antes). Nenhum webhook chega na prod (todos `is_api=t`).
-- **Sobra do staging:** o push em `main` ainda dispara (GitHub App) um deploy do app antigo na druska. É inofensivo e não atrapalha a prod; desligar faz parte do TODO-DEPLOY-01.
-- **Push OU API, nunca os dois no mesmo ciclo no mesmo app.** Dois deploys concorrentes colidem na troca de container e deixam o app em 503 (15/07 e 20/07).
-- **Tag `v*`:** `.github/workflows/release.yml` chama a API de deploy da prod em todo push de tag `v*` (se os secrets `COOLIFY_CONTABO_*` existirem). Não empurre tag sem conferir.
+- **Prod: push em `main` deploya** (webhook do repo → `https://coolify.readclarito.com/webhooks/source/github/events/manual`, com o `manual_webhook_secret_github` do app; mesmo modelo do solange-site). Confira na fila: `is_webhook=t`.
+- **Não chame a API de deploy depois de um push.** Push OU API, nunca os dois no mesmo ciclo no mesmo app: dois deploys concorrentes colidem na troca de container e deixam o app em 503 (15/07 e 20/07). Build falhou? Pushe de novo (`--allow-empty`), não use a API.
+- API só para redeployar **sem push novo** (ex.: mudou env var), e só com a fila parada. Desde a 4.4.7 (22/10/2026) o deploy é **POST**: GET em `/deploy` devolve `post_required` e não deploya.
+- Não há mais `release.yml`: tag `v*` não deploya nada.
 
 ```bash
-# deploy de PROD (só com aprovação do Alex; pushe o main antes)
-curl -A pf/1.0 -H "Authorization: Bearer $(head -1 ~/.secrets/coolify-contabo.token)" \
+# redeploy SEM push novo (só com aprovação do Alex)
+curl -X POST -A pf/1.0 -H "Authorization: Bearer $(head -1 ~/.secrets/coolify-contabo.token)" \
   "https://coolify.readclarito.com/api/v1/deploy?uuid=marv90lu59ix8894wbjzqaqe"
 # fila da prod (id '6') e saúde
 ssh contabo "docker exec coolify-db psql -U coolify -tAc \"SELECT is_webhook,is_api,substring(commit,1,8),status,created_at FROM application_deployment_queues WHERE application_id='6' ORDER BY created_at DESC LIMIT 5\""
@@ -53,8 +53,8 @@ ssh contabo "docker ps | grep marv90lu59ix8894wbjzqaqe"   # 1 container; app →
 
 Decisão do Alex (2026-09-25), **não implementada**: parar de usar o druska como staging; fluxo passa a ser dev local → push em `main` → deploy em prod. Plano completo e checklist: **`.planning/todos/pending/deploy-01-push-main-prod.md`**. Resumo:
 
-1. **Gatilho da prod**: (a) GitHub App/webhook do Coolify do Contabo no app `marv90lu59ix8894wbjzqaqe`; ou (b) GitHub Action no push de `main` chamando a API do Contabo.
-2. **`release.yml`**: hoje tag `v*` = deploy de prod. Reaproveitar como (b) ou apagar. Secrets `COOLIFY_CONTABO_*` em estado desconhecido.
+1. **Gatilho da prod**: ✅ decidido em 22/10/2026: **webhook do repo** para o Coolify do Contabo (modelo do solange-site). Ligar faz parte da virada.
+2. **`release.yml`**: ✅ removido junto (com o webhook, tag `v*` viraria segundo deploy).
 3. **Aposentar o staging do druska** (`nlcuerhphhsx5colix4qteam` + PB `s85n1n1l759rw79ochoq813f`): desligar primeiro o gatilho (GitHub App/auto-deploy), depois parar os apps, tirar as regras do túnel e o DNS.
 4. **Dev local contra qual PB: DECISÃO PENDENTE** (PB local com seed vs. PB de prod).
 5. **Tirar os crons do druska** (backup, off-site, refresh-style-guide). Estão falhando:
