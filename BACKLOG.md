@@ -2,6 +2,14 @@
 
 Technical debt and deferred items tracked here for future milestones.
 
+## Plano de melhorias — Veo/Flow (22/10/2026)
+
+O inventário de problemas, a reconciliação das pendências antigas e o plano priorizado estão em
+[`docs/plans/AUDITORIA-E-PLANO-VEO-FLOW-2026-10-22.md`](docs/plans/AUDITORIA-E-PLANO-VEO-FLOW-2026-10-22.md).
+São **propostas ainda não implementadas**, organizadas em 32 tarefas, com dependências e critérios de aceite.
+Primeiro ciclo recomendado: ambiente local, permissões, integridade do salvamento/exportação, status da fila e datas.
+O estado operacional continua em [`docs/ESTADO.md`](docs/ESTADO.md).
+
 ## B-04 — Off-Host Backup Transfer (OPS-03)
 
 **Status:** ✅ Feito em 2026-09-25 (desenho diferente do planejado aqui)

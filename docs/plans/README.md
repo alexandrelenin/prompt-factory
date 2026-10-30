@@ -14,6 +14,13 @@ correção — sai de circulação. *(Decisão do Alex, 21/08.)*
 
 ## Vivo
 
+### Proposta de evolução para Veo/Flow — 22/10/2026
+
+[`AUDITORIA-E-PLANO-VEO-FLOW-2026-10-22.md`](AUDITORIA-E-PLANO-VEO-FLOW-2026-10-22.md)
+reúne análise do código e da interface, defeitos reproduzidos localmente, pendências reconciliadas
+e 32 tarefas em seis fases, com critérios de aceite. **É uma proposta, não uma entrega executada.**
+O estado de servidores e dados de produção não foi remensurado; a referência operacional segue sendo `../ESTADO.md`.
+
 ### Topo — comece por aqui
 
 | Arquivo | O que é |
