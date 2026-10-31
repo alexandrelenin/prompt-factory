@@ -2,6 +2,13 @@
 
 Data: 22/10/2026. Base analisada: commit `949c1b4`, com as alterações locais preexistentes em `package.json`/`package-lock.json`. **Proposta de trabalho, ainda não implementada.** O estado operacional continua em [`docs/ESTADO.md`](../ESTADO.md).
 
+> **Atualização 30/10 (reverificação T00, só leitura):** o TODO-DEPLOY-01 foi executado em 21–22/10 —
+> **T32 aposentado** (webhook de push em `main` ligado; `release.yml` removido; staging da druska
+> com os dois apps `exited`). A base do plano segue válida: os commits de deploy (`85e6126d`,
+> `c3eb606`) não tocaram `src/` nem `api/`. Defeito novo anotado como **A07**: o `/api/health`
+> reporta `provider.ok:true` sem validar a chave do provider — o verde falso que encobriu a
+> expiração da chave OpenCode e a parada de geração desde 21/10. Detalhes em `docs/ESTADO.md` (30/10).
+
 ## 1. Diagnóstico e direção recomendada
 
 O projeto já oferece uma base aproveitável: catálogos de personagens, cenários, roupas e falas; regras de compatibilidade; geração individual e em lote; legendas; fila; calendário; exportação; usuários; API de leitura. React, Express e PocketBase são suficientes para a próxima etapa. Não recomendo uma reescrita.
@@ -70,6 +77,7 @@ Prioridades: **P0** = corrigir antes de ampliar uso/automação; **P1** = confia
 | A04 | P1 | `npm audit` encontrou dependências sinalizadas na raiz e na API; o Docker da API executa `npm install` sem copiar seu lockfile | Triar alcance de cada advisory; atualizar dependências em mudanças pequenas; copiar os dois lockfiles e usar `npm ci`; separar ferramentas locais de dependências do produto |
 | A05 | P1 | `vite.config.js` não configura proxy; o router fixa `/prompt-factory`; diversas telas só reconhecem hostname `localhost` e o revisor usa `/api` diretamente | Padronizar URL/base do app e um cliente HTTP; proxy `/api` no Vite; suportar localhost e 127.0.0.1; README com porta e caminho corretos |
 | A06 | P2 | Rotas administrativas têm links ocultados no menu, mas [`src/App.jsx`](../../src/App.jsx) só aplica `RequireAuth` global | Adicionar guarda de papel nas rotas e página de acesso negado; manter autorização efetiva na API/PB |
+| A07 | P1 | *(30/10)* O `/api/health` reporta `provider.ok:true` sem autenticar a chave: com a chave OpenCode expirada (`api_key_expired`, confirmada de dentro do container), o health seguiu verde por 9 dias enquanto a geração parava | Validar a chave no healthcheck (chamada real autenticada ou `GET /usage`); expor a falha no painel |
 
 O alerta crítico da API envolve `proxy-addr`; a condição publicada depende de configuração específica de confiança em proxies. Não identifiquei essa configuração no `server.js`, portanto o alerta **não demonstra exploração neste aplicativo**. A versão deve ser corrigida e a configuração do proxy validada. Referências: [advisory de proxy-addr](https://github.com/advisories/GHSA-jqcg-44mw-7w3h), [advisory de form-data](https://github.com/advisories/GHSA-hmw2-7cc7-3qxx). Não aplicar `npm audit fix --force` indiscriminadamente: o audit sugere mudanças maiores em parte da árvore da raiz.
 
@@ -116,7 +124,7 @@ O [`BACKLOG.md`](../../BACKLOG.md) contém apenas o B-04, já concluído. Portan
 | Registro anterior | Situação verificável nesta análise | Tratamento proposto |
 |---|---|---|
 | B-04, backup off-site | Marcado concluído e com runbook/scripts existentes; execução remota não reconferida | Manter concluído; não refazer |
-| TODO-DEPLOY-01 | Continua pendente no arquivo próprio; workflow ainda dispara por tag `v*` | Fase 1: ambiente local e CI; configuração externa em entrega operacional posterior |
+| TODO-DEPLOY-01 | ✅ **Executado em 21–22/10** (`85e6126d`/`c3eb606`): webhook de push em `main`, `release.yml` removido, staging aposentado (apps exited na druska) | Aposentar; sobras (crons da druska, alerta de backup) seguem no CLAUDE.md/TODO restante |
 | Antigo staging, túnel e DNS | Encerramento operacional registrado em 11/10, mas sobras também registradas; README ainda apresenta staging como fluxo normal | Atualizar docs com estado já decidido; conferir e limpar recursos em tarefa própria |
 | `001-tag-gating-prod` | Arquivo existe, mas `CLAUDE.md` o declara superado pela direção local → prod | Não implantar fluxo concorrente de tags; reconciliar índice |
 | PF8, style-guide/revisor | `provider_id` sem efeito e revisão incompleta continuam no código; premissas antigas sobre provider e CTA envelheceram | Substituir execução literal por G05–G09; não restaurar cron aposentado nem CTA antigo |
@@ -313,7 +321,7 @@ Estimativas em dias úteis de engenharia para uma pessoa familiarizada com o rep
 - [ ] **T29** Implementar retorno idempotente de agendamento/publicação do yesbot com chave de serviço de escopo restrito; evento externo separado de status manual.
 - [ ] **T30** Testar manifestos vídeo/foto no consumidor, códigos/nomes de arquivo, horário/fuso e reenvio; geração de legenda com uma única versão persistida.
 - [ ] **T31** Painel de qualidade: tempo por lote, persistência, mídia utilizável, tentativas e custo conhecido; métricas editoriais entram por código quando a fonte for validada.
-- [ ] **T32** Entrega operacional: alinhar gatilho de deploy, retirar sobras do staging e completar alerta/heartbeat de backup. Somente após revisão do resultado local e autorização específica para operações externas.
+- [x] **T32** ✅ **Feito em 21–22/10 (fora deste plano):** webhook de push em `main` ligado e testado, `release.yml` removido, staging da druska aposentado (apps exited, túnel e DNS). Resta apenas o alerta/heartbeat de backup.
 
 **Aceite:** prompt, arquivo e evento de publicação podem ser rastreados pelo mesmo identificador; callback repetido não duplica estado; imagens passam no contrato do yesbot; métricas apresentam fonte, período e itens sem correspondência.
 
