@@ -24,8 +24,12 @@ da druska (D8) — valem os fatos de 11/10 até nova conferência.
 PB (outubro = 3 lotes, 01–21, 28/dia × 6 páginas). Causa: **chave do OpenCode expirada** —
 `api_key_expired` confirmado usando a chave do próprio container de prod; a de
 `~/.secrets/opencode-zen.key` também está morta. O `/api/health` diz `provider.ok:true` sem validar
-a chave (verde falso — defeito novo, ver G2). O yesbot tem **58 `staged` até 03/11**. Renovar a
-chave no Console OpenCode e atualizar prod + secrets é pré-requisito de qualquer lote novo.
+a chave (verde falso — defeito novo, ver G2). O yesbot tem **58 `staged` até 03/11**.
+✅ **Resolvido em 31/10:** chave renovada e aplicada à prod (env no Coolify + redeploy API; hash
+do container confere com o local). **Lote 04–10/11 gerado pelo BulkGenerator**: 161 prompts =
+23/dia × 7 (254, 258, 277, 279 a 5/dia + 367 a 3/dia), todos `generated`, 0 sem legenda, owner
+`pf-api@pf.local`. A fila nova cobre até 10/11. | GET `generated_prompts` com filtro
+`production_date>="2026-11-04"` → `161`
 
 - **Deploy mudou de mão (21–22/10, TODO-DEPLOY-01 §1–§3 executado):** push em `main` deploya a prod
   via webhook (ver CLAUDE.md §Deploy); `release.yml` apagado; staging da druska com os dois apps
@@ -180,7 +184,7 @@ De fora, use o domínio, como acima. ⚠️ `ssh contabo` limita conexões segui
 | # | Fato (11/10) | Como reconferir |
 |---|---|---|
 | G1 | **Provider: OpenCode Go, modelo `minimax-m3`**, `generation_type=all`, sem fallback | `curl -s -A pf/1.0 https://prompt-factory.readclarito.com/api/health` (o caminho é `/api/health`, não `/prompt-factory/api/health`) |
-| G2 | **(30/10)** 🔴 **Chave expirada** (`api_key_expired`) **no container de prod e em `~/.secrets/opencode-zen.key`** — geração quebrada desde 21/10. Renovar no Console OpenCode e atualizar o env runtime da prod + o arquivo local. O `/api/health` retorna `provider.ok:true` **sem validar a chave** (verde falso — defeito A07 do plano 22/10) | `ssh contabo "docker exec <container> node -e 'fetch(\"https://opencode.ai/zen/go/v1/usage\",{headers:{Authorization:\"Bearer \"+process.env.OPENCODE_GO_API_KEY}}).then(r=>r.text()).then(console.log)'"` → `api_key_expired` |
+| G2 | **(30/10)** 🔴 **Chave expirada** (`api_key_expired`) **no container de prod e em `~/.secrets/opencode-zen.key`** — geração quebrada desde 21/10. O `/api/health` retorna `provider.ok:true` **sem validar a chave** (verde falso — defeito A07 do plano 22/10). **(31/10) ✅ Renovada:** nova chave aplicada ao env do Coolify + `~/.secrets/opencode-zen.key` e redeploy por API; cota mensal 7%, semanal 4% | `curl -s -H "Authorization: Bearer $(head -1 ~/.secrets/opencode-zen.key)" https://opencode.ai/zen/go/v1/usage` → `status: ok` |
 | G3 | `minimax-m3` emite `<think>`; desde `bd38bf5` (28/09) o servidor tira o `<think>` antes do `JSON.parse`. A lista antiga de "modelos que quebram" está velha para esse modelo | `git show bd38bf5 --stat` |
 | G5 | Spec de vídeo campeã segue (`OUT OF FRAME`, sem `ONE arm`) | GET `technical_specs` "Standard Veo3 Selfie" |
 | G6b | ✅ **08/10: fala e legenda SEM PEDIDO DE AÇÃO** (decisão do Alex). `ai_prompts/speeches` (`wsgob7wdmjii9an`) tem `PROHIBIDO PEDIR ACCIONES`; legenda = gancho + hashtags | GET `ai_prompts/records/wsgob7wdmjii9an` |
