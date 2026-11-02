@@ -9,6 +9,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import { createV1Router } from './v1/router.js'
 import { createPb } from './v1/pb.js'
+import { createProviderWatch, createTelegramNotify } from './lib/providerWatch.js'
 
 config()
 
@@ -1547,11 +1548,23 @@ app.post('/api/review-pending', requireAuth, async (req, res) => {
   }
 })
 
+// A07: vigia que autentica a chave do provider (ao subir e a cada 6h) e avisa no Telegram
+// quando ela é recusada. Regras em api/lib/providerWatch.js.
+const PROVIDER_WATCH_INTERVAL = 6 * 60 * 60 * 1000
+const providerWatch = createProviderWatch({
+  getProvider: () => getActiveProvider('captions'),
+  notify: createTelegramNotify({ token: process.env.TELEGRAM_BOT_TOKEN, chatId: process.env.TELEGRAM_CHAT_ID }),
+})
+providerWatch.check()
+setInterval(() => providerWatch.check(), PROVIDER_WATCH_INTERVAL).unref()
+
 // Health check
 // O 'model' daqui era a string literal 'gpt-4o-mini', que continuava sendo devolvida
 // mesmo com outro provider ativo — e fazia parecer que o app estava na OpenAI quando não
 // estava. Agora reporta o provider REAL. Nunca lança: `status` segue 'ok' para o
 // healthcheck do container mesmo com o provider quebrado; quem diz isso é `provider.ok`.
+// `provider.ok` só confere a configuração; `key` diz se a chave autentica (última checagem
+// do vigia). Com a chave recusada, `provider.ok` vira false — antes ficava verde (A07).
 app.get('/api/health', async (req, res) => {
   let provider = { ok: false, error: null, model: null, base_url: null, name: null, fallback: null }
   try {
@@ -1567,7 +1580,12 @@ app.get('/api/health', async (req, res) => {
   } catch (err) {
     provider.error = err.message
   }
-  res.json({ status: 'ok', model: provider.model, provider })
+  const key = providerWatch.state()
+  if (provider.ok && key.status === 'auth_failed') {
+    provider.ok = false
+    provider.error = `chave recusada pelo provider (${key.error})`
+  }
+  res.json({ status: 'ok', model: provider.model, provider, key })
 })
 
 // API v1 de leitura para os agentes (plano 011; contrato em docs/API.md; chaves na tela /api-keys).

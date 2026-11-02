@@ -3,10 +3,14 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Globe, User, MapPin, MessageSquare,
   Shirt, Settings, Wand2, Zap, History, Calendar,
-  Menu, X, Factory, Play, LogOut, Clock, Bot, Cpu, FileOutput, ShieldCheck, Image, UserCog, Users, KeyRound
+  Menu, X, Factory, Play, LogOut, Clock, Bot, Cpu, FileOutput, ShieldCheck, Image, UserCog, Users, KeyRound, AlertTriangle
 } from 'lucide-react'
 import pb from '../lib/pb'
+import { providerKeyAlert } from '../lib/providerKeyAlert'
 import ErrorBoundary from './ErrorBoundary'
+
+const API_URL = window.location.hostname === 'localhost' ? 'http://localhost:3050' : window.location.origin
+const HEALTH_POLL_MS = 10 * 60 * 1000
 
 const navItems = [
   { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
@@ -40,6 +44,19 @@ export default function Layout() {
   useEffect(() => {
     const unsub = pb.authStore.onChange(() => setAuthTick(t => t + 1))
     return () => unsub()
+  }, [])
+  // A07: faixa vermelha quando o servidor diz que a chave do provider de IA foi recusada.
+  // Falha ao buscar o health não mostra nada (não confundir rede instável com chave vencida).
+  const [keyAlert, setKeyAlert] = useState(null)
+  useEffect(() => {
+    let alive = true
+    const load = () => fetch(`${API_URL}/api/health`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(h => { if (alive) setKeyAlert(providerKeyAlert(h)) })
+      .catch(() => {})
+    load()
+    const id = setInterval(load, HEALTH_POLL_MS)
+    return () => { alive = false; clearInterval(id) }
   }, [])
   const navigate = useNavigate()
   const userEmail = pb.authStore.record?.email || ''
@@ -120,6 +137,12 @@ export default function Layout() {
             <Menu className="w-6 h-6" />
           </button>
         </header>
+        {keyAlert && (
+          <div role="alert" className="flex items-center gap-2 bg-red-900/60 border-b border-red-700 px-6 py-3 text-sm text-red-100">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-red-300" />
+            <span>{keyAlert}</span>
+          </div>
+        )}
         <div className="p-6">
           <ErrorBoundary>
             <Outlet />

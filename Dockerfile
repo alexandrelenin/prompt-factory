@@ -17,6 +17,8 @@ WORKDIR /app
 COPY api/package.json ./
 RUN npm install --omit=dev --no-audit --no-fund
 COPY api/server.js ./
+# Vigia da chave do provider (A07)
+COPY api/lib ./lib
 # API v1 (plano 011): /app/v1 importa '../../src/shared/x.js' → /src/shared
 COPY api/v1 ./v1
 COPY src/shared /src/shared
