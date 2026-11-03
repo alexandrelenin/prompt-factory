@@ -75,7 +75,6 @@ vai ao ar só com número de antes e depois (comentário ou lead por post).
 | Queda de comentários × legenda sem "Comenta" (o padrão do colega era "Comenta AMÉN") — **sem régua desde 27/10** (log de comentários parou com a automação da Meta) | L11, G6b | **decisão do Alex**; achar outra medida antes |
 | 280 desligada no yesbot (fazia 206 comentários/post) | L9, G9 | decisão do Alex |
 | `status` dos prompts no PB não vira `posted`; lote de novembro nem passou pela Fila | PB10 | débito |
-| `/api/health` verde com a chave expirada (custou 9 dias de geração) | G2, A07 | **candidato a primeiro item** |
 | Legenda nova idêntica a post já publicado (4 de 161 em novembro) | C6 | débito, fora do plano Veo/Flow |
 | `montar_manifesto.py` do yesbot exige a doutrina velha | C3 | outro repo (yesbot) |
 | Revisor IA sem teste ponta a ponta pela tela; não rodou no lote de novembro | A6 | conferir |
@@ -174,7 +173,7 @@ De fora, use o domínio, como acima. ⚠️ `ssh contabo` limita conexões segui
 | # | Fato (11/10) | Como reconferir |
 |---|---|---|
 | D1 | **(01/11)** **Prod é webhook de push em `main`**. Em 31/10 (UTC): `5194dd7` webhook 00:46–00:47 · mesma revisão por **API** 03:26–03:27 (env da chave nova) · `6a9039a` webhook 03:56 · `5503425` webhook 16:50. **Nenhuma sobreposição** (o `updated_at` 03:26:59 do primeiro é só registro tardio; o último log dele é 00:47:54). Commit só de docs também redeploya | `ssh contabo "docker exec coolify-db psql -U coolify -tAc \"SELECT is_webhook,is_api,substring(commit,1,8),status,created_at FROM application_deployment_queues WHERE application_id='6' ORDER BY created_at DESC LIMIT 5\""` |
-| D2 | **(01/11)** Prod roda `5503425` = HEAD da `origin/main`; 1 container, app 200 | `ssh contabo "docker ps \| grep marv90lu59ix8894wbjzqaqe"` |
+| D2 | **(02/11)** Prod roda `2a8aa8a` (A07, webhook, `finished`); 1 container, app 200 | `ssh contabo "docker ps \| grep marv90lu59ix8894wbjzqaqe"` |
 | D3 | **(30/10)** Sem staging, **executado em 21–22/10**: apps `nlcuerhphhsx5colix4qteam`/`s85n1n1l759rw79ochoq813f` **exited** na druska e nenhum container de staging de pé; túnel/DNS removidos conforme CLAUDE.md TODO-DEPLOY-01 §3 (não refeito aqui) | `ssh druska-ts "docker ps -a --format '{{.Names}} {{.Status}}' \| grep -iE 'nlcuer\|s85n1\|prompt' \|\| echo nenhum"` |
 | D4 | 🚨 Nunca push + API no **mesmo app** no mesmo ciclo | `~/projects/CLAUDE.md` |
 | D5 | **(30/10)** Prod app 200 · prod PB 200 | `curl -s -A pf/1.0 -o /dev/null -w '%{http_code}' https://prompt-factory.readclarito.com/prompt-factory/` e `https://prompt-factory-pb.readclarito.com/api/health` |
@@ -200,7 +199,7 @@ De fora, use o domínio, como acima. ⚠️ `ssh contabo` limita conexões segui
 | # | Fato (11/10) | Como reconferir |
 |---|---|---|
 | G1 | **Provider: OpenCode Go, modelo `minimax-m3`**, `generation_type=all`, sem fallback | `curl -s -A pf/1.0 https://prompt-factory.readclarito.com/api/health` (o caminho é `/api/health`, não `/prompt-factory/api/health`) |
-| G2 | **(30/10)** 🔴 **Chave expirada** (`api_key_expired`) **no container de prod e em `~/.secrets/opencode-zen.key`** — geração quebrada desde 21/10. O `/api/health` retorna `provider.ok:true` **sem validar a chave** (verde falso — defeito A07 do plano 22/10). **(31/10) ✅ Renovada:** nova chave aplicada ao env do Coolify + `~/.secrets/opencode-zen.key` e redeploy por API; cota mensal 7%, semanal 4% | `curl -s -H "Authorization: Bearer $(head -1 ~/.secrets/opencode-zen.key)" https://opencode.ai/zen/go/v1/usage` → `status: ok` |
+| G2 | **(30/10)** 🔴 **Chave expirada** (`api_key_expired`) **no container de prod e em `~/.secrets/opencode-zen.key`** — geração quebrada desde 21/10. O `/api/health` retorna `provider.ok:true` **sem validar a chave** (verde falso — defeito A07 do plano 22/10). **(31/10) ✅ Renovada:** nova chave aplicada ao env do Coolify + `~/.secrets/opencode-zen.key` e redeploy por API; cota mensal 7%, semanal 4% **(02/11) ✅ A07 no ar (`2a8aa8a`):** o servidor autentica a chave com `GET <base_url>/models` ao subir e a cada 6h; chave recusada (401/403) → aviso no Telegram (bot do yesbot; lembrete a cada 24h, ✅ quando volta) e faixa vermelha no app. O `/api/health` ganhou `key` e o `provider.ok` vira false com a chave recusada | `curl -s -A pf/1.0 https://prompt-factory.readclarito.com/api/health` → `key.status:"ok"` e `checked_at` recente; `curl -s -H "Authorization: Bearer $(head -1 ~/.secrets/opencode-zen.key)" https://opencode.ai/zen/go/v1/usage` → `status: ok` |
 | G3 | `minimax-m3` emite `<think>`; desde `bd38bf5` (28/09) o servidor tira o `<think>` antes do `JSON.parse`. A lista antiga de "modelos que quebram" está velha para esse modelo | `git show bd38bf5 --stat` |
 | G5 | Spec de vídeo campeã segue (`OUT OF FRAME`, sem `ONE arm`) | GET `technical_specs` "Standard Veo3 Selfie" |
 | G6b | ✅ **08/10: fala e legenda SEM PEDIDO DE AÇÃO** (decisão do Alex). `ai_prompts/speeches` (`wsgob7wdmjii9an`) tem `PROHIBIDO PEDIR ACCIONES`; legenda = gancho + hashtags | GET `ai_prompts/records/wsgob7wdmjii9an` |
