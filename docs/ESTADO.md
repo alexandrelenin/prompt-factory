@@ -10,6 +10,8 @@
 > semanas é suspeito, não verdade.
 >
 > Padrão copiado de `~/projects/yesbot/docs/ESTADO.md`, que é o que está funcionando.
+>
+> **Pendências não ficam aqui:** a lista única é o [`BACKLOG.md`](BACKLOG.md).
 
 **Última verificação completa: 2026-10-30** (a anterior foi 11/10) — banco do yesbot em produção,
 PocketBase de produção, Coolify do Contabo, druska (só staging) e o repo. Só leitura. **Não refeita
@@ -20,6 +22,11 @@ PB, deploys de 31/10, backup (D7) e crons da druska (D8), cruzando com a sessão
 ---
 
 ## ▶ Onde estamos (01/11)
+
+**(07/11, 20:53)** Fila do yesbot: 05–07/11 `published` (23/dia), 08–10/11 `staged` (23/dia, todos
+`c_`), último post 10/11 20:16. **PB: 0 prompts com `production_date>="2026-11-11"`**: o lote de 11/11
+em diante ainda não foi gerado (o Alex gera em 08 ou 09/11). Chave do provider `key.status:"ok"`. |
+mesmas consultas abaixo, com `scheduled_time>='2026-11-05'` e `curl -s -A pf/1.0 https://prompt-factory.readclarito.com/api/health`
 
 ✅ **Fila do yesbot coberta até 10/11.** O lote de novembro já está no yesbot: **161 `staged` de
 04 a 10/11, 23/dia, todos com código `c_`** (antes: 43 `staged` até 03/11). A cadência sobe de
@@ -67,20 +74,8 @@ O ciclo começou em 31/07 para trazer as melhorias dos colegas: os 2.000 prompts
 009), as falas de fé do Weuker e o padrão de legenda (010), os gestos das imagens. Tudo entrou no PB
 em 02/08. A ferramenta de import foi apagada em 11/10 (recuperável pelo git: `git show 0f68f8d:scripts/colleague_import/`).
 
-**Parqueado — nada disto está em andamento.** Não comece nenhum sem o Alex escolher; mudança no que
-vai ao ar só com número de antes e depois (comentário ou lead por post).
-
-| Item | Ref. | Natureza |
-|---|---|---|
-| Queda de comentários × legenda sem "Comenta" (o padrão do colega era "Comenta AMÉN") — **sem régua desde 27/10** (log de comentários parou com a automação da Meta) | L11, G6b | **decisão do Alex**; achar outra medida antes |
-| 280 desligada no yesbot (fazia 206 comentários/post) | L9, G9 | decisão do Alex |
-| `status` dos prompts no PB não vira `posted`; lote de novembro nem passou pela Fila | PB10 | débito |
-| Legenda nova idêntica a post já publicado (4 de 161 em novembro) | C6 | débito, fora do plano Veo/Flow |
-| `montar_manifesto.py` do yesbot exige a doutrina velha | C3 | outro repo (yesbot) |
-| Revisor IA sem teste ponta a ponta pela tela; não rodou no lote de novembro | A6 | conferir |
-| yesbot puxar legenda pela API | A2, PB9 | estrutural |
-| Higienização sem automação | H3 | estrutural |
-| Backup sem canal de alerta | D7 | estrutural |
+**O que ficou pendente deste ciclo e dos outros está no [`BACKLOG.md`](BACKLOG.md)** (lista única
+desde 07/11). Mudança no que vai ao ar só com número de antes e depois (comentário ou lead por post).
 
 ---
 
@@ -174,7 +169,7 @@ De fora, use o domínio, como acima. ⚠️ `ssh contabo` limita conexões segui
 |---|---|---|
 | D1 | **(01/11)** **Prod é webhook de push em `main`**. Em 31/10 (UTC): `5194dd7` webhook 00:46–00:47 · mesma revisão por **API** 03:26–03:27 (env da chave nova) · `6a9039a` webhook 03:56 · `5503425` webhook 16:50. **Nenhuma sobreposição** (o `updated_at` 03:26:59 do primeiro é só registro tardio; o último log dele é 00:47:54). Commit só de docs também redeploya | `ssh contabo "docker exec coolify-db psql -U coolify -tAc \"SELECT is_webhook,is_api,substring(commit,1,8),status,created_at FROM application_deployment_queues WHERE application_id='6' ORDER BY created_at DESC LIMIT 5\""` |
 | D2 | **(02/11)** Prod roda `2a8aa8a` (A07, webhook, `finished`); 1 container, app 200 | `ssh contabo "docker ps \| grep marv90lu59ix8894wbjzqaqe"` |
-| D3 | **(30/10)** Sem staging, **executado em 21–22/10**: apps `nlcuerhphhsx5colix4qteam`/`s85n1n1l759rw79ochoq813f` **exited** na druska e nenhum container de staging de pé; túnel/DNS removidos conforme CLAUDE.md TODO-DEPLOY-01 §3 (não refeito aqui) | `ssh druska-ts "docker ps -a --format '{{.Names}} {{.Status}}' \| grep -iE 'nlcuer\|s85n1\|prompt' \|\| echo nenhum"` |
+| D3 | **(30/10)** Sem staging, **executado em 21–22/10**: apps `nlcuerhphhsx5colix4qteam`/`s85n1n1l759rw79ochoq813f` **exited** na druska e nenhum container de staging de pé; túnel/DNS removidos conforme TODO-DEPLOY-01 §3 (`.planning/todos/done/deploy-01-push-main-prod.md`) (não refeito aqui) | `ssh druska-ts "docker ps -a --format '{{.Names}} {{.Status}}' \| grep -iE 'nlcuer\|s85n1\|prompt' \|\| echo nenhum"` |
 | D4 | 🚨 Nunca push + API no **mesmo app** no mesmo ciclo | `~/projects/CLAUDE.md` |
 | D5 | **(30/10)** Prod app 200 · prod PB 200 | `curl -s -A pf/1.0 -o /dev/null -w '%{http_code}' https://prompt-factory.readclarito.com/prompt-factory/` e `https://prompt-factory-pb.readclarito.com/api/health` |
 | D6 | **(30/10)** ✅ `release.yml` **apagado** em `85e6126d` (22/10); tag `v*` não deploya nada | `git ls-files .github/workflows` → vazio |

@@ -2,9 +2,9 @@
 
 **O que este diretório é:** planos, specs e estudos. **Histórico de como uma entrega foi feita.**
 
-**O que ele NÃO é:** fonte de estado. O estado do projeto vive em
+**O que ele NÃO é:** fonte de estado nem lista de pendências. O estado do projeto vive em
 [`../ESTADO.md`](../ESTADO.md) — uma linha por afirmação, cada uma com o comando que a prova.
-Nada em `archive/` é fonte de verdade.
+O que falta fazer vive em [`../BACKLOG.md`](../BACKLOG.md). Nada em `archive/` é fonte de verdade.
 
 Regra de sucessão: quando um plano é absorvido por outro, ele **vai para `archive/`** e ganha uma
 linha na tabela de superados dizendo **quem o absorveu**. Doc superada não circula com nota de
@@ -31,16 +31,14 @@ O estado de servidores e dados de produção não foi remensurado; a referência
 
 ### Planos escritos e **não executados**
 
-Não existe handoff de execução deles — seguem abertos.
+Não existe handoff de execução deles. A pendência de cada um está no [`../BACKLOG.md`](../BACKLOG.md);
+o arquivo aqui é só o desenho.
 
-| Arquivo | Trilha | Estado |
-|---|---|---|
-| [`PF5-fe-no-video.plan.md`](PF5-fe-no-video.plan.md) + `.handoff.md` | fora de trilha | parqueado com motivo |
-| [`PF6-higienizador.plan.md`](PF6-higienizador.plan.md) + `.handoff.md` | T2 (parcial) | higienização roda à mão; automação parqueada |
-| [`PF7-bomba-manifesto.handoff.md`](PF7-bomba-manifesto.handoff.md) | **T3** | risco vivo; a T3 mata na raiz |
-| [`PF8-styleguide-reviewer.plan.md`](PF8-styleguide-reviewer.plan.md) + `.handoff.md` | fora de trilha | parqueado com motivo |
-| [`PF9-image-manifesto.plan.md`](PF9-image-manifesto.plan.md) + `.handoff.md` | **T5** | pré-requisito das imagens no ar |
-| [`001-tag-gating-prod.md`](001-tag-gating-prod.md) | fora de trilha | decisão parqueada, ainda aberta |
+| Arquivo | Item no backlog |
+|---|---|
+| [`PF6-higienizador.plan.md`](PF6-higienizador.plan.md) + `.handoff.md` | P1 |
+| [`PF7-bomba-manifesto.handoff.md`](PF7-bomba-manifesto.handoff.md) | P3 |
+| [`PF9-image-manifesto.plan.md`](PF9-image-manifesto.plan.md) + `.handoff.md` | P2 |
 
 ### Estudos que valem como spec
 
@@ -75,6 +73,9 @@ Histórico. Ninguém precisa ler para saber o estado atual.
 | `ESTUDO-LEGENDAS-2026-08-21.md` | Fases 2 e 3 do `PLANO-LEAD-E-LEGENDA.md`. Vale como histórico do split de legendas; o §1 dele diz "Instagram Reels" e **está errado** — é Facebook |
 | `PRD-EXECUCAO-2026-08-16.md` · `.plan.md` | `PLANO-LEAD-E-LEGENDA.md` |
 | `REVISAO-PF-2026-08-15.md` · `REVISAO-PF.handoff.md` · `REVISAO-CODIGO-PF.handoff.md` | inventário de débito do `PLANO-LEAD-E-LEGENDA.md` |
+| `001-tag-gating-prod.md` | deploy por webhook em push na `main` (22/10/2026). Arquivado em 07/11 |
+| `PF5-fe-no-video.plan.md` · `.handoff.md` | não executado; a doutrina de 15/08 que ele usava mudou (G6b, fim do ciclo dos colegas em 11/10). Arquivado em 07/11 |
+| `PF8-styleguide-reviewer.plan.md` · `.handoff.md` | não executado; virou o **B05** do `../BACKLOG.md`. Arquivado em 07/11 |
 
 ---
 

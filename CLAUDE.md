@@ -2,7 +2,7 @@
 
 **prompt-factory**: app React+Vite (front) + Express (API, Node 20) que gera prompts de vídeo/imagem e legendas em espanhol para Reels. Persistência em **PocketBase** (migração do localStorage concluída em 2026-06). O app **gera**; quem publica é o yesbot.
 
-**Estado atual:** a fonte única é **`docs/ESTADO.md`** (cada fato com o comando que prova). Planos em `docs/plans/` e `.planning/` são histórico.
+**Estado atual:** a fonte única é **`docs/ESTADO.md`** (cada fato com o comando que prova). **Pendências:** `docs/BACKLOG.md`. Planos em `docs/plans/` e `.planning/` são histórico.
 
 ### Restrições
 
@@ -48,23 +48,11 @@ ssh contabo "docker ps | grep marv90lu59ix8894wbjzqaqe"   # 1 container; app →
 
 - Token: arquivo com o token na linha 1, **`head -1`, nunca `cat`**.
 
-## TODO
+## Pendências
 
-### TODO-DEPLOY-01: dev (local) → prod, aposentando o druska
-
-Decisão do Alex (2026-09-25), **§1–§3 feitos em 22/10/2026**: parar de usar o druska como staging; fluxo passa a ser dev local → push em `main` → deploy em prod. Plano completo e checklist: **`.planning/todos/pending/deploy-01-push-main-prod.md`**. Resumo:
-
-1. **Gatilho da prod**: ✅ 22/10/2026: **webhook do repo** para o Coolify do Contabo (modelo do solange-site), ligado e testado.
-2. **`release.yml`**: ✅ removido junto (com o webhook, tag `v*` viraria segundo deploy).
-3. **Aposentar o staging do druska**: ✅ 22/10/2026: auto-deploy desligado, apps parados, regras do túnel e DNS removidos, hook antigo do repo (druska) apagado.
-4. **Dev local contra qual PB: DECISÃO PENDENTE** (PB local com seed vs. PB de prod).
-5. **Tirar os crons do druska** (backup, off-site, refresh-style-guide). Estão falhando:
-   - backup/off-site desde 2026-08-29: a senha do superuser de prod mudou em 2026-08-28 14:24Z e `~/.secrets/pb-promptfactory-superuser` do druska ficou com a antiga;
-   - refresh desde 2026-06-14: `.env` instalado aponta para o domínio morto, e o `docker cp` vai para o container de staging, nunca para a prod.
-   - ✅ **Feito em 2026-09-25 para o backup:** crons comentados no druska; o artur-1 puxa os `@auto_pb_backup_*.zip` do Contabo (rsync + chave `rrsync -ro`) e roda o drill local. Ver `deploy/backup/RUNBOOK.md`.
-6. **Checklist pós-migração** no arquivo do TODO.
-
-**Push OU API, nunca os dois** continua valendo depois da migração. O plano de tag-gating (`docs/plans/001-tag-gating-prod.md`) fica superado.
+Lista única em **`docs/BACKLOG.md`** (desde 07/11/2026). Não abra lista paralela aqui, em plano ou em handoff.
+O TODO-DEPLOY-01 (dev local → prod, aposentar o druska) foi fechado em 07/11; o histórico está em
+`.planning/todos/done/deploy-01-push-main-prod.md`.
 
 ## PocketBase: regras que valem
 

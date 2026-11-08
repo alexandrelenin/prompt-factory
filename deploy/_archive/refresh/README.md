@@ -1,7 +1,7 @@
 # deploy/_archive/refresh — REF-01: refresh semanal do style-guide (APOSENTADO)
 
 > **APOSENTADO em 2026-09-25. Não reinstale este código.** Fica aqui só como referência para o
-> redesenho (TODO-DEPLOY-01 §5.4, `.planning/todos/pending/deploy-01-push-main-prod.md`).
+> redesenho (item B05 de `docs/BACKLOG.md`; histórico em `.planning/todos/done/deploy-01-push-main-prod.md` §5.4).
 >
 > **Por que nunca teve efeito em prod:** o app lê `/app/competitor-style-guide.json`, que vem do
 > `src/lib/competitor-style-guide.json` embutido na imagem (`Dockerfile`). Este script fazia

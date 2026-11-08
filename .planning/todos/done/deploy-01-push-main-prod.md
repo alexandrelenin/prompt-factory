@@ -1,14 +1,14 @@
 ---
 id: deploy-01-push-main-prod
 created: 2026-09-25
-updated: 2026-09-25
+updated: 2026-11-07
 source: decisão do Alex (2026-09-25)
 priority: high
 ---
 
 # TODO-DEPLOY-01 — migração para dev (local) → prod, aposentando o druska
 
-**Status:** aberto, **não implementado**. Plano para uma sessão dedicada.
+**Status:** ✅ **FECHADO em 07/11/2026.** §1–§3 feitos em 22/10; backup off-site no artur-1 desde 25/09. O que sobrou (§4 PB de dev, §5.4 style guide, alerta do backup, resquícios da druska) está em `docs/BACKLOG.md` (B03, B05, B06, B09). Daqui para baixo é histórico.
 
 **22/10/2026:** §1 = **(a) webhook do repo** (o solange-site já usa esse modelo; o app tem `manual_webhook_secret_github`). §2 = `release.yml` **apagado** (o GET dele também já estava morto: o Coolify 4.4.7 exige POST). Roteiro da virada em `~/projects/RUNBOOK-deploy-direto-prod.md`.
 
