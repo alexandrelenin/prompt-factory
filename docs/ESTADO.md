@@ -23,6 +23,20 @@ PB, deploys de 31/10, backup (D7) e crons da druska (D8), cruzando com a sessão
 
 ## ▶ Onde estamos (01/11)
 
+**(09/11) Lote 11–16/11:** o BulkGenerator gerou **214 prompts para 8 páginas**, porque 256
+(Relaciones), 276 (Para Mujeres) e 280 (Amores que Renacen) seguiam `active` no PF, mas estão
+suspensas no yesbot. Correção, com aprovação do Alex:
+- **Drive** (`11-11/` na raiz do autopost): os dois manifestos foram refeitos só com as 5 páginas
+  ativas (**124 linhas**). Os originais e os **87 vídeos das páginas desligadas** foram para
+  `11-11/_fora-do-lote/`; nada foi apagado. Na raiz ficam 122 vídeos: **faltam 2**, ambos da página
+  254 em 11/11 (`c_rxriglta31uhp42` 08:00 e `c_a7o0lozor1ashhd` 11:00). O dia 16/11 está incompleto
+  (254: 1, 277: 0, 279: 0). | `rclone lsf --drive-root-folder-id=1d5UlLrobzgxcHJXUIq3gukNEYaRX3vXT gdrive:11-11`
+- **PB:** `pages` 0zgqj2uavt2iio4, c2c48c4t5f0mwo7 e 3ryfhr1cicbwyms passaram para `status=inactive`
+  (antes `active`); agora há **5 ativas**. Rollback: PATCH `{"status":"active"}`. | GET `pages`
+  com `filter=status="active"` → 5
+- Os 214 prompts continuam `generated` no PB, inclusive os 90 das páginas desligadas. Causa no
+  BACKLOG (B12).
+
 **(07/11, 20:53)** Fila do yesbot: 05–07/11 `published` (23/dia), 08–10/11 `staged` (23/dia, todos
 `c_`), último post 10/11 20:16. **PB: 0 prompts com `production_date>="2026-11-11"`**: o lote de 11/11
 em diante ainda não foi gerado (o Alex gera em 08 ou 09/11). Chave do provider `key.status:"ok"`. |
