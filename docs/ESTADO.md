@@ -34,8 +34,14 @@ suspensas no yesbot. Correção, com aprovação do Alex:
 - **PB:** `pages` 0zgqj2uavt2iio4, c2c48c4t5f0mwo7 e 3ryfhr1cicbwyms passaram para `status=inactive`
   (antes `active`); agora há **5 ativas**. Rollback: PATCH `{"status":"active"}`. | GET `pages`
   com `filter=status="active"` → 5
-- Os 214 prompts continuam `generated` no PB, inclusive os 90 das páginas desligadas. Causa no
-  BACKLOG (B12).
+- **Agendado em 09/11** pela receita do yesbot (batismo, acústico, higienização, manifesto 34 antes da
+  mídia): **122 `staged`** (ids 3317–3438), 0 falhas. 8 legendas repetem posts antigos (a fala do
+  vídeo); o Alex decidiu manter, porque os vídeos são novos. Detalhe e provas no
+  `~/projects/yesbot/docs/ESTADO.md` (entrada de 09/11).
+- **No PB, os 122 estão `video_ready`**, com `copied_for_flow_at = 2026-11-08 19:12:50Z` (horário do export,
+  o mesmo que a Fila gravaria ao copiar). Ficam `generated` os 90 das páginas desligadas e os 2 sem
+  vídeo. O `posted` com `used_at` entra quando o yesbot publicar (PB10/B04). | GET `generated_prompts`
+  com `filter=production_date>="2026-11-11"` → 122 `video_ready` + 92 `generated`
 
 **(07/11, 20:53)** Fila do yesbot: 05–07/11 `published` (23/dia), 08–10/11 `staged` (23/dia, todos
 `c_`), último post 10/11 20:16. **PB: 0 prompts com `production_date>="2026-11-11"`**: o lote de 11/11
