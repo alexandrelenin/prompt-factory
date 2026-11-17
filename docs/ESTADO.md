@@ -23,6 +23,27 @@ PB, deploys de 31/10, backup (D7) e crons da druska (D8), cruzando com a sessão
 
 ## ▶ Onde estamos (01/11)
 
+**(17/11) Horários e falas trocados para o lote 17–23/11 (ordem do Alex).** Base: estudo de desempenho
+em `~/projects/yesbot/docs/estudos/08-desempenho-videos-2026-11.md`. Decisão: manter as páginas ativas, ~70%
+das falas sem pergunta e nenhuma isca de engajamento.
+- **`posting_slots`:**
+  - 08:00 confissão/fé [1,2];
+  - 11:00 conexão emocional, que são as perguntas reflexivas [2];
+  - 14:00 confissão [2,3];
+  - 17:00 fé/conexão emocional [2,3];
+  - 20:00 confissão [2,3].
+
+  Antes: curiosidade, nostalgia, romance e sedução leve.
+- **`speeches`:**
+  - +166 ativas (`CF17-*` 80 confissão, `FE17-*` 23 fé, `RF17-*` 47 pergunta reflexiva, `MAE17-*` 16
+    `speech_role=mother`), conteúdo em `~/projects/yesbot/docs/dados/falas-2026-11-17.json`;
+  - 15 falas de fé não usadas e com isca ("¿Confirmas hoy tu promesa?", "¿Declaras…?") foram para `inactive`.
+- **Estoque apertado:** as 80 confissões servem 08, 14 e 20h (~80 na semana). Se acabarem, o gerador cai na
+  camada 4 e pega qualquer fala ativa não usada, inclusive nostalgia/curiosidade com pergunta.
+- **Rollback:** `~/projects/yesbot/docs/dados/pf-backup-2026-11-17.json` (slots de antes, ids das 15
+  desativadas e das 166 criadas).
+- Prova: `GET /api/collections/posting_slots/records`; `speeches?filter=speech_code~'CF17-'`.
+
 **(09/11) Lote 11–16/11:** o BulkGenerator gerou **214 prompts para 8 páginas**, porque 256
 (Relaciones), 276 (Para Mujeres) e 280 (Amores que Renacen) seguiam `active` no PF, mas estão
 suspensas no yesbot. Correção, com aprovação do Alex:
