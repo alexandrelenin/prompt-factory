@@ -15,6 +15,8 @@ import Anthropic from '@anthropic-ai/sdk'
 const MIN_MAX_TOKENS = 16000
 const EFFORT = 'medium'
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01'
+const SDK_TIMEOUT_MS = 90_000
+const SDK_MAX_RETRIES = 1
 
 const FINISH = { end_turn: 'stop', stop_sequence: 'stop', max_tokens: 'length', refusal: 'content_filter' }
 
@@ -70,7 +72,12 @@ function toAnthropicBody(params) {
 }
 
 function toOpenAIShape(msg) {
-  const text = (msg.content ?? []).filter(b => b.type === 'text').map(b => b.text).join('')
+  // Com o fallback de recusa, o que vem antes do último bloco 'fallback' é a saída parcial do
+  // modelo que recusou; só o que vem depois é a resposta do modelo que assumiu.
+  const blocks = msg.content ?? []
+  let start = 0
+  blocks.forEach((b, i) => { if (b.type === 'fallback') start = i + 1 })
+  const text = blocks.slice(start).filter(b => b.type === 'text').map(b => b.text).join('')
   const refusal = msg.stop_reason === 'refusal' ? (msg.stop_details?.explanation || 'refusal') : null
   return {
     choices: [{
@@ -87,8 +94,16 @@ function toOpenAIShape(msg) {
 
 export function createAnthropicChatClient({ apiKey, baseURL, client } = {}) {
   // O SDK monta /v1/... sozinho: um base_url cadastrado com /v1 viraria /v1/v1.
-  const sdk = client ?? new Anthropic({ apiKey, baseURL: baseURL ? new URL(baseURL).origin : undefined })
+  // Timeout curto: as rotas ficam atrás do corte de ~100s do Cloudflare; o padrão do SDK
+  // (10 min, 2 retries) deixaria o servidor gastando tokens depois de o usuário ver 524.
+  const sdk = client ?? new Anthropic({
+    apiKey,
+    baseURL: baseURL ? new URL(baseURL).origin : undefined,
+    timeout: SDK_TIMEOUT_MS,
+    maxRetries: SDK_MAX_RETRIES,
+  })
   return {
+    sdk,
     chat: {
       completions: {
         async create(params) {

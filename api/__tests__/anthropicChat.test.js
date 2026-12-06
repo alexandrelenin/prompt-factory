@@ -113,6 +113,24 @@ await test('refusal → content_filter', async () => {
   assert.equal(r2.choices[0].message.refusal, 'refusal')
 })
 
+await test('com fallback, só o texto depois do último bloco fallback conta', async () => {
+  const { chat } = fake({ response: { ...OK_RESPONSE, content: [
+    { type: 'text', text: '{"spe' },
+    { type: 'fallback', from: { model: 'claude-opus-5-5' }, to: { model: 'claude-opus-5' } },
+    { type: 'text', text: '{"ok":' },
+    { type: 'text', text: 'true}' },
+  ] } })
+  const r = await chat.chat.completions.create(BASE)
+  assert.equal(r.choices[0].message.content, '{"ok":true}')
+})
+
+await test('SDK criado com timeout de 90s e 1 retry', async () => {
+  const chat = createAnthropicChatClient({ apiKey: 'k', baseURL: 'https://api.anthropic.com/v1/' })
+  assert.equal(chat.sdk.timeout, 90_000)
+  assert.equal(chat.sdk.maxRetries, 1)
+  assert.equal(chat.sdk.baseURL, 'https://api.anthropic.com')
+})
+
 await test('erro da API sobe intacto', async () => {
   const { chat } = fake({ error: new Error('400 schema') })
   await assert.rejects(chat.chat.completions.create(BASE), /^Error: 400 schema$/)
