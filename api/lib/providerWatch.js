@@ -12,6 +12,12 @@
 //   - volta a 2xx depois de 401/403 → ✅
 //   - 5xx, rede, provider não configurado → aparece no estado, sem mensagem.
 
+// PF10: provider Anthropic (api.anthropic.com) não tem GET /models com Bearer; a chave é
+// conferida com models.list do SDK oficial (também não gasta cota).
+
+import Anthropic from '@anthropic-ai/sdk'
+import { isAnthropicBaseURL } from './anthropicChat.js'
+
 const REMIND_MS = 24 * 60 * 60 * 1000
 
 export function buildTelegramText(kind, info) {
@@ -27,7 +33,16 @@ export function buildTelegramText(kind, info) {
   return `✅ Prompt Factory: a chave do provider de IA ${who} voltou a funcionar.`
 }
 
-export function createProviderWatch({ getProvider, fetchFn = fetch, notify, now = () => Date.now(), log = console }) {
+const defaultAnthropicFactory = (apiKey, baseURL) => new Anthropic({ apiKey, baseURL: new URL(baseURL).origin })
+
+// Classifica o resultado de uma conferência pelo status HTTP (null = sem resposta).
+function classify(status, error) {
+  if (status !== null && status >= 200 && status < 300) return { status: 'ok', ok: true, error: null }
+  if (status === 401 || status === 403) return { status: 'auth_failed', ok: false, error: `HTTP ${status}` }
+  return { status: 'error', ok: false, error: status !== null ? `HTTP ${status}` : error }
+}
+
+export function createProviderWatch({ getProvider, fetchFn = fetch, anthropicFactory = defaultAnthropicFactory, notify, now = () => Date.now(), log = console }) {
   let st = { status: 'unknown', ok: false, error: null, name: null, model: null, base_url: null, checked_at: null }
   let lastAlertAt = null
 
@@ -48,16 +63,23 @@ export function createProviderWatch({ getProvider, fetchFn = fetch, notify, now 
     }
     if (provider) {
       const base = { name: provider.name ?? null, model: provider.model ?? null, base_url: provider.baseURL ?? null }
-      try {
-        const r = await fetchFn(`${String(provider.baseURL).replace(/\/+$/, '')}/models`, {
-          headers: { Authorization: `Bearer ${provider.apiKey}`, 'User-Agent': 'prompt-factory-api/1.0' },
-          signal: AbortSignal.timeout(15000),
-        })
-        if (r.ok) next = { ...base, status: 'ok', ok: true, error: null }
-        else if (r.status === 401 || r.status === 403) next = { ...base, status: 'auth_failed', ok: false, error: `HTTP ${r.status}` }
-        else next = { ...base, status: 'error', ok: false, error: `HTTP ${r.status}` }
-      } catch (err) {
-        next = { ...base, status: 'error', ok: false, error: err.message }
+      if (isAnthropicBaseURL(provider.baseURL)) {
+        try {
+          await anthropicFactory(provider.apiKey, provider.baseURL).models.list({ limit: 1 })
+          next = { ...base, ...classify(200) }
+        } catch (err) {
+          next = { ...base, ...classify(typeof err.status === 'number' ? err.status : null, err.message) }
+        }
+      } else {
+        try {
+          const r = await fetchFn(`${String(provider.baseURL).replace(/\/+$/, '')}/models`, {
+            headers: { Authorization: `Bearer ${provider.apiKey}`, 'User-Agent': 'prompt-factory-api/1.0' },
+            signal: AbortSignal.timeout(15000),
+          })
+          next = { ...base, ...classify(r.status) }
+        } catch (err) {
+          next = { ...base, ...classify(null, err.message) }
+        }
       }
     }
     st = { ...next, checked_at: new Date(t).toISOString() }

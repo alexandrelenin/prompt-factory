@@ -147,5 +147,44 @@ await test('texto do Telegram não vaza a chave', async () => {
   assert.ok(!txt.includes('sk-x'))
 })
 
+// PF10: provider Anthropic confere a chave com models.list do SDK, não com fetch.
+const ANTHROPIC = { baseURL: 'https://api.anthropic.com', apiKey: 'sk-ant-x', model: 'claude-opus-5-5', name: 'claudeAPI' }
+function setupAnthropic(listImpl) {
+  const fetchCalls = [], sent = [], factoryCalls = []
+  const watch = createProviderWatch({
+    getProvider: async () => ANTHROPIC,
+    fetchFn: async (...a) => { fetchCalls.push(a); return { ok: true, status: 200 } },
+    anthropicFactory: (apiKey, baseURL) => { factoryCalls.push({ apiKey, baseURL }); return { models: { list: listImpl } } },
+    notify: async text => { sent.push(text) },
+    now: () => 0,
+    log: {},
+  })
+  return { watch, fetchCalls, sent, factoryCalls }
+}
+
+await test('anthropic: models.list ok → status ok e fetchFn não é chamado', async () => {
+  const { watch, fetchCalls, factoryCalls } = setupAnthropic(async () => ({ data: [] }))
+  const st = await watch.check()
+  assert.equal(st.status, 'ok')
+  assert.equal(fetchCalls.length, 0)
+  assert.deepEqual(factoryCalls[0], { apiKey: 'sk-ant-x', baseURL: 'https://api.anthropic.com' })
+})
+
+await test('anthropic: 401 → auth_failed e manda o aviso 🔴', async () => {
+  const { watch, sent } = setupAnthropic(async () => { throw Object.assign(new Error('invalid x-api-key'), { status: 401 }) })
+  const st = await watch.check()
+  assert.equal(st.status, 'auth_failed')
+  assert.equal(st.error, 'HTTP 401')
+  assert.equal(sent.length, 1)
+  assert.match(sent[0], /🔴/)
+})
+
+await test('anthropic: erro de rede → error, sem aviso', async () => {
+  const { watch, sent } = setupAnthropic(async () => { throw new Error('ECONNRESET') })
+  const st = await watch.check()
+  assert.equal(st.status, 'error')
+  assert.equal(sent.length, 0)
+})
+
 console.log(`\n${pass} passaram, ${fail} falharam`)
 if (fail) process.exit(1)

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url'
 import { createV1Router } from './v1/router.js'
 import { createPb } from './v1/pb.js'
 import { createProviderWatch, createTelegramNotify } from './lib/providerWatch.js'
+import { createAnthropicChatClient, isAnthropicBaseURL } from './lib/anthropicChat.js'
 
 config()
 
@@ -84,6 +85,8 @@ function resolveProviderFallback(reason, type) {
 
 function inferStructuredOutputSupport(base_url) {
   if (!base_url) return false
+  // PF10: a Anthropic tem structured outputs (json_schema) e NÃO tem json_object.
+  if (isAnthropicBaseURL(base_url)) return true
   return base_url.includes('api.openai.com') || base_url.includes('azure.com')
 }
 
@@ -187,8 +190,18 @@ async function requireAuth(req, res, next) {
 const OPENCODE_SESSION_ID = randomUUID()
 
 // Cria um cliente OpenAI para o provider. Reusa o global quando for OpenAI padrão.
+// PF10: um adaptador por provider Anthropic (chave + base), reusado entre chamadas.
+const _anthropicClients = new Map()
+
 function getProviderClient(provider) {
   if (provider.baseURL === 'https://api.openai.com/v1') return openai
+  if (isAnthropicBaseURL(provider.baseURL)) {
+    const k = `${provider.baseURL}|${provider.apiKey}`
+    if (!_anthropicClients.has(k)) {
+      _anthropicClients.set(k, createAnthropicChatClient({ apiKey: provider.apiKey, baseURL: provider.baseURL }))
+    }
+    return _anthropicClients.get(k)
+  }
   return new OpenAI({
     baseURL: provider.baseURL,
     apiKey: provider.apiKey,
