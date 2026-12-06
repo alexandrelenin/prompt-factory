@@ -41,6 +41,30 @@ await test('json_schema vira output_config.format', async () => {
   assert.deepEqual(calls[0].output_config, { effort: 'medium', format: { type: 'json_schema', schema: S } })
 })
 
+await test('tira restrições que a Anthropic recusa e anota na description, sem mexer no schema original', async () => {
+  const { calls, chat } = fake()
+  const S = {
+    type: 'object',
+    properties: {
+      score: { type: 'integer', minimum: 0, maximum: 10 },
+      items: { type: 'array', minItems: 2, maxItems: 5, items: { type: 'string', minLength: 1, description: 'txt' } },
+      one: { type: 'array', minItems: 1, items: { type: 'string', enum: ['a', 'b'] } },
+    },
+    required: ['score', 'items', 'one'],
+    additionalProperties: false,
+  }
+  const before = JSON.stringify(S)
+  await chat.chat.completions.create({ ...BASE, response_format: { type: 'json_schema', json_schema: { name: 'x', strict: true, schema: S } } })
+  const sent = calls[0].output_config.format.schema
+  assert.deepEqual(sent.properties.score, { type: 'integer', description: '{"minimum":0,"maximum":10}' })
+  assert.equal('minItems' in sent.properties.items, false)
+  assert.equal('maxItems' in sent.properties.items, false)
+  assert.deepEqual(sent.properties.items.items, { type: 'string', description: 'txt {"minLength":1}' })
+  assert.equal(sent.properties.one.minItems, 1)
+  assert.deepEqual(sent.properties.one.items.enum, ['a', 'b'])
+  assert.equal(JSON.stringify(S), before)
+})
+
 await test('não manda temperature e sobe max_tokens', async () => {
   const { calls, chat } = fake()
   await chat.chat.completions.create({ ...BASE, temperature: 0.9, max_tokens: 350 })

@@ -23,6 +23,29 @@ export function isAnthropicBaseURL(url) {
   try { return new URL(url).hostname === 'api.anthropic.com' } catch { return false }
 }
 
+// Restrições que o structured outputs da Anthropic recusa com 400 (doc "JSON Schema
+// limitations"). Saem do schema enviado e vão para a description, como fazem os helpers do
+// SDK; quem precisa da regra continua validando no código (ex.: o revisor faz clamp 0–10).
+const UNSUPPORTED = ['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'minLength', 'maxLength', 'maxItems']
+
+export function sanitizeSchema(node) {
+  if (Array.isArray(node)) return node.map(sanitizeSchema)
+  if (!node || typeof node !== 'object') return node
+  const out = {}
+  const dropped = {}
+  for (const [k, v] of Object.entries(node)) {
+    if (UNSUPPORTED.includes(k) && typeof v !== 'object') dropped[k] = v
+    else if (k === 'minItems' && v > 1) dropped[k] = v
+    else if (k === 'enum' || k === 'const' || k === 'required') out[k] = v
+    else out[k] = sanitizeSchema(v)
+  }
+  if (Object.keys(dropped).length) {
+    const note = JSON.stringify(dropped)
+    out.description = out.description ? `${out.description} ${note}` : note
+  }
+  return out
+}
+
 function toAnthropicBody(params) {
   const rf = params.response_format
   if (rf && rf.type !== 'json_schema') {
@@ -42,7 +65,7 @@ function toAnthropicBody(params) {
     fallbacks: 'default',
   }
   if (system) body.system = system
-  if (rf) body.output_config.format = { type: 'json_schema', schema: rf.json_schema.schema }
+  if (rf) body.output_config.format = { type: 'json_schema', schema: sanitizeSchema(rf.json_schema.schema) }
   return body
 }
 
